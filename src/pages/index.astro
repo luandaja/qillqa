@@ -1,30 +1,40 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import { MATERIALS, base, mm } from '../lib/materials';
+import { MATERIALS, base, mm, type MaterialId } from '../lib/materials';
 
-const designs = (await getCollection('designs')).sort((a, b) => a.data.order - b.data.order);
+// lo más nuevo primero
+const designs = (await getCollection('designs')).sort((a, b) => +b.data.date - +a.data.date || a.data.title.localeCompare(b.data.title));
 const widest = Math.max(...designs.map((d) => d.data.size.w));
-// ancho de una sola fila: las piezas + 3 cm entre cada una (en mm)
-const row = designs.reduce((t, d) => t + d.data.size.w, 0) + 30 * (designs.length - 1);
+const used = [...new Set(designs.map((d) => d.data.material))] as MaterialId[];
 const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 ---
 
-<Base title="qillqa" description="Taller de papelería: diseños para cortar en cartulina y vinilo, con el significado de cada pieza.">
+<Base title="qillqa" description="Mis diseños de corte para Cricut, con sus piezas y descargas.">
   <header class="cabecera">
     <p class="marca">qillqa</p>
-    <p class="definicion"><span class="mono">qillqa</span> en quechua: escritura, dibujo, diseño.</p>
+    <p class="definicion">quechua: escritura, dibujo</p>
   </header>
 
   <main id="contenido">
-    <h1 class="tesis">Mis diseños para cortar en papel y vinilo, pieza por pieza.</h1>
+    <h1 class="tesis">Para no perder estos diseños.</h1>
 
-    <section class="mesa tapete" aria-label="Los diseños a escala real" style={`--widest: ${widest}; --row: ${row}`}>
+    {used.length > 1 && (
+      <fieldset class="filtro" data-filter>
+        <legend class="visually-hidden">Filtrar por material</legend>
+        <label><input type="radio" name="filtro" value="" checked />Todos <span class="mono">{designs.length}</span></label>
+        {used.map((m) => (
+          <label><input type="radio" name="filtro" value={m} />{MATERIALS[m].label} <span class="mono">{designs.filter((d) => d.data.material === m).length}</span></label>
+        ))}
+      </fieldset>
+    )}
+
+    <section class="mesa tapete" aria-label="Diseños a escala" style={`--widest: ${widest}`}>
       <ul class="piezas" role="list">
         {designs.map((d) => {
           const m = MATERIALS[d.data.material];
           return (
-            <li class="pieza" style={`--w: ${d.data.size.w}; --h: ${d.data.size.h}`}>
+            <li class="pieza" data-material={d.data.material} style={`--w: ${d.data.size.w}; --h: ${d.data.size.h}`}>
               <a href={base(`${d.id}/`)} class="pieza-enlace">
                 <span
                   class="lamina pieza-lamina"
@@ -38,18 +48,18 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
           );
         })}
       </ul>
-      <p class="escala mono">A escala real entre sí · 1 cuadro = 1 cm</p>
+      <p class="escala mono">1 cuadro = 1 cm</p>
     </section>
 
     <section class="indice" aria-labelledby="indice-t">
-      <h2 id="indice-t">Índice</h2>
+      <h2 id="indice-t">Todos</h2>
       <table>
         <thead>
-          <tr><th scope="col">Diseño</th><th scope="col">Material</th><th scope="col">Medida</th><th scope="col">Piezas</th><th scope="col">Fecha</th></tr>
+          <tr><th scope="col">Diseño</th><th scope="col">Material</th><th scope="col">Medida (mm)</th><th scope="col">Piezas</th><th scope="col">Fecha</th></tr>
         </thead>
         <tbody>
           {designs.map((d) => (
-            <tr>
+            <tr data-material={d.data.material}>
               <th scope="row"><a href={base(`${d.id}/`)}>{d.data.title}</a><span class="fila-resumen">{d.data.summary}</span></th>
               <td>{MATERIALS[d.data.material].label}</td>
               <td class="mono">{mm(d.data.size.w)} × {mm(d.data.size.h)}</td>
@@ -63,10 +73,21 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
   </main>
 
   <footer class="pie">
-    <p>Cortado con una Cricut Maker 5. Cada diseño se descarga para Design Space o con el texto editable para Affinity.</p>
-    <a href="https://github.com/luandaja/qillqa">Código en GitHub</a>
+    <p>Cortados en una Cricut Maker 5.</p>
+    <a href="https://github.com/luandaja/qillqa">GitHub</a>
   </footer>
 </Base>
+
+<script>
+  // filtro por material: oculta en la mesa y en la tabla
+  const filter = document.querySelector<HTMLFieldSetElement>('[data-filter]');
+  filter?.addEventListener('change', (e) => {
+    const value = (e.target as HTMLInputElement).value;
+    document.querySelectorAll<HTMLElement>('[data-material]').forEach((el) => {
+      el.hidden = Boolean(value) && el.dataset.material !== value;
+    });
+  });
+</script>
 
 <style>
   .cabecera {
@@ -75,35 +96,46 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
   }
   .marca { font-weight: 780; font-size: 1.5rem; letter-spacing: -0.03em; }
   .definicion { color: var(--muted); font-size: 0.95rem; }
-  .definicion .mono { color: var(--ink); }
 
   .tesis {
     padding: var(--s7) clamp(1rem, 4vw, 3rem) var(--s6);
-    max-width: 18ch;
+    max-width: 16ch;
     font-size: clamp(2.4rem, 6.4vw, 5.6rem);
     font-weight: 720;
     font-variation-settings: 'wdth' 92;
     letter-spacing: -0.035em;
   }
 
-  /* la mesa: todo a la misma escala; el diseño más ancho ocupa casi todo el ancho disponible */
+  .filtro {
+    border: 0; margin: 0 clamp(1rem, 4vw, 3rem) var(--s4); padding: 0;
+    display: flex; flex-wrap: wrap; gap: var(--s2);
+  }
+  .filtro label {
+    display: inline-flex; align-items: center; gap: var(--s2); min-height: 40px; padding: var(--s1) var(--s4);
+    border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font-size: 0.92rem;
+    transition: border-color 150ms ease-out, background-color 150ms ease-out;
+  }
+  .filtro label:hover { border-color: var(--muted); }
+  .filtro label:has(:checked) { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .filtro label:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 2px; }
+  .filtro input { position: absolute; opacity: 0; pointer-events: none; }
+  .filtro .mono { font-size: 0.78rem; opacity: 0.75; }
+
+  /* todo a la misma escala: el diseño más ancho llena el tapete (más 4 cm de margen); el resto fluye en filas */
   .mesa {
     --gutter: clamp(1rem, 4vw, 3rem);
-    /* 1 mm en pantalla: en una fila si cabe, si no el diseño más ancho llena el tapete (más 4 cm de margen) */
-    --mm: min(2.6px, (100vw - 2 * var(--gutter)) / (var(--widest) + 40));
+    --mm: min(2.2px, (100vw - 2 * var(--gutter)) / (var(--widest) + 40));
     --cm: calc(var(--mm) * 10);
     margin: 0 var(--gutter);
     padding: calc(var(--cm) * 2) calc(var(--cm) * 2) var(--s5);
     border-radius: var(--radius);
-  }
-  @media (min-width: 1000px) {
-    .mesa { --mm: min(2.6px, (100vw - 2 * var(--gutter)) / (var(--row) + 40)); }
   }
   .piezas {
     list-style: none; margin: 0; padding: 0;
     display: flex; flex-wrap: wrap; align-items: flex-end;
     gap: calc(var(--cm) * 2) calc(var(--cm) * 3);
   }
+  .pieza[hidden], tr[hidden] { display: none; }
   .pieza-enlace { display: grid; gap: var(--s2); text-decoration: none; color: var(--mat-ink); }
   .pieza-lamina {
     display: block;
@@ -119,7 +151,7 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
     mask: var(--mask) center / 100% 100% no-repeat;
   }
   .pieza-enlace:hover .pieza-lamina { translate: 0 -3px; box-shadow: 0 2px 2px rgb(0 0 0 / 0.2), 0 18px 30px -10px rgb(0 0 0 / 0.55); }
-  .pieza-nombre { font-weight: 640; line-height: 1.2; }
+  .pieza-nombre { font-weight: 640; line-height: 1.2; max-width: max(calc(var(--w) * var(--mm)), 9rem); }
   .pieza-enlace:hover .pieza-nombre { text-decoration: underline; text-decoration-color: var(--cantuta-soft); text-underline-offset: 0.2em; }
   .pieza-medida { font-size: 0.8rem; color: rgb(232 237 230 / 0.78); }
   .escala { margin-top: calc(var(--cm) * 2); font-size: 0.78rem; color: rgb(232 237 230 / 0.78); }

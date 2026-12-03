@@ -2,18 +2,17 @@
 
 *qillqa*, en quechua: escritura, dibujo, diseño.
 
-Mi taller de papelería: los diseños que corto en la Cricut Maker 5, cada uno con el significado de sus
-piezas. Se ven en **https://luandaja.github.io/qillqa/**.
+Para no perder mis diseños de corte (Cricut Maker 5). **https://luandaja.github.io/qillqa/**
 
-En la página de cada diseño puedes:
+En cada diseño:
 
-- elegir una pieza y moverla, arrastrándola o con las flechas (Mayúsculas: 5 mm por paso);
-- ocultarla, para que no salga en la descarga;
-- reescribir los textos, que se achican solos si ya no caben en su sector;
-- verla en cartulina, vinilo dorado o vinilo negro;
-- descargarla para Cricut o editable para Affinity.
-
-Los cambios se guardan en tu navegador. «Deshacer mis cambios» vuelve al original.
+- **Mover** piezas arrastrándolas (con imán a bordes y centros; `Alt` lo apaga) o con las flechas.
+- **Ocultar** piezas: no salen en la descarga.
+- **Editar textos**: se achican si ya no caben.
+- **Colores**: presets, colores Cricut (nombres reales, tonos aproximados), color libre, cuentagotas.
+- **Foto de fondo**: la tuya, solo en tu navegador.
+- **Restaurar original**.
+- **Descargar** para Cricut o para Affinity.
 
 ## ¿Qué entiende cada programa?
 

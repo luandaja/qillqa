@@ -10,10 +10,9 @@ const designs = defineCollection({
     svg: z.string(),
     size: z.object({ w: z.number(), h: z.number() }),
     material: z.enum(['cartulina', 'vinilo-dorado', 'vinilo-negro']),
-    support: z.string(),
+    support: z.string().optional(),
     date: z.coerce.date(),
-    order: z.number().default(0),
-    layers: z.array(z.object({ id: z.string(), label: z.string(), meaning: z.string() })),
+    layers: z.array(z.object({ id: z.string(), label: z.string(), meaning: z.string().default('') })),
     tips: z.array(z.string()).default([]),
   }),
 });

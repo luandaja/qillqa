@@ -4,7 +4,8 @@ import fontUrl from '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-n
 import { textPath } from '../lib/outline';
 
 type LayerState = { dx: number; dy: number; hidden: boolean; text?: string };
-type State = { layers: Record<string, LayerState>; material?: string };
+type Colors = { ground: string; ink: string };
+type State = { layers: Record<string, LayerState>; colors?: Colors };
 
 const main = document.querySelector<HTMLElement>('.banco')!;
 const slug = main.dataset.design!;
@@ -33,7 +34,18 @@ const load = (): State => {
 };
 let state = load();
 const layer = (id: string): LayerState => (state.layers[id] ??= { dx: 0, dy: 0, hidden: false });
-const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+const resetBtn = main.querySelector<HTMLButtonElement>('[data-reset]')!;
+const colorBox = main.querySelector<HTMLElement>('.colores')!;
+const DEFAULT: Colors = { ground: colorBox.dataset.ground!, ink: colorBox.dataset.ink! };
+const PHOTO_KEY = `${KEY}:foto`;
+const isDirty = () =>
+  (state.colors !== undefined && (state.colors.ground !== DEFAULT.ground || state.colors.ink !== DEFAULT.ink)) ||
+  localStorage.getItem(PHOTO_KEY) !== null ||
+  Object.entries(state.layers).some(([id, l]) => l.dx || l.dy || l.hidden || (l.text !== undefined && l.text !== original.get(id)));
+const save = () => {
+  localStorage.setItem(KEY, JSON.stringify(state));
+  resetBtn.disabled = !isDirty();
+};
 
 function apply(id: string) {
   const g = groups.get(id);
@@ -63,17 +75,90 @@ function fitText(text: SVGTextElement) {
   if (len > fit) text.setAttribute('font-size', (base * fit / len).toFixed(2));
 }
 
-function setMaterial(id: string | undefined) {
-  const radio = main.querySelector<HTMLInputElement>(`input[name="material"][value="${id}"]`)
-    ?? main.querySelector<HTMLInputElement>('input[name="material"]:checked');
-  if (!radio) return;
-  radio.checked = true;
-  figure.style.setProperty('--ground', radio.dataset.ground!);
-  figure.style.setProperty('--ink-piece', radio.dataset.ink!);
+// ---------- colores: presets, colores Cricut, color propio y foto de fondo ----------
+const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+function applyColors() {
+  const c = state.colors ?? DEFAULT;
+  figure.style.setProperty('--ground', c.ground);
+  figure.style.setProperty('--ink-piece', c.ink);
+  colorBox.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((b) =>
+    b.setAttribute('aria-pressed', String(same(b.dataset.ground!, c.ground) && same(b.dataset.ink!, c.ink))));
+  colorBox.querySelectorAll<HTMLButtonElement>('.swatch[data-color]').forEach((b) =>
+    b.setAttribute('aria-pressed', String(same(b.dataset.color!, c[b.dataset.role as keyof Colors]))));
+  colorBox.querySelectorAll<HTMLInputElement>('input[type="color"]').forEach((i) => (i.value = c[i.dataset.role as keyof Colors]));
+}
+function setColor(role: keyof Colors, value: string) {
+  state.colors = { ...(state.colors ?? DEFAULT), [role]: value };
+  applyColors();
+  save();
+}
+
+function applyPhoto() {
+  const photo = localStorage.getItem(PHOTO_KEY);
+  figure.style.backgroundImage = photo ? `url(${photo})` : '';
+  figure.style.backgroundSize = photo ? 'cover' : '';
+  figure.style.backgroundPosition = photo ? 'center' : '';
+  colorBox.querySelector<HTMLButtonElement>('[data-photo-clear]')!.hidden = !photo;
+}
+
+// la foto se achica a 1600 px y se guarda solo en este navegador
+async function loadPhoto(file: File) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) });
+  canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  const url = canvas.toDataURL('image/jpeg', 0.85);
+  try {
+    localStorage.setItem(PHOTO_KEY, url);
+  } catch {
+    say('La foto es muy pesada para guardarla; se ve solo hasta que recargues');
+    figure.style.backgroundImage = `url(${url})`;
+    return;
+  }
+  applyPhoto();
+  save();
+}
+
+colorBox.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((b) =>
+  b.addEventListener('click', () => {
+    state.colors = { ground: b.dataset.ground!, ink: b.dataset.ink! };
+    applyColors();
+    save();
+  }),
+);
+colorBox.querySelectorAll<HTMLButtonElement>('.swatch[data-color]').forEach((b) =>
+  b.addEventListener('click', () => setColor(b.dataset.role as keyof Colors, b.dataset.color!)),
+);
+colorBox.querySelectorAll<HTMLInputElement>('input[type="color"]').forEach((i) =>
+  i.addEventListener('input', () => setColor(i.dataset.role as keyof Colors, i.value)),
+);
+colorBox.querySelector<HTMLInputElement>('[data-photo]')!.addEventListener('change', (e) => {
+  const file = (e.target as HTMLInputElement).files?.[0];
+  if (file) loadPhoto(file).catch(() => say('No se pudo abrir esa imagen'));
+  (e.target as HTMLInputElement).value = '';
+});
+colorBox.querySelector('[data-photo-clear]')!.addEventListener('click', () => {
+  localStorage.removeItem(PHOTO_KEY);
+  applyPhoto();
+  save();
+});
+// cuentagotas del navegador (Chrome y Edge): toma el color exacto de tu foto o de cualquier parte de la pantalla
+if ('EyeDropper' in window) {
+  colorBox.querySelectorAll<HTMLButtonElement>('[data-eyedrop]').forEach((b) => {
+    b.hidden = false;
+    b.addEventListener('click', async () => {
+      try {
+        const { sRGBHex } = await new (window as any).EyeDropper().open();
+        setColor(b.dataset.eyedrop as keyof Colors, sRGBHex);
+      } catch { /* cancelado */ }
+    });
+  });
 }
 
 groups.forEach((_g, id) => apply(id));
-setMaterial(state.material);
+applyColors();
+applyPhoto();
+resetBtn.disabled = !isDirty();
 document.fonts.ready.then(() => svg.querySelectorAll('text').forEach(fitText));
 
 // ---------- escala del tapete: la cuadrícula mide 1 cm de verdad respecto al diseño ----------
@@ -107,7 +192,52 @@ const toMM = (e: PointerEvent) => {
   const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse());
   return { x: p.x, y: p.y };
 };
-let drag: { id: string; x: number; y: number; dx: number; dy: number; moved: boolean } | null = null;
+type Box = { x: number; y: number; width: number; height: number };
+let drag: { id: string; x: number; y: number; dx: number; dy: number; moved: boolean; box: Box; tx: number[]; ty: number[] } | null = null;
+
+// ---------- guías magnéticas: bordes y centros de la lámina y de las otras piezas ----------
+const NS = 'http://www.w3.org/2000/svg';
+const guides = document.createElementNS(NS, 'g');
+guides.setAttribute('class', 'guias');
+guides.setAttribute('aria-hidden', 'true');
+svg.append(guides);
+const SNAP_PX = 7;
+
+function targets(except: string) {
+  const tx = [0, W / 2, W];
+  const ty = [0, H / 2, H];
+  groups.forEach((g, id) => {
+    const s = layer(id);
+    if (id === except || s.hidden) return;
+    const b = g.getBBox();
+    tx.push(b.x + s.dx, b.x + b.width / 2 + s.dx, b.x + b.width + s.dx);
+    ty.push(b.y + s.dy, b.y + b.height / 2 + s.dy, b.y + b.height + s.dy);
+  });
+  return { tx, ty };
+}
+
+/** la línea de la pieza (borde o centro) más cercana a una guía, si está dentro del imán */
+function snap(start: number, size: number, offset: number, lines: number[], tol: number) {
+  let best: { delta: number; at: number } | null = null;
+  for (const own of [start, start + size / 2, start + size]) {
+    for (const t of lines) {
+      const delta = t - (own + offset);
+      if (Math.abs(delta) <= tol && (!best || Math.abs(delta) < Math.abs(best.delta))) best = { delta, at: t };
+    }
+  }
+  return best;
+}
+
+function drawGuides(x: number | null, y: number | null) {
+  guides.replaceChildren();
+  const line = (x1: number, y1: number, x2: number, y2: number) => {
+    const l = document.createElementNS(NS, 'line');
+    Object.entries({ x1, y1, x2, y2 }).forEach(([k, v]) => l.setAttribute(k, String(v)));
+    guides.append(l);
+  };
+  if (x !== null) line(x, -6, x, H + 6);
+  if (y !== null) line(-6, y, W + 6, y);
+}
 
 svg.addEventListener('pointerdown', (e) => {
   const g = (e.target as Element).closest<SVGGElement>('svg > g[id]');
@@ -115,7 +245,7 @@ svg.addEventListener('pointerdown', (e) => {
   e.preventDefault(); // sin selección de texto ni arrastre nativo
   const s = layer(g.id);
   const p = toMM(e);
-  drag = { id: g.id, x: p.x, y: p.y, dx: s.dx, dy: s.dy, moved: false };
+  drag = { id: g.id, x: p.x, y: p.y, dx: s.dx, dy: s.dy, moved: false, box: g.getBBox(), ...targets(g.id) };
   select(g.id);
   document.addEventListener('pointermove', onDrag);
   document.addEventListener('pointerup', endDrag);
@@ -126,11 +256,21 @@ function onDrag(e: PointerEvent) {
   if (!drag) return;
   const p = toMM(e);
   const s = layer(drag.id);
-  const nx = drag.dx + p.x - drag.x;
-  const ny = drag.dy + p.y - drag.y;
+  let nx = drag.dx + p.x - drag.x;
+  let ny = drag.dy + p.y - drag.y;
   if (!drag.moved && Math.hypot(nx - drag.dx, ny - drag.dy) < 0.6) return;
   drag.moved = true;
   groups.get(drag.id)!.classList.add('arrastrando');
+  let gx: number | null = null;
+  let gy: number | null = null;
+  if (!e.altKey) {
+    const tol = SNAP_PX / svg.getScreenCTM()!.a;           // 7 px de pantalla, en mm
+    const sx = snap(drag.box.x, drag.box.width, nx, drag.tx, tol);
+    const sy = snap(drag.box.y, drag.box.height, ny, drag.ty, tol);
+    if (sx) { nx += sx.delta; gx = sx.at; }
+    if (sy) { ny += sy.delta; gy = sy.at; }
+  }
+  drawGuides(gx, gy);
   s.dx = clamp(nx, -W, W);
   s.dy = clamp(ny, -H, H);
   apply(drag.id);
@@ -140,6 +280,7 @@ function endDrag() {
   document.removeEventListener('pointermove', onDrag);
   document.removeEventListener('pointerup', endDrag);
   document.removeEventListener('pointercancel', endDrag);
+  drawGuides(null, null);
   if (!drag) return;
   groups.get(drag.id)?.classList.remove('arrastrando');
   if (drag.moved) {
@@ -189,14 +330,6 @@ items.forEach((li, id) => {
   });
 });
 
-main.querySelectorAll<HTMLInputElement>('input[name="material"]').forEach((r) =>
-  r.addEventListener('change', () => {
-    state.material = r.value;
-    setMaterial(r.value);
-    save();
-  }),
-);
-
 main.querySelector('[data-reset]')!.addEventListener('click', () => {
   localStorage.removeItem(KEY);
   state = { layers: {} };
@@ -207,9 +340,12 @@ main.querySelector('[data-reset]')!.addEventListener('click', () => {
     if (input && original.get(id) !== undefined) input.value = original.get(id)!;
     apply(id);
   });
-  setMaterial(main.querySelector<HTMLInputElement>('input[name="material"][checked]')?.value);
+  localStorage.removeItem(PHOTO_KEY);
+  applyColors();
+  applyPhoto();
   select(null);
-  say('Diseño como el original');
+  resetBtn.disabled = true;
+  say('Diseño restaurado');
 });
 
 // ---------- descargas ----------

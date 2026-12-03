@@ -1,16 +1,19 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import { MATERIALS, base, mm, type MaterialId } from '../lib/materials';
+import { CRICUT, MATERIALS, base, mm, type MaterialId } from '../lib/materials';
 import { inlineDesign } from '../lib/design-files';
 
 export async function getStaticPaths() {
-  return (await getCollection('designs')).map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+  const all = (await getCollection('designs')).sort((a, b) => +b.data.date - +a.data.date || a.data.title.localeCompare(b.data.title));
+  return all.map((entry, i) => ({
+    params: { id: entry.id },
+    props: { entry, prev: all[i - 1], next: all[i + 1] },
+  }));
 }
 
-const { entry } = Astro.props;
+const { entry, prev, next } = Astro.props;
 const { data } = entry;
-const { Content } = await render(entry);
 const svg = inlineDesign(data.svg, data.title);
 const textLayers = new Map(
   [...svg.matchAll(/<g id="([^"]+)"[^>]*><text\b[^>]*>([^<]*)<\/text>/g)].map((m) => [
@@ -34,27 +37,58 @@ const material = MATERIALS[data.material];
         style={`--ground: ${material.ground}; --ink-piece: ${material.ink}; aspect-ratio: ${data.size.w} / ${data.size.h}; --ratio: ${data.size.w / data.size.h}`}
         set:html={svg}
       />
-      <p class="escala mono">1 cuadro = 1 cm · arrastra una pieza para moverla</p>
+      <div class="herramientas">
+        <p class="escala mono">1 cuadro = 1 cm · <kbd>Alt</kbd> mueve sin imán</p>
+        <button type="button" class="boton claro" data-reset disabled>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9.5a6.5 6.5 0 1 1 1.9 4.6M3.5 4.5v5h5" /></svg>
+          Restaurar original
+        </button>
+      </div>
     </section>
 
     <aside class="panel" aria-label="Piezas y descargas">
       <h1>{data.title}</h1>
       <p class="resumen">{data.summary}</p>
       <dl class="ficha">
-        <div><dt>Soporte</dt><dd>{data.support}</dd></div>
+        {data.support && <div><dt>Soporte</dt><dd>{data.support}</dd></div>}
         <div><dt>Medida</dt><dd class="mono">{mm(data.size.w)} × {mm(data.size.h)} mm</dd></div>
       </dl>
 
-      <fieldset class="materiales">
-        <legend>Ver en</legend>
-        {(Object.keys(MATERIALS) as MaterialId[]).map((id) => (
-          <label class="material" style={`--ground: ${MATERIALS[id].ground}; --ink-piece: ${MATERIALS[id].ink}`}>
-            <input type="radio" name="material" value={id} checked={id === data.material} data-ground={MATERIALS[id].ground} data-ink={MATERIALS[id].ink} />
-            <span class="muestra" aria-hidden="true" />
-            {MATERIALS[id].label}
-          </label>
+      <section class="bloque colores" aria-labelledby="colores-t" data-ground={material.ground} data-ink={material.ink}>
+        <h2 id="colores-t">Colores</h2>
+        <div class="presets" role="group" aria-label="Combinaciones">
+          {(Object.keys(MATERIALS) as MaterialId[]).map((id) => (
+            <button type="button" class="preset" data-preset data-ground={MATERIALS[id].ground} data-ink={MATERIALS[id].ink} aria-pressed="false" style={`--ground: ${MATERIALS[id].ground}; --ink-piece: ${MATERIALS[id].ink}`}>
+              <span class="muestra" aria-hidden="true" />{MATERIALS[id].label}
+            </button>
+          ))}
+        </div>
+        {([['ground', 'Material', CRICUT.cartulina], ['ink', 'Corte o vinilo', CRICUT.vinilo]] as const).map(([role, name, palette]) => (
+          <div class="paleta">
+            <p class="paleta-t">{name}</p>
+            <div class="swatches" role="group" aria-label={`Color: ${name}`}>
+              {palette.map(([n, c]) => (
+                <button type="button" class="swatch" data-role={role} data-color={c} aria-pressed="false" aria-label={n} title={`${n} (aprox.)`} style={`--c: ${c}`} />
+              ))}
+              <label class="swatch propio" title="Otro color">
+                <input type="color" data-role={role} aria-label={`Otro color: ${name}`} />
+              </label>
+              <button type="button" class="icono gotero" data-eyedrop={role} hidden aria-label={`Tomar color de la pantalla: ${name}`} title="Cuentagotas">
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m11.5 4.5 4 4M13 3a2.1 2.1 0 0 1 3 3l-1.5 1.5-3-3zM12 6.5 4.5 14l-.8 2.3 2.3-.8L13.5 8" /></svg>
+              </button>
+            </div>
+          </div>
         ))}
-      </fieldset>
+        <p class="nota">Nombres de Cricut, tonos aproximados.</p>
+        <div class="foto">
+          <label class="boton secundario">
+            <input type="file" accept="image/*" data-photo class="visually-hidden" />
+            Usar una foto de fondo
+          </label>
+          <button type="button" class="boton secundario" data-photo-clear hidden>Quitar foto</button>
+        </div>
+        <p class="nota">La foto se queda en este navegador.</p>
+      </section>
 
       <section aria-labelledby="piezas-t" class="bloque">
         <h2 id="piezas-t">Piezas</h2>
@@ -71,7 +105,7 @@ const material = MATERIALS[data.material];
                   <svg class="ojo-cerrado" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 7.5S5.5 12 10 12s7.5-4.5 7.5-4.5M5 10.6 3.6 12.6M10 12v2.4M15 10.6l1.4 2" /></svg>
                 </button>
               </div>
-              <p class="significado">{l.meaning}</p>
+              {l.meaning && <p class="significado">{l.meaning}</p>}
               {textLayers.has(l.id) && (
                 <label class="texto">
                   <span>Texto</span>
@@ -86,14 +120,13 @@ const material = MATERIALS[data.material];
       <section aria-labelledby="descargar-t" class="bloque descargas">
         <h2 id="descargar-t">Descargar</h2>
         <div class="descarga">
-          <button type="button" class="boton acento" data-export="cricut">SVG para Cricut</button>
-          <p>Una capa por pieza y el texto en curvas, que es como Design Space lo corta.</p>
+          <button type="button" class="boton acento" data-export="cricut">Para Cricut</button>
+          <p>Texto en curvas.</p>
         </div>
         <div class="descarga">
-          <button type="button" class="boton" data-export="editable">SVG editable</button>
-          <p>Para Affinity: capas con nombre y el texto como texto. Instala JetBrains Mono para verlo igual.</p>
+          <button type="button" class="boton" data-export="editable">Para Affinity</button>
+          <p>Texto editable (JetBrains Mono Bold).</p>
         </div>
-        <button type="button" class="boton secundario" data-reset>Deshacer mis cambios</button>
       </section>
 
       {data.tips.length > 0 && (
@@ -103,9 +136,13 @@ const material = MATERIALS[data.material];
         </section>
       )}
 
-      <div class="historia"><Content /></div>
     </aside>
   </main>
+
+  <nav class="vecinos" aria-label="Otros diseños">
+    {prev ? <a href={base(`${prev.id}/`)} rel="prev"><span class="mono">←</span> {prev.data.title}</a> : <span />}
+    {next && <a href={base(`${next.id}/`)} rel="next">{next.data.title} <span class="mono">→</span></a>}
+  </nav>
 
   <p class="visually-hidden" aria-live="polite" data-announce></p>
 </Base>
@@ -156,19 +193,34 @@ const material = MATERIALS[data.material];
   .ficha dt { color: var(--muted); font-size: 0.92rem; }
   .ficha dd { margin: 0; }
 
-  .materiales { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
-  .materiales legend { font-size: 0.92rem; color: var(--muted); margin-bottom: var(--s2); padding: 0; }
-  .material {
+  .presets { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s4); }
+  .preset {
     display: inline-flex; align-items: center; gap: var(--s2);
     min-height: 40px; padding: var(--s1) var(--s3) var(--s1) var(--s2);
-    border: 1px solid var(--line); border-radius: 999px; font-size: 0.9rem; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 999px; background: none; font-size: 0.9rem; cursor: pointer;
     transition: border-color 150ms ease-out, background-color 150ms ease-out;
   }
-  .material:hover { border-color: var(--muted); }
-  .material:has(:checked) { border-color: var(--ink); background: #fff; }
-  .material:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 2px; }
-  .material input { position: absolute; opacity: 0; pointer-events: none; }
+  .preset:hover { border-color: var(--muted); }
+  .preset[aria-pressed='true'] { border-color: var(--ink); background: #fff; }
   .muestra { width: 1.4rem; height: 1.4rem; border-radius: 50%; background: radial-gradient(circle at 50% 50%, var(--ink-piece) 0 38%, var(--ground) 40%); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }
+  .paleta { display: grid; gap: var(--s2); margin-bottom: var(--s3); }
+  .paleta-t { font-size: 0.9rem; color: var(--muted); }
+  .swatches { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .swatch {
+    width: 30px; height: 30px; border-radius: 50%; padding: 0; cursor: pointer;
+    background: var(--c); border: 0; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18);
+    transition: scale 150ms ease-out;
+  }
+  .swatch:hover { scale: 1.12; }
+  .swatch[aria-pressed='true'] { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .propio { position: relative; background: conic-gradient(#e5762c, #f4cc2e, #1f8a4c, #2763b3, #6a3d9a, #c3242f, #e5762c); }
+  .propio input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .propio:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 2px; }
+  .gotero { width: 36px; height: 36px; }
+  .nota { font-size: 0.85rem; color: var(--muted); }
+  .foto { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); margin-bottom: var(--s2); }
+  .foto label.boton { position: relative; }
+  .foto label.boton:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 3px; }
 
   .bloque h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: var(--s3); }
 
@@ -209,11 +261,24 @@ const material = MATERIALS[data.material];
   .descarga { display: grid; gap: var(--s2); }
   .descarga p { font-size: 0.92rem; color: var(--muted); }
   .descarga .boton { justify-self: start; }
-  [data-reset] { justify-self: start; }
 
   .consejos { margin: 0; padding-left: 1.1rem; display: grid; gap: var(--s2); color: var(--ink); font-size: 0.96rem; }
   .consejos li::marker { color: var(--cantuta); }
-  .historia { color: var(--muted); font-size: 0.95rem; border-top: 1px solid var(--line); padding-top: var(--s4); }
+  .herramientas { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s3) var(--s5); }
+  .escala kbd { font: inherit; padding: 0 0.35em; border: 1px solid rgb(232 237 230 / 0.4); border-radius: 4px; }
+  .boton.claro { background: var(--mat-ink); border-color: var(--mat-ink); color: var(--mat-deep); min-height: 40px; font-size: 0.92rem; }
+  .boton.claro svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .boton.claro:disabled { opacity: 0.45; cursor: default; box-shadow: none; scale: 1; }
+
+  .vecinos {
+    display: flex; justify-content: space-between; gap: var(--s4);
+    padding: var(--s5) clamp(1rem, 3vw, 2rem) var(--s7); border-top: 1px solid var(--line);
+  }
+  .vecinos a { font-weight: 640; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; gap: var(--s2); }
+  .vecinos a:hover { color: var(--cantuta); }
+
+  /* guías magnéticas */
+  .vista :global(svg .guias line) { stroke: var(--cantuta); stroke-width: 1px; vector-effect: non-scaling-stroke; stroke-dasharray: 4 3; }
 
   /* piezas en la vista */
   .vista :global(svg g[id]) { cursor: grab; touch-action: none; }
