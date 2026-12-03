@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.astro/
+.DS_Store
+.taste-skill/
+.impeccable/
+
+# skills del agente: se restauran desde skills-lock.json
+.agents/
+.claude/skills/

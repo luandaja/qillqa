@@ -1,0 +1,150 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { MATERIALS, base, mm } from '../lib/materials';
+
+const designs = (await getCollection('designs')).sort((a, b) => a.data.order - b.data.order);
+const widest = Math.max(...designs.map((d) => d.data.size.w));
+// ancho de una sola fila: las piezas + 3 cm entre cada una (en mm)
+const row = designs.reduce((t, d) => t + d.data.size.w, 0) + 30 * (designs.length - 1);
+const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+---
+
+<Base title="qillqa" description="Taller de papelería: diseños para cortar en cartulina y vinilo, con el significado de cada pieza.">
+  <header class="cabecera">
+    <p class="marca">qillqa</p>
+    <p class="definicion"><span class="mono">qillqa</span> en quechua: escritura, dibujo, diseño.</p>
+  </header>
+
+  <main id="contenido">
+    <h1 class="tesis">Mis diseños para cortar en papel y vinilo, pieza por pieza.</h1>
+
+    <section class="mesa tapete" aria-label="Los diseños a escala real" style={`--widest: ${widest}; --row: ${row}`}>
+      <ul class="piezas" role="list">
+        {designs.map((d) => {
+          const m = MATERIALS[d.data.material];
+          return (
+            <li class="pieza" style={`--w: ${d.data.size.w}; --h: ${d.data.size.h}`}>
+              <a href={base(`${d.id}/`)} class="pieza-enlace">
+                <span
+                  class="lamina pieza-lamina"
+                  style={`--ground: ${m.ground}; --ink-piece: ${m.ink}; --mask: url('${base(`vistas/${d.id}.svg`)}')`}
+                  aria-hidden="true"
+                />
+                <span class="pieza-nombre">{d.data.title}</span>
+                <span class="pieza-medida mono">{mm(d.data.size.w)} × {mm(d.data.size.h)} mm</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+      <p class="escala mono">A escala real entre sí · 1 cuadro = 1 cm</p>
+    </section>
+
+    <section class="indice" aria-labelledby="indice-t">
+      <h2 id="indice-t">Índice</h2>
+      <table>
+        <thead>
+          <tr><th scope="col">Diseño</th><th scope="col">Material</th><th scope="col">Medida</th><th scope="col">Piezas</th><th scope="col">Fecha</th></tr>
+        </thead>
+        <tbody>
+          {designs.map((d) => (
+            <tr>
+              <th scope="row"><a href={base(`${d.id}/`)}>{d.data.title}</a><span class="fila-resumen">{d.data.summary}</span></th>
+              <td>{MATERIALS[d.data.material].label}</td>
+              <td class="mono">{mm(d.data.size.w)} × {mm(d.data.size.h)}</td>
+              <td class="mono">{d.data.layers.length}</td>
+              <td class="mono">{fecha.format(d.data.date)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <p>Cortado con una Cricut Maker 5. Cada diseño se descarga para Design Space o con el texto editable para Affinity.</p>
+    <a href="https://github.com/luandaja/qillqa">Código en GitHub</a>
+  </footer>
+</Base>
+
+<style>
+  .cabecera {
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s2) var(--s5);
+    padding: var(--s5) clamp(1rem, 4vw, 3rem) 0;
+  }
+  .marca { font-weight: 780; font-size: 1.5rem; letter-spacing: -0.03em; }
+  .definicion { color: var(--muted); font-size: 0.95rem; }
+  .definicion .mono { color: var(--ink); }
+
+  .tesis {
+    padding: var(--s7) clamp(1rem, 4vw, 3rem) var(--s6);
+    max-width: 18ch;
+    font-size: clamp(2.4rem, 6.4vw, 5.6rem);
+    font-weight: 720;
+    font-variation-settings: 'wdth' 92;
+    letter-spacing: -0.035em;
+  }
+
+  /* la mesa: todo a la misma escala; el diseño más ancho ocupa casi todo el ancho disponible */
+  .mesa {
+    --gutter: clamp(1rem, 4vw, 3rem);
+    /* 1 mm en pantalla: en una fila si cabe, si no el diseño más ancho llena el tapete (más 4 cm de margen) */
+    --mm: min(2.6px, (100vw - 2 * var(--gutter)) / (var(--widest) + 40));
+    --cm: calc(var(--mm) * 10);
+    margin: 0 var(--gutter);
+    padding: calc(var(--cm) * 2) calc(var(--cm) * 2) var(--s5);
+    border-radius: var(--radius);
+  }
+  @media (min-width: 1000px) {
+    .mesa { --mm: min(2.6px, (100vw - 2 * var(--gutter)) / (var(--row) + 40)); }
+  }
+  .piezas {
+    list-style: none; margin: 0; padding: 0;
+    display: flex; flex-wrap: wrap; align-items: flex-end;
+    gap: calc(var(--cm) * 2) calc(var(--cm) * 3);
+  }
+  .pieza-enlace { display: grid; gap: var(--s2); text-decoration: none; color: var(--mat-ink); }
+  .pieza-lamina {
+    display: block;
+    width: calc(var(--w) * var(--mm));
+    aspect-ratio: var(--w) / var(--h);
+    border-radius: 3px;
+    position: relative;
+    transition: translate 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+  }
+  .pieza-lamina::after {
+    content: ''; position: absolute; inset: 0;
+    background: var(--ink-piece);
+    mask: var(--mask) center / 100% 100% no-repeat;
+  }
+  .pieza-enlace:hover .pieza-lamina { translate: 0 -3px; box-shadow: 0 2px 2px rgb(0 0 0 / 0.2), 0 18px 30px -10px rgb(0 0 0 / 0.55); }
+  .pieza-nombre { font-weight: 640; line-height: 1.2; }
+  .pieza-enlace:hover .pieza-nombre { text-decoration: underline; text-decoration-color: var(--cantuta-soft); text-underline-offset: 0.2em; }
+  .pieza-medida { font-size: 0.8rem; color: rgb(232 237 230 / 0.78); }
+  .escala { margin-top: calc(var(--cm) * 2); font-size: 0.78rem; color: rgb(232 237 230 / 0.78); }
+
+  .indice { padding: var(--s8) clamp(1rem, 4vw, 3rem) var(--s7); }
+  .indice h2 { font-size: 1.6rem; margin-bottom: var(--s4); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.98rem; }
+  th, td { text-align: left; padding: var(--s3) var(--s4) var(--s3) 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  thead th { font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+  tbody th { font-weight: 640; }
+  .fila-resumen { display: block; font-weight: 400; color: var(--muted); max-width: 52ch; margin-top: var(--s1); }
+  td.mono { font-size: 0.88rem; white-space: nowrap; }
+
+  .pie {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s3) var(--s6);
+    padding: var(--s6) clamp(1rem, 4vw, 3rem) var(--s7);
+    border-top: 1px solid var(--line); color: var(--muted); font-size: 0.95rem;
+  }
+
+  @media (max-width: 720px) {
+    .tesis { padding-top: var(--s6); }
+    thead { display: none; }
+    tr { display: grid; grid-template-columns: 1fr auto; gap: 0 var(--s4); border-bottom: 1px solid var(--line); padding: var(--s3) 0; }
+    th, td { border: 0; padding: 0; }
+    tbody th { grid-column: 1 / -1; margin-bottom: var(--s2); }
+    td:nth-child(2) { grid-column: 1 / -1; color: var(--muted); }
+  }
+</style>

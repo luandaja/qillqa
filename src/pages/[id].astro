@@ -1,0 +1,232 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { MATERIALS, base, mm, type MaterialId } from '../lib/materials';
+import { inlineDesign } from '../lib/design-files';
+
+export async function getStaticPaths() {
+  return (await getCollection('designs')).map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { data } = entry;
+const { Content } = await render(entry);
+const svg = inlineDesign(data.svg, data.title);
+const textLayers = new Map(
+  [...svg.matchAll(/<g id="([^"]+)"[^>]*><text\b[^>]*>([^<]*)<\/text>/g)].map((m) => [
+    m[1],
+    m[2].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'),
+  ]),
+);
+const material = MATERIALS[data.material];
+---
+
+<Base title={data.title} description={data.summary}>
+  <header class="barra">
+    <a href={base()} class="volver"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>qillqa</a>
+    <p class="mono barra-medida">{mm(data.size.w)} × {mm(data.size.h)} mm</p>
+  </header>
+
+  <main id="contenido" class="banco" data-design={entry.id} data-w={data.size.w} data-h={data.size.h}>
+    <section class="mesa tapete" aria-label="Vista del diseño">
+      <figure
+        class="lamina vista"
+        style={`--ground: ${material.ground}; --ink-piece: ${material.ink}; aspect-ratio: ${data.size.w} / ${data.size.h}; --ratio: ${data.size.w / data.size.h}`}
+        set:html={svg}
+      />
+      <p class="escala mono">1 cuadro = 1 cm · arrastra una pieza para moverla</p>
+    </section>
+
+    <aside class="panel" aria-label="Piezas y descargas">
+      <h1>{data.title}</h1>
+      <p class="resumen">{data.summary}</p>
+      <dl class="ficha">
+        <div><dt>Soporte</dt><dd>{data.support}</dd></div>
+        <div><dt>Medida</dt><dd class="mono">{mm(data.size.w)} × {mm(data.size.h)} mm</dd></div>
+      </dl>
+
+      <fieldset class="materiales">
+        <legend>Ver en</legend>
+        {(Object.keys(MATERIALS) as MaterialId[]).map((id) => (
+          <label class="material" style={`--ground: ${MATERIALS[id].ground}; --ink-piece: ${MATERIALS[id].ink}`}>
+            <input type="radio" name="material" value={id} checked={id === data.material} data-ground={MATERIALS[id].ground} data-ink={MATERIALS[id].ink} />
+            <span class="muestra" aria-hidden="true" />
+            {MATERIALS[id].label}
+          </label>
+        ))}
+      </fieldset>
+
+      <section aria-labelledby="piezas-t" class="bloque">
+        <h2 id="piezas-t">Piezas</h2>
+        <ol class="capas" role="list">
+          {data.layers.map((l) => (
+            <li class="capa" data-layer={l.id}>
+              <div class="capa-cabeza">
+                <button type="button" class="capa-nombre" aria-pressed="false" data-select>{l.label}</button>
+                <button type="button" class="icono mover" data-move aria-label={`Mover ${l.label}. Usa las flechas; con Mayúsculas avanza 5 mm.`} title="Mover con las flechas">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v16M2 10h16M10 2 7.5 4.5M10 2l2.5 2.5M10 18l-2.5-2.5M10 18l2.5-2.5M2 10l2.5-2.5M2 10l2.5 2.5M18 10l-2.5-2.5M18 10l-2.5 2.5" /></svg>
+                </button>
+                <button type="button" class="icono ver" data-toggle aria-pressed="true" aria-label={`Mostrar ${l.label}`} title="Mostrar u ocultar">
+                  <svg class="ojo" viewBox="0 0 20 20" aria-hidden="true"><path d="M1.5 10S4.5 4.5 10 4.5 18.5 10 18.5 10 15.5 15.5 10 15.5 1.5 10 1.5 10Z" /><circle cx="10" cy="10" r="2.6" /></svg>
+                  <svg class="ojo-cerrado" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 7.5S5.5 12 10 12s7.5-4.5 7.5-4.5M5 10.6 3.6 12.6M10 12v2.4M15 10.6l1.4 2" /></svg>
+                </button>
+              </div>
+              <p class="significado">{l.meaning}</p>
+              {textLayers.has(l.id) && (
+                <label class="texto">
+                  <span>Texto</span>
+                  <input type="text" data-text value={textLayers.get(l.id)} spellcheck="false" autocomplete="off" />
+                </label>
+              )}
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section aria-labelledby="descargar-t" class="bloque descargas">
+        <h2 id="descargar-t">Descargar</h2>
+        <div class="descarga">
+          <button type="button" class="boton acento" data-export="cricut">SVG para Cricut</button>
+          <p>Una capa por pieza y el texto en curvas, que es como Design Space lo corta.</p>
+        </div>
+        <div class="descarga">
+          <button type="button" class="boton" data-export="editable">SVG editable</button>
+          <p>Para Affinity: capas con nombre y el texto como texto. Instala JetBrains Mono para verlo igual.</p>
+        </div>
+        <button type="button" class="boton secundario" data-reset>Deshacer mis cambios</button>
+      </section>
+
+      {data.tips.length > 0 && (
+        <section aria-labelledby="corte-t" class="bloque">
+          <h2 id="corte-t">Al cortar</h2>
+          <ul class="consejos">{data.tips.map((t) => <li>{t}</li>)}</ul>
+        </section>
+      )}
+
+      <div class="historia"><Content /></div>
+    </aside>
+  </main>
+
+  <p class="visually-hidden" aria-live="polite" data-announce></p>
+</Base>
+
+<script>
+  import '../scripts/workbench';
+</script>
+
+<style>
+  .barra {
+    display: flex; justify-content: space-between; align-items: center; gap: var(--s4);
+    padding: var(--s4) clamp(1rem, 3vw, 2rem);
+  }
+  .volver { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 760; font-size: 1.2rem; letter-spacing: -0.03em; text-decoration: none; min-height: 44px; }
+  .volver svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .volver:hover { color: var(--cantuta); }
+  .barra-medida { font-size: 0.85rem; color: var(--muted); }
+
+  .banco {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+    gap: clamp(1rem, 3vw, 2.5rem);
+    padding: 0 clamp(1rem, 3vw, 2rem) var(--s7);
+    align-items: start;
+  }
+
+  .mesa {
+    position: sticky; top: var(--s4);
+    display: grid; place-items: center; align-content: center; gap: var(--s4);
+    min-height: min(82vh, 900px);
+    padding: clamp(1.5rem, 5vw, 4rem);
+    border-radius: var(--radius);
+  }
+  .vista {
+    margin: 0;
+    width: 100%;
+    max-height: calc(min(82vh, 900px) - 8rem);
+    max-width: calc((min(82vh, 900px) - 8rem) * var(--ratio, 1));
+    border-radius: 3px;
+  }
+  .escala { font-size: 0.78rem; color: rgb(232 237 230 / 0.8); text-align: center; }
+
+  .panel { display: grid; gap: var(--s5); padding-top: var(--s2); }
+  .panel h1 { font-size: clamp(2rem, 3.2vw, 2.8rem); font-weight: 740; letter-spacing: -0.03em; }
+  .resumen { color: var(--muted); font-size: 1.08rem; }
+  .ficha { display: grid; gap: var(--s2); margin: 0; }
+  .ficha div { display: grid; grid-template-columns: 6.5rem 1fr; gap: var(--s3); }
+  .ficha dt { color: var(--muted); font-size: 0.92rem; }
+  .ficha dd { margin: 0; }
+
+  .materiales { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
+  .materiales legend { font-size: 0.92rem; color: var(--muted); margin-bottom: var(--s2); padding: 0; }
+  .material {
+    display: inline-flex; align-items: center; gap: var(--s2);
+    min-height: 40px; padding: var(--s1) var(--s3) var(--s1) var(--s2);
+    border: 1px solid var(--line); border-radius: 999px; font-size: 0.9rem; cursor: pointer;
+    transition: border-color 150ms ease-out, background-color 150ms ease-out;
+  }
+  .material:hover { border-color: var(--muted); }
+  .material:has(:checked) { border-color: var(--ink); background: #fff; }
+  .material:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 2px; }
+  .material input { position: absolute; opacity: 0; pointer-events: none; }
+  .muestra { width: 1.4rem; height: 1.4rem; border-radius: 50%; background: radial-gradient(circle at 50% 50%, var(--ink-piece) 0 38%, var(--ground) 40%); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }
+
+  .bloque h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: var(--s3); }
+
+  .capas { list-style: none; margin: 0; padding: 0; display: grid; }
+  .capa { padding: var(--s3) 0; border-top: 1px solid var(--line); display: grid; gap: var(--s2); }
+  .capa:last-child { border-bottom: 1px solid var(--line); }
+  .capa-cabeza { display: flex; align-items: center; gap: var(--s1); }
+  .capa-nombre {
+    flex: 1; text-align: left; background: none; border: 0; padding: var(--s2) var(--s2) var(--s2) 0;
+    font-weight: 650; font-size: 1.02rem; cursor: pointer; min-height: 44px; border-radius: 6px;
+  }
+  .capa-nombre:hover { color: var(--cantuta); }
+  .capa-nombre[aria-pressed='true'] { color: var(--cantuta); }
+  .capa-nombre[aria-pressed='true']::before { content: ''; display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--cantuta); margin-right: var(--s2); vertical-align: 0.12em; }
+  .icono {
+    width: 44px; height: 44px; display: grid; place-items: center; flex: none;
+    background: none; border: 1px solid transparent; border-radius: 8px; cursor: pointer; color: var(--muted);
+    transition: background-color 150ms ease-out, color 150ms ease-out;
+  }
+  .icono:hover { background: var(--paper-2); color: var(--ink); }
+  .icono svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .mover { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+  .ver .ojo-cerrado { display: none; }
+  .ver[aria-pressed='false'] .ojo { display: none; }
+  .ver[aria-pressed='false'] .ojo-cerrado { display: block; }
+  .ver[aria-pressed='false'] { color: var(--cantuta); }
+  .capa:has(.ver[aria-pressed='false']) :is(.capa-nombre, .significado) { opacity: 0.5; }
+  .significado { color: var(--muted); font-size: 0.95rem; max-width: 62ch; }
+  .texto { display: grid; gap: var(--s1); font-size: 0.9rem; color: var(--muted); }
+  .texto input {
+    font: 700 1.05rem var(--mono); color: var(--ink); background: #fff;
+    border: 1px solid var(--line); border-radius: 8px; padding: var(--s2) var(--s3); min-height: 44px;
+  }
+  .texto input:hover { border-color: var(--muted); }
+
+  .descargas { display: grid; gap: var(--s4); }
+  .descargas h2 { margin-bottom: 0; }
+  .descarga { display: grid; gap: var(--s2); }
+  .descarga p { font-size: 0.92rem; color: var(--muted); }
+  .descarga .boton { justify-self: start; }
+  [data-reset] { justify-self: start; }
+
+  .consejos { margin: 0; padding-left: 1.1rem; display: grid; gap: var(--s2); color: var(--ink); font-size: 0.96rem; }
+  .consejos li::marker { color: var(--cantuta); }
+  .historia { color: var(--muted); font-size: 0.95rem; border-top: 1px solid var(--line); padding-top: var(--s4); }
+
+  /* piezas en la vista */
+  .vista :global(svg g[id]) { cursor: grab; touch-action: none; }
+  .vista :global(svg g.arrastrando) { cursor: grabbing; }
+  .vista :global(svg g.oculta) { display: none; }
+  .vista :global(svg g.elegida :is(path, text)) { stroke: var(--cantuta); stroke-width: 2px; vector-effect: non-scaling-stroke; paint-order: stroke; }
+  .vista:has(:global(g.elegida)) :global(svg g[id]:not(.elegida)) { opacity: 0.55; }
+  .vista :global(svg) { -webkit-user-select: none; user-select: none; }
+  .vista :global(svg text) { font-family: var(--mono); }
+
+  @media (max-width: 900px) {
+    .banco { grid-template-columns: 1fr; }
+    .mesa { position: relative; top: 0; min-height: 0; padding: var(--s5) var(--s4); }
+    .vista { max-height: none; max-width: 100%; }
+  }
+</style>
