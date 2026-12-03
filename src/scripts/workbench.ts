@@ -41,9 +41,43 @@ const isDirty = () =>
   (state.colors !== undefined && (state.colors.ground !== DEFAULT.ground || state.colors.ink !== DEFAULT.ink)) ||
   hasPhoto() ||
   Object.entries(state.layers).some(([id, l]) => l.dx || l.dy || l.hidden || (l.text !== undefined && l.text !== original.get(id)));
-const save = () => {
-  localStorage.setItem(KEY, JSON.stringify(state));
+// ---------- historial: cada cambio guardado se puede deshacer (⌘Z / Ctrl+Z) y rehacer ----------
+type Snap = { state: string; photos: { ground: string | null; ink: string | null } };
+const undoStack: Snap[] = [];
+const redoStack: Snap[] = [];
+let last: Snap | undefined;
+let lastGroup = '';
+let lastTime = 0;
+const undoBtn = main.querySelector<HTMLButtonElement>('[data-undo]')!;
+const redoBtn = main.querySelector<HTMLButtonElement>('[data-redo]')!;
+const snapshot = (): Snap => ({
+  state: JSON.stringify(state),
+  photos: { ground: localStorage.getItem(photoKey('ground')), ink: localStorage.getItem(photoKey('ink')) },
+});
+const sameSnap = (a: Snap, b: Snap) => a.state === b.state && a.photos.ground === b.photos.ground && a.photos.ink === b.photos.ink;
+function updateHistoryButtons() {
+  undoBtn.disabled = undoStack.length === 0;
+  redoBtn.disabled = redoStack.length === 0;
   resetBtn.disabled = !isDirty();
+}
+
+/** guarda y anota en el historial; cambios seguidos del mismo `group` (teclear, flechas, color) cuentan como uno */
+const save = (group = '') => {
+  localStorage.setItem(KEY, JSON.stringify(state));
+  const snap = snapshot();
+  const now = performance.now();
+  if (last && !sameSnap(snap, last)) {
+    const merge = group !== '' && group === lastGroup && now - lastTime < 1000;
+    if (!merge) {
+      undoStack.push(last);
+      if (undoStack.length > 100) undoStack.shift();
+    }
+    redoStack.length = 0;
+    last = snap;
+  }
+  lastGroup = group;
+  lastTime = now;
+  updateHistoryButtons();
 };
 
 function apply(id: string) {
@@ -90,7 +124,7 @@ function setColor(role: keyof Colors, value: string) {
   state.colors = { ...(state.colors ?? DEFAULT), [role]: value };
   applyColors();
   applyPhotos();
-  save();
+  save(`color:${role}`);
 }
 
 // fotos: la del fondo de la lámina va detrás; la de las piezas las rellena con un patrón SVG
@@ -180,7 +214,8 @@ if ('EyeDropper' in window) {
 groups.forEach((_g, id) => apply(id));
 applyColors();
 applyPhotos();
-resetBtn.disabled = !isDirty();
+last = snapshot();
+updateHistoryButtons();
 document.fonts.ready.then(() => svg.querySelectorAll('text').forEach(fitText));
 
 // ---------- escala del tapete: la cuadrícula mide 1 cm de verdad respecto al diseño ----------
@@ -335,7 +370,7 @@ items.forEach((li, id) => {
     s.dx = clamp(s.dx + a[0] * step, -W, W);
     s.dy = clamp(s.dy + a[1] * step, -H, H);
     apply(id);
-    save();
+    save(`move:${id}`);
     say(`${label(id)} movida ${step} mm ${a[2]}`);
   });
   li.querySelector('[data-toggle]')!.addEventListener('click', () => {
@@ -348,27 +383,75 @@ items.forEach((li, id) => {
   li.querySelector<HTMLInputElement>('[data-text]')?.addEventListener('input', (e) => {
     layer(id).text = (e.target as HTMLInputElement).value;
     apply(id);
-    save();
+    save(`text:${id}`);
   });
 });
 
-main.querySelector('[data-reset]')!.addEventListener('click', () => {
-  localStorage.removeItem(KEY);
-  state = { layers: {} };
+function renderAll() {
   groups.forEach((g, id) => {
     const t = g.querySelector('text');
-    if (t && original.get(id) !== undefined) t.textContent = original.get(id)!;
-    const input = items.get(id)?.querySelector<HTMLInputElement>('[data-text]');
-    if (input && original.get(id) !== undefined) input.value = original.get(id)!;
+    if (t) {
+      const value = state.layers[id]?.text ?? original.get(id) ?? '';
+      t.textContent = value;
+      const input = items.get(id)?.querySelector<HTMLInputElement>('[data-text]');
+      if (input) input.value = value;
+    }
     apply(id);
   });
-  localStorage.removeItem(photoKey('ground'));
-  localStorage.removeItem(photoKey('ink'));
   applyColors();
   applyPhotos();
+}
+
+function restore(snap: Snap) {
+  state = JSON.parse(snap.state) as State;
+  (['ground', 'ink'] as const).forEach((role) => {
+    const photo = snap.photos[role];
+    if (photo) localStorage.setItem(photoKey(role), photo);
+    else localStorage.removeItem(photoKey(role));
+  });
+  localStorage.setItem(KEY, snap.state);
+  renderAll();
+  last = snapshot();
+  lastGroup = '';
+  updateHistoryButtons();
+}
+
+function undo() {
+  const prev = undoStack.pop();
+  if (!prev || !last) return;
+  redoStack.push(last);
+  restore(prev);
+  say('Deshecho');
+}
+
+function redo() {
+  const nextSnap = redoStack.pop();
+  if (!nextSnap || !last) return;
+  undoStack.push(last);
+  restore(nextSnap);
+  say('Rehecho');
+}
+
+undoBtn.addEventListener('click', undo);
+redoBtn.addEventListener('click', redo);
+document.addEventListener('keydown', (e) => {
+  if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+  // dentro de un campo de texto, ⌘Z deshace lo escrito (lo hace el navegador)
+  if ((e.target as HTMLElement).matches?.('input[type="text"], textarea')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); redo(); }
+});
+
+// restaurar también se puede deshacer
+resetBtn.addEventListener('click', () => {
+  state = { layers: {} };
+  localStorage.removeItem(photoKey('ground'));
+  localStorage.removeItem(photoKey('ink'));
+  renderAll();
   select(null);
-  resetBtn.disabled = true;
-  say('Diseño restaurado');
+  save();
+  say('Diseño restaurado. ⌘Z para volver');
 });
 
 // ---------- descargas ----------

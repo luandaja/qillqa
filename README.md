@@ -11,7 +11,7 @@ En cada diseño:
 - **Editar textos**: se achican si ya no caben.
 - **Colores**: presets, colores Cricut (nombres reales, tonos aproximados), color libre, cuentagotas.
 - **Fotos**: una del material (lo que queda después de cortar) y otra del fondo (lo que se ve). Solo en tu navegador.
-- **Restaurar original**.
+- **Deshacer y rehacer**: ⌘Z / Ctrl+Z y ⇧⌘Z / Ctrl+Y (también deshace «Restaurar original»).
 - **Descargar** para Cricut o para Affinity.
 
 ## ¿Qué entiende cada programa?

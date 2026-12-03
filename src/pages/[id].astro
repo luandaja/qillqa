@@ -46,6 +46,14 @@ const ROWS = [
       />
       <div class="herramientas">
         <p class="escala mono">1 cuadro = 1 cm · <kbd>Alt</kbd> mueve sin imán</p>
+        <div class="historial" role="group" aria-label="Historial">
+          <button type="button" class="icono-claro" data-undo disabled aria-label="Deshacer (⌘Z o Ctrl+Z)" title="Deshacer (⌘Z)">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 5 3.5 9l4 4M4 9h8.5a4.5 4.5 0 0 1 0 9H10" /></svg>
+          </button>
+          <button type="button" class="icono-claro" data-redo disabled aria-label="Rehacer (⇧⌘Z o Ctrl+Y)" title="Rehacer (⇧⌘Z)">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.5 5 4 4-4 4M16 9H7.5a4.5 4.5 0 0 0 0 9H10" /></svg>
+          </button>
+        </div>
         <button type="button" class="boton claro" data-reset disabled>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 9.5a6.5 6.5 0 1 1 1.9 4.6M3.5 4.5v5h5" /></svg>
           Restaurar original
@@ -277,6 +285,16 @@ const ROWS = [
   .boton.claro { background: var(--mat-ink); border-color: var(--mat-ink); color: var(--mat-deep); min-height: 40px; font-size: 0.92rem; }
   .boton.claro svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .boton.claro:disabled { opacity: 0.45; cursor: default; box-shadow: none; scale: 1; }
+  .historial { display: flex; gap: var(--s1); }
+  .icono-claro {
+    width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--radius);
+    background: rgb(232 237 230 / 0.12); border: 1px solid rgb(232 237 230 / 0.3); color: var(--mat-ink); cursor: pointer;
+    transition: background-color 150ms ease-out, scale 150ms ease-out;
+  }
+  .icono-claro:hover { background: rgb(232 237 230 / 0.22); }
+  .icono-claro:active { scale: 0.95; }
+  .icono-claro:disabled { opacity: 0.35; cursor: default; scale: 1; }
+  .icono-claro svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
   .vecinos {
     display: flex; justify-content: space-between; gap: var(--s4);
