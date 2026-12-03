@@ -37,10 +37,9 @@ const layer = (id: string): LayerState => (state.layers[id] ??= { dx: 0, dy: 0, 
 const resetBtn = main.querySelector<HTMLButtonElement>('[data-reset]')!;
 const colorBox = main.querySelector<HTMLElement>('.colores')!;
 const DEFAULT: Colors = { ground: colorBox.dataset.ground!, ink: colorBox.dataset.ink! };
-const PHOTO_KEY = `${KEY}:foto`;
 const isDirty = () =>
   (state.colors !== undefined && (state.colors.ground !== DEFAULT.ground || state.colors.ink !== DEFAULT.ink)) ||
-  localStorage.getItem(PHOTO_KEY) !== null ||
+  hasPhoto() ||
   Object.entries(state.layers).some(([id, l]) => l.dx || l.dy || l.hidden || (l.text !== undefined && l.text !== original.get(id)));
 const save = () => {
   localStorage.setItem(KEY, JSON.stringify(state));
@@ -90,32 +89,49 @@ function applyColors() {
 function setColor(role: keyof Colors, value: string) {
   state.colors = { ...(state.colors ?? DEFAULT), [role]: value };
   applyColors();
+  applyPhotos();
   save();
 }
 
-function applyPhoto() {
-  const photo = localStorage.getItem(PHOTO_KEY);
-  figure.style.backgroundImage = photo ? `url(${photo})` : '';
-  figure.style.backgroundSize = photo ? 'cover' : '';
-  figure.style.backgroundPosition = photo ? 'center' : '';
-  colorBox.querySelector<HTMLButtonElement>('[data-photo-clear]')!.hidden = !photo;
+// fotos: la del fondo de la lámina va detrás; la de las piezas las rellena con un patrón SVG
+const photoKey = (role: keyof Colors) => `${KEY}:foto-${role}`;
+const legacy = localStorage.getItem(`${KEY}:foto`);
+if (legacy) { localStorage.setItem(photoKey('ground'), legacy); localStorage.removeItem(`${KEY}:foto`); }
+const hasPhoto = () => localStorage.getItem(photoKey('ground')) !== null || localStorage.getItem(photoKey('ink')) !== null;
+
+function applyPhotos() {
+  const ground = localStorage.getItem(photoKey('ground'));
+  figure.style.backgroundImage = ground ? `url(${ground})` : '';
+  figure.style.backgroundSize = ground ? 'cover' : '';
+  figure.style.backgroundPosition = ground ? 'center' : '';
+
+  const ink = localStorage.getItem(photoKey('ink'));
+  svg.querySelector('#foto-piezas')?.closest('defs')?.remove();
+  if (ink) {
+    const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+    defs.innerHTML = `<pattern id="foto-piezas" patternUnits="userSpaceOnUse" width="${W}" height="${H}">`
+      + `<image href="${ink}" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/></pattern>`;
+    svg.prepend(defs);
+    figure.style.setProperty('--ink-piece', 'url(#foto-piezas)');
+  }
+  colorBox.querySelectorAll<HTMLButtonElement>('[data-photo-clear]').forEach((b) =>
+    (b.hidden = !localStorage.getItem(photoKey(b.dataset.photoClear as keyof Colors))));
 }
 
 // la foto se achica a 1600 px y se guarda solo en este navegador
-async function loadPhoto(file: File) {
+async function loadPhoto(file: File, role: keyof Colors) {
   const bmp = await createImageBitmap(file);
   const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
   const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) });
   canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
   const url = canvas.toDataURL('image/jpeg', 0.85);
   try {
-    localStorage.setItem(PHOTO_KEY, url);
+    localStorage.setItem(photoKey(role), url);
   } catch {
-    say('La foto es muy pesada para guardarla; se ve solo hasta que recargues');
-    figure.style.backgroundImage = `url(${url})`;
+    say('La foto es muy pesada para guardarla en el navegador');
     return;
   }
-  applyPhoto();
+  applyPhotos();
   save();
 }
 
@@ -123,6 +139,7 @@ colorBox.querySelectorAll<HTMLButtonElement>('[data-preset]').forEach((b) =>
   b.addEventListener('click', () => {
     state.colors = { ground: b.dataset.ground!, ink: b.dataset.ink! };
     applyColors();
+    applyPhotos();
     save();
   }),
 );
@@ -132,16 +149,21 @@ colorBox.querySelectorAll<HTMLButtonElement>('.swatch[data-color]').forEach((b) 
 colorBox.querySelectorAll<HTMLInputElement>('input[type="color"]').forEach((i) =>
   i.addEventListener('input', () => setColor(i.dataset.role as keyof Colors, i.value)),
 );
-colorBox.querySelector<HTMLInputElement>('[data-photo]')!.addEventListener('change', (e) => {
-  const file = (e.target as HTMLInputElement).files?.[0];
-  if (file) loadPhoto(file).catch(() => say('No se pudo abrir esa imagen'));
-  (e.target as HTMLInputElement).value = '';
-});
-colorBox.querySelector('[data-photo-clear]')!.addEventListener('click', () => {
-  localStorage.removeItem(PHOTO_KEY);
-  applyPhoto();
-  save();
-});
+colorBox.querySelectorAll<HTMLInputElement>('[data-photo]').forEach((input) =>
+  input.addEventListener('change', () => {
+    const file = input.files?.[0];
+    if (file) loadPhoto(file, input.dataset.photo as keyof Colors).catch(() => say('No se pudo abrir esa imagen'));
+    input.value = '';
+  }),
+);
+colorBox.querySelectorAll<HTMLButtonElement>('[data-photo-clear]').forEach((b) =>
+  b.addEventListener('click', () => {
+    localStorage.removeItem(photoKey(b.dataset.photoClear as keyof Colors));
+    applyColors();
+    applyPhotos();
+    save();
+  }),
+);
 // cuentagotas del navegador (Chrome y Edge): toma el color exacto de tu foto o de cualquier parte de la pantalla
 if ('EyeDropper' in window) {
   colorBox.querySelectorAll<HTMLButtonElement>('[data-eyedrop]').forEach((b) => {
@@ -157,7 +179,7 @@ if ('EyeDropper' in window) {
 
 groups.forEach((_g, id) => apply(id));
 applyColors();
-applyPhoto();
+applyPhotos();
 resetBtn.disabled = !isDirty();
 document.fonts.ready.then(() => svg.querySelectorAll('text').forEach(fitText));
 
@@ -340,9 +362,10 @@ main.querySelector('[data-reset]')!.addEventListener('click', () => {
     if (input && original.get(id) !== undefined) input.value = original.get(id)!;
     apply(id);
   });
-  localStorage.removeItem(PHOTO_KEY);
+  localStorage.removeItem(photoKey('ground'));
+  localStorage.removeItem(photoKey('ink'));
   applyColors();
-  applyPhoto();
+  applyPhotos();
   select(null);
   resetBtn.disabled = true;
   say('Diseño restaurado');

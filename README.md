@@ -10,7 +10,7 @@ En cada diseño:
 - **Ocultar** piezas: no salen en la descarga.
 - **Editar textos**: se achican si ya no caben.
 - **Colores**: presets, colores Cricut (nombres reales, tonos aproximados), color libre, cuentagotas.
-- **Foto de fondo**: la tuya, solo en tu navegador.
+- **Fotos**: una del material (lo que queda después de cortar) y otra del fondo (lo que se ve). Solo en tu navegador.
 - **Restaurar original**.
 - **Descargar** para Cricut o para Affinity.
 

@@ -22,6 +22,13 @@ const textLayers = new Map(
   ]),
 );
 const material = MATERIALS[data.material];
+// en una tarjeta lo que queda es el fondo de la lámina y lo cortado deja ver lo de atrás;
+// en vinilo lo que queda son las piezas y el fondo es donde se pegan
+const card = data.material === 'cartulina';
+const ROWS = [
+  { name: 'Material', hint: 'lo que queda después de cortar', role: card ? 'ground' : 'ink', palette: card ? CRICUT.cartulina : CRICUT.vinilo },
+  { name: 'Fondo', hint: card ? 'lo que se ve por donde se corta' : 'donde se pega el vinilo', role: card ? 'ink' : 'ground', palette: CRICUT.cartulina },
+] as const;
 ---
 
 <Base title={data.title} description={data.summary}>
@@ -63,9 +70,9 @@ const material = MATERIALS[data.material];
             </button>
           ))}
         </div>
-        {([['ground', 'Material', CRICUT.cartulina], ['ink', 'Corte o vinilo', CRICUT.vinilo]] as const).map(([role, name, palette]) => (
+        {ROWS.map(({ name, hint, role, palette }) => (
           <div class="paleta">
-            <p class="paleta-t">{name}</p>
+            <p class="paleta-t"><strong>{name}</strong> · {hint}</p>
             <div class="swatches" role="group" aria-label={`Color: ${name}`}>
               {palette.map(([n, c]) => (
                 <button type="button" class="swatch" data-role={role} data-color={c} aria-pressed="false" aria-label={n} title={`${n} (aprox.)`} style={`--c: ${c}`} />
@@ -77,17 +84,16 @@ const material = MATERIALS[data.material];
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m11.5 4.5 4 4M13 3a2.1 2.1 0 0 1 3 3l-1.5 1.5-3-3zM12 6.5 4.5 14l-.8 2.3 2.3-.8L13.5 8" /></svg>
               </button>
             </div>
+            <div class="foto">
+              <label class="boton secundario">
+                <input type="file" accept="image/*" data-photo={role} class="visually-hidden" />
+                Foto del {name.toLowerCase()}
+              </label>
+              <button type="button" class="boton secundario" data-photo-clear={role} hidden>Quitar</button>
+            </div>
           </div>
         ))}
-        <p class="nota">Nombres de Cricut, tonos aproximados.</p>
-        <div class="foto">
-          <label class="boton secundario">
-            <input type="file" accept="image/*" data-photo class="visually-hidden" />
-            Usar una foto de fondo
-          </label>
-          <button type="button" class="boton secundario" data-photo-clear hidden>Quitar foto</button>
-        </div>
-        <p class="nota">La foto se queda en este navegador.</p>
+        <p class="nota">Colores con nombre de Cricut, tonos aproximados. Las fotos se quedan en este navegador.</p>
       </section>
 
       <section aria-labelledby="piezas-t" class="bloque">
@@ -203,8 +209,9 @@ const material = MATERIALS[data.material];
   .preset:hover { border-color: var(--muted); }
   .preset[aria-pressed='true'] { border-color: var(--ink); background: #fff; }
   .muestra { width: 1.4rem; height: 1.4rem; border-radius: 50%; background: radial-gradient(circle at 50% 50%, var(--ink-piece) 0 38%, var(--ground) 40%); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }
-  .paleta { display: grid; gap: var(--s2); margin-bottom: var(--s3); }
+  .paleta { display: grid; gap: var(--s2); margin-bottom: var(--s5); }
   .paleta-t { font-size: 0.9rem; color: var(--muted); }
+  .paleta-t strong { color: var(--ink); font-weight: 650; }
   .swatches { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .swatch {
     width: 30px; height: 30px; border-radius: 50%; padding: 0; cursor: pointer;
@@ -218,7 +225,8 @@ const material = MATERIALS[data.material];
   .propio:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 2px; }
   .gotero { width: 36px; height: 36px; }
   .nota { font-size: 0.85rem; color: var(--muted); }
-  .foto { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); margin-bottom: var(--s2); }
+  .foto { display: flex; flex-wrap: wrap; gap: var(--s2); }
+  .foto .boton { min-height: 40px; font-size: 0.92rem; }
   .foto label.boton { position: relative; }
   .foto label.boton:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 3px; }
 
