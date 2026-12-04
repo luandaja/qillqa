@@ -14,6 +14,18 @@ En cada diseño:
 - **Deshacer y rehacer**: ⌘Z / Ctrl+Z y ⇧⌘Z / Ctrl+Y (también deshace «Restaurar original»).
 - **Descargar** para Cricut o para Affinity.
 
+## Botones
+
+**https://luandaja.github.io/qillqa/botones/** · diseñador para la botonera: cuadrados (corte 60 mm, se ven 50) y circulares (corte 69 mm, se ven 58).
+
+- Fondo liso, degradado o tejido (rombos, grada, zigzag, chakana, rayas).
+- Textos con 9 fuentes, borde y sombra.
+- Imágenes: mover, acercar (rueda), girar, espejo, recorte con forma y marco, filtros (b/n, sepia, duotono, posterizar, brillo, contraste, saturación) y **quitar fondo** (varita, borrador, recuperar).
+- Varios diseños guardados en el navegador (IndexedDB, con sus fotos); cada uno con sus copias.
+- PDF A4 a 300 dpi para imprimir, SVG de corte para Cricut (zip si son varias hojas), PNG de un botón.
+
+Las medidas están en `src/lib/botones/config.ts`.
+
 ## ¿Qué entiende cada programa?
 
 | | Capas por pieza | Texto editable |

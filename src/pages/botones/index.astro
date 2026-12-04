@@ -1,0 +1,370 @@
+---
+import '@fontsource/anton/400.css';
+import '@fontsource/archivo-black/400.css';
+import '@fontsource/rubik-mono-one/400.css';
+import '@fontsource-variable/fraunces';
+import '@fontsource/dm-serif-display/400.css';
+import '@fontsource/pacifico/400.css';
+import '@fontsource-variable/caveat';
+import Base from '../../layouts/Base.astro';
+import { base } from '../../lib/materials';
+import { SHAPES, print } from '../../lib/botones/config';
+import { FONTS, MASKS, MODES, PATTERNS } from '../../lib/botones/model';
+
+const SWATCHES = ['#ffffff', '#18211d', '#b3124c', '#f6dbe3', '#25594b', '#17785a', '#f4cc2e', '#e5762c', '#7b2135', '#2e3b7c', '#3a77a6', '#dccdb0', '#c29a6b', '#5a2c85'];
+
+const range = (min: number, max: number, step: number) => ({ type: 'range', min, max, step });
+---
+
+<Base title="Botones" description="Diseñador de botones cuadrados y redondos para la botonera: hojas A4 para imprimir y corte para Cricut.">
+  <header class="barra">
+    <a href={base()} class="volver"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>qillqa</a>
+    <p class="mono barra-medida" data-size></p>
+  </header>
+
+  <datalist id="paleta">{SWATCHES.map((c) => <option value={c} />)}</datalist>
+
+  <main id="contenido" class="estudio">
+    <!-- biblioteca -->
+    <section class="biblioteca" aria-labelledby="bib-t">
+      <div class="bib-cabeza">
+        <h2 id="bib-t">Mis botones</h2>
+        <button class="boton chico" type="button" data-new>Nuevo</button>
+      </div>
+      <ul class="bib-lista" role="list" data-library></ul>
+      <p class="nota">Se guardan en este navegador, con sus fotos.</p>
+    </section>
+
+    <!-- mesa -->
+    <section class="mesa tapete" aria-label="Botón">
+      <canvas class="lienzo" data-canvas tabindex="0" aria-label="Vista del botón. Arrastra una capa para moverla; flechas para ajustar."></canvas>
+      <div class="mesa-pie">
+        <p class="mono leyenda"><span class="raya doblez"></span>se dobla <span class="raya segura"></span>zona segura</p>
+        <div class="historial">
+          <label class="check"><input type="checkbox" data-guides checked /> Guías</label>
+          <button class="icono" type="button" data-undo aria-label="Deshacer (⌘Z)" title="Deshacer (⌘Z)" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5 3 9l4 4M3.5 9H12a5 5 0 0 1 0 10h-2" /></svg></button>
+          <button class="icono" type="button" data-redo aria-label="Rehacer (⇧⌘Z)" title="Rehacer (⇧⌘Z)" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m13 5 4 4-4 4M16.5 9H8a5 5 0 0 0 0 10h2" /></svg></button>
+        </div>
+      </div>
+      <p class="visually-hidden" aria-live="polite" data-say></p>
+    </section>
+
+    <!-- panel -->
+    <aside class="panel" aria-label="Ajustes">
+      <section class="bloque">
+        <h2>Botón</h2>
+        <label class="campo">Nombre <input type="text" data-d="name" autocomplete="off" /></label>
+        <fieldset class="segmento">
+          <legend>Forma</legend>
+          {Object.entries(SHAPES).map(([id, s]) => (
+            <label><input type="radio" name="forma" value={id} data-d="shape" />{s.label}<small>{s.size}</small></label>
+          ))}
+        </fieldset>
+      </section>
+
+      <section class="bloque">
+        <h2>Fondo</h2>
+        <fieldset class="segmento">
+          <legend class="visually-hidden">Tipo de fondo</legend>
+          <label><input type="radio" name="fondo" value="solid" data-bg="kind" />Liso</label>
+          <label><input type="radio" name="fondo" value="gradient" data-bg="kind" />Degradado</label>
+          <label><input type="radio" name="fondo" value="pattern" data-bg="kind" />Tejido</label>
+        </fieldset>
+        <div class="fila">
+          <label class="campo color"><span data-bglabel-a>Color</span><input type="color" list="paleta" data-bg="a" /></label>
+          <label class="campo color" data-bgkind="gradient pattern"><span data-bglabel-b>Color 2</span><input type="color" list="paleta" data-bg="b" /></label>
+        </div>
+        <label class="campo" data-bgkind="gradient">Ángulo <input {...range(0, 360, 5)} data-bg="angle" /></label>
+        <div class="fila" data-bgkind="pattern">
+          <label class="campo">Motivo
+            <select data-bg="pattern">{Object.entries(PATTERNS).map(([id, label]) => <option value={id}>{label}</option>)}</select>
+          </label>
+          <label class="campo">Tamaño <input {...range(3, 25, 0.5)} data-bg="tile" /></label>
+        </div>
+      </section>
+
+      <section class="bloque">
+        <div class="bloque-cabeza">
+          <h2>Capas</h2>
+          <div class="acciones">
+            <button class="boton chico secundario" type="button" data-add-text>+ Texto</button>
+            <label class="boton chico secundario archivo">+ Imagen<input type="file" accept="image/*" data-add-image class="visually-hidden" /></label>
+          </div>
+        </div>
+        <ol class="capas" role="list" data-layers></ol>
+        <p class="nota">También puedes soltar una imagen sobre el botón.</p>
+      </section>
+
+      <!-- texto -->
+      <section class="bloque" data-for="text" hidden>
+        <h2>Texto</h2>
+        <label class="campo">Frase <textarea rows="2" data-l="text"></textarea></label>
+        <div class="fila">
+          <label class="campo crece">Fuente
+            <select data-l="font">{FONTS.map((f) => <option value={f.family} style={`font-family: '${f.family}'`}>{f.label}</option>)}</select>
+          </label>
+          <label class="campo">Grosor <select data-l="weight" data-weights></select></label>
+        </div>
+        <div class="fila">
+          <label class="campo color">Color <input type="color" list="paleta" data-l="color" /></label>
+          <label class="campo crece">Tamaño <span class="mono valor" data-out="size"></span><input {...range(3, 30, 0.5)} data-l="size" /></label>
+        </div>
+        <label class="campo">Espacio entre letras <input {...range(-1, 4, 0.1)} data-l="spacing" /></label>
+        <div class="fila">
+          <label class="campo color">Borde <input type="color" list="paleta" data-l="outlineColor" /></label>
+          <label class="campo crece">Grosor del borde <input {...range(0, 2.5, 0.1)} data-l="outline" /></label>
+        </div>
+        <div class="fila">
+          <label class="campo color">Sombra <input type="color" list="paleta" data-l="shadowColor" /></label>
+          <label class="campo crece">Sombra <input {...range(0, 3, 0.1)} data-l="shadow" /></label>
+        </div>
+        <label class="campo">Giro <span class="mono valor" data-out="rot"></span><input {...range(-180, 180, 1)} data-l="rot" /></label>
+      </section>
+
+      <!-- imagen -->
+      <section class="bloque" data-for="image" hidden>
+        <h2>Imagen</h2>
+        <label class="campo">Tamaño <span class="mono valor" data-out="w"></span><input {...range(5, 200, 0.5)} data-l="w" /></label>
+        <label class="campo">Giro <span class="mono valor" data-out="rot"></span><input {...range(-180, 180, 1)} data-l="rot" /></label>
+        <div class="acciones">
+          <label class="check"><input type="checkbox" data-l="flip" /> Espejo</label>
+          <button class="boton chico secundario" type="button" data-cutout>Quitar fondo…</button>
+          <button class="boton chico secundario" type="button" data-fit>Llenar la cara</button>
+        </div>
+
+        <h3>Recorte</h3>
+        <div class="fila">
+          <label class="campo crece">Forma
+            <select data-l="mask.shape">{Object.entries(MASKS).map(([id, label]) => <option value={id}>{label}</option>)}</select>
+          </label>
+          <label class="campo crece" data-masked>Tamaño <input {...range(10, 69, 0.5)} data-l="mask.size" /></label>
+        </div>
+        <div class="fila" data-masked>
+          <label class="campo color">Marco <input type="color" list="paleta" data-l="mask.color" /></label>
+          <label class="campo crece">Grosor del marco <input {...range(0, 4, 0.1)} data-l="mask.stroke" /></label>
+        </div>
+
+        <h3>Filtro</h3>
+        <label class="campo">Estilo
+          <select data-l="filter.mode">{Object.entries(MODES).map(([id, label]) => <option value={id}>{label}</option>)}</select>
+        </label>
+        <div class="fila" data-mode="duo">
+          <label class="campo color">Sombras <input type="color" list="paleta" data-l="filter.dark" /></label>
+          <label class="campo color">Luces <input type="color" list="paleta" data-l="filter.light" /></label>
+        </div>
+        <label class="campo" data-mode="poster">Tonos <span class="mono valor" data-out="filter.levels"></span><input {...range(2, 8, 1)} data-l="filter.levels" /></label>
+        <label class="campo">Brillo <input {...range(-100, 100, 1)} data-l="filter.bright" /></label>
+        <label class="campo">Contraste <input {...range(-100, 100, 1)} data-l="filter.contrast" /></label>
+        <label class="campo">Saturación <input {...range(-100, 100, 1)} data-l="filter.sat" /></label>
+      </section>
+
+      <!-- imprimir -->
+      <section class="bloque" aria-labelledby="imp-t">
+        <h2 id="imp-t">Imprimir</h2>
+        <p class="nota" data-tally></p>
+        <div class="fila">
+          <label class="campo">Copias de este <input type="number" min="0" max="240" step="1" data-d="qty" inputmode="numeric" /></label>
+          <button class="boton chico secundario" type="button" data-fill>Llenar la hoja</button>
+        </div>
+        <canvas class="hoja" data-sheet aria-label="Primera hoja"></canvas>
+        <label class="check"><input type="checkbox" data-press="cut" checked /> Líneas de corte</label>
+        <label class="check"><input type="checkbox" data-press="tone" checked /> Aclarar oscuros para papel</label>
+        <details class="calibrar">
+          <summary>Mover lo impreso (mm)</summary>
+          <p class="nota">Cada impresora deja su propio borde. Imprime una hoja, córtala y pon aquí cuánto se corrió el corte (positivo: a la derecha o más abajo). Mueve el PDF y el SVG juntos.</p>
+          <div class="fila">
+            <label class="campo">A la derecha <input type="number" min={-print.reach} max={print.reach} step="0.5" data-press="x" /></label>
+            <label class="campo">Hacia abajo <input type="number" min={-print.reach} max={print.reach} step="0.5" data-press="y" /></label>
+          </div>
+        </details>
+        <div class="descargas">
+          <button class="boton acento" type="button" data-pdf>PDF para imprimir</button>
+          <button class="boton secundario" type="button" data-svg>Corte para Cricut</button>
+          <button class="boton secundario" type="button" data-png>PNG de este botón</button>
+        </div>
+        <p class="nota">Imprime al 100 %, sin «ajustar a la página». En Design Space sube el SVG sin cambiarle el tamaño, usa «Adjuntar» y pon la hoja en la esquina de arriba a la izquierda del tapete.</p>
+      </section>
+    </aside>
+  </main>
+
+  <!-- quitar fondo -->
+  <dialog class="recorte" data-cutout-dialog aria-labelledby="rec-t">
+    <form method="dialog" class="recorte-cabeza">
+      <h2 id="rec-t">Quitar fondo</h2>
+      <button class="icono" value="cancel" aria-label="Cerrar"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg></button>
+    </form>
+    <div class="recorte-herramientas">
+      <fieldset class="segmento">
+        <legend class="visually-hidden">Herramienta</legend>
+        <label><input type="radio" name="herr" value="wand" checked />Varita</label>
+        <label><input type="radio" name="herr" value="erase" />Borrador</label>
+        <label><input type="radio" name="herr" value="restore" />Recuperar</label>
+      </fieldset>
+      <label class="campo" data-tool="wand">Parecido <span class="mono valor" data-cut-out="tol"></span><input type="range" min="2" max="120" step="1" value="32" data-cut="tol" /></label>
+      <label class="check" data-tool="wand"><input type="checkbox" data-cut="contig" checked /> Solo la zona tocada</label>
+      <label class="campo" data-tool="erase restore" hidden>Pincel <input type="range" min="4" max="160" step="1" value="40" data-cut="brush" /></label>
+    </div>
+    <div class="recorte-lienzo"><canvas data-cut-canvas></canvas></div>
+    <div class="recorte-pie">
+      <p class="nota">Toca el fondo con la varita. Lo cuadriculado queda transparente.</p>
+      <div class="acciones">
+        <button class="boton chico secundario" type="button" data-cut-undo>Deshacer</button>
+        <button class="boton chico secundario" type="button" data-cut-cancel>Cancelar</button>
+        <button class="boton chico" type="button" data-cut-done>Listo</button>
+      </div>
+    </div>
+  </dialog>
+</Base>
+
+<script>
+  import '../../scripts/botones';
+</script>
+
+<style>
+  .barra {
+    display: flex; align-items: center; justify-content: space-between; gap: var(--s4);
+    padding: var(--s4) clamp(1rem, 3vw, 2rem);
+  }
+  .volver { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 760; font-size: 1.25rem; text-decoration: none; letter-spacing: -0.03em; }
+  .volver svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; }
+  .barra-medida { color: var(--muted); font-size: 0.85rem; }
+
+  .estudio {
+    display: grid; gap: var(--s4);
+    grid-template-columns: 13rem minmax(0, 1fr) 22rem;
+    align-items: start;
+    padding: 0 clamp(1rem, 3vw, 2rem) var(--s7);
+  }
+  @media (max-width: 1100px) { .estudio { grid-template-columns: minmax(0, 1fr) 21rem; } .biblioteca { grid-column: 1 / -1; } }
+  @media (max-width: 760px) { .estudio { grid-template-columns: 1fr; } }
+
+  h2 { font-size: 1.05rem; }
+  h3 { font-size: 0.9rem; margin-top: var(--s3); color: var(--muted); font-weight: 620; }
+  .nota { font-size: 0.84rem; color: var(--muted); }
+
+  /* biblioteca */
+  .biblioteca { display: grid; gap: var(--s3); position: sticky; top: var(--s4); }
+  @media (max-width: 1100px) { .biblioteca { position: static; } }
+  .bib-cabeza, .bloque-cabeza { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+  .bib-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); max-height: 70vh; overflow: auto; }
+  @media (max-width: 1100px) { .bib-lista { display: flex; overflow-x: auto; max-height: none; padding-bottom: var(--s2); } }
+
+  /* mesa */
+  .mesa {
+    --cm: 32px;
+    border-radius: var(--radius);
+    padding: clamp(1rem, 4vw, 3rem) var(--s4) var(--s4);
+    display: grid; justify-items: center; gap: var(--s4);
+    position: sticky; top: var(--s4);
+  }
+  @media (max-width: 760px) { .mesa { position: static; } }
+  .lienzo { display: block; touch-action: none; cursor: grab; border-radius: 2px; box-shadow: 0 1px 1px rgb(0 0 0 / 0.18), 0 10px 24px -8px rgb(0 0 0 / 0.45); }
+  .lienzo.redondo { border-radius: 50%; }
+  .lienzo:active { cursor: grabbing; }
+  .lienzo.soltar { outline: 3px dashed var(--cantuta-soft); outline-offset: 6px; }
+  .mesa-pie { width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); }
+  .leyenda { font-size: 0.78rem; color: rgb(232 237 230 / 0.82); display: flex; align-items: center; gap: var(--s2); }
+  .raya { display: inline-block; width: 1.4rem; border-top: 2px dashed; }
+  .raya.doblez { border-color: #e8ede6; }
+  .raya.segura { border-color: #f6a5be; border-top-style: dotted; margin-left: var(--s2); }
+  .historial { display: flex; align-items: center; gap: var(--s2); }
+  .mesa .check { color: var(--mat-ink); }
+  .icono {
+    display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0;
+    border: 1px solid currentColor; border-radius: 8px; background: transparent; cursor: pointer; opacity: 0.9;
+  }
+  .mesa .icono { color: var(--mat-ink); border-color: var(--mat-line-strong); }
+  .icono svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .icono:disabled { opacity: 0.35; cursor: default; }
+
+  /* panel */
+  .panel { display: grid; gap: var(--s3); }
+  .bloque { display: grid; gap: var(--s3); padding: var(--s4); background: var(--paper-2); border-radius: var(--radius); }
+  .campo { display: grid; gap: var(--s1); font-size: 0.86rem; font-weight: 560; min-width: 0; }
+  .campo .valor { justify-self: end; margin-top: -1.35rem; font-weight: 400; color: var(--muted); font-size: 0.78rem; }
+  .campo :is(input[type='text'], input[type='number'], textarea, select) {
+    font: inherit; font-weight: 400; font-size: 0.95rem; color: var(--ink);
+    min-height: 40px; padding: var(--s1) var(--s3);
+    border: 1px solid var(--line); border-radius: 8px; background: var(--paper); width: 100%;
+  }
+  .campo textarea { resize: vertical; min-height: 3.2rem; padding-top: var(--s2); }
+  .campo input[type='range'] { width: 100%; }
+  .campo.color { grid-template-columns: auto; justify-items: start; }
+  .campo input[type='color'] { width: 52px; height: 36px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); cursor: pointer; }
+  .fila { display: flex; gap: var(--s3); align-items: end; flex-wrap: wrap; }
+  .crece { flex: 1 1 8rem; }
+  .acciones { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+  .check { display: inline-flex; align-items: center; gap: var(--s2); font-size: 0.88rem; cursor: pointer; min-height: 32px; }
+
+  .segmento { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
+  .segmento legend { font-size: 0.86rem; font-weight: 560; margin-bottom: var(--s1); }
+  .segmento label {
+    flex: 1 1 auto; display: grid; justify-items: center; text-align: center; gap: 0;
+    padding: var(--s2) var(--s3); min-height: 40px; align-content: center;
+    border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font-size: 0.9rem; font-weight: 600;
+    background: var(--paper);
+  }
+  .segmento label small { font-weight: 400; font-size: 0.74rem; color: var(--muted); }
+  .segmento label:has(:checked) { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .segmento label:has(:checked) small { color: rgb(236 238 232 / 0.75); }
+  .segmento label:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 2px; }
+  .segmento input { position: absolute; opacity: 0; pointer-events: none; }
+
+  .boton.chico { min-height: 36px; padding: var(--s1) var(--s3); font-size: 0.88rem; }
+  .archivo { position: relative; }
+  .archivo:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 3px; }
+
+  .capas { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
+  .hoja { width: 100%; height: auto; border-radius: 3px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); background: #fff; }
+  .descargas { display: grid; gap: var(--s2); }
+  .calibrar summary { cursor: pointer; font-size: 0.88rem; font-weight: 560; min-height: 32px; display: flex; align-items: center; }
+  .calibrar[open] { display: grid; gap: var(--s2); }
+
+  /* quitar fondo */
+  .recorte {
+    width: min(960px, 94vw); max-height: 94vh; padding: 0; border: 0; border-radius: var(--radius);
+    background: var(--paper); color: var(--ink); box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.5);
+    display: none; grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+  .recorte[open] { display: grid; }
+  .recorte::backdrop { background: rgb(24 33 29 / 0.6); }
+  .recorte-cabeza, .recorte-pie, .recorte-herramientas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s3) var(--s4); }
+  .recorte-herramientas { justify-content: flex-start; border-bottom: 1px solid var(--line); }
+  .recorte-herramientas .campo { min-width: 12rem; }
+  .recorte-lienzo {
+    overflow: auto; display: grid; place-items: center; padding: var(--s3); min-height: 0;
+    background: repeating-conic-gradient(#d8dbd4 0 25%, #f3f4f0 0 50%) 0 0 / 18px 18px;
+  }
+  .recorte-lienzo canvas { max-width: 100%; max-height: 62vh; cursor: crosshair; touch-action: none; }
+</style>
+
+<style is:global>
+  /* filas de la biblioteca y de capas: las arma el script */
+  .bib-item { display: grid; grid-template-columns: 56px 1fr; gap: var(--s2); align-items: center; padding: var(--s1); border-radius: 8px; border: 1px solid transparent; min-width: 11rem; }
+  .bib-item[aria-current='true'] { border-color: var(--ink); background: var(--paper-2); }
+  .bib-item canvas { width: 56px; height: 56px; display: block; border-radius: 3px; }
+  .bib-item.redondo canvas { border-radius: 50%; }
+  .bib-abrir { all: unset; cursor: pointer; display: contents; }
+  .bib-abrir:focus-visible canvas { outline: 2px solid var(--cantuta); outline-offset: 2px; }
+  .bib-texto { display: grid; gap: 2px; min-width: 0; }
+  .bib-nombre { font-weight: 620; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bib-meta { font-size: 0.76rem; color: var(--muted); display: flex; gap: var(--s2); align-items: center; }
+  .bib-meta button { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 0.2em; }
+  .bib-meta button:focus-visible { outline: 2px solid var(--cantuta); outline-offset: 2px; }
+
+  .capa { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--s1); border-radius: 8px; padding: 2px 2px 2px var(--s3); background: var(--paper); border: 1px solid var(--line); }
+  .capa[aria-current='true'] { border-color: var(--ink); box-shadow: inset 3px 0 0 var(--cantuta); }
+  .capa.oculta .capa-nombre { opacity: 0.45; text-decoration: line-through; }
+  .capa-nombre { all: unset; cursor: pointer; font-size: 0.9rem; min-height: 36px; display: flex; align-items: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .capa-nombre:focus-visible { outline: 2px solid var(--cantuta); outline-offset: 2px; border-radius: 4px; }
+  .capa-botones { display: flex; }
+  .capa-botones button { all: unset; cursor: pointer; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); }
+  .capa-botones button:hover { background: var(--paper-2); color: var(--ink); }
+  .capa-botones button:focus-visible { outline: 2px solid var(--cantuta); }
+  .capa-botones button:disabled { opacity: 0.3; cursor: default; }
+  .capa-botones svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .color-par { display: inline-flex; align-items: center; gap: 2px; }
+  .eyedrop { all: unset; cursor: pointer; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); }
+  .eyedrop:hover { background: var(--paper); color: var(--ink); }
+  .eyedrop svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+</style>
