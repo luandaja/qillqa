@@ -1,7 +1,7 @@
 // Diseñador de botones: biblioteca local, lienzo con capas, quitar fondo, hoja A4 y corte Cricut.
 import { SHAPES, print, type ShapeId, type Spot } from '../lib/botones/config';
 import {
-  FONTS, applyFilter, filterKey, layerBox, newDesign, newImage, newText, paint, paintGuides, plainFilter, uid,
+  CURVE_K, FONTS, applyFilter, filterKey, layerBox, newDesign, newImage, newText, paint, paintGuides, plainFilter, uid,
   type Design, type ImageLayer, type Layer,
 } from '../lib/botones/model';
 import * as store from '../lib/botones/store';
@@ -418,6 +418,21 @@ async function addImage(file: File) {
   say('Imagen agregada.');
 }
 
+// texto siguiendo el borde de la cara: el centro del arco es el centro del botón
+$$('[data-arc]').forEach((b) => b.addEventListener('click', () => {
+  const l = layer();
+  if (l?.type !== 'text') return;
+  if (b.dataset.arc === 'flat') l.curve = 0;
+  else {
+    const R = shape().face / 2 - print.safe - l.size * 0.6 * l.text.split('\n').length;
+    const up = b.dataset.arc === 'top';
+    Object.assign(l, { curve: (up ? 1 : -1) * (CURVE_K / R), x: 0, y: up ? -R : R, rot: 0 });
+  }
+  commit();
+  syncForm();
+  render();
+}));
+
 $('[data-fit]').addEventListener('click', () => {
   const l = layer();
   if (l?.type !== 'image') return;
@@ -533,6 +548,7 @@ function outputs() {
   $$('[data-out]').forEach((el) => {
     const v = l ? getPath(l, el.dataset.out!) : undefined;
     if (v === undefined) return;
+    if (el.dataset.out === 'curve') return void (el.textContent = v ? `${Number(v) > 0 ? 'arriba' : 'abajo'} ${Math.abs(Math.round(Number(v)))}` : 'recto');
     el.textContent = el.dataset.out === 'rot' ? `${v}°` : el.dataset.out!.includes('levels') ? String(v) : `${v} mm`;
   });
 }
@@ -643,6 +659,7 @@ $('[data-new]').addEventListener('click', async () => {
 
 function open(id: string) {
   d = designs.find((x) => x.id === id)!;
+  d.layers.forEach((l) => { if (l.type === 'text') l.curve ??= 0; });
   sel = null;
   localStorage.setItem('qillqa:botones:abierto', d.id);
   resetHistory();

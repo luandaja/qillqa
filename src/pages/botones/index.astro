@@ -110,6 +110,12 @@ const range = (min: number, max: number, step: number) => ({ type: 'range', min,
           <label class="campo crece">Tamaño <span class="mono valor" data-out="size"></span><input {...range(3, 30, 0.5)} data-l="size" /></label>
         </div>
         <label class="campo">Espacio entre letras <input {...range(-1, 4, 0.1)} data-l="spacing" /></label>
+        <label class="campo">Curva <span class="mono valor" data-out="curve"></span><input {...range(-200, 200, 1)} data-l="curve" /></label>
+        <div class="acciones">
+          <button class="boton chico secundario" type="button" data-arc="top">Arco arriba</button>
+          <button class="boton chico secundario" type="button" data-arc="bottom">Arco abajo</button>
+          <button class="boton chico secundario" type="button" data-arc="flat">Recto</button>
+        </div>
         <div class="fila">
           <label class="campo color">Borde <input type="color" list="paleta" data-l="outlineColor" /></label>
           <label class="campo crece">Grosor del borde <input {...range(0, 2.5, 0.1)} data-l="outline" /></label>

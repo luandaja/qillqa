@@ -19,7 +19,7 @@ En cada diseño:
 **https://luandaja.github.io/qillqa/botones/** · diseñador para la botonera: cuadrados (corte 60 mm, se ven 50) y circulares (corte 69 mm, se ven 58).
 
 - Fondo liso, degradado o tejido (rombos, grada, zigzag, chakana, rayas).
-- Textos con 9 fuentes, borde y sombra.
+- Textos con 9 fuentes, borde, sombra y curva («Arco arriba» / «Arco abajo» siguen el borde de la cara).
 - Imágenes: mover, acercar (rueda), girar, espejo, recorte con forma y marco, filtros (b/n, sepia, duotono, posterizar, brillo, contraste, saturación) y **quitar fondo** (varita, borrador, recuperar).
 - Varios diseños guardados en el navegador (IndexedDB, con sus fotos); cada uno con sus copias.
 - PDF A4 a 300 dpi para imprimir, SVG de corte para Cricut (zip si son varias hojas), PNG de un botón.

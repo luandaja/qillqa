@@ -29,7 +29,7 @@ interface Base { id: string; x: number; y: number; rot: number; hidden: boolean;
 export interface ImageLayer extends Base { type: 'image'; photo: string; w: number; flip: boolean; filter: Filter; mask: Mask }
 export interface TextLayer extends Base {
   type: 'text'; text: string; font: string; weight: number; size: number; color: string;
-  spacing: number; outline: number; outlineColor: string; shadow: number; shadowColor: string;
+  spacing: number; curve: number; outline: number; outlineColor: string; shadow: number; shadowColor: string;
 }
 export type Layer = ImageLayer | TextLayer;
 
@@ -55,7 +55,7 @@ export function newText(text = 'Texto'): TextLayer {
   return {
     type: 'text', id: uid(), name: 'Texto', x: 0, y: 0, rot: 0, hidden: false,
     text, font: 'Archivo Black', weight: 400, size: 9, color: '#ffffff',
-    spacing: 0, outline: 0, outlineColor: '#18211d', shadow: 0, shadowColor: '#000000',
+    spacing: 0, curve: 0, outline: 0, outlineColor: '#18211d', shadow: 0, shadowColor: '#000000',
   };
 }
 
@@ -215,32 +215,70 @@ function textLines(ctx: CanvasRenderingContext2D, l: TextLayer) {
   return { lines, w: Math.max(1, ...widths), h: lines.length * l.size * LINE };
 }
 
+/** Radio del arco en mm (con signo: positivo = arco arriba, centro debajo). 0 = recto. */
+export const CURVE_K = 2000;
+export const radiusOf = (curve: number) => (curve ? CURVE_K / curve : 0);
+
+let scratchCtx: CanvasRenderingContext2D | undefined;
+const scratch = () => (scratchCtx ??= document.createElement('canvas').getContext('2d')!);
+
+/** Ancho de cada letra en mm (medido a 100×: el canvas redondea las fuentes chicas). */
+function advances(l: TextLayer, line: string) {
+  const ctx = scratch();
+  ctx.font = fontOf(l, l.size * 100);
+  ctx.letterSpacing = '0px';
+  return Array.from(line).map((ch) => ({ ch, w: ctx.measureText(ch).width / 100 + l.spacing }));
+}
+
+/** Dónde va cada letra de una línea curvada: centro de la letra y giro. */
+function arcPlaces(l: TextLayer, line: string, yo: number) {
+  const R = radiusOf(l.curve);
+  const r = R - yo;
+  const chars = advances(l, line);
+  const total = chars.reduce((sum, c) => sum + c.w, 0) - l.spacing;
+  let s = -total / 2;
+  return chars.map(({ ch, w }) => {
+    const mid = s + (w - l.spacing) / 2;
+    s += w;
+    const t = mid / r;
+    return { ch, x: r * Math.sin(t), y: R - r * Math.cos(t), rot: t };
+  });
+}
+
 function paintText(ctx: CanvasRenderingContext2D, l: TextLayer) {
   const { lines, h } = textLines(ctx, l);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
-  lines.forEach((t, i) => {
+  // cada línea es una lista de letras con su lugar; recta = una sola pieza
+  const pieces = lines.flatMap((t, i) => {
     const y = -h / 2 + (i + 0.5) * l.size * LINE;
-    if (l.shadow) {
-      ctx.save();
-      Object.assign(ctx, { shadowColor: l.shadowColor, shadowBlur: l.shadow * 2, shadowOffsetY: l.shadow, fillStyle: l.shadowColor });
-      ctx.fillText(t, 0, y);
-      ctx.restore();
-    }
-    if (l.outline) {
-      Object.assign(ctx, { strokeStyle: l.outlineColor, lineWidth: l.outline * 2 });
-      ctx.strokeText(t, 0, y);
-    }
-    ctx.fillStyle = l.color;
-    ctx.fillText(t, 0, y);
+    return l.curve ? arcPlaces(l, t, y) : [{ ch: t, x: 0, y, rot: 0 }];
   });
+  if (l.curve) ctx.letterSpacing = '0px';
+  const each = (fn: (p: (typeof pieces)[number]) => void) =>
+    pieces.forEach((p) => {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      fn(p);
+      ctx.restore();
+    });
+  if (l.shadow) {
+    ctx.save();
+    Object.assign(ctx, { shadowColor: l.shadowColor, shadowBlur: l.shadow * 2, shadowOffsetY: l.shadow, fillStyle: l.shadowColor });
+    each((p) => ctx.fillText(p.ch, 0, 0));
+    ctx.restore();
+  }
+  if (l.outline) {
+    Object.assign(ctx, { strokeStyle: l.outlineColor, lineWidth: l.outline * 2 });
+    each((p) => ctx.strokeText(p.ch, 0, 0));
+  }
+  ctx.fillStyle = l.color;
+  each((p) => ctx.fillText(p.ch, 0, 0));
 }
 
 /* ---------- caja de cada capa (para tocarla y moverla) ---------- */
-
-let scratchCtx: CanvasRenderingContext2D | undefined;
-const scratch = () => (scratchCtx ??= document.createElement('canvas').getContext('2d')!);
 
 export function layerBox(l: Layer, aspect = 1): { w: number; h: number } {
   if (l.type === 'image') return { w: l.w, h: l.w / aspect };
@@ -248,7 +286,20 @@ export function layerBox(l: Layer, aspect = 1): { w: number; h: number } {
   // medir a 10× y volver a mm: el canvas redondea tamaños de fuente pequeños
   const big = { ...l, size: l.size * 10, spacing: l.spacing * 10 };
   const m = textLines(ctx, big);
-  return { w: m.w / 10 + l.outline * 2, h: m.h / 10 + l.outline * 2 };
+  const pad = l.outline * 2;
+  if (!l.curve) return { w: m.w / 10 + pad, h: m.h / 10 + pad };
+  // curvado: caja simétrica que cubre todas las letras
+  const half = l.size * 0.6;
+  let w = 0, hh = 0;
+  const lines = l.text.split('\n');
+  const H = lines.length * l.size * LINE;
+  lines.forEach((t, i) => {
+    for (const p of arcPlaces(l, t, -H / 2 + (i + 0.5) * l.size * LINE)) {
+      w = Math.max(w, Math.abs(p.x) + half);
+      hh = Math.max(hh, Math.abs(p.y) + half);
+    }
+  });
+  return { w: w * 2 + pad, h: hh * 2 + pad };
 }
 
 /* ---------- pintar el botón ---------- */
