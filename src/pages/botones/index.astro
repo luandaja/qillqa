@@ -9,175 +9,149 @@ import '@fontsource-variable/caveat';
 import Base from '../../layouts/Base.astro';
 import { base } from '../../lib/materials';
 import { SHAPES, print } from '../../lib/botones/config';
-import { FONTS, MASKS, MODES, PATTERNS } from '../../lib/botones/model';
 
-const SWATCHES = ['#ffffff', '#18211d', '#b3124c', '#f6dbe3', '#25594b', '#17785a', '#f4cc2e', '#e5762c', '#7b2135', '#2e3b7c', '#3a77a6', '#dccdb0', '#c29a6b', '#5a2c85'];
-
-const range = (min: number, max: number, step: number) => ({ type: 'range', min, max, step });
+const i = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const TABS = [
+  ['plantillas', 'Plantillas', i('<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>')],
+  ['elementos', 'Elementos', i('<circle cx="8" cy="8" r="4.5"/><path d="m16.5 3.5 4.5 8h-9Z"/><rect x="4" y="14" width="7" height="7" rx="1"/><path d="M17 13.5v7.5M13.25 17.25h7.5"/>')],
+  ['texto', 'Texto', i('<path d="M5 6V4.5h14V6M12 4.5v15M9 19.5h6"/>')],
+  ['fotos', 'Fotos', i('<rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m3.5 18 5.5-5 4 3.5 3-2.5 4.5 4"/>')],
+  ['fondo', 'Fondo', i('<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="m3.5 13 9.5-9.5M8 20.5 20.5 8M14.5 20.5l6-6"/>')],
+  ['capas', 'Capas', i('<path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8Z"/><path d="m3.5 12 8.5 4.5 8.5-4.5M3.5 16l8.5 4.5 8.5-4.5"/>')],
+  ['botones', 'Mis botones', i('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.5"/><circle cx="10.5" cy="11" r=".6"/><circle cx="13.5" cy="11" r=".6"/><circle cx="10.5" cy="13.5" r=".6"/><circle cx="13.5" cy="13.5" r=".6"/>')],
+] as const;
+const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg>`;
 ---
 
-<Base title="Botones" description="Diseñador de botones cuadrados y redondos para la botonera: hojas A4 para imprimir y corte para Cricut.">
-  <header class="barra">
-    <a href={base()} class="volver"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>qillqa</a>
-    <p class="mono barra-medida" data-size></p>
-  </header>
-
-  <datalist id="paleta">{SWATCHES.map((c) => <option value={c} />)}</datalist>
-
-  <main id="contenido" class="estudio">
-    <!-- biblioteca -->
-    <section class="biblioteca" aria-labelledby="bib-t">
-      <div class="bib-cabeza">
-        <h2 id="bib-t">Mis botones</h2>
-        <button class="boton chico" type="button" data-new>Nuevo</button>
+<Base title="Botones" description="Editor de botones para la botonera: plantillas, capas, fotos sin fondo, hojas A4 y corte Cricut.">
+  <div class="editor">
+    <header class="arriba">
+      <a href={base()} class="volver" aria-label="Volver a qillqa"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>qillqa</a>
+      <span class="separa" aria-hidden="true"></span>
+      <label class="nombre"><span class="visually-hidden">Nombre del botón</span><input type="text" data-name autocomplete="off" spellcheck="false" /></label>
+      <fieldset class="forma">
+        <legend class="visually-hidden">Forma</legend>
+        {Object.entries(SHAPES).map(([id, s]) => (
+          <label title={s.size}><input type="radio" name="forma" value={id} />{s.label}</label>
+        ))}
+      </fieldset>
+      <span class="mono medida" data-size></span>
+      <span class="crece"></span>
+      <div class="grupo-botones">
+        <button class="icono" type="button" data-undo aria-label="Deshacer (⌘Z)" title="Deshacer (⌘Z)" disabled set:html={ic('<path d="M7 5 3 9l4 4M3.5 9H12a5 5 0 0 1 0 10h-2"/>')} />
+        <button class="icono" type="button" data-redo aria-label="Rehacer (⇧⌘Z)" title="Rehacer (⇧⌘Z)" disabled set:html={ic('<path d="m13 5 4 4-4 4M16.5 9H8a5 5 0 0 0 0 10h2"/>')} />
       </div>
-      <ul class="bib-lista" role="list" data-library></ul>
-      <p class="nota">Se guardan en este navegador, con sus fotos.</p>
-    </section>
-
-    <!-- mesa -->
-    <section class="mesa tapete" aria-label="Botón">
-      <canvas class="lienzo" data-canvas tabindex="0" aria-label="Vista del botón. Arrastra una capa para moverla; flechas para ajustar."></canvas>
-      <div class="mesa-pie">
-        <p class="mono leyenda"><span class="raya doblez"></span>se dobla <span class="raya segura"></span>zona segura</p>
-        <div class="historial">
-          <label class="check"><input type="checkbox" data-guides checked /> Guías</label>
-          <button class="icono" type="button" data-undo aria-label="Deshacer (⌘Z)" title="Deshacer (⌘Z)" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5 3 9l4 4M3.5 9H12a5 5 0 0 1 0 10h-2" /></svg></button>
-          <button class="icono" type="button" data-redo aria-label="Rehacer (⇧⌘Z)" title="Rehacer (⇧⌘Z)" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m13 5 4 4-4 4M16.5 9H8a5 5 0 0 0 0 10h2" /></svg></button>
-        </div>
+      <div class="grupo-botones zoom">
+        <button class="icono" type="button" data-zoom-out aria-label="Alejar (−)" title="Alejar (−)" set:html={ic('<path d="M5 10h10"/>')} />
+        <button class="zoom-valor mono" type="button" data-zoom-fit title="Ajustar a la pantalla (0)" data-zoom>100 %</button>
+        <button class="icono" type="button" data-zoom-in aria-label="Acercar (+)" title="Acercar (+)" set:html={ic('<path d="M5 10h10M10 5v10"/>')} />
       </div>
-      <p class="visually-hidden" aria-live="polite" data-say></p>
-    </section>
+      <label class="check guias"><input type="checkbox" data-guides checked /> Guías</label>
+      <button class="boton chico oscuro" type="button" data-save-template>Guardar como plantilla</button>
+      <button class="boton chico oscuro" type="button" data-download-png>PNG</button>
+      <button class="boton chico acento" type="button" data-open-print>Imprimir</button>
+    </header>
 
-    <!-- panel -->
-    <aside class="panel" aria-label="Ajustes">
-      <section class="bloque">
-        <h2>Botón</h2>
-        <label class="campo">Nombre <input type="text" data-d="name" autocomplete="off" /></label>
-        <fieldset class="segmento">
-          <legend>Forma</legend>
-          {Object.entries(SHAPES).map(([id, s]) => (
-            <label><input type="radio" name="forma" value={id} data-d="shape" />{s.label}<small>{s.size}</small></label>
-          ))}
-        </fieldset>
+    <nav class="riel" data-rail aria-label="Paneles">
+      {TABS.map(([id, label, svg]) => (
+        <button type="button" data-tab={id} aria-pressed="false"><Fragment set:html={svg} /><span>{label}</span></button>
+      ))}
+    </nav>
+
+    <aside class="panel" data-flyout aria-label="Panel" hidden>
+      <button class="icono cerrar" type="button" data-flyout-close aria-label="Cerrar panel" set:html={ic('<path d="m5 5 10 10M15 5 5 15"/>')} />
+
+      <section data-panel="plantillas" hidden>
+        <h2>Plantillas</h2>
+        <p class="nota">Cada una abre un botón nuevo con la forma elegida.</p>
+        <ul class="tarjetas" role="list" data-templates></ul>
+        <h3>Tus plantillas</h3>
+        <p class="nota" data-own-empty>Guarda un botón con «Guardar como plantilla» y aparece aquí.</p>
+        <ul class="tarjetas" role="list" data-own-templates></ul>
       </section>
 
-      <section class="bloque">
-        <h2>Fondo</h2>
-        <fieldset class="segmento">
-          <legend class="visually-hidden">Tipo de fondo</legend>
-          <label><input type="radio" name="fondo" value="solid" data-bg="kind" />Liso</label>
-          <label><input type="radio" name="fondo" value="gradient" data-bg="kind" />Degradado</label>
-          <label><input type="radio" name="fondo" value="pattern" data-bg="kind" />Tejido</label>
-        </fieldset>
-        <div class="fila">
-          <label class="campo color"><span data-bglabel-a>Color</span><input type="color" list="paleta" data-bg="a" /></label>
-          <label class="campo color" data-bgkind="gradient pattern"><span data-bglabel-b>Color 2</span><input type="color" list="paleta" data-bg="b" /></label>
-        </div>
-        <label class="campo" data-bgkind="gradient">Ángulo <input {...range(0, 360, 5)} data-bg="angle" /></label>
-        <div class="fila" data-bgkind="pattern">
-          <label class="campo">Motivo
-            <select data-bg="pattern">{Object.entries(PATTERNS).map(([id, label]) => <option value={id}>{label}</option>)}</select>
-          </label>
-          <label class="campo">Tamaño <input {...range(3, 25, 0.5)} data-bg="tile" /></label>
-        </div>
+      <section data-panel="elementos" hidden>
+        <h2>Elementos</h2>
+        <div class="figuras" data-figures></div>
       </section>
 
-      <section class="bloque">
-        <div class="bloque-cabeza">
-          <h2>Capas</h2>
-          <div class="acciones">
-            <button class="boton chico secundario" type="button" data-add-text>+ Texto</button>
-            <label class="boton chico secundario archivo">+ Imagen<input type="file" accept="image/*" data-add-image class="visually-hidden" /></label>
-          </div>
-        </div>
-        <ol class="capas" role="list" data-layers></ol>
-        <p class="nota">También puedes soltar una imagen sobre el botón.</p>
-      </section>
-
-      <!-- texto -->
-      <section class="bloque" data-for="text" hidden>
+      <section data-panel="texto" hidden>
         <h2>Texto</h2>
-        <label class="campo">Frase <textarea rows="2" data-l="text"></textarea></label>
-        <div class="fila">
-          <label class="campo crece">Fuente
-            <select data-l="font">{FONTS.map((f) => <option value={f.family} style={`font-family: '${f.family}'`}>{f.label}</option>)}</select>
-          </label>
-          <label class="campo">Grosor <select data-l="weight" data-weights></select></label>
-        </div>
-        <div class="fila">
-          <label class="campo color">Color <input type="color" list="paleta" data-l="color" /></label>
-          <label class="campo crece">Tamaño <span class="mono valor" data-out="size"></span><input {...range(3, 30, 0.5)} data-l="size" /></label>
-        </div>
-        <label class="campo">Espacio entre letras <input {...range(-1, 4, 0.1)} data-l="spacing" /></label>
-        <label class="campo">Curva <span class="mono valor" data-out="curve"></span><input {...range(-200, 200, 1)} data-l="curve" /></label>
-        <div class="acciones">
-          <button class="boton chico secundario" type="button" data-arc="top">Arco arriba</button>
-          <button class="boton chico secundario" type="button" data-arc="bottom">Arco abajo</button>
-          <button class="boton chico secundario" type="button" data-arc="flat">Recto</button>
-        </div>
-        <div class="fila">
-          <label class="campo color">Borde <input type="color" list="paleta" data-l="outlineColor" /></label>
-          <label class="campo crece">Grosor del borde <input {...range(0, 2.5, 0.1)} data-l="outline" /></label>
-        </div>
-        <div class="fila">
-          <label class="campo color">Sombra <input type="color" list="paleta" data-l="shadowColor" /></label>
-          <label class="campo crece">Sombra <input {...range(0, 3, 0.1)} data-l="shadow" /></label>
-        </div>
-        <label class="campo">Giro <span class="mono valor" data-out="rot"></span><input {...range(-180, 180, 1)} data-l="rot" /></label>
+        <div class="textos" data-texts></div>
+        <p class="nota">Doble clic en un texto para escribir. «Arco» lo curva siguiendo el borde.</p>
       </section>
 
-      <!-- imagen -->
-      <section class="bloque" data-for="image" hidden>
-        <h2>Imagen</h2>
-        <label class="campo">Tamaño <span class="mono valor" data-out="w"></span><input {...range(5, 200, 0.5)} data-l="w" /></label>
-        <label class="campo">Giro <span class="mono valor" data-out="rot"></span><input {...range(-180, 180, 1)} data-l="rot" /></label>
-        <div class="acciones">
-          <label class="check"><input type="checkbox" data-l="flip" /> Espejo</label>
-          <button class="boton chico secundario" type="button" data-cutout>Quitar fondo…</button>
-          <button class="boton chico secundario" type="button" data-fit>Llenar la cara</button>
-        </div>
-
-        <h3>Recorte</h3>
-        <div class="fila">
-          <label class="campo crece">Forma
-            <select data-l="mask.shape">{Object.entries(MASKS).map(([id, label]) => <option value={id}>{label}</option>)}</select>
-          </label>
-          <label class="campo crece" data-masked>Tamaño <input {...range(10, 69, 0.5)} data-l="mask.size" /></label>
-        </div>
-        <div class="fila" data-masked>
-          <label class="campo color">Marco <input type="color" list="paleta" data-l="mask.color" /></label>
-          <label class="campo crece">Grosor del marco <input {...range(0, 4, 0.1)} data-l="mask.stroke" /></label>
-        </div>
-
-        <h3>Filtro</h3>
-        <label class="campo">Estilo
-          <select data-l="filter.mode">{Object.entries(MODES).map(([id, label]) => <option value={id}>{label}</option>)}</select>
-        </label>
-        <div class="fila" data-mode="duo">
-          <label class="campo color">Sombras <input type="color" list="paleta" data-l="filter.dark" /></label>
-          <label class="campo color">Luces <input type="color" list="paleta" data-l="filter.light" /></label>
-        </div>
-        <label class="campo" data-mode="poster">Tonos <span class="mono valor" data-out="filter.levels"></span><input {...range(2, 8, 1)} data-l="filter.levels" /></label>
-        <label class="campo">Brillo <input {...range(-100, 100, 1)} data-l="filter.bright" /></label>
-        <label class="campo">Contraste <input {...range(-100, 100, 1)} data-l="filter.contrast" /></label>
-        <label class="campo">Saturación <input {...range(-100, 100, 1)} data-l="filter.sat" /></label>
+      <section data-panel="fotos" hidden>
+        <h2>Fotos</h2>
+        <label class="boton subir">Subir fotos<input type="file" accept="image/*" multiple data-upload class="visually-hidden" /></label>
+        <p class="nota">Se quedan en este navegador. Toca una para ponerla; si tienes elegida una imagen o un hueco, la reemplaza. También puedes soltarlas sobre el botón.</p>
+        <p class="nota" data-photos-empty>Aún no subiste fotos.</p>
+        <ul class="fotos" role="list" data-photos></ul>
       </section>
 
-      <!-- imprimir -->
-      <section class="bloque" aria-labelledby="imp-t">
-        <h2 id="imp-t">Imprimir</h2>
-        <p class="nota" data-tally></p>
-        <div class="fila">
-          <label class="campo">Copias de este <input type="number" min="0" max="240" step="1" data-d="qty" inputmode="numeric" /></label>
-          <button class="boton chico secundario" type="button" data-fill>Llenar la hoja</button>
+      <section data-panel="fondo" hidden>
+        <h2>Fondo</h2>
+        <div class="fondos" data-backs></div>
+        <p class="nota">Para elegir colores exactos, toca el fondo del botón (o «Fondo» en Capas).</p>
+      </section>
+
+      <section data-panel="capas" hidden>
+        <h2>Capas</h2>
+        <ol class="capas" role="list" data-layers></ol>
+        <p class="nota mono atajos">[ ] subir o bajar · ⌘D duplicar · Supr borrar · Alt mueve sin imán · espacio + arrastrar mueve la vista</p>
+      </section>
+
+      <section data-panel="botones" hidden>
+        <div class="panel-cabeza"><h2>Mis botones</h2><button class="boton chico" type="button" data-new>Nuevo</button></div>
+        <ul class="lista-botones" role="list" data-library></ul>
+        <p class="nota">Se guardan en este navegador, con sus fotos.</p>
+      </section>
+    </aside>
+
+    <main id="contenido" class="escenario tapete" data-stage>
+      <canvas data-canvas tabindex="0" aria-label="Lienzo del botón. Arrastra para mover; las manijas escalan y giran; flechas para ajustar."></canvas>
+      <p class="leyenda mono"><span class="raya doblez"></span>se dobla <span class="raya segura"></span>zona segura</p>
+      <p class="visually-hidden" aria-live="polite" data-say></p>
+    </main>
+
+    <aside class="inspector" aria-labelledby="insp-t">
+      <h2 id="insp-t" data-inspector-title>Botón</h2>
+      <div data-inspector></div>
+    </aside>
+  </div>
+
+  <!-- imprimir -->
+  <dialog class="dialogo imprimir" data-print aria-labelledby="imp-t">
+    <form method="dialog" class="dialogo-cabeza">
+      <h2 id="imp-t">Imprimir</h2>
+      <fieldset class="forma clara">
+        <legend class="visually-hidden">Forma</legend>
+        {Object.entries(SHAPES).map(([id, s]) => (
+          <label><input type="radio" name="hoja-forma" value={id} />{s.round ? 'Circulares' : 'Cuadrados'}</label>
+        ))}
+      </fieldset>
+      <button class="icono" value="cancel" aria-label="Cerrar" set:html={ic('<path d="m5 5 10 10M15 5 5 15"/>')} />
+    </form>
+    <div class="imprimir-cuerpo">
+      <div class="hoja-vista">
+        <canvas class="hoja" data-sheet aria-label="Vista de la hoja"></canvas>
+        <div class="hoja-nav">
+          <button class="icono" type="button" data-page="-1" aria-label="Hoja anterior" set:html={ic('<path d="M12 5 7 10l5 5"/>')} />
+          <span class="mono" data-print-page></span>
+          <button class="icono" type="button" data-page="1" aria-label="Hoja siguiente" set:html={ic('<path d="m8 5 5 5-5 5"/>')} />
         </div>
-        <canvas class="hoja" data-sheet aria-label="Primera hoja"></canvas>
-        <label class="check"><input type="checkbox" data-press="cut" checked /> Líneas de corte</label>
-        <label class="check"><input type="checkbox" data-press="tone" checked /> Aclarar oscuros para papel</label>
+      </div>
+      <div class="imprimir-ajustes">
+        <p class="cuenta" data-print-tally></p>
+        <h3>Copias</h3>
+        <p class="nota" data-print-empty>No hay botones con esta forma.</p>
+        <ul class="copias" role="list" data-print-list></ul>
+        <div class="fila"><button class="boton chico secundario" type="button" data-fill>Llenar la hoja</button><span class="nota" data-fill-hint></span></div>
+        <label class="check"><input type="checkbox" data-press="cut" /> Líneas de corte</label>
+        <label class="check"><input type="checkbox" data-press="tone" /> Aclarar oscuros para papel</label>
         <details class="calibrar">
           <summary>Mover lo impreso (mm)</summary>
-          <p class="nota">Cada impresora deja su propio borde. Imprime una hoja, córtala y pon aquí cuánto se corrió el corte (positivo: a la derecha o más abajo). Mueve el PDF y el SVG juntos.</p>
+          <p class="nota">Cada impresora deja su propio borde. Imprime una hoja, córtala y pon cuánto se corrió el corte (positivo: a la derecha o más abajo). Mueve el PDF y el SVG juntos.</p>
           <div class="fila">
             <label class="campo">A la derecha <input type="number" min={-print.reach} max={print.reach} step="0.5" data-press="x" /></label>
             <label class="campo">Hacia abajo <input type="number" min={-print.reach} max={print.reach} step="0.5" data-press="y" /></label>
@@ -186,32 +160,32 @@ const range = (min: number, max: number, step: number) => ({ type: 'range', min,
         <div class="descargas">
           <button class="boton acento" type="button" data-pdf>PDF para imprimir</button>
           <button class="boton secundario" type="button" data-svg>Corte para Cricut</button>
-          <button class="boton secundario" type="button" data-png>PNG de este botón</button>
+          <button class="boton secundario" type="button" data-png>PNG del botón abierto</button>
         </div>
         <p class="nota">Imprime al 100 %, sin «ajustar a la página». En Design Space sube el SVG sin cambiarle el tamaño, usa «Adjuntar» y pon la hoja en la esquina de arriba a la izquierda del tapete.</p>
-      </section>
-    </aside>
-  </main>
+      </div>
+    </div>
+  </dialog>
 
   <!-- quitar fondo -->
-  <dialog class="recorte" data-cutout-dialog aria-labelledby="rec-t">
-    <form method="dialog" class="recorte-cabeza">
+  <dialog class="dialogo recorte" data-cutout-dialog aria-labelledby="rec-t">
+    <form method="dialog" class="dialogo-cabeza">
       <h2 id="rec-t">Quitar fondo</h2>
-      <button class="icono" value="cancel" aria-label="Cerrar"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15" /></svg></button>
+      <button class="icono" value="cancel" aria-label="Cerrar" set:html={ic('<path d="m5 5 10 10M15 5 5 15"/>')} />
     </form>
     <div class="recorte-herramientas">
-      <fieldset class="segmento">
+      <fieldset class="forma clara">
         <legend class="visually-hidden">Herramienta</legend>
         <label><input type="radio" name="herr" value="wand" checked />Varita</label>
         <label><input type="radio" name="herr" value="erase" />Borrador</label>
         <label><input type="radio" name="herr" value="restore" />Recuperar</label>
       </fieldset>
-      <label class="campo" data-tool="wand">Parecido <span class="mono valor" data-cut-out="tol"></span><input type="range" min="2" max="120" step="1" value="32" data-cut="tol" /></label>
+      <label class="campo" data-tool="wand">Parecido <span class="mono" data-cut-out="tol"></span><input type="range" min="2" max="120" step="1" value="32" data-cut="tol" /></label>
       <label class="check" data-tool="wand"><input type="checkbox" data-cut="contig" checked /> Solo la zona tocada</label>
       <label class="campo" data-tool="erase restore" hidden>Pincel <input type="range" min="4" max="160" step="1" value="40" data-cut="brush" /></label>
     </div>
     <div class="recorte-lienzo"><canvas data-cut-canvas></canvas></div>
-    <div class="recorte-pie">
+    <div class="dialogo-pie">
       <p class="nota">Toca el fondo con la varita. Lo cuadriculado queda transparente.</p>
       <div class="acciones">
         <button class="boton chico secundario" type="button" data-cut-undo>Deshacer</button>
@@ -223,154 +197,269 @@ const range = (min: number, max: number, step: number) => ({ type: 'range', min,
 </Base>
 
 <script>
-  import '../../scripts/botones';
+  import '../../scripts/botones/main';
 </script>
 
-<style>
-  .barra {
-    display: flex; align-items: center; justify-content: space-between; gap: var(--s4);
-    padding: var(--s4) clamp(1rem, 3vw, 2rem);
-  }
-  .volver { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 760; font-size: 1.25rem; text-decoration: none; letter-spacing: -0.03em; }
-  .volver svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; }
-  .barra-medida { color: var(--muted); font-size: 0.85rem; }
-
-  .estudio {
-    display: grid; gap: var(--s4);
-    grid-template-columns: 13rem minmax(0, 1fr) 22rem;
-    align-items: start;
-    padding: 0 clamp(1rem, 3vw, 2rem) var(--s7);
-  }
-  @media (max-width: 1100px) { .estudio { grid-template-columns: minmax(0, 1fr) 21rem; } .biblioteca { grid-column: 1 / -1; } }
-  @media (max-width: 760px) { .estudio { grid-template-columns: 1fr; } }
-
-  h2 { font-size: 1.05rem; }
-  h3 { font-size: 0.9rem; margin-top: var(--s3); color: var(--muted); font-weight: 620; }
-  .nota { font-size: 0.84rem; color: var(--muted); }
-
-  /* biblioteca */
-  .biblioteca { display: grid; gap: var(--s3); position: sticky; top: var(--s4); }
-  @media (max-width: 1100px) { .biblioteca { position: static; } }
-  .bib-cabeza, .bloque-cabeza { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
-  .bib-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); max-height: 70vh; overflow: auto; }
-  @media (max-width: 1100px) { .bib-lista { display: flex; overflow-x: auto; max-height: none; padding-bottom: var(--s2); } }
-
-  /* mesa */
-  .mesa {
-    --cm: 32px;
-    border-radius: var(--radius);
-    padding: clamp(1rem, 4vw, 3rem) var(--s4) var(--s4);
-    display: grid; justify-items: center; gap: var(--s4);
-    position: sticky; top: var(--s4);
-  }
-  @media (max-width: 760px) { .mesa { position: static; } }
-  .lienzo { display: block; touch-action: none; cursor: grab; border-radius: 2px; box-shadow: 0 1px 1px rgb(0 0 0 / 0.18), 0 10px 24px -8px rgb(0 0 0 / 0.45); }
-  .lienzo.redondo { border-radius: 50%; }
-  .lienzo:active { cursor: grabbing; }
-  .lienzo.soltar { outline: 3px dashed var(--cantuta-soft); outline-offset: 6px; }
-  .mesa-pie { width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); }
-  .leyenda { font-size: 0.78rem; color: rgb(232 237 230 / 0.82); display: flex; align-items: center; gap: var(--s2); }
-  .raya { display: inline-block; width: 1.4rem; border-top: 2px dashed; }
-  .raya.doblez { border-color: #e8ede6; }
-  .raya.segura { border-color: #f6a5be; border-top-style: dotted; margin-left: var(--s2); }
-  .historial { display: flex; align-items: center; gap: var(--s2); }
-  .mesa .check { color: var(--mat-ink); }
-  .icono {
-    display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0;
-    border: 1px solid currentColor; border-radius: 8px; background: transparent; cursor: pointer; opacity: 0.9;
-  }
-  .mesa .icono { color: var(--mat-ink); border-color: var(--mat-line-strong); }
-  .icono svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-  .icono:disabled { opacity: 0.35; cursor: default; }
-
-  /* panel */
-  .panel { display: grid; gap: var(--s3); }
-  .bloque { display: grid; gap: var(--s3); padding: var(--s4); background: var(--paper-2); border-radius: var(--radius); }
-  .campo { display: grid; gap: var(--s1); font-size: 0.86rem; font-weight: 560; min-width: 0; }
-  .campo .valor { justify-self: end; margin-top: -1.35rem; font-weight: 400; color: var(--muted); font-size: 0.78rem; }
-  .campo :is(input[type='text'], input[type='number'], textarea, select) {
-    font: inherit; font-weight: 400; font-size: 0.95rem; color: var(--ink);
-    min-height: 40px; padding: var(--s1) var(--s3);
-    border: 1px solid var(--line); border-radius: 8px; background: var(--paper); width: 100%;
-  }
-  .campo textarea { resize: vertical; min-height: 3.2rem; padding-top: var(--s2); }
-  .campo input[type='range'] { width: 100%; }
-  .campo.color { grid-template-columns: auto; justify-items: start; }
-  .campo input[type='color'] { width: 52px; height: 36px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); cursor: pointer; }
-  .fila { display: flex; gap: var(--s3); align-items: end; flex-wrap: wrap; }
-  .crece { flex: 1 1 8rem; }
-  .acciones { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
-  .check { display: inline-flex; align-items: center; gap: var(--s2); font-size: 0.88rem; cursor: pointer; min-height: 32px; }
-
-  .segmento { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
-  .segmento legend { font-size: 0.86rem; font-weight: 560; margin-bottom: var(--s1); }
-  .segmento label {
-    flex: 1 1 auto; display: grid; justify-items: center; text-align: center; gap: 0;
-    padding: var(--s2) var(--s3); min-height: 40px; align-content: center;
-    border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font-size: 0.9rem; font-weight: 600;
-    background: var(--paper);
-  }
-  .segmento label small { font-weight: 400; font-size: 0.74rem; color: var(--muted); }
-  .segmento label:has(:checked) { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-  .segmento label:has(:checked) small { color: rgb(236 238 232 / 0.75); }
-  .segmento label:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 2px; }
-  .segmento input { position: absolute; opacity: 0; pointer-events: none; }
-
-  .boton.chico { min-height: 36px; padding: var(--s1) var(--s3); font-size: 0.88rem; }
-  .archivo { position: relative; }
-  .archivo:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 3px; }
-
-  .capas { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s1); }
-  .hoja { width: 100%; height: auto; border-radius: 3px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); background: #fff; }
-  .descargas { display: grid; gap: var(--s2); }
-  .calibrar summary { cursor: pointer; font-size: 0.88rem; font-weight: 560; min-height: 32px; display: flex; align-items: center; }
-  .calibrar[open] { display: grid; gap: var(--s2); }
-
-  /* quitar fondo */
-  .recorte {
-    width: min(960px, 94vw); max-height: 94vh; padding: 0; border: 0; border-radius: var(--radius);
-    background: var(--paper); color: var(--ink); box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.5);
-    display: none; grid-template-rows: auto auto minmax(0, 1fr) auto;
-  }
-  .recorte[open] { display: grid; }
-  .recorte::backdrop { background: rgb(24 33 29 / 0.6); }
-  .recorte-cabeza, .recorte-pie, .recorte-herramientas { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s3) var(--s4); }
-  .recorte-herramientas { justify-content: flex-start; border-bottom: 1px solid var(--line); }
-  .recorte-herramientas .campo { min-width: 12rem; }
-  .recorte-lienzo {
-    overflow: auto; display: grid; place-items: center; padding: var(--s3); min-height: 0;
-    background: repeating-conic-gradient(#d8dbd4 0 25%, #f3f4f0 0 50%) 0 0 / 18px 18px;
-  }
-  .recorte-lienzo canvas { max-width: 100%; max-height: 62vh; cursor: crosshair; touch-action: none; }
-</style>
-
 <style is:global>
-  /* filas de la biblioteca y de capas: las arma el script */
-  .bib-item { display: grid; grid-template-columns: 56px 1fr; gap: var(--s2); align-items: center; padding: var(--s1); border-radius: 8px; border: 1px solid transparent; min-width: 11rem; }
-  .bib-item[aria-current='true'] { border-color: var(--ink); background: var(--paper-2); }
-  .bib-item canvas { width: 56px; height: 56px; display: block; border-radius: 3px; }
-  .bib-item.redondo canvas { border-radius: 50%; }
-  .bib-abrir { all: unset; cursor: pointer; display: contents; }
-  .bib-abrir:focus-visible canvas { outline: 2px solid var(--cantuta); outline-offset: 2px; }
-  .bib-texto { display: grid; gap: 2px; min-width: 0; }
-  .bib-nombre { font-weight: 620; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .bib-meta { font-size: 0.76rem; color: var(--muted); display: flex; gap: var(--s2); align-items: center; }
-  .bib-meta button { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 0.2em; }
-  .bib-meta button:focus-visible { outline: 2px solid var(--cantuta); outline-offset: 2px; }
+  /* ---------- armazón: barra arriba, riel, panel, lienzo, inspector ---------- */
+  body:has(.editor) { overflow: hidden; }
+  .editor {
+    --chrome: #141a17;
+    --chrome-2: #1f2723;
+    --chrome-line: rgb(236 240 232 / 0.1);
+    --chrome-ink: #e8ede6;
+    --chrome-muted: rgb(232 237 230 / 0.6);
+    height: 100dvh;
+    display: grid;
+    grid-template-columns: 76px auto minmax(0, 1fr) 292px;
+    grid-template-rows: 52px minmax(0, 1fr);
+    grid-template-areas: 'top top top top' 'rail panel stage insp';
+  }
 
-  .capa { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--s1); border-radius: 8px; padding: 2px 2px 2px var(--s3); background: var(--paper); border: 1px solid var(--line); }
+  .arriba {
+    grid-area: top; display: flex; align-items: center; gap: var(--s3);
+    padding: 0 var(--s3) 0 var(--s4); background: var(--chrome); color: var(--chrome-ink);
+    border-bottom: 1px solid var(--chrome-line); min-width: 0;
+  }
+  .volver { display: inline-flex; align-items: center; gap: var(--s1); font-weight: 760; text-decoration: none; letter-spacing: -0.03em; }
+  .volver svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+  .separa { width: 1px; height: 22px; background: var(--chrome-line); }
+  .nombre input {
+    font: inherit; font-weight: 620; color: inherit; background: transparent; border: 1px solid transparent;
+    border-radius: 6px; padding: 4px 8px; width: 13rem; min-width: 6rem;
+  }
+  .nombre input:hover { border-color: var(--chrome-line); }
+  .nombre input:focus { background: var(--chrome-2); border-color: var(--chrome-muted); outline: none; }
+  .medida { font-size: 0.76rem; color: var(--chrome-muted); white-space: nowrap; }
+  .crece { flex: 1; }
+  .grupo-botones { display: flex; align-items: center; gap: 2px; }
+  .zoom-valor { all: unset; cursor: pointer; font-size: 0.78rem; min-width: 3.6rem; text-align: center; padding: 6px 4px; border-radius: 6px; }
+  .zoom-valor:hover { background: var(--chrome-2); }
+  .zoom-valor:focus-visible { outline: 2px solid var(--cantuta); }
+  .arriba .check { font-size: 0.84rem; color: var(--chrome-ink); }
+
+  .forma { border: 0; margin: 0; padding: 2px; display: flex; gap: 2px; background: var(--chrome-2); border-radius: 8px; }
+  .forma label { position: relative; padding: 5px 10px; border-radius: 6px; font-size: 0.84rem; font-weight: 600; cursor: pointer; color: var(--chrome-muted); }
+  .forma label:has(:checked) { background: var(--chrome-ink); color: var(--chrome); }
+  .forma label:has(:focus-visible) { outline: 2px solid var(--cantuta); }
+  .forma input { position: absolute; opacity: 0; pointer-events: none; }
+  .forma.clara { background: var(--paper-2); }
+  .forma.clara label { color: var(--muted); }
+  .forma.clara label:has(:checked) { background: var(--ink); color: var(--paper); }
+
+  .icono {
+    display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0;
+    border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer;
+  }
+  .icono:hover { background: var(--chrome-2); }
+  .panel .icono:hover, .inspector .icono:hover, .dialogo .icono:hover { background: var(--paper-2); }
+  .icono svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .icono:disabled { opacity: 0.3; cursor: default; background: transparent; }
+
+  .boton.chico { min-height: 34px; padding: 4px 12px; font-size: 0.86rem; }
+  .boton.oscuro { background: transparent; border-color: var(--chrome-line); color: var(--chrome-ink); }
+  .boton.oscuro:hover { background: var(--chrome-2); box-shadow: none; }
+
+  /* riel */
+  .riel {
+    grid-area: rail; display: flex; flex-direction: column; gap: 2px; padding: var(--s2) 6px;
+    background: var(--chrome); color: var(--chrome-muted); border-right: 1px solid var(--chrome-line); overflow-y: auto;
+  }
+  .riel button {
+    all: unset; cursor: pointer; display: grid; justify-items: center; gap: 3px; padding: 9px 2px 7px;
+    border-radius: 10px; font-size: 0.68rem; font-weight: 600; text-align: center; line-height: 1.15;
+  }
+  .riel button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+  .riel button:hover { color: var(--chrome-ink); background: var(--chrome-2); }
+  .riel button[aria-pressed='true'] { color: var(--chrome-ink); background: var(--chrome-2); box-shadow: inset 3px 0 0 var(--cantuta); }
+  .riel button:focus-visible { outline: 2px solid var(--cantuta); }
+
+  /* panel desplegable */
+  .panel {
+    grid-area: panel; width: 300px; overflow-y: auto; position: relative;
+    background: var(--paper); border-right: 1px solid var(--line); padding: var(--s4);
+  }
+  .panel section { display: grid; gap: var(--s3); align-content: start; }
+  .panel h2 { font-size: 1.1rem; }
+  .panel h3 { font-size: 0.86rem; color: var(--muted); margin-top: var(--s3); }
+  .panel .cerrar { position: absolute; top: 10px; right: 10px; }
+  .panel-cabeza { display: flex; align-items: center; justify-content: space-between; padding-right: 36px; }
+  .nota { font-size: 0.82rem; color: var(--muted); }
+  .atajos { font-size: 0.72rem; line-height: 1.6; }
+
+  .tarjetas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s3); }
+  .tarjeta { position: relative; }
+  .tarjeta-boton { all: unset; cursor: pointer; display: grid; gap: 6px; justify-items: center; width: 100%; font-size: 0.82rem; font-weight: 600; text-align: center; }
+  .tarjeta-boton canvas { width: 100%; max-width: 120px; aspect-ratio: 1; border-radius: 4px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 6px 14px -8px rgb(0 0 0 / 0.4); transition: translate 180ms var(--ease-out), box-shadow 180ms var(--ease-out); }
+  .tarjeta-boton:hover canvas { translate: 0 -2px; box-shadow: 0 2px 3px rgb(0 0 0 / 0.2), 0 12px 22px -10px rgb(0 0 0 / 0.5); }
+  .tarjeta-boton:focus-visible canvas { outline: 2px solid var(--cantuta); outline-offset: 3px; }
+  canvas.redondo { border-radius: 50% !important; }
+  .tarjeta-quitar {
+    all: unset; cursor: pointer; position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; display: grid; place-items: center;
+    border-radius: 50%; background: var(--paper); border: 1px solid var(--line); color: var(--muted);
+  }
+  .tarjeta-quitar svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; }
+  .tarjeta-quitar:hover { color: var(--cantuta); border-color: var(--cantuta); }
+  .tarjeta-quitar:focus-visible { outline: 2px solid var(--cantuta); }
+
+  .figuras { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
+  .figura { all: unset; cursor: pointer; display: grid; justify-items: center; gap: 4px; padding: var(--s2) 2px; border-radius: 8px; font-size: 0.74rem; color: var(--muted); }
+  .figura canvas { width: 48px; height: 48px; }
+  .figura:hover { background: var(--paper-2); color: var(--ink); }
+  .figura:focus-visible { outline: 2px solid var(--cantuta); }
+
+  .textos { display: grid; gap: var(--s2); }
+  .texto-muestra {
+    all: unset; cursor: pointer; padding: 12px 14px; border-radius: 8px; background: var(--paper-2); font-size: 1.15rem; line-height: 1.2;
+  }
+  .texto-muestra:first-child { font-size: 1.7rem; }
+  .texto-muestra:hover { background: var(--line); }
+  .texto-muestra:focus-visible { outline: 2px solid var(--cantuta); }
+
+  .subir { position: relative; }
+  .subir:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 3px; }
+  .fotos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s2); }
+  .foto { position: relative; }
+  .foto-boton { all: unset; cursor: pointer; display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 6px; overflow: hidden; background: repeating-conic-gradient(#d8dbd4 0 25%, #f3f4f0 0 50%) 0 0 / 12px 12px; }
+  .foto-boton canvas { max-width: 100%; max-height: 100%; }
+  .foto-boton:hover { outline: 2px solid var(--ink); }
+  .foto-boton:focus-visible { outline: 2px solid var(--cantuta); }
+
+  .fondos { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s2); }
+  .fondo-boton { all: unset; cursor: pointer; display: grid; place-items: center; }
+  .fondo-boton canvas { width: 56px; height: 56px; border-radius: 4px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); }
+  .fondo-boton:hover canvas { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .fondo-boton:focus-visible canvas { outline: 2px solid var(--cantuta); outline-offset: 2px; }
+
+  .capas { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+  .capa { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px; border-radius: 8px; padding: 2px 2px 2px 6px; border: 1px solid var(--line); background: var(--paper); }
   .capa[aria-current='true'] { border-color: var(--ink); box-shadow: inset 3px 0 0 var(--cantuta); }
-  .capa.oculta .capa-nombre { opacity: 0.45; text-decoration: line-through; }
-  .capa-nombre { all: unset; cursor: pointer; font-size: 0.9rem; min-height: 36px; display: flex; align-items: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .capa-nombre:focus-visible { outline: 2px solid var(--cantuta); outline-offset: 2px; border-radius: 4px; }
+  .capa.oculta .capa-nombre { opacity: 0.45; }
+  .capa-fondo { background: var(--paper-2); }
+  .capa-nombre { all: unset; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: 0.88rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .capa-nombre:focus-visible { outline: 2px solid var(--cantuta); border-radius: 4px; }
+  .capa-tipo { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; background: var(--paper-2); font-size: 0.72rem; font-weight: 700; color: var(--muted); flex: none; }
   .capa-botones { display: flex; }
-  .capa-botones button { all: unset; cursor: pointer; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); }
+  .capa-botones button { all: unset; cursor: pointer; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); }
   .capa-botones button:hover { background: var(--paper-2); color: var(--ink); }
   .capa-botones button:focus-visible { outline: 2px solid var(--cantuta); }
-  .capa-botones button:disabled { opacity: 0.3; cursor: default; }
-  .capa-botones svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-  .color-par { display: inline-flex; align-items: center; gap: 2px; }
-  .eyedrop { all: unset; cursor: pointer; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); }
-  .eyedrop:hover { background: var(--paper); color: var(--ink); }
-  .eyedrop svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+  .capa-botones button:disabled { opacity: 0.25; cursor: default; }
+  .capa-botones svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+  .lista-botones { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .boton-item { display: grid; grid-template-columns: 52px 1fr; gap: var(--s3); align-items: center; padding: 6px; border-radius: 8px; border: 1px solid transparent; }
+  .boton-item[aria-current='true'] { border-color: var(--ink); background: var(--paper-2); }
+  .boton-abrir { all: unset; cursor: pointer; }
+  .boton-abrir canvas { width: 52px; height: 52px; display: block; border-radius: 3px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); }
+  .boton-abrir:focus-visible canvas { outline: 2px solid var(--cantuta); outline-offset: 2px; }
+  .boton-texto { display: grid; gap: 2px; min-width: 0; }
+  .boton-nombre { font-weight: 620; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .boton-meta { font-size: 0.74rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  .boton-meta button { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 0.2em; }
+  .boton-meta button:focus-visible { outline: 2px solid var(--cantuta); }
+
+  /* lienzo */
+  .escenario { grid-area: stage; position: relative; overflow: hidden; --cm: 40px; border-radius: 0; }
+  .escenario canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+  .escenario.soltar::after { content: 'Suelta la foto'; position: absolute; inset: 16px; display: grid; place-items: center; border: 3px dashed var(--cantuta-soft); border-radius: 16px; font-weight: 700; color: var(--mat-ink); pointer-events: none; }
+  .leyenda { position: absolute; left: 14px; bottom: 10px; margin: 0; font-size: 0.74rem; color: rgb(232 237 230 / 0.8); display: flex; align-items: center; gap: 6px; pointer-events: none; }
+  .raya { display: inline-block; width: 1.3rem; border-top: 2px dashed; }
+  .raya.doblez { border-color: #e8ede6; }
+  .raya.segura { border-color: #f6a5be; border-top-style: dotted; margin-left: 6px; }
+
+  /* inspector */
+  .inspector { grid-area: insp; background: var(--paper); border-left: 1px solid var(--line); overflow-y: auto; padding: var(--s4) var(--s4) var(--s6); display: grid; align-content: start; gap: var(--s2); }
+  .inspector > h2 { font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 76px; }
+  [data-inspector] { display: grid; gap: var(--s1); position: relative; }
+  .insp-acciones { position: absolute; top: -40px; right: -6px; display: flex; }
+  .grupo { border-top: 1px solid var(--line); }
+  .grupo summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; padding: var(--s3) 0; font-weight: 680; font-size: 0.9rem; }
+  .grupo summary::-webkit-details-marker { display: none; }
+  .grupo summary::after { content: ''; width: 7px; height: 7px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; rotate: 45deg; translate: 0 -2px; transition: rotate 150ms ease-out; }
+  .grupo:not([open]) summary::after { rotate: -45deg; }
+  .grupo-cuerpo { display: grid; gap: var(--s3); padding-bottom: var(--s4); }
+  .campo { display: grid; gap: 4px; font-size: 0.82rem; font-weight: 560; min-width: 0; }
+  .campo.rango { grid-template-columns: 1fr auto; }
+  .campo.rango input { grid-column: 1 / -1; }
+  .campo output { font-size: 0.74rem; color: var(--muted); }
+  .campo :is(input[type='text'], input[type='number'], textarea, select) {
+    font: inherit; font-weight: 400; font-size: 0.92rem; color: var(--ink); min-height: 36px; padding: 4px 10px;
+    border: 1px solid var(--line); border-radius: 8px; background: #fbfbf9; width: 100%;
+  }
+  .campo textarea { resize: vertical; min-height: 3rem; padding-top: 6px; }
+  .campo select.fuentes { font-size: 1.05rem; }
+  .campo input[type='range'] { width: 100%; margin: 0; }
+  .color-fila { display: flex; align-items: center; gap: 8px; }
+  .color-fila input[type='color'] { width: 40px; height: 32px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: #fbfbf9; cursor: pointer; flex: none; }
+  .muestras { display: flex; flex-wrap: wrap; gap: 4px; }
+  .muestra { all: unset; cursor: pointer; width: 18px; height: 18px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18); }
+  .muestra:hover { scale: 1.15; }
+  .muestra:focus-visible { outline: 2px solid var(--cantuta); outline-offset: 1px; }
+  .check { display: inline-flex; align-items: center; gap: 8px; font-size: 0.86rem; cursor: pointer; min-height: 30px; }
+  .acciones { display: flex; flex-wrap: wrap; gap: 6px; }
+  .segmento { border: 0; padding: 0; margin: 0; display: flex; gap: 4px; flex-wrap: wrap; }
+  .segmento legend { font-size: 0.82rem; font-weight: 560; margin-bottom: 4px; }
+  .segmento label { flex: 1; position: relative; text-align: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+  .segmento label:has(:checked) { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .segmento label:has(:focus-visible) { outline: 2px solid var(--cantuta); }
+  .segmento input { position: absolute; opacity: 0; pointer-events: none; }
+  .fila { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: end; }
+
+  /* diálogos */
+  .dialogo {
+    padding: 0; border: 0; border-radius: 14px; background: var(--paper); color: var(--ink);
+    box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.55); max-height: 94dvh;
+  }
+  .dialogo[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .dialogo::backdrop { background: rgb(20 26 23 / 0.6); }
+  .dialogo-cabeza, .dialogo-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s3) var(--s4); }
+  .dialogo-cabeza { border-bottom: 1px solid var(--line); }
+  .dialogo-cabeza h2 { font-size: 1.1rem; }
+  .imprimir { width: min(980px, 96vw); }
+  .imprimir-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--s5); padding: var(--s4); overflow: auto; }
+  .hoja-vista { display: grid; gap: var(--s2); justify-items: center; align-content: start; background: var(--paper-2); border-radius: 10px; padding: var(--s4); }
+  .hoja { width: min(100%, 430px); height: auto; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 12px 28px -14px rgb(0 0 0 / 0.5); }
+  .hoja-nav { display: flex; align-items: center; gap: var(--s2); font-size: 0.8rem; }
+  .imprimir-ajustes { display: grid; gap: var(--s3); align-content: start; }
+  .imprimir-ajustes h3 { font-size: 0.86rem; color: var(--muted); }
+  .cuenta { font-weight: 680; }
+  .copias { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 240px; overflow: auto; }
+  .copia { display: grid; grid-template-columns: 40px 1fr auto; gap: var(--s2); align-items: center; }
+  .copia canvas { width: 40px; height: 40px; border-radius: 3px; }
+  .copia-nombre { font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .paso { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .paso button { all: unset; cursor: pointer; width: 30px; height: 30px; display: grid; place-items: center; font-weight: 700; }
+  .paso button:hover { background: var(--paper-2); }
+  .paso button:focus-visible { outline: 2px solid var(--cantuta); outline-offset: -2px; }
+  .paso input { width: 3rem; border: 0; text-align: center; font: inherit; font-size: 0.9rem; background: transparent; -moz-appearance: textfield; }
+  .paso input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  .descargas { display: grid; gap: var(--s2); }
+  .calibrar summary { cursor: pointer; font-size: 0.86rem; font-weight: 560; }
+  .calibrar[open] { display: grid; gap: var(--s2); }
+  .calibrar .campo input { width: 6rem; }
+
+  .recorte { width: min(980px, 96vw); grid-template-rows: auto auto minmax(0, 1fr) auto !important; }
+  .recorte-herramientas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s4); padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); }
+  .recorte-herramientas .campo { min-width: 12rem; }
+  .recorte-lienzo { overflow: auto; display: grid; place-items: center; padding: var(--s3); min-height: 0; background: repeating-conic-gradient(#d8dbd4 0 25%, #f3f4f0 0 50%) 0 0 / 18px 18px; }
+  .recorte-lienzo canvas { max-width: 100%; max-height: 62dvh; cursor: crosshair; touch-action: none; }
+
+  /* pantallas angostas: lienzo arriba, paneles abajo */
+  @media (max-width: 900px) {
+    body:has(.editor) { overflow: auto; }
+    .editor {
+      height: auto;
+      grid-template-columns: 1fr;
+      grid-template-rows: auto 58dvh auto auto auto;
+      grid-template-areas: 'top' 'stage' 'rail' 'panel' 'insp';
+    }
+    .arriba { flex-wrap: wrap; padding: var(--s2) var(--s3); gap: var(--s2); }
+    .medida, .guias, .separa { display: none; }
+    .nombre input { width: 9rem; }
+    .riel { flex-direction: row; overflow-x: auto; padding: 4px; border-right: 0; }
+    .riel button { min-width: 64px; }
+    .panel { width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    .inspector { border-left: 0; }
+    .imprimir-cuerpo { grid-template-columns: 1fr; }
+  }
 </style>

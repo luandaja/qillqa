@@ -1,0 +1,344 @@
+// Barra lateral: plantillas, elementos, texto, fotos, fondos, capas y mis botones.
+import { SHAPES, type ShapeId } from '../../lib/botones/config';
+import { FIGURES, PATTERNS, figurePath, newDesign, newShape, newText, paint, uid, type Background, type Design, type FigureId, type PatternId, type TextLayer } from '../../lib/botones/model';
+import { TEMPLATES, fromTemplate } from '../../lib/botones/templates';
+import { S, addDesign, bitmaps, buttons, commit, ensurePhoto, esc, forgetPhoto, importPhoto, layer, on, open, photoLibrary, removeDesign, say, select, shape, sources, templates } from './state';
+import { ACTIONS, addLayer, nameOf, placePhoto, reorder, toggle } from './ops';
+
+const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
+
+/* ---------- pestañas ---------- */
+
+const rail = $('[data-rail]');
+const fly = $('[data-flyout]');
+let tab = localStorage.getItem('qillqa:botones:panel') ?? 'plantillas';
+
+function show(next: string | null) {
+  tab = next ?? '';
+  localStorage.setItem('qillqa:botones:panel', tab);
+  rail.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
+  fly.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== tab));
+  fly.hidden = !tab;
+  draw();
+}
+rail.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-tab]');
+  if (b) show(b.dataset.tab === tab ? null : b.dataset.tab!);
+});
+$('[data-flyout-close]').addEventListener('click', () => show(null));
+
+/* ---------- miniaturas ---------- */
+
+export function thumb(d: Design, px: number) {
+  const c = document.createElement('canvas');
+  const dpr = window.devicePixelRatio || 1;
+  c.width = c.height = Math.round(px * dpr);
+  const ctx = c.getContext('2d')!;
+  const { side, round } = SHAPES[d.shape];
+  ctx.beginPath();
+  if (round) ctx.arc(c.width / 2, c.width / 2, c.width / 2, 0, Math.PI * 2);
+  else ctx.rect(0, 0, c.width, c.width);
+  ctx.clip();
+  paint(ctx, d, c.width / side, sources);
+  return c;
+}
+
+const icon = (paths: string) => `<svg viewBox="0 0 16 16" aria-hidden="true">${paths}</svg>`;
+const ICON = {
+  up: icon('<path d="m4 10 4-4 4 4"/>'),
+  down: icon('<path d="m4 6 4 4 4-4"/>'),
+  eye: icon('<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8Z"/><circle cx="8" cy="8" r="2"/>'),
+  off: icon('<path d="M2 2l12 12M6.6 6.6a2 2 0 0 0 2.8 2.8M4 4.6C2.4 5.8 1.5 8 1.5 8S4 12.5 8 12.5c1.4 0 2.6-.5 3.6-1.2M7 3.6c.3 0 .7-.1 1-.1 4 0 6.5 4.5 6.5 4.5s-.5 1-1.5 2.1"/>'),
+  lock: icon('<rect x="3.5" y="7" width="9" height="6.5" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/>'),
+  open: icon('<rect x="3.5" y="7" width="9" height="6.5" rx="1.2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.8-1"/>'),
+  del: icon('<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/>'),
+  x: icon('<path d="m4 4 8 8M12 4l-8 8"/>'),
+};
+
+/* ---------- plantillas ---------- */
+
+function drawTemplates() {
+  const grid = $('[data-templates]');
+  grid.innerHTML = '';
+  for (const t of TEMPLATES) {
+    const d = fromTemplate(t, S.d.shape);
+    grid.append(card(d, t.name, () => useTemplate(fromTemplate(t, S.d.shape))));
+  }
+  const mine = templates();
+  const own = $('[data-own-templates]');
+  own.innerHTML = '';
+  $('[data-own-empty]').hidden = mine.length > 0;
+  for (const t of mine) {
+    const c = card(t, t.name, () => useTemplate(fromTemplate(t, t.shape)));
+    const del = Object.assign(document.createElement('button'), { type: 'button', className: 'tarjeta-quitar', innerHTML: ICON.x, title: 'Borrar plantilla' });
+    del.setAttribute('aria-label', `Borrar la plantilla ${t.name}`);
+    del.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (confirm(`¿Borrar la plantilla «${t.name}»?`)) await removeDesign(t.id);
+    });
+    c.append(del);
+    own.append(c);
+  }
+}
+
+function card(d: Design, name: string, onPick: () => void) {
+  const li = document.createElement('li');
+  li.className = 'tarjeta';
+  const b = Object.assign(document.createElement('button'), { type: 'button', className: 'tarjeta-boton' });
+  b.setAttribute('aria-label', `Usar ${name}`);
+  const pic = thumb(d, 96);
+  pic.className = SHAPES[d.shape].round ? 'redondo' : '';
+  b.append(pic, Object.assign(document.createElement('span'), { textContent: name }));
+  b.addEventListener('click', onPick);
+  li.append(b);
+  return li;
+}
+
+async function useTemplate(d: Design) {
+  await addDesign(d);
+  await Promise.all(d.layers.map((l) => (l.type === 'image' ? ensurePhoto(l.photo) : null)));
+  say(`Nuevo botón desde «${d.name}». Toca el hueco gris para poner tu foto.`);
+}
+
+$('[data-save-template]').addEventListener('click', async () => {
+  const name = prompt('Nombre de la plantilla', S.d.name);
+  if (!name) return;
+  const t: Design = { ...structuredClone(S.d), id: uid(), name, template: true, qty: 0, updated: Date.now() };
+  await addDesign(t, false);
+  show('plantillas');
+  say(`Plantilla «${name}» guardada.`);
+});
+
+/* ---------- elementos ---------- */
+
+function drawElements() {
+  const grid = $('[data-figures]');
+  if (grid.childElementCount) return;
+  const items: [string, FigureId, Partial<ReturnType<typeof newShape>>][] = [
+    ...Object.entries(FIGURES).map(([id, label]) => [label, id as FigureId, {}] as [string, FigureId, object]),
+    ['Aro', 'circle', { filled: false, stroke: 1.2, strokeColor: '#ffffff' }],
+    ['Franja', 'rect', { h: 10 }],
+  ];
+  for (const [label, fig, extra] of items) {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'figura' });
+    b.setAttribute('aria-label', `Agregar ${label}`);
+    b.title = label;
+    const c = document.createElement('canvas');
+    const dpr = window.devicePixelRatio || 1;
+    c.width = c.height = 48 * dpr;
+    const ctx = c.getContext('2d')!;
+    ctx.scale(dpr, dpr);
+    ctx.translate(24, 24);
+    const h = fig === 'ola' ? 10 : extra.h ? 12 : 34;
+    figurePath(ctx, fig, 34, h);
+    if (extra.filled === false) { ctx.lineWidth = 3; ctx.strokeStyle = '#18211d'; ctx.stroke(); }
+    else { ctx.fillStyle = '#18211d'; ctx.fill(); }
+    b.append(c, Object.assign(document.createElement('span'), { textContent: label }));
+    b.addEventListener('click', () => {
+      const F = shape().face;
+      const l = { ...newShape(fig, F * 0.4, contrastColor()), name: label, ...extra };
+      if (label === 'Aro') Object.assign(l, { w: F - 6, h: F - 6 });
+      if (label === 'Franja') Object.assign(l, { w: shape().side, h: F * 0.25 });
+      addLayer(l);
+    });
+    grid.append(b);
+  }
+}
+
+const contrastColor = () => {
+  const v = parseInt(S.d.bg.a.slice(1), 16);
+  const y = 0.299 * ((v >> 16) & 255) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255);
+  return y > 150 ? '#18211d' : '#ffffff';
+};
+
+/* ---------- texto ---------- */
+
+const TEXTS: { label: string; make: () => Partial<TextLayer>; arc?: 'arc-top' | 'arc-bottom' }[] = [
+  { label: 'Título', make: () => ({ text: 'Título', font: 'Anton', size: shape().face * 0.22 }) },
+  { label: 'Subtítulo', make: () => ({ text: 'Subtítulo', font: 'Archivo Black', size: shape().face * 0.11 }) },
+  { label: 'Texto chico', make: () => ({ text: 'texto chico', font: 'Bricolage Grotesque Variable', weight: 700, size: shape().face * 0.07 }) },
+  { label: 'A mano', make: () => ({ text: 'a mano', font: 'Pacifico', size: shape().face * 0.15 }) },
+  { label: 'Arco arriba', make: () => ({ text: 'ARCO ARRIBA', font: 'Archivo Black', size: 5, spacing: 0.3 }), arc: 'arc-top' },
+  { label: 'Arco abajo', make: () => ({ text: 'arco abajo', font: 'Rubik Mono One', size: 4 }), arc: 'arc-bottom' },
+];
+
+function drawTexts() {
+  const list = $('[data-texts]');
+  if (list.childElementCount) return;
+  for (const t of TEXTS) {
+    const sample = t.make();
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'texto-muestra', textContent: t.label });
+    b.style.fontFamily = `'${sample.font}'`;
+    b.style.fontWeight = String(sample.weight ?? 400);
+    b.addEventListener('click', () => {
+      const l = { ...newText(), ...t.make(), color: contrastColor() } as TextLayer;
+      l.name = l.text;
+      addLayer(l);
+      if (t.arc) ACTIONS[t.arc](l);
+    });
+    list.append(b);
+  }
+}
+
+/* ---------- fotos ---------- */
+
+const upload = $<HTMLInputElement>('[data-upload]');
+upload.addEventListener('change', async () => {
+  for (const f of upload.files ?? []) await importPhoto(f);
+  upload.value = '';
+});
+
+function drawPhotos() {
+  const grid = $('[data-photos]');
+  const ids = photoLibrary();
+  $('[data-photos-empty]').hidden = ids.length > 0;
+  grid.innerHTML = '';
+  for (const id of ids) {
+    void ensurePhoto(id);
+    const bmp = bitmaps.get(id);
+    const li = document.createElement('li');
+    li.className = 'foto';
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'foto-boton' });
+    const target = layer();
+    b.setAttribute('aria-label', target?.type === 'image' ? 'Poner esta foto en la imagen elegida' : 'Agregar esta foto');
+    if (bmp) {
+      const c = document.createElement('canvas');
+      const k = 160 / Math.max(bmp.width, bmp.height);
+      c.width = Math.round(bmp.width * k);
+      c.height = Math.round(bmp.height * k);
+      c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+      b.append(c);
+    }
+    b.addEventListener('click', () => void placePhoto(id));
+    const del = Object.assign(document.createElement('button'), { type: 'button', className: 'tarjeta-quitar', innerHTML: ICON.x, title: 'Quitar de Fotos' });
+    del.setAttribute('aria-label', 'Quitar de Fotos');
+    del.addEventListener('click', () => forgetPhoto(id));
+    li.append(b, del);
+    grid.append(li);
+  }
+}
+
+/* ---------- fondos ---------- */
+
+const BACKS: Partial<Background>[] = [
+  { kind: 'solid', a: '#b3124c' }, { kind: 'solid', a: '#25594b' }, { kind: 'solid', a: '#18211d' }, { kind: 'solid', a: '#efe4c8' },
+  { kind: 'solid', a: '#f4cc2e' }, { kind: 'solid', a: '#2e3b7c' },
+  { kind: 'gradient', a: '#f4cc2e', b: '#e5762c', angle: 160 }, { kind: 'gradient', a: '#2e3b7c', b: '#5a2c85', angle: 180 },
+  { kind: 'gradient', a: '#f6dbe3', b: '#b3124c', angle: 135 }, { kind: 'gradient', a: '#c0e2c7', b: '#17785a', angle: 90 },
+  ...(Object.keys(PATTERNS) as PatternId[]).flatMap((p, i) => [
+    { kind: 'pattern', pattern: p, a: '#b3124c', b: '#f6dbe3', tile: 8 },
+    { kind: 'pattern', pattern: p, a: ['#f4cc2e', '#e5762c', '#c0e2c7', '#d9ad55', '#f6dbe3'][i], b: ['#18211d', '#f4cc2e', '#17785a', '#25594b', '#2e3b7c'][i], tile: 8 },
+  ] as Partial<Background>[]),
+];
+
+function drawBacks() {
+  const grid = $('[data-backs]');
+  grid.innerHTML = '';
+  for (const b of BACKS) {
+    const d: Design = { ...newDesign(S.d.shape), layers: [], bg: { ...S.d.bg, ...b } as Background };
+    const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'fondo-boton' });
+    btn.setAttribute('aria-label', b.kind === 'pattern' ? `Tejido ${PATTERNS[b.pattern!]}` : b.kind === 'gradient' ? 'Degradado' : `Liso ${b.a}`);
+    const c = thumb(d, 56);
+    if (SHAPES[S.d.shape].round) c.className = 'redondo';
+    btn.append(c);
+    btn.addEventListener('click', () => { S.d.bg = { ...S.d.bg, ...b } as Background; commit(); select(null); });
+    grid.append(btn);
+  }
+}
+
+/* ---------- capas ---------- */
+
+function drawLayers() {
+  const list = $('[data-layers]');
+  const n = S.d.layers.length;
+  list.innerHTML = [...S.d.layers].reverse().map((l, ri) => {
+    const i = n - 1 - ri;
+    const name = esc(nameOf(l));
+    const kind = { text: 'T', image: '▧', shape: '◆' }[l.type];
+    return `<li class="capa${l.hidden ? ' oculta' : ''}" aria-current="${l.id === S.sel}" data-id="${l.id}">
+      <button type="button" class="capa-nombre" data-act="select"><span class="capa-tipo" aria-hidden="true">${kind}</span>${name}</button>
+      <span class="capa-botones">
+        <button type="button" data-act="up" aria-label="Subir ${name}" ${i === n - 1 ? 'disabled' : ''}>${ICON.up}</button>
+        <button type="button" data-act="down" aria-label="Bajar ${name}" ${i === 0 ? 'disabled' : ''}>${ICON.down}</button>
+        <button type="button" data-act="lock" aria-pressed="${Boolean(l.locked)}" aria-label="${l.locked ? 'Desbloquear' : 'Bloquear'} ${name}">${l.locked ? ICON.lock : ICON.open}</button>
+        <button type="button" data-act="hide" aria-pressed="${l.hidden}" aria-label="${l.hidden ? 'Mostrar' : 'Ocultar'} ${name}">${l.hidden ? ICON.off : ICON.eye}</button>
+      </span>
+    </li>`;
+  }).join('') + `<li class="capa capa-fondo" aria-current="${S.sel === null}"><button type="button" class="capa-nombre" data-act="background"><span class="capa-tipo" aria-hidden="true">▦</span>Fondo</button></li>`;
+}
+
+$('[data-layers]').addEventListener('click', (e) => {
+  const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-act]');
+  if (!btn) return;
+  const act = btn.dataset.act!;
+  if (act === 'background') return select(null);
+  const id = btn.closest<HTMLElement>('[data-id]')!.dataset.id!;
+  if (act === 'select') return select(id);
+  if (act === 'up') reorder(id, 1);
+  if (act === 'down') reorder(id, -1);
+  if (act === 'hide') toggle(id, 'hidden');
+  if (act === 'lock') toggle(id, 'locked');
+  document.querySelector<HTMLButtonElement>(`[data-layers] [data-id="${id}"] [data-act="${act}"]`)?.focus();
+});
+
+/* ---------- mis botones ---------- */
+
+function drawLibrary() {
+  const list = $('[data-library]');
+  list.innerHTML = '';
+  for (const x of [...buttons()].sort((a, b) => b.updated - a.updated)) {
+    const li = document.createElement('li');
+    li.className = 'boton-item';
+    li.setAttribute('aria-current', String(x.id === S.d.id));
+    const openBtn = Object.assign(document.createElement('button'), { type: 'button', className: 'boton-abrir' });
+    openBtn.setAttribute('aria-label', `Abrir ${x.name}`);
+    const pic = thumb(x, 52);
+    if (SHAPES[x.shape].round) pic.className = 'redondo';
+    openBtn.append(pic);
+    openBtn.addEventListener('click', () => open(x.id));
+    const info = document.createElement('span');
+    info.className = 'boton-texto';
+    info.innerHTML = `<span class="boton-nombre">${esc(x.name)}</span><span class="boton-meta"><span class="mono">×${x.qty} · ${SHAPES[x.shape].label}</span>
+      <button type="button" data-dup>Duplicar</button><button type="button" data-del>Borrar</button></span>`;
+    info.querySelector('[data-dup]')!.addEventListener('click', async () => {
+      const copy: Design = { ...structuredClone(x), id: uid(), name: `${x.name} (copia)`, updated: Date.now() };
+      copy.layers.forEach((l) => (l.id = uid()));
+      await addDesign(copy);
+    });
+    info.querySelector('[data-del]')!.addEventListener('click', async () => {
+      if (!confirm(`¿Borrar «${x.name}»? No se puede deshacer.`)) return;
+      const wasOpen = x.id === S.d.id;
+      await removeDesign(x.id);
+      if (!buttons().length) await addDesign(newDesign(x.shape));
+      else if (wasOpen) open([...buttons()].sort((a, b) => b.updated - a.updated)[0].id);
+    });
+    li.append(openBtn, info);
+    list.append(li);
+  }
+}
+
+$('[data-new]').addEventListener('click', () => void addDesign(newDesign(S.d.shape)));
+
+/* ---------- redibujar lo que se ve ---------- */
+
+let timer = 0;
+function draw() {
+  clearTimeout(timer);
+  timer = window.setTimeout(() => {
+    if (!S.d) return;
+    if (tab === 'plantillas') drawTemplates();
+    if (tab === 'elementos') drawElements();
+    if (tab === 'texto') drawTexts();
+    if (tab === 'fotos') drawPhotos();
+    if (tab === 'fondo') drawBacks();
+    if (tab === 'capas') drawLayers();
+    if (tab === 'botones') drawLibrary();
+  }, 60);
+}
+
+on(['change', 'select'], () => { if (tab === 'capas') drawLayers(); else if (tab === 'fotos') drawPhotos(); });
+on(['library', 'photos', 'open'], draw);
+
+export const startPanels = () => show(tab || null);
+export const openPanel = show;
+export type { ShapeId };

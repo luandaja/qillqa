@@ -1,4 +1,4 @@
-// Un botón: fondo + capas (imágenes y textos). Todo en mm, con el origen en el centro de la pieza.
+// Un botón: fondo + capas (imágenes, textos y formas). Todo en mm, con el origen en el centro de la pieza.
 import { SHAPES, print, type ShapeId } from './config';
 
 export const FONTS = [
@@ -25,17 +25,26 @@ export type ModeId = keyof typeof MODES;
 export interface Filter { bright: number; contrast: number; sat: number; mode: ModeId; dark: string; light: string; levels: number }
 export interface Mask { shape: MaskId; size: number; stroke: number; color: string }
 
-interface Base { id: string; x: number; y: number; rot: number; hidden: boolean; name: string }
+interface Base { id: string; x: number; y: number; rot: number; hidden: boolean; name: string; opacity: number; locked?: boolean }
 export interface ImageLayer extends Base { type: 'image'; photo: string; w: number; flip: boolean; filter: Filter; mask: Mask }
 export interface TextLayer extends Base {
   type: 'text'; text: string; font: string; weight: number; size: number; color: string;
   spacing: number; curve: number; outline: number; outlineColor: string; shadow: number; shadowColor: string;
 }
-export type Layer = ImageLayer | TextLayer;
+export const FIGURES = {
+  circle: 'Círculo', rect: 'Rectángulo', rounded: 'Redondeado', rombo: 'Rombo', star: 'Estrella',
+  heart: 'Corazón', chakana: 'Chakana', arch: 'Arco', sol: 'Inti', ola: 'Ola',
+} as const;
+export type FigureId = keyof typeof FIGURES;
+export interface ShapeLayer extends Base {
+  type: 'shape'; figure: FigureId; w: number; h: number; filled: boolean; fill: string; stroke: number; strokeColor: string;
+}
+export type Layer = ImageLayer | TextLayer | ShapeLayer;
+export type LayerType = Layer['type'];
 
 export interface Background { kind: 'solid' | 'gradient' | 'pattern'; a: string; b: string; angle: number; pattern: PatternId; tile: number }
 
-export interface Design { id: string; name: string; shape: ShapeId; qty: number; bg: Background; layers: Layer[]; updated: number }
+export interface Design { id: string; name: string; shape: ShapeId; qty: number; bg: Background; layers: Layer[]; updated: number; template?: boolean }
 
 export const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -53,17 +62,31 @@ export const newDesign = (shape: ShapeId = 'square'): Design => ({
 
 export function newText(text = 'Texto'): TextLayer {
   return {
-    type: 'text', id: uid(), name: 'Texto', x: 0, y: 0, rot: 0, hidden: false,
+    type: 'text', id: uid(), name: 'Texto', x: 0, y: 0, rot: 0, hidden: false, opacity: 1,
     text, font: 'Archivo Black', weight: 400, size: 9, color: '#ffffff',
     spacing: 0, curve: 0, outline: 0, outlineColor: '#18211d', shadow: 0, shadowColor: '#000000',
   };
 }
 
 export const newImage = (photo: string, face: number, aspect: number): ImageLayer => ({
-  type: 'image', id: uid(), name: 'Imagen', x: 0, y: 0, rot: 0, hidden: false,
+  type: 'image', id: uid(), name: 'Imagen', x: 0, y: 0, rot: 0, hidden: false, opacity: 1,
   photo, w: aspect >= 1 ? face * aspect : face, flip: false, filter: newFilter(),
   mask: { shape: 'none', size: face, stroke: 0, color: '#ffffff' },
 });
+
+export const newShape = (figure: FigureId, size = 20, fill = '#f4cc2e'): ShapeLayer => ({
+  type: 'shape', id: uid(), name: FIGURES[figure], x: 0, y: 0, rot: 0, hidden: false, opacity: 1,
+  figure, w: size, h: figure === 'ola' ? size * 0.3 : size, filled: true, fill, stroke: 0, strokeColor: '#18211d',
+});
+
+/** Capas guardadas antes de que existieran algunos campos. */
+export function upgrade(d: Design) {
+  d.layers.forEach((l) => {
+    l.opacity ??= 1;
+    if (l.type === 'text') l.curve ??= 0;
+  });
+  return d;
+}
 
 /* ---------- filtros ---------- */
 
@@ -202,6 +225,73 @@ export function maskPath(ctx: CanvasRenderingContext2D, shape: MaskId, s: number
   } else ctx.rect(-r, -r, s, s);
 }
 
+/* ---------- formas ---------- */
+
+/** Traza una figura de w × h mm centrada en el origen. */
+export function figurePath(ctx: CanvasRenderingContext2D, f: FigureId, w: number, h: number) {
+  const poly = (pts: number[][]) => pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * w, y * h) : ctx.moveTo(x * w, y * h)));
+  ctx.beginPath();
+  if (f === 'circle') ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2);
+  else if (f === 'rect') ctx.rect(-w / 2, -h / 2, w, h);
+  else if (f === 'rounded') ctx.roundRect(-w / 2, -h / 2, w, h, Math.min(w, h) * 0.2);
+  else if (f === 'rombo') poly([[0, -0.5], [0.5, 0], [0, 0.5], [-0.5, 0]]);
+  else if (f === 'star') poly(Array.from({ length: 10 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? 0.24 : 0.5;
+    return [Math.cos(a) * q, Math.sin(a) * q];
+  }));
+  else if (f === 'chakana') {
+    const u = 1 / 7;
+    poly([[-0.5, -2.5], [0.5, -2.5], [0.5, -1.5], [1.5, -1.5], [1.5, -0.5], [2.5, -0.5], [2.5, 0.5], [1.5, 0.5], [1.5, 1.5], [0.5, 1.5], [0.5, 2.5], [-0.5, 2.5], [-0.5, 1.5], [-1.5, 1.5], [-1.5, 0.5], [-2.5, 0.5], [-2.5, -0.5], [-1.5, -0.5], [-1.5, -1.5], [-0.5, -1.5]].map(([x, y]) => [x * u * 1.4, y * u * 1.4]));
+  } else if (f === 'heart') {
+    const r = 0.5;
+    ctx.moveTo(0, r * 0.95 * h);
+    ctx.bezierCurveTo(-r * 1.25 * w, r * 0.1 * h, -r * 0.75 * w, -r * 1.05 * h, 0, -r * 0.45 * h);
+    ctx.bezierCurveTo(r * 0.75 * w, -r * 1.05 * h, r * 1.25 * w, r * 0.1 * h, 0, r * 0.95 * h);
+  } else if (f === 'arch') {
+    ctx.moveTo(-w / 2, h / 2);
+    ctx.lineTo(-w / 2, -h / 2 + w / 2);
+    ctx.ellipse(0, -h / 2 + w / 2, w / 2, w / 2, 0, Math.PI, 0);
+    ctx.lineTo(w / 2, h / 2);
+  } else if (f === 'sol') {
+    // inti: disco con 16 rayos
+    poly(Array.from({ length: 32 }, (_, i) => {
+      const a = -Math.PI / 2 + (i * Math.PI) / 16, q = i % 2 ? 0.36 : 0.5;
+      return [Math.cos(a) * q, Math.sin(a) * q];
+    }));
+  } else if (f === 'ola') {
+    const n = 4;
+    ctx.moveTo(-w / 2, h / 2);
+    for (let i = 0; i <= n * 8; i++) {
+      const t = i / (n * 8);
+      ctx.lineTo(-w / 2 + t * w, -h / 2 + (h / 2) * (1 - Math.cos(t * n * Math.PI * 2)) / 2);
+    }
+    ctx.lineTo(w / 2, h / 2);
+  }
+  ctx.closePath();
+}
+
+function paintShape(ctx: CanvasRenderingContext2D, l: ShapeLayer) {
+  figurePath(ctx, l.figure, l.w, l.h);
+  if (l.filled) { ctx.fillStyle = l.fill; ctx.fill(); }
+  if (l.stroke) { Object.assign(ctx, { strokeStyle: l.strokeColor, lineWidth: l.stroke, lineJoin: 'round' }); ctx.stroke(); }
+}
+
+/** Hueco para una foto en las plantillas: gris con un aviso. */
+function paintPlaceholder(ctx: CanvasRenderingContext2D, w: number, h: number) {
+  ctx.fillStyle = '#c9cec6';
+  ctx.fillRect(-w / 2, -h / 2, w, h);
+  ctx.strokeStyle = 'rgb(24 33 29 / 0.12)';
+  ctx.lineWidth = 0.6;
+  ctx.beginPath();
+  for (let x = -w - h; x < w + h; x += 3) { ctx.moveTo(x, -h / 2); ctx.lineTo(x + h, h / 2); }
+  ctx.stroke();
+  ctx.fillStyle = 'rgb(24 33 29 / 0.55)';
+  ctx.font = `700 ${Math.max(3, Math.min(w, h) * 0.09)}px "Bricolage Grotesque Variable"`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('Tu foto aquí', 0, 0);
+}
+
 /* ---------- texto ---------- */
 
 export const fontOf = (l: TextLayer, px: number) => `${l.weight} ${px}px "${l.font}"`;
@@ -280,26 +370,28 @@ function paintText(ctx: CanvasRenderingContext2D, l: TextLayer) {
 
 /* ---------- caja de cada capa (para tocarla y moverla) ---------- */
 
-export function layerBox(l: Layer, aspect = 1): { w: number; h: number } {
+export function layerBox(l: Layer, aspect = 1): { w: number; h: number; cx?: number; cy?: number } {
   if (l.type === 'image') return { w: l.w, h: l.w / aspect };
+  if (l.type === 'shape') return { w: l.w + l.stroke, h: l.h + l.stroke };
   const ctx = scratch();
   // medir a 10× y volver a mm: el canvas redondea tamaños de fuente pequeños
   const big = { ...l, size: l.size * 10, spacing: l.spacing * 10 };
   const m = textLines(ctx, big);
   const pad = l.outline * 2;
   if (!l.curve) return { w: m.w / 10 + pad, h: m.h / 10 + pad };
-  // curvado: caja simétrica que cubre todas las letras
+  // curvado: la caja justa de las letras, con su centro corrido (cx, cy)
   const half = l.size * 0.6;
-  let w = 0, hh = 0;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   const lines = l.text.split('\n');
   const H = lines.length * l.size * LINE;
   lines.forEach((t, i) => {
     for (const p of arcPlaces(l, t, -H / 2 + (i + 0.5) * l.size * LINE)) {
-      w = Math.max(w, Math.abs(p.x) + half);
-      hh = Math.max(hh, Math.abs(p.y) + half);
+      x0 = Math.min(x0, p.x - half); x1 = Math.max(x1, p.x + half);
+      y0 = Math.min(y0, p.y - half); y1 = Math.max(y1, p.y + half);
     }
   });
-  return { w: w * 2 + pad, h: hh * 2 + pad };
+  if (x0 === Infinity) return { w: 1, h: 1 };
+  return { w: x1 - x0 + pad, h: y1 - y0 + pad, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
 }
 
 /* ---------- pintar el botón ---------- */
@@ -314,19 +406,22 @@ export function paint(ctx: CanvasRenderingContext2D, d: Design, scale: number, s
   paintBackground(ctx, d.bg, side);
   for (const l of d.layers) {
     if (l.hidden) continue;
+    ctx.save();
+    ctx.globalAlpha = l.opacity ?? 1;
     if (l.type === 'image') {
-      const img = src.image(l);
-      if (!img) continue;
-      ctx.save();
+      const img = l.photo ? src.image(l) : undefined;
+      if (l.photo && !img) { ctx.restore(); continue; }
       ctx.translate(side / 2, side / 2);
       if (l.mask.shape !== 'none') { maskPath(ctx, l.mask.shape, l.mask.size); ctx.save(); ctx.clip(); }
       ctx.save();
       ctx.translate(l.x, l.y);
       ctx.rotate((l.rot * Math.PI) / 180);
       if (l.flip) ctx.scale(-1, 1);
-      const h = (l.w * img.height) / img.width;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(img, -l.w / 2, -h / 2, l.w, h);
+      if (img) {
+        const h = (l.w * img.height) / img.width;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, -l.w / 2, -h / 2, l.w, h);
+      } else paintPlaceholder(ctx, l.w, l.w);
       ctx.restore();
       if (l.mask.shape !== 'none') {
         ctx.restore();
@@ -336,14 +431,13 @@ export function paint(ctx: CanvasRenderingContext2D, d: Design, scale: number, s
           ctx.stroke();
         }
       }
-      ctx.restore();
     } else {
-      ctx.save();
       ctx.translate(side / 2 + l.x, side / 2 + l.y);
       ctx.rotate((l.rot * Math.PI) / 180);
-      paintText(ctx, l);
-      ctx.restore();
+      if (l.type === 'text') paintText(ctx, l);
+      else paintShape(ctx, l);
     }
+    ctx.restore();
   }
   ctx.restore();
 }
