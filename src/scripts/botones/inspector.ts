@@ -337,11 +337,11 @@ const DESIGN: Group[] = [
   },
   {
     title: 'Esquinas',
-    fields: [{
-      t: 'range', k: 'corner', label: 'Radio en la cara', min: 0, max: 15, step: 0.5, unit: 'mm', when: (d) => d.shape === 'square',
-      // es de la botonera, no del diseño: vale para todos los cuadrados y se guarda en este navegador
-      get: () => corner.face, put: (_d, v) => setCorner(Number(v)),
-    }],
+    // es de la botonera, no del diseño: vale para todos los cuadrados y se guarda en este navegador
+    fields: [
+      { t: 'range', k: 'corner.face', label: 'Cara', min: 0, max: 15, step: 0.5, unit: 'mm', get: () => corner.face, put: (_d, v) => setCorner('face', Number(v)) },
+      { t: 'range', k: 'corner.cut', label: 'Corte', min: 0, max: 20, step: 0.5, unit: 'mm', get: () => corner.cut, put: (_d, v) => setCorner('cut', Number(v)) },
+    ],
   },
   {
     title: 'Textura',
