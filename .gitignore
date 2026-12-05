@@ -8,3 +8,4 @@ dist/
 # skills del agente: se restauran desde skills-lock.json
 .agents/
 .claude/skills/
+.render/

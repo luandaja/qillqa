@@ -2,19 +2,42 @@
 import { SHAPES, print, type ShapeId } from './config';
 
 export const FONTS = [
-  { family: 'Bricolage Grotesque Variable', label: 'Bricolage', weights: [400, 700, 800] },
-  { family: 'Anton', label: 'Anton', weights: [400] },
-  { family: 'Archivo Black', label: 'Archivo Black', weights: [400] },
-  { family: 'Rubik Mono One', label: 'Rubik Mono', weights: [400] },
-  { family: 'Fraunces Variable', label: 'Fraunces', weights: [400, 700, 900] },
-  { family: 'DM Serif Display', label: 'DM Serif', weights: [400] },
-  { family: 'Pacifico', label: 'Pacifico', weights: [400] },
-  { family: 'Caveat Variable', label: 'Caveat', weights: [400, 700] },
-  { family: 'JetBrains Mono', label: 'JetBrains Mono', weights: [400, 700] },
+  { family: 'Bricolage Grotesque Variable', label: 'Bricolage', weights: [400, 700, 800], pkg: '@fontsource-variable/bricolage-grotesque' },
+  { family: 'Anton', label: 'Anton', weights: [400], pkg: '@fontsource/anton' },
+  { family: 'Archivo Black', label: 'Archivo Black', weights: [400], pkg: '@fontsource/archivo-black' },
+  { family: 'Rubik Mono One', label: 'Rubik Mono', weights: [400], pkg: '@fontsource/rubik-mono-one' },
+  { family: 'Fraunces Variable', label: 'Fraunces', weights: [400, 700, 900], pkg: '@fontsource-variable/fraunces' },
+  { family: 'DM Serif Display', label: 'DM Serif', weights: [400], pkg: '@fontsource/dm-serif-display' },
+  { family: 'Pacifico', label: 'Pacifico', weights: [400], pkg: '@fontsource/pacifico' },
+  { family: 'Caveat Variable', label: 'Caveat', weights: [400, 700], pkg: '@fontsource-variable/caveat' },
+  { family: 'JetBrains Mono', label: 'JetBrains Mono', weights: [400, 700], pkg: '@fontsource/jetbrains-mono' },
+  // display y de otros ánimos
+  { family: 'Bebas Neue', label: 'Bebas Neue', weights: [400], pkg: '@fontsource/bebas-neue' },
+  { family: 'Space Grotesk Variable', label: 'Space Grotesk', weights: [400, 700], pkg: '@fontsource-variable/space-grotesk' },
+  { family: 'Fredoka Variable', label: 'Fredoka', weights: [400, 700], pkg: '@fontsource-variable/fredoka' },
+  { family: 'Titan One', label: 'Titan One', weights: [400], pkg: '@fontsource/titan-one' },
+  { family: 'Bungee', label: 'Bungee', weights: [400], pkg: '@fontsource/bungee' },
+  { family: 'Bungee Inline', label: 'Bungee Inline', weights: [400], pkg: '@fontsource/bungee-inline' },
+  { family: 'Alfa Slab One', label: 'Alfa Slab', weights: [400], pkg: '@fontsource/alfa-slab-one' },
+  { family: 'Abril Fatface', label: 'Abril Fatface', weights: [400], pkg: '@fontsource/abril-fatface' },
+  { family: 'Instrument Serif', label: 'Instrument Serif', weights: [400], pkg: '@fontsource/instrument-serif' },
+  { family: 'Shrikhand', label: 'Shrikhand', weights: [400], pkg: '@fontsource/shrikhand' },
+  { family: 'Permanent Marker', label: 'Marcador', weights: [400], pkg: '@fontsource/permanent-marker' },
+  { family: 'Special Elite', label: 'Máquina de escribir', weights: [400], pkg: '@fontsource/special-elite' },
+  { family: 'Monoton', label: 'Monoton (neón)', weights: [400], pkg: '@fontsource/monoton' },
+  { family: 'Press Start 2P', label: 'Pixel', weights: [400], pkg: '@fontsource/press-start-2p' },
 ] as const;
 
-export const PATTERNS = { rombos: 'Rombos', grada: 'Grada', zigzag: 'Zigzag', chakana: 'Chakana', rayas: 'Rayas' } as const;
+export const PATTERNS = {
+  rombos: 'Rombos', grada: 'Grada', zigzag: 'Zigzag', chakana: 'Chakana', rayas: 'Rayas',
+  tocapu: 'Tocapu', kene: 'Kené', lunares: 'Lunares', cuadros: 'Cuadros', diagonal: 'Diagonales',
+  rayos: 'Rayos de sol', ondas: 'Ondas', semitono: 'Semitono', semitono_centro: 'Semitono al centro',
+  estrellas: 'Estrellas', confeti: 'Confeti', flores: 'Flores', cuadricula: 'Cuadrícula', escamas: 'Escamas',
+  escoces: 'Escocés',
+} as const;
 export type PatternId = keyof typeof PATTERNS;
+/** Motivos que usan el tercer color (`bg.c`). */
+export const PATTERNS_C: readonly PatternId[] = ['tocapu', 'estrellas', 'confeti', 'flores', 'escoces'];
 
 export const MASKS = { none: 'Sin forma', circle: 'Círculo', rounded: 'Redondeado', arch: 'Arco', star: 'Estrella', heart: 'Corazón' } as const;
 export type MaskId = keyof typeof MASKS;
@@ -30,19 +53,59 @@ export interface ImageLayer extends Base { type: 'image'; photo: string; w: numb
 export interface TextLayer extends Base {
   type: 'text'; text: string; font: string; weight: number; size: number; color: string;
   spacing: number; curve: number; outline: number; outlineColor: string; shadow: number; shadowColor: string;
+  /** Sombra desplazada en mm (si alguno existe, reemplaza a la sombra clásica). Con shadowBlur 0 queda nítida, como de imprenta. */
+  shadowX?: number; shadowY?: number; shadowBlur?: number;
 }
 export const FIGURES = {
   circle: 'Círculo', rect: 'Rectángulo', rounded: 'Redondeado', rombo: 'Rombo', star: 'Estrella',
   heart: 'Corazón', chakana: 'Chakana', arch: 'Arco', sol: 'Inti', ola: 'Ola',
+  estallido: 'Estallido', sello: 'Sello', cinta: 'Cinta', 'cinta-adhesiva': 'Cinta adhesiva', rayo: 'Rayo',
+  flor: 'Flor', margarita: 'Margarita', laurel: 'Laurel', nube: 'Nube', escudo: 'Escudo', ticket: 'Ticket',
+  hexagono: 'Hexágono', triangulo: 'Triángulo', luna: 'Luna', cruz: 'Cruz', flecha: 'Flecha', globo: 'Globo',
+  gota: 'Gota', semicirculo: 'Semicírculo', cuarto: 'Cuarto de círculo', arcoiris: 'Arcoíris',
 } as const;
 export type FigureId = keyof typeof FIGURES;
+/** Proporción alto / ancho con la que nace cada figura (las demás, 1). */
+export const FIGURE_ASPECT: Partial<Record<FigureId, number>> = {
+  ola: 0.3, cinta: 0.34, 'cinta-adhesiva': 0.3, hexagono: 0.87, triangulo: 0.87, flecha: 0.6, ticket: 0.55,
+  globo: 0.8, gota: 1.3, semicirculo: 0.5, arcoiris: 0.5, rayo: 1.4, escudo: 1.15, nube: 0.68,
+};
+/** Figuras con puntas/pétalos ajustables: valores por defecto de `points` e `inner`. */
+export const FIGURE_PARAMS: Partial<Record<FigureId, { points?: number; inner?: number }>> = {
+  star: { points: 5, inner: 0.48 }, sol: { points: 16, inner: 0.72 }, estallido: { points: 24, inner: 0.8 },
+  sello: { points: 14, inner: 0.86 }, flor: { points: 5, inner: 0.45 }, margarita: { points: 16, inner: 0.3 },
+  arcoiris: { inner: 0.62 },
+};
+/** Ancho y alto con que nace una figura de tamaño `size` (el lado mayor). */
+export const figureSize = (f: FigureId, size: number): [number, number] => {
+  const k = FIGURE_ASPECT[f] ?? 1;
+  return k <= 1 ? [size, size * k] : [size / k, size];
+};
 export interface ShapeLayer extends Base {
   type: 'shape'; figure: FigureId; w: number; h: number; filled: boolean; fill: string; stroke: number; strokeColor: string;
+  /** Borde en guiones de este largo (mm), con puntas redondas: costura. 0 o ausente = continuo. */
+  dash?: number;
+  /** Relleno degradado vertical de `fill` (arriba) a `fill2` (abajo). */
+  gradient?: boolean; fill2?: string;
+  /** Puntas, rayos o pétalos (estallido, sello, star, sol, flor, margarita). */
+  points?: number;
+  /** Radio interior relativo, 0–1 (profundidad de las puntas, centro de la margarita, grosor del arcoíris). */
+  inner?: number;
 }
 export type Layer = ImageLayer | TextLayer | ShapeLayer;
 export type LayerType = Layer['type'];
 
-export interface Background { kind: 'solid' | 'gradient' | 'pattern'; a: string; b: string; angle: number; pattern: PatternId; tile: number }
+export interface Background {
+  kind: 'solid' | 'gradient' | 'pattern'; a: string; b: string; angle: number; pattern: PatternId; tile: number;
+  /** Tercer color (acento) de algunos motivos (`PATTERNS_C`); sin él se deriva de a y b. */
+  c?: string;
+  /** Giro del motivo en grados, alrededor del centro de la pieza. */
+  rot?: number;
+  /** Opacidad de la tinta del motivo (0–1); el color de base queda pleno. */
+  alpha?: number;
+  /** Textura de impresión (0–1) sobre toda la pieza. */
+  grain?: number;
+}
 
 export interface Design { id: string; name: string; shape: ShapeId; qty: number; bg: Background; layers: Layer[]; updated: number; template?: boolean }
 
@@ -74,13 +137,17 @@ export const newImage = (photo: string, face: number, aspect: number): ImageLaye
   mask: { shape: 'none', size: face, stroke: 0, color: '#ffffff' },
 });
 
-export const newShape = (figure: FigureId, size = 20, fill = '#f4cc2e'): ShapeLayer => ({
-  type: 'shape', id: uid(), name: FIGURES[figure], x: 0, y: 0, rot: 0, hidden: false, opacity: 1,
-  figure, w: size, h: figure === 'ola' ? size * 0.3 : size, filled: true, fill, stroke: 0, strokeColor: '#18211d',
-});
+export const newShape = (figure: FigureId, size = 20, fill = '#f4cc2e'): ShapeLayer => {
+  const [w, h] = figureSize(figure, size);
+  return {
+    type: 'shape', id: uid(), name: FIGURES[figure], x: 0, y: 0, rot: 0, hidden: false, opacity: 1,
+    figure, w, h, filled: true, fill, stroke: 0, strokeColor: '#18211d',
+  };
+};
 
 /** Capas guardadas antes de que existieran algunos campos. */
 export function upgrade(d: Design) {
+  // fondo: c, rot, alpha y grain son opcionales (sin ellos: acento derivado, sin giro, tinta plena, sin textura)
   d.layers.forEach((l) => {
     l.opacity ??= 1;
     if (l.type === 'text') l.curve ??= 0;
@@ -91,8 +158,15 @@ export function upgrade(d: Design) {
 /* ---------- filtros ---------- */
 
 const hex = (c: string): [number, number, number] => {
-  const v = parseInt(c.slice(1), 16);
+  const x = c.length === 4 ? c.slice(1).replace(/./g, (d) => d + d) : c.slice(1, 7);
+  const v = parseInt(x, 16);
   return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+};
+
+/** Mezcla dos colores (#rrggbb): k = 0 da c1, k = 1 da c2. */
+export const mix = (c1: string, c2: string, k: number) => {
+  const A = hex(c1), B = hex(c2);
+  return '#' + A.map((v, i) => Math.round(Math.max(0, Math.min(255, v + (B[i] - v) * k))).toString(16).padStart(2, '0')).join('');
 };
 
 export const filterKey = (f: Filter) => `${f.bright}|${f.contrast}|${f.sat}|${f.mode}|${f.dark}|${f.light}|${f.levels}`;
@@ -134,50 +208,346 @@ export function applyFilter(src: CanvasImageSource & { width: number; height: nu
   return c;
 }
 
-/* ---------- fondos andinos ---------- */
+/* ---------- fondos ---------- */
 
-function drawPattern(ctx: CanvasRenderingContext2D, id: PatternId, size: number, t: number) {
-  const n = Math.ceil(size / t) + 2;
+/** Azar fijo: el mismo número para la misma celda, en la vista y en la impresión. */
+const rnd = (i: number, j: number, k = 0) => {
+  const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+/** Color de acento del fondo (tercer color); sin `c`, uno derivado de a y b. */
+export function accentOf(bg: Background): string {
+  if (bg.c) return bg.c;
+  switch (bg.pattern) {
+    case 'flores': return bg.b;
+    case 'tocapu': return mix(bg.a, '#000000', 0.35);
+    case 'escoces': return mix(bg.a, '#000000', 0.5);
+    case 'confeti': return mix(bg.a, bg.b, 0.5);
+    default: return bg.a;
+  }
+}
+
+const CHAKANA = [[-0.5, -2.5], [0.5, -2.5], [0.5, -1.5], [1.5, -1.5], [1.5, -0.5], [2.5, -0.5], [2.5, 0.5], [1.5, 0.5], [1.5, 1.5], [0.5, 1.5], [0.5, 2.5], [-0.5, 2.5], [-0.5, 1.5], [-1.5, 1.5], [-1.5, 0.5], [-2.5, 0.5], [-2.5, -0.5], [-1.5, -0.5], [-1.5, -1.5], [-0.5, -1.5]];
+
+function starPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, rot: number, inner = 0.45, n = 5) {
+  for (let i = 0; i < n * 2; i++) {
+    const a = rot - Math.PI / 2 + (i * Math.PI) / n, q = i % 2 ? r * inner : r;
+    if (i) ctx.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q); else ctx.moveTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q);
+  }
+  ctx.closePath();
+}
+const dot = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number) => { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, Math.PI * 2); };
+
+/**
+ * Dibuja el motivo con el origen en el centro de la pieza (ya girado). Cubre un círculo de radio `side`·0,75,
+ * y siempre deja un motivo justo en el centro. `ink` = opacidad de la tinta.
+ */
+function drawPattern(ctx: CanvasRenderingContext2D, bg: Background, side: number, ink: number) {
+  const t = Math.max(1, bg.tile);
+  const R = side * 0.75 + t;
+  const n = Math.ceil(R / t) + 1;
+  const a = bg.a, c = accentOf(bg);
+  const thin = (k: number) => Math.max(0.3, t * k);
+  /** Recorre celdas: (x, y) = centro de cada una. */
+  const cells = (fn: (x: number, y: number, i: number, j: number) => void, step = t) => {
+    const m = Math.ceil(R / step) + 1;
+    for (let j = -m; j <= m; j++) for (let i = -m; i <= m; i++) fn(i * step, j * step, i, j);
+  };
+  const rows = (fn: (y: number, j: number) => void, step = t) => {
+    const m = Math.ceil(R / step) + 1;
+    for (let j = -m; j <= m; j++) fn(j * step, j);
+  };
+  ctx.globalAlpha = ink;
+  ctx.fillStyle = a;
+  ctx.strokeStyle = a;
   ctx.beginPath();
-  for (let row = -1; row < n; row++) {
-    for (let col = -1; col < n; col++) {
-      const x = col * t, y = row * t;
-      if (id === 'rombos') {
-        const h = t / 2;
+  switch (bg.pattern) {
+    case 'rombos':
+      cells((cx, cy) => {
+        const x = cx - t / 2, y = cy - t / 2, h = t / 2;
         ctx.moveTo(x + h, y + t * 0.12); ctx.lineTo(x + t * 0.88, y + h); ctx.lineTo(x + h, y + t * 0.88); ctx.lineTo(x + t * 0.12, y + h); ctx.closePath();
-      } else if (id === 'chakana') {
-        const u = t / 7, cx = x + t / 2, cy = y + t / 2;
-        // cruz escalonada: tres peldaños por lado
-        const p = [[-0.5, -2.5], [0.5, -2.5], [0.5, -1.5], [1.5, -1.5], [1.5, -0.5], [2.5, -0.5], [2.5, 0.5], [1.5, 0.5], [1.5, 1.5], [0.5, 1.5], [0.5, 2.5], [-0.5, 2.5], [-0.5, 1.5], [-1.5, 1.5], [-1.5, 0.5], [-2.5, 0.5], [-2.5, -0.5], [-1.5, -0.5], [-1.5, -1.5], [-0.5, -1.5]];
-        p.forEach(([a, b], i) => (i ? ctx.lineTo(cx + a * u, cy + b * u) : ctx.moveTo(cx + a * u, cy + b * u)));
+      });
+      break;
+    case 'chakana':
+      cells((cx, cy) => {
+        const u = t / 7;
+        CHAKANA.forEach(([p, q], i) => (i ? ctx.lineTo(cx + p * u, cy + q * u) : ctx.moveTo(cx + p * u, cy + q * u)));
         ctx.closePath();
-      } else if (id === 'rayas') {
-        if (col === -1) { ctx.rect(-t, y, size + 3 * t, t * 0.22); ctx.rect(-t, y + t * 0.42, size + 3 * t, t * 0.08); }
-      } else if (id === 'zigzag') {
-        if (col === -1) {
-          const h = t * 0.28;
-          ctx.moveTo(-t, y);
-          for (let k = -1; k <= n; k++) { ctx.lineTo(k * t + t / 2, y + h * 1.6); ctx.lineTo((k + 1) * t, y); }
-          ctx.lineTo((n + 1) * t, y + h);
-          for (let k = n; k >= -1; k--) { ctx.lineTo(k * t + t / 2, y + h * 2.6); ctx.lineTo(k * t, y + h); }
-          ctx.closePath();
+      });
+      break;
+    case 'rayas':
+      // franja gruesa centrada en cada fila y una fina debajo
+      rows((y) => { ctx.rect(-R, y - t * 0.11, 2 * R, t * 0.22); ctx.rect(-R, y + t * 0.31, 2 * R, t * 0.08); });
+      break;
+    case 'zigzag': {
+      const h = t * 0.28;
+      rows((yc) => {
+        const y = yc - h * 1.3;
+        ctx.moveTo(-(n + 0.5) * t, y);
+        for (let k = -n; k <= n; k++) { ctx.lineTo(k * t, y + h * 1.6); ctx.lineTo(k * t + t / 2, y); }
+        ctx.lineTo((n + 0.5) * t, y + h);
+        for (let k = n; k >= -n; k--) { ctx.lineTo(k * t, y + h * 2.6); ctx.lineTo(k * t - t / 2, y + h); }
+        ctx.closePath();
+      });
+      break;
+    }
+    case 'grada': {
+      // banda de gradas: sube y baja en escalones; la cima queda en el centro
+      const s = t / 4;
+      rows((yc) => {
+        const y = yc - (5 * t) / 8;
+        ctx.moveTo(-(n + 1) * t, y + t * 0.75);
+        for (let k = -n - 1; k <= n; k++) {
+          const x0 = k * t - 1.5 * s;
+          ctx.lineTo(x0, y + 3 * s); ctx.lineTo(x0, y + 2 * s); ctx.lineTo(x0 + s, y + 2 * s); ctx.lineTo(x0 + s, y + s);
+          ctx.lineTo(x0 + 2 * s, y + s); ctx.lineTo(x0 + 2 * s, y + 2 * s); ctx.lineTo(x0 + 3 * s, y + 2 * s); ctx.lineTo(x0 + 3 * s, y + 3 * s);
         }
-      } else if (id === 'grada') {
-        if (col === -1) {
-          // banda de gradas: sube y baja en escalones
-          const s = t / 4;
-          ctx.moveTo(-t, y + t * 0.75);
-          for (let k = -1; k <= n; k++) {
-            const x0 = k * t;
-            ctx.lineTo(x0, y + 3 * s); ctx.lineTo(x0, y + 2 * s); ctx.lineTo(x0 + s, y + 2 * s); ctx.lineTo(x0 + s, y + s);
-            ctx.lineTo(x0 + 2 * s, y + s); ctx.lineTo(x0 + 2 * s, y + 2 * s); ctx.lineTo(x0 + 3 * s, y + 2 * s); ctx.lineTo(x0 + 3 * s, y + 3 * s);
-          }
-          ctx.lineTo((n + 1) * t, y + t); ctx.lineTo(-t, y + t); ctx.closePath();
+        ctx.lineTo((n + 1) * t, y + t); ctx.lineTo(-(n + 1) * t, y + t); ctx.closePath();
+      });
+      break;
+    }
+    case 'lunares':
+      cells((x, y) => { dot(ctx, x, y, t * 0.2); dot(ctx, x + t / 2, y + t / 2, t * 0.2); });
+      break;
+    case 'cuadros': {
+      const s = t / 2;
+      cells((x, y) => { ctx.rect(x - s / 2, y - s / 2, s, s); ctx.rect(x + s / 2, y + s / 2, s, s); });
+      break;
+    }
+    case 'diagonal':
+      ctx.rotate(-Math.PI / 4);
+      rows((y) => ctx.rect(-R, y - t * 0.2, 2 * R, t * 0.4), t * 0.75);
+      break;
+    case 'rayos': {
+      // rayos desde el centro: `tile` ≈ ancho de cada par de rayos a 20 mm del centro
+      const k = Math.max(6, Math.round((2 * Math.PI * 20) / t));
+      const half = Math.PI / k / 2;
+      for (let i = 0; i < k; i++) {
+        const m = -Math.PI / 2 + (i * 2 * Math.PI) / k;
+        ctx.moveTo(0, 0); ctx.lineTo(Math.cos(m - half) * R * 1.5, Math.sin(m - half) * R * 1.5); ctx.lineTo(Math.cos(m + half) * R * 1.5, Math.sin(m + half) * R * 1.5); ctx.closePath();
+      }
+      break;
+    }
+    case 'ondas': {
+      const A = t * 0.16, L = t * 1.6, th = t * 0.34;
+      const wave = (x: number) => A * Math.cos((2 * Math.PI * x) / L);
+      const x0 = -Math.ceil(R / L) * L, x1 = -x0, dx = L / 24;
+      rows((y) => {
+        ctx.moveTo(x0, y - th / 2 + wave(x0));
+        for (let x = x0; x <= x1 + 1e-6; x += dx) ctx.lineTo(x, y - th / 2 + wave(x));
+        for (let x = x1; x >= x0 - 1e-6; x -= dx) ctx.lineTo(x, y + th / 2 + wave(x));
+        ctx.closePath();
+      });
+      break;
+    }
+    case 'semitono':
+    case 'semitono_centro': {
+      const radial = bg.pattern === 'semitono_centro';
+      const size = (x: number, y: number) => {
+        const s = radial ? 1 - Math.hypot(x, y) / (side * 0.45) : (y + side / 2) / side;
+        return t * (0.04 + 0.36 * Math.max(0, Math.min(1, s)));
+      };
+      const put = (x: number, y: number) => { const r = size(x, y); if (r >= 0.15) dot(ctx, x, y, r); };
+      cells((x, y) => { put(x, y); put(x + t / 2, y + t / 2); });
+      break;
+    }
+    case 'estrellas': {
+      const ink2: number[][] = [];
+      cells((x0, y, i, j) => {
+        const x = x0 + (j & 1 ? t / 2 : 0);
+        const centre = i === 0 && j === 0;
+        const jx = centre ? 0 : (rnd(i, j, 1) - 0.5) * 0.3 * t, jy = centre ? 0 : (rnd(i, j, 2) - 0.5) * 0.3 * t;
+        const r = centre ? t * 0.3 : t * (0.18 + 0.12 * rnd(i, j, 3)), rot = centre ? 0 : rnd(i, j, 4) * Math.PI;
+        if (!centre && rnd(i, j, 5) < 0.18) { dot(ctx, x + jx, y + jy, Math.max(0.25, t * 0.06)); return; }
+        if (!centre && rnd(i, j, 6) < 0.35) ink2.push([x + jx, y + jy, r, rot]);
+        else starPath(ctx, x + jx, y + jy, r, rot);
+      });
+      ctx.fill();
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ink2.forEach(([x, y, r, rot]) => starPath(ctx, x, y, r, rot));
+      break;
+    }
+    case 'confeti': {
+      const s = t / 2;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = Math.max(0.3, s * 0.22);
+      for (const [col, pass] of [[a, 0], [c, 1]] as const) {
+        ctx.fillStyle = ctx.strokeStyle = col;
+        ctx.beginPath();
+        cells((x, y, i, j) => {
+          if ((rnd(i, j, 7) < 0.5 ? 0 : 1) !== pass || stripe(i, j)) return;
+          dot(ctx, x + (rnd(i, j, 1) - 0.5) * s * 0.3, y + (rnd(i, j, 2) - 0.5) * s * 0.3, s * (0.12 + 0.06 * rnd(i, j, 3)));
+        }, s);
+        ctx.fill();
+        ctx.beginPath();
+        cells((x, y, i, j) => {
+          if ((rnd(i, j, 7) < 0.5 ? 0 : 1) !== pass || !stripe(i, j)) return;
+          const o = i || j ? 1 : 0; // la tira del centro queda justo en el centro
+          const cx = x + o * (rnd(i, j, 1) - 0.5) * s * 0.24, cy = y + o * (rnd(i, j, 2) - 0.5) * s * 0.24;
+          const m = o ? rnd(i, j, 4) * Math.PI : Math.PI / 4, l = s * (0.24 + 0.1 * rnd(i, j, 3));
+          ctx.moveTo(cx - Math.cos(m) * l, cy - Math.sin(m) * l); ctx.lineTo(cx + Math.cos(m) * l, cy + Math.sin(m) * l);
+        }, s);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      break;
+    }
+    case 'flores': {
+      const rf = t * 0.34;
+      const flower = (x: number, y: number, rot: number) => {
+        for (let k = 0; k < 5; k++) {
+          const m = rot - Math.PI / 2 + (k * 2 * Math.PI) / 5;
+          const px = x + Math.cos(m) * rf * 0.52, py = y + Math.sin(m) * rf * 0.52;
+          ctx.moveTo(px + Math.cos(m) * rf * 0.48, py + Math.sin(m) * rf * 0.48);
+          ctx.ellipse(px, py, rf * 0.48, rf * 0.34, m, 0, Math.PI * 2);
+        }
+      };
+      cells((x, y) => { flower(x, y, 0); flower(x + t / 2, y + t / 2, Math.PI / 5); });
+      ctx.fill();
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      cells((x, y) => { dot(ctx, x, y, rf * 0.24); dot(ctx, x + t / 2, y + t / 2, rf * 0.24); });
+      break;
+    }
+    case 'cuadricula': {
+      const lw = thin(0.07);
+      rows((y) => { ctx.rect(-R, y + t / 2 - lw / 2, 2 * R, lw); ctx.rect(y + t / 2 - lw / 2, -R, lw, 2 * R); });
+      break;
+    }
+    case 'escamas': {
+      // de abajo hacia arriba: cada fila tapa la de abajo y las escamas cuelgan
+      const r = t / 2, m = Math.ceil(R / (t / 2)) + 2;
+      ctx.lineWidth = thin(0.07);
+      for (let j = m; j >= -m; j--) {
+        const y = j * (t / 2), off = j & 1 ? t / 2 : 0;
+        for (let i = -n - 1; i <= n + 1; i++) {
+          const x = i * t + off;
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fillStyle = bg.b; ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(x, y, r * 0.5, 0, Math.PI); ctx.lineWidth = thin(0.05); ctx.stroke(); ctx.lineWidth = thin(0.07);
         }
       }
+      ctx.beginPath();
+      break;
+    }
+    case 'tocapu': {
+      // cuadros con glifos distintos; el color de cada cuadro alterna entre a y c, el glifo va en el color de base
+      const g = thin(0.06), s = t - g, u = s / 8;
+      cells((x, y, i, j) => {
+        ctx.fillStyle = (i + j) & 1 ? c : a;
+        ctx.beginPath(); ctx.rect(x - s / 2, y - s / 2, s, s); ctx.fill();
+        ctx.fillStyle = bg.b;
+        ctx.beginPath();
+        const kind = (((i + 2 * j) % 5) + 5) % 5;
+        if (kind === 0) {
+          ctx.rect(x - 2.6 * u, y - 2.6 * u, 5.2 * u, 5.2 * u); ctx.rect(x - 1.6 * u, y - 1.6 * u, 3.2 * u, 3.2 * u);
+          ctx.rect(x - 0.6 * u, y - 0.6 * u, 1.2 * u, 1.2 * u);
+          ctx.fill('evenodd');
+          return;
+        }
+        if (kind === 1) {
+          CHAKANA.forEach(([p, q], k) => (k ? ctx.lineTo(x + p * u * 1.1, y + q * u * 1.1) : ctx.moveTo(x + p * u * 1.1, y + q * u * 1.1)));
+          ctx.closePath();
+        } else if (kind === 2) {
+          for (let p = -1; p <= 1; p++) for (let q = -1; q <= 1; q++) if (!((p + q) & 1)) ctx.rect(x + (p * 1.8 - 0.9) * u, y + (q * 1.8 - 0.9) * u, 1.8 * u, 1.8 * u);
+        } else if (kind === 3) {
+          for (let k = -2; k <= 2; k++) { ctx.rect(x + k * 1.2 * u - 0.6 * u, y + k * 1.2 * u - 0.6 * u, 1.2 * u, 1.2 * u); if (k) ctx.rect(x + k * 1.2 * u - 0.6 * u, y - k * 1.2 * u - 0.6 * u, 1.2 * u, 1.2 * u); }
+        } else {
+          ctx.moveTo(x - 2.6 * u, y - 2.6 * u); ctx.lineTo(x + 2.6 * u, y - 2.6 * u); ctx.lineTo(x, y); ctx.closePath();
+          ctx.moveTo(x - 2.6 * u, y + 2.6 * u); ctx.lineTo(x + 2.6 * u, y + 2.6 * u); ctx.lineTo(x, y); ctx.closePath();
+        }
+        ctx.fill();
+      });
+      ctx.beginPath();
+      break;
+    }
+    case 'kene': {
+      // trama shipibo: rejilla diagonal de líneas gruesas, una cruz escalonada en cada rombo,
+      // un cuadro donde se tocan los rombos y líneas finas de eco por dentro
+      const W = thin(0.085), w = thin(0.035);
+      ctx.lineWidth = W;
+      ctx.lineJoin = 'miter';
+      ctx.lineCap = 'square';
+      // líneas diagonales continuas (pasan por los puntos medios de los lados de cada celda)
+      const m = Math.ceil(R / t) + 2;
+      for (let k = -m; k <= m; k++) {
+        const o = k * t + t / 2;
+        ctx.moveTo(o - R * 2, -R * 2); ctx.lineTo(o + R * 2, R * 2);
+        ctx.moveTo(o - R * 2, R * 2); ctx.lineTo(o + R * 2, -R * 2);
+      }
+      ctx.stroke();
+      ctx.beginPath();
+      const q = t * 0.075, arm = t * 0.17, hook = t * 0.08;
+      cells((x, y) => {
+        // cruz con remates simétricos (en T) en el centro del rombo
+        for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+          ctx.moveTo(x, y); ctx.lineTo(x + dx * arm, y + dy * arm);
+          ctx.moveTo(x + dx * arm - dy * hook, y + dy * arm - dx * hook); ctx.lineTo(x + dx * arm + dy * hook, y + dy * arm + dx * hook);
+        }
+        // cuadro donde se cruzan las diagonales
+        ctx.rect(x + t / 2 - q, y - q, 2 * q, 2 * q);
+      });
+      ctx.stroke();
+      ctx.lineWidth = w;
+      ctx.lineCap = 'butt';
+      ctx.beginPath();
+      cells((x, y) => {
+        const d = t * 0.36;
+        ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath();
+      });
+      ctx.stroke();
+      ctx.beginPath();
+      break;
+    }
+    case 'escoces': {
+      // tartán: bandas anchas y finas de a en las dos direcciones (se oscurecen al cruzarse) y filetes de c
+      const S = t * 2;
+      const bands = (vertical: boolean) => {
+        ctx.beginPath();
+        rows((p) => {
+          const r = (o: number, wd: number) => (vertical ? ctx.rect(p + o - wd / 2, -R, wd, 2 * R) : ctx.rect(-R, p + o - wd / 2, 2 * R, wd));
+          r(0, S * 0.36); r(S / 2, S * 0.09);
+        }, S);
+        ctx.fill();
+      };
+      ctx.globalAlpha = ink * 0.55;
+      bands(false); bands(true);
+      ctx.globalAlpha = ink * 0.9;
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      const lw = thin(0.025 * 2);
+      rows((p) => {
+        for (const o of [S / 2 - S * 0.12, S / 2 + S * 0.12, 0]) { ctx.rect(-R, p + o - lw / 2, 2 * R, lw); ctx.rect(p + o - lw / 2, -R, lw, 2 * R); }
+      }, S);
+      break;
     }
   }
   ctx.fill();
+
+  function stripe(i: number, j: number) { return (!i && !j) || rnd(i, j, 8) < 0.6; }
+}
+
+/** Textura de impresión: motas claras y oscuras fijas, más densas con `grain`. */
+function paintGrain(ctx: CanvasRenderingContext2D, side: number, grain: number) {
+  const g = Math.max(0, Math.min(1, grain));
+  if (!g) return;
+  let seed = 1234567;
+  const next = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+  const count = Math.round(side * side * 5 * g);
+  ctx.save();
+  for (const [col, alpha] of [['#000000', 0.22], ['#ffffff', 0.28]] as const) {
+    ctx.globalAlpha = alpha * (0.4 + 0.6 * g);
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    for (let i = 0; i < count / 2; i++) {
+      const s = 0.06 + next() * 0.14;
+      ctx.rect(next() * side, next() * side, s, s);
+    }
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 function paintBackground(ctx: CanvasRenderingContext2D, bg: Background, side: number) {
@@ -194,11 +564,13 @@ function paintBackground(ctx: CanvasRenderingContext2D, bg: Background, side: nu
   ctx.fillRect(0, 0, side, side);
   if (bg.kind === 'pattern') {
     ctx.save();
-    // el motivo queda centrado en la cara
-    const off = (side / 2) % bg.tile - bg.tile / 2;
-    ctx.translate(off, off);
-    ctx.fillStyle = bg.a;
-    drawPattern(ctx, bg.pattern, side, bg.tile);
+    // el motivo queda centrado en la pieza (y gira alrededor de su centro)
+    ctx.beginPath();
+    ctx.rect(0, 0, side, side);
+    ctx.clip();
+    ctx.translate(side / 2, side / 2);
+    if (bg.rot) ctx.rotate((bg.rot * Math.PI) / 180);
+    drawPattern(ctx, bg, side, Math.max(0, Math.min(1, bg.alpha ?? 1)));
     ctx.restore();
   }
 }
@@ -227,21 +599,51 @@ export function maskPath(ctx: CanvasRenderingContext2D, shape: MaskId, s: number
 
 /* ---------- formas ---------- */
 
+export interface FigureOpts { points?: number; inner?: number }
+
+/** Contorno estrellado: `n` puntas entre radio 0,5 y `inner`·0,5 (en unidades de la caja). */
+const radial = (n: number, r: (a: number) => number, steps: number) =>
+  Array.from({ length: steps }, (_, i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / steps;
+    const q = r(a + Math.PI / 2);
+    return [Math.cos(a) * q, Math.sin(a) * q];
+  });
+
+/** Lleva una lista de puntos a llenar la caja [-0,5, 0,5]². */
+const fit = (pts: number[][]) => {
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  return pts.map(([x, y]) => [(x - x0) / (x1 - x0) - 0.5, (y - y0) / (y1 - y0) - 0.5]);
+};
+
+/** Distancia desde el origen hasta salir de un círculo, por un rayo de ángulo a. */
+const rayCircle = (a: number, [cx, cy, r]: number[]) => {
+  const dx = Math.cos(a), dy = Math.sin(a);
+  const b = dx * cx + dy * cy, d = b * b - (cx * cx + cy * cy - r * r);
+  return d < 0 ? 0 : b + Math.sqrt(d);
+};
+
 /** Traza una figura de w × h mm centrada en el origen. */
-export function figurePath(ctx: CanvasRenderingContext2D, f: FigureId, w: number, h: number) {
+export function figurePath(ctx: CanvasRenderingContext2D, f: FigureId, w: number, h: number, o: FigureOpts = {}) {
   const poly = (pts: number[][]) => pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * w, y * h) : ctx.moveTo(x * w, y * h)));
+  const def = FIGURE_PARAMS[f] ?? {};
+  const n = Math.max(2, Math.round(o.points ?? def.points ?? 5));
+  const inner = Math.max(0.05, Math.min(1, o.inner ?? def.inner ?? 0.5));
+  /** Para curvas: dibuja en la caja unitaria (se estira a w × h). */
+  const unit = (fn: () => void) => { ctx.save(); ctx.scale(w, h); fn(); ctx.restore(); };
   ctx.beginPath();
   if (f === 'circle') ctx.ellipse(0, 0, w / 2, h / 2, 0, 0, Math.PI * 2);
   else if (f === 'rect') ctx.rect(-w / 2, -h / 2, w, h);
   else if (f === 'rounded') ctx.roundRect(-w / 2, -h / 2, w, h, Math.min(w, h) * 0.2);
   else if (f === 'rombo') poly([[0, -0.5], [0.5, 0], [0, 0.5], [-0.5, 0]]);
-  else if (f === 'star') poly(Array.from({ length: 10 }, (_, i) => {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? 0.24 : 0.5;
-    return [Math.cos(a) * q, Math.sin(a) * q];
-  }));
-  else if (f === 'chakana') {
+  else if (f === 'star' || f === 'sol' || f === 'estallido') {
+    poly(Array.from({ length: n * 2 }, (_, i) => {
+      const a = -Math.PI / 2 + (i * Math.PI) / n, q = i % 2 ? 0.5 * inner : 0.5;
+      return [Math.cos(a) * q, Math.sin(a) * q];
+    }));
+  } else if (f === 'chakana') {
     const u = 1 / 7;
-    poly([[-0.5, -2.5], [0.5, -2.5], [0.5, -1.5], [1.5, -1.5], [1.5, -0.5], [2.5, -0.5], [2.5, 0.5], [1.5, 0.5], [1.5, 1.5], [0.5, 1.5], [0.5, 2.5], [-0.5, 2.5], [-0.5, 1.5], [-1.5, 1.5], [-1.5, 0.5], [-2.5, 0.5], [-2.5, -0.5], [-1.5, -0.5], [-1.5, -1.5], [-0.5, -1.5]].map(([x, y]) => [x * u * 1.4, y * u * 1.4]));
+    poly(CHAKANA.map(([x, y]) => [x * u * 1.4, y * u * 1.4]));
   } else if (f === 'heart') {
     const r = 0.5;
     ctx.moveTo(0, r * 0.95 * h);
@@ -252,28 +654,188 @@ export function figurePath(ctx: CanvasRenderingContext2D, f: FigureId, w: number
     ctx.lineTo(-w / 2, -h / 2 + w / 2);
     ctx.ellipse(0, -h / 2 + w / 2, w / 2, w / 2, 0, Math.PI, 0);
     ctx.lineTo(w / 2, h / 2);
-  } else if (f === 'sol') {
-    // inti: disco con 16 rayos
-    poly(Array.from({ length: 32 }, (_, i) => {
-      const a = -Math.PI / 2 + (i * Math.PI) / 16, q = i % 2 ? 0.36 : 0.5;
-      return [Math.cos(a) * q, Math.sin(a) * q];
-    }));
   } else if (f === 'ola') {
-    const n = 4;
+    const k = 4;
     ctx.moveTo(-w / 2, h / 2);
-    for (let i = 0; i <= n * 8; i++) {
-      const t = i / (n * 8);
-      ctx.lineTo(-w / 2 + t * w, -h / 2 + (h / 2) * (1 - Math.cos(t * n * Math.PI * 2)) / 2);
+    for (let i = 0; i <= k * 8; i++) {
+      const t = i / (k * 8);
+      ctx.lineTo(-w / 2 + t * w, -h / 2 + (h / 2) * (1 - Math.cos(t * k * Math.PI * 2)) / 2);
     }
     ctx.lineTo(w / 2, h / 2);
+  } else if (f === 'sello') {
+    // borde festoneado: n ondas redondas
+    const d = (1 - inner) * 0.5;
+    poly(radial(n, (a) => 0.5 - d + d * Math.abs(Math.sin((n * a) / 2 + Math.PI / 2)), n * 24));
+  } else if (f === 'flor') {
+    const lo = inner;
+    poly(radial(n, (a) => 0.5 * (lo + (1 - lo) * Math.sqrt(Math.abs(Math.cos((n * a) / 2)))), n * 40));
+  } else if (f === 'margarita') {
+    // pétalos finos y un disco al centro, separados por un aire
+    const rc = 0.5 * inner * 0.85, r0 = rc + 0.035, pl = (0.5 - r0) / 2, pw = Math.min(pl * 0.5, (Math.PI * (r0 + pl)) / n * 0.42);
+    unit(() => {
+      for (let i = 0; i < n; i++) {
+        const a = -Math.PI / 2 + (i * 2 * Math.PI) / n, c = r0 + pl;
+        ctx.moveTo(Math.cos(a) * (c + pl), Math.sin(a) * (c + pl));
+        ctx.ellipse(Math.cos(a) * c, Math.sin(a) * c, pl, pw, a, 0, Math.PI * 2);
+      }
+      ctx.moveTo(rc, 0);
+      ctx.arc(0, 0, rc, 0, Math.PI * 2);
+    });
+    return;
+  } else if (f === 'cinta') {
+    // banda principal y dos colas detrás, con muesca en V
+    poly([[-0.38, -0.5], [0.38, -0.5], [0.38, 0.25], [-0.38, 0.25]]);
+    ctx.closePath();
+    for (const s of [-1, 1]) {
+      poly([[s * 0.38, -0.25], [s * 0.5, -0.25], [s * 0.42, 0.125], [s * 0.5, 0.5], [s * 0.29, 0.5], [s * 0.38, 0.25]]);
+      ctx.closePath();
+    }
+  } else if (f === 'cinta-adhesiva') {
+    // tira con los extremos rasgados en zigzag (irregular, siempre igual)
+    const k = Math.max(4, Math.round(h / 1.6)), a = Math.min(w * 0.06, h * 0.12);
+    const edge = (side: number) => Array.from({ length: k + 1 }, (_, i) => {
+      const y = -h / 2 + (i * h) / k;
+      const tooth = i % 2 ? a * (0.6 + 0.4 * rnd(i, side, 9)) : 0;
+      return [side * (w / 2 - a + tooth), y];
+    });
+    const R = edge(1), L = edge(-1).reverse();
+    [...R, ...L].forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  } else if (f === 'rayo') {
+    poly([[0.16, -0.5], [-0.38, 0.08], [-0.04, 0.08], [-0.18, 0.5], [0.38, -0.12], [0.04, -0.12], [0.24, -0.5]]);
+  } else if (f === 'nube') {
+    const circles = [[-0.27, 0.1, 0.2], [-0.04, -0.06, 0.28], [0.24, 0.02, 0.22], [0.33, 0.14, 0.16]];
+    const pts = Array.from({ length: 360 }, (_, i) => {
+      const a = (i * 2 * Math.PI) / 360;
+      const dx = Math.cos(a), dy = Math.sin(a);
+      // base plana: una caja bajo los círculos
+      const box = dy > 1e-6 ? Math.min(0.3 / dy, Math.abs(dx) > 1e-6 ? (dx > 0 ? 0.33 : 0.27) / Math.abs(dx) : 9) : 0;
+      const q = Math.max(box, ...circles.map((c) => rayCircle(a, c)));
+      return [Math.cos(a) * q, dy * q];
+    });
+    poly(fit(pts));
+  } else if (f === 'escudo') {
+    unit(() => {
+      ctx.moveTo(-0.5, -0.42);
+      ctx.quadraticCurveTo(-0.25, -0.44, 0, -0.5);
+      ctx.quadraticCurveTo(0.25, -0.44, 0.5, -0.42);
+      ctx.lineTo(0.5, -0.02);
+      ctx.bezierCurveTo(0.5, 0.26, 0.24, 0.42, 0, 0.5);
+      ctx.bezierCurveTo(-0.24, 0.42, -0.5, 0.26, -0.5, -0.02);
+    });
+  } else if (f === 'ticket') {
+    const r = Math.min(w, h) * 0.16;
+    ctx.moveTo(-w / 2 + r, -h / 2);
+    ctx.lineTo(w / 2 - r, -h / 2);
+    ctx.arc(w / 2, -h / 2, r, Math.PI, Math.PI / 2, true);
+    ctx.lineTo(w / 2, h / 2 - r);
+    ctx.arc(w / 2, h / 2, r, -Math.PI / 2, Math.PI, true);
+    ctx.lineTo(-w / 2 + r, h / 2);
+    ctx.arc(-w / 2, h / 2, r, 0, -Math.PI / 2, true);
+    ctx.lineTo(-w / 2, -h / 2 + r);
+    ctx.arc(-w / 2, -h / 2, r, Math.PI / 2, 0, true);
+  } else if (f === 'hexagono') poly([[-0.5, 0], [-0.25, -0.5], [0.25, -0.5], [0.5, 0], [0.25, 0.5], [-0.25, 0.5]]);
+  else if (f === 'triangulo') poly([[0, -0.5], [0.5, 0.5], [-0.5, 0.5]]);
+  else if (f === 'luna') {
+    // creciente: disco menos otro disco corrido arriba a la derecha
+    const R1 = 0.5, C = [0.2, -0.12], R2 = 0.42;
+    const d = Math.hypot(C[0], C[1]), u = Math.atan2(C[1], C[0]);
+    const al = Math.acos((R1 * R1 - R2 * R2 + d * d) / (2 * d * R1));
+    const pa = [Math.cos(u + al) * R1, Math.sin(u + al) * R1], pb = [Math.cos(u - al) * R1, Math.sin(u - al) * R1];
+    unit(() => {
+      ctx.arc(0, 0, R1, u + al, u - al, false);
+      ctx.arc(C[0], C[1], R2, Math.atan2(pb[1] - C[1], pb[0] - C[0]), Math.atan2(pa[1] - C[1], pa[0] - C[0]), true);
+    });
+  } else if (f === 'cruz') {
+    const t = 0.17;
+    poly([[-t, -0.5], [t, -0.5], [t, -t], [0.5, -t], [0.5, t], [t, t], [t, 0.5], [-t, 0.5], [-t, t], [-0.5, t], [-0.5, -t], [-t, -t]]);
+  } else if (f === 'flecha') {
+    poly([[-0.5, -0.17], [0.06, -0.17], [0.06, -0.5], [0.5, 0], [0.06, 0.5], [0.06, 0.17], [-0.5, 0.17]]);
+  } else if (f === 'globo') {
+    const deg = Math.PI / 180;
+    unit(() => {
+      ctx.ellipse(0, -0.1, 0.5, 0.4, 0, 135 * deg, 105 * deg + 2 * Math.PI);
+      ctx.lineTo(-0.34, 0.5);
+    });
+  } else if (f === 'gota') {
+    const r = Math.min(w / 2, h * 0.38), cy = h / 2 - r, dd = h - r;
+    const b = Math.acos(r / dd);
+    ctx.moveTo(0, -h / 2);
+    ctx.arc(0, cy, r, -Math.PI / 2 + b, -Math.PI / 2 - b + 2 * Math.PI, false);
+  } else if (f === 'semicirculo') {
+    ctx.ellipse(0, h / 2, w / 2, h, 0, Math.PI, 2 * Math.PI);
+  } else if (f === 'cuarto') {
+    ctx.moveTo(-w / 2, h / 2);
+    ctx.ellipse(-w / 2, h / 2, w, h, 0, -Math.PI / 2, 0);
+  } else if (f === 'arcoiris') {
+    ctx.ellipse(0, h / 2, w / 2, h, 0, Math.PI, 2 * Math.PI);
+    ctx.ellipse(0, h / 2, (w / 2) * inner, h * inner, 0, 2 * Math.PI, Math.PI, true);
+  } else if (f === 'laurel') {
+    // dos ramas de hojas que forman un aro abierto arriba
+    const r0 = 0.35, deg = Math.PI / 180, k = 7;
+    unit(() => {
+      for (const s of [-1, 1]) {
+        // tallo: banda fina de abajo hacia arriba
+        const from = 90 + s * -12, to = 90 + s * -150;
+        const band = (r: number, a0: number, a1: number) => {
+          for (let i = 0; i <= 40; i++) { const a = (a0 + ((a1 - a0) * i) / 40) * deg; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+        };
+        ctx.moveTo(Math.cos(from * deg) * (r0 + 0.012), Math.sin(from * deg) * (r0 + 0.012));
+        if (s < 0) { band(r0 + 0.012, from, to); band(r0 - 0.012, to, from); }
+        else { band(r0 - 0.012, from, to); band(r0 + 0.012, to, from); }
+        ctx.closePath();
+        for (let i = 0; i < k; i++) {
+          const a = (from + ((to - from) * (i + 0.6)) / k) * deg;
+          const tang = a - s * (Math.PI / 2); // hacia la punta de la rama
+          for (const side of [-1, 1]) {
+            const rr = r0 + side * 0.065, rot = tang + side * s * 0.55;
+            const x = Math.cos(a) * rr + Math.cos(tang) * 0.02, y = Math.sin(a) * rr + Math.sin(tang) * 0.02;
+            ctx.moveTo(x + Math.cos(rot) * 0.085, y + Math.sin(rot) * 0.085);
+            ctx.ellipse(x, y, 0.085, 0.038, rot, 0, Math.PI * 2);
+          }
+        }
+        // hoja de la punta
+        const a = to * deg, tang = a - s * (Math.PI / 2);
+        const x = Math.cos(a) * r0 + Math.cos(tang) * 0.06, y = Math.sin(a) * r0 + Math.sin(tang) * 0.06;
+        ctx.moveTo(x + Math.cos(tang) * 0.07, y + Math.sin(tang) * 0.07);
+        ctx.ellipse(x, y, 0.07, 0.03, tang, 0, Math.PI * 2);
+      }
+    });
+    return;
   }
   ctx.closePath();
 }
 
+/** Pliegues de la cinta: un poco más oscuros. */
+function figureShade(ctx: CanvasRenderingContext2D, f: FigureId, w: number, h: number) {
+  if (f !== 'cinta') return false;
+  ctx.beginPath();
+  for (const s of [-1, 1]) {
+    ctx.moveTo(s * 0.38 * w, 0.25 * h); ctx.lineTo(s * 0.38 * w, 0.5 * h); ctx.lineTo(s * 0.29 * w, 0.5 * h); ctx.closePath();
+  }
+  return true;
+}
+
 function paintShape(ctx: CanvasRenderingContext2D, l: ShapeLayer) {
-  figurePath(ctx, l.figure, l.w, l.h);
-  if (l.filled) { ctx.fillStyle = l.fill; ctx.fill(); }
-  if (l.stroke) { Object.assign(ctx, { strokeStyle: l.strokeColor, lineWidth: l.stroke, lineJoin: 'round' }); ctx.stroke(); }
+  figurePath(ctx, l.figure, l.w, l.h, l);
+  if (l.filled) {
+    if (l.gradient) {
+      const g = ctx.createLinearGradient(0, -l.h / 2, 0, l.h / 2);
+      g.addColorStop(0, l.fill);
+      g.addColorStop(1, l.fill2 ?? mix(l.fill, '#000000', 0.4));
+      ctx.fillStyle = g;
+    } else ctx.fillStyle = l.fill;
+    ctx.fill();
+    ctx.save();
+    if (figureShade(ctx, l.figure, l.w, l.h)) { ctx.fillStyle = 'rgb(0 0 0 / 0.28)'; ctx.fill(); }
+    ctx.restore();
+    figurePath(ctx, l.figure, l.w, l.h, l);
+  }
+  if (l.stroke) {
+    Object.assign(ctx, { strokeStyle: l.strokeColor, lineWidth: l.stroke, lineJoin: 'round' });
+    if (l.dash) { ctx.setLineDash([l.dash, l.dash + l.stroke]); ctx.lineCap = 'round'; }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
 }
 
 /** Hueco para una foto en las plantillas: gris con un aviso. */
@@ -354,7 +916,23 @@ function paintText(ctx: CanvasRenderingContext2D, l: TextLayer) {
       fn(p);
       ctx.restore();
     });
-  if (l.shadow) {
+  const offset = l.shadowX !== undefined || l.shadowY !== undefined || l.shadowBlur !== undefined;
+  if (offset) {
+    // sombra desplazada en mm (hacia abajo/derecha de la hoja, gire como gire el texto); blur 0 = copia nítida
+    const sx = l.shadowX ?? 0, sy = l.shadowY ?? l.shadow, blur = Math.max(0, l.shadowBlur ?? 0);
+    if (sx || sy || blur) {
+      const m = ctx.getTransform();
+      const k = Math.hypot(m.a, m.b);
+      ctx.save();
+      Object.assign(ctx, {
+        shadowColor: l.shadowColor, shadowBlur: blur * k, shadowOffsetX: sx * k, shadowOffsetY: sy * k,
+        fillStyle: l.shadowColor, strokeStyle: l.shadowColor, lineWidth: l.outline * 2,
+      });
+      if (l.outline) each((p) => ctx.strokeText(p.ch, 0, 0));
+      each((p) => ctx.fillText(p.ch, 0, 0));
+      ctx.restore();
+    }
+  } else if (l.shadow) {
     ctx.save();
     Object.assign(ctx, { shadowColor: l.shadowColor, shadowBlur: l.shadow * 2, shadowOffsetY: l.shadow, fillStyle: l.shadowColor });
     each((p) => ctx.fillText(p.ch, 0, 0));
@@ -439,6 +1017,7 @@ export function paint(ctx: CanvasRenderingContext2D, d: Design, scale: number, s
     }
     ctx.restore();
   }
+  if (d.bg.grain) paintGrain(ctx, side, d.bg.grain);
   ctx.restore();
 }
 

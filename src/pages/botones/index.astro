@@ -6,6 +6,21 @@ import '@fontsource-variable/fraunces';
 import '@fontsource/dm-serif-display/400.css';
 import '@fontsource/pacifico/400.css';
 import '@fontsource-variable/caveat';
+// fuentes de display (solo latin: cubre español y quechua)
+import '@fontsource/bebas-neue/latin-400.css';
+import '@fontsource-variable/space-grotesk/wght.css';
+import '@fontsource-variable/fredoka/wght.css';
+import '@fontsource/titan-one/latin-400.css';
+import '@fontsource/bungee/latin-400.css';
+import '@fontsource/bungee-inline/latin-400.css';
+import '@fontsource/alfa-slab-one/latin-400.css';
+import '@fontsource/abril-fatface/latin-400.css';
+import '@fontsource/instrument-serif/latin-400.css';
+import '@fontsource/shrikhand/latin-400.css';
+import '@fontsource/permanent-marker/latin-400.css';
+import '@fontsource/special-elite/latin-400.css';
+import '@fontsource/monoton/latin-400.css';
+import '@fontsource/press-start-2p/latin-400.css';
 import Base from '../../layouts/Base.astro';
 import { base } from '../../lib/materials';
 import { SHAPES, print } from '../../lib/botones/config';
@@ -64,7 +79,8 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
       <section data-panel="plantillas" hidden>
         <h2>Plantillas</h2>
         <p class="nota">Cada una abre un botón nuevo con la forma elegida.</p>
-        <ul class="tarjetas" role="list" data-templates></ul>
+        <div class="estilos" role="group" aria-label="Filtrar por estilo" data-template-styles></div>
+        <div class="grupos" data-templates></div>
         <h3>Tus plantillas</h3>
         <p class="nota" data-own-empty>Guarda un botón con «Guardar como plantilla» y aparece aquí.</p>
         <ul class="tarjetas" role="list" data-own-templates></ul>
@@ -289,6 +305,16 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
 
   .tarjetas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s3); }
   .tarjeta { position: relative; }
+  .estilos { display: flex; flex-wrap: wrap; gap: 6px; }
+  .estilos button {
+    all: unset; cursor: pointer; padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 600;
+    border: 1px solid var(--line); color: var(--muted); transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+  }
+  .estilos button:hover { color: var(--ink); border-color: var(--muted); }
+  .estilos button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .estilos button:focus-visible { outline: 2px solid var(--cantuta); outline-offset: 2px; }
+  .grupos { display: grid; gap: var(--s3); }
+  .grupos h3 { margin-top: var(--s2); }
   .tarjeta-boton { all: unset; cursor: pointer; display: grid; gap: 6px; justify-items: center; width: 100%; font-size: 0.82rem; font-weight: 600; text-align: center; }
   .tarjeta-boton canvas { width: 100%; max-width: 120px; aspect-ratio: 1; border-radius: 4px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 6px 14px -8px rgb(0 0 0 / 0.4); transition: translate 180ms var(--ease-out), box-shadow 180ms var(--ease-out); }
   .tarjeta-boton:hover canvas { translate: 0 -2px; box-shadow: 0 2px 3px rgb(0 0 0 / 0.2), 0 12px 22px -10px rgb(0 0 0 / 0.5); }

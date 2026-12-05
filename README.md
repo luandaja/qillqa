@@ -20,7 +20,7 @@ En cada diseño:
 
 Editor tipo Canva/Affinity: paneles a la izquierda, lienzo con zoom en el centro, inspector a la derecha.
 
-- **Plantillas** de fábrica (se arman para cuadrado o círculo) y las tuyas («Guardar como plantilla»).
+- **Plantillas**: 36 de fábrica en 13 estilos (Andino, Chicha, Retro, Varsity, Premios, Kawaii, Gráfico, Minimal, Consignas, Punk, Fotos, Eventos, Fiesta), filtrables por estilo; se arman para cuadrado o círculo. Y las tuyas («Guardar como plantilla»).
 - **Lienzo**: manijas para escalar y girar, imán a centros, bordes y zona segura (`Alt` lo apaga), zoom con ⌘ + rueda o `+` `−` `0`, espacio + arrastrar para moverse.
 - **Elementos**: círculo, rombo, estrella, corazón, chakana, inti, ola, aro, franja…
 - **Texto**: 9 fuentes, borde, sombra y curva («Arco arriba» / «Arco abajo» siguen el borde).
@@ -28,7 +28,7 @@ Editor tipo Canva/Affinity: paneles a la izquierda, lienzo con zoom en el centro
 - **Capas**: orden, ocultar, bloquear. Atajos: `[` `]`, ⌘D, Supr, ⌘Z.
 - **Imprimir**: copias por botón, vista de cada hoja, PDF A4 a 300 dpi, SVG de corte para Cricut, PNG.
 
-Código: `src/scripts/botones/` (un módulo por parte; el inspector sale de un esquema por tipo de capa, así un tipo nuevo es su esquema y su `paint`). Medidas en `src/lib/botones/config.ts`, plantillas en `src/lib/botones/templates.ts`.
+Código: `src/scripts/botones/` (un módulo por parte; el inspector sale de un esquema por tipo de capa, así un tipo nuevo es su esquema y su `paint`). Medidas en `src/lib/botones/config.ts`, plantillas en `src/lib/botones/templates/sets/*.ts` (un archivo por familia; `kit.ts` trae ayudas como `arc`, `band` y `photo`). Para verlas sin navegador: `pnpm tsx tools/render-templates.ts [set.ts] --out .render/x.png` (`--motifs` muestra fondos, figuras y fuentes).
 
 ## ¿Qué entiende cada programa?
 

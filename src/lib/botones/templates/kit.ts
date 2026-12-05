@@ -1,0 +1,73 @@
+// Herramientas para escribir plantillas. Todo en mm, origen en el centro de la pieza.
+// F = cara visible (50 cuadrado / 58 círculo), side = corte (60 / 69). Lo que pase de la cara se dobla hacia atrás.
+import { SHAPES, print, type ShapeId } from '../config';
+import {
+  CURVE_K, newImage, newShape, newText,
+  type Background, type FigureId, type ImageLayer, type Layer, type ShapeLayer, type TextLayer,
+} from '../model';
+
+export interface Template {
+  id: string;
+  name: string;
+  /** Para agrupar en el panel: andino, retro, tipográfico, foto, gráfico, divertido, minimal… */
+  style: string;
+  make: (shape: ShapeId) => { bg: Background; layers: Layer[] };
+}
+
+/** Medidas útiles de la forma: F cara, side corte, R radio de la cara, safe margen interior, round. */
+export const dims = (s: ShapeId) => {
+  const { face, side, round } = SHAPES[s];
+  return { F: face, side, R: face / 2, safe: print.safe, round };
+};
+
+export const bg = (b: Partial<Background>): Background => ({ kind: 'solid', a: '#ffffff', b: '#000000', angle: 90, pattern: 'rombos', tile: 8, ...b });
+
+export const text = (t: string, o: Partial<TextLayer> = {}): TextLayer => ({ ...newText(t), name: t.split('\n')[0], ...o });
+
+/**
+ * Texto curvado que sigue el borde de la cara (arriba o abajo).
+ * `inset` = mm hacia adentro desde el borde de la cara hasta el centro de las letras (por defecto margen + media letra).
+ */
+export const arc = (s: ShapeId, t: string, where: 'top' | 'bottom', o: Partial<TextLayer> & { inset?: number } = {}) => {
+  const { inset, ...rest } = o;
+  const size = rest.size ?? 5;
+  const R = dims(s).R - (inset ?? print.safe + size * 0.6);
+  const up = where === 'top';
+  return text(t, { size, ...rest, curve: (up ? 1 : -1) * (CURVE_K / R), x: 0, y: up ? -R : R });
+};
+
+export const shape = (f: FigureId, w: number, o: Partial<ShapeLayer> = {}): ShapeLayer => ({ ...newShape(f, w), ...o });
+
+/** Aro: figura sin relleno, solo borde. */
+export const ring = (f: FigureId, w: number, stroke: number, color: string, o: Partial<ShapeLayer> = {}): ShapeLayer =>
+  shape(f, w, { filled: false, stroke, strokeColor: color, name: 'Aro', ...o });
+
+/**
+ * Insignia clásica: una banda (aro relleno) junto al borde con texto arriba y abajo, centrado en la banda.
+ * Devuelve [banda, textoArriba, textoAbajo]. `inset` = mm desde el borde de la cara hasta el borde exterior de la banda.
+ * En el cuadrado la banda sigue siendo redonda: combínala con algo en las esquinas.
+ */
+export const band = (
+  s: ShapeId,
+  top: string,
+  bottom: string,
+  o: { inset?: number; size?: number; color?: string; ink?: string; font?: string; spacing?: number; weight?: number } = {},
+): Layer[] => {
+  const { R } = dims(s);
+  const size = o.size ?? 4;
+  const width = size + 2 * 1.4;
+  const outer = R - (o.inset ?? 2);
+  const mid = outer - width / 2;
+  const style: Partial<TextLayer> = { size, color: o.ink ?? '#ffffff', font: o.font ?? 'Archivo Black', spacing: o.spacing ?? 0.4, weight: o.weight ?? 400 };
+  return [
+    ring('circle', mid * 2, width, o.color ?? '#18211d', { name: 'Banda' }),
+    { ...text(top, style), curve: CURVE_K / mid, y: -mid },
+    { ...text(bottom, style), curve: -CURVE_K / mid, y: mid },
+  ];
+};
+
+/** Hueco para foto: la persona la pone después. `frame` = tamaño del recorte (con mask) o ancho de la foto. */
+export const photo = (size: number, o: Partial<ImageLayer> = {}): ImageLayer => {
+  const l = newImage('', size, 1);
+  return Object.assign(l, { w: size, name: 'Foto', ...o });
+};

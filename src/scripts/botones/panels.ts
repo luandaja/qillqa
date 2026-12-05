@@ -1,6 +1,6 @@
 // Barra lateral: plantillas, elementos, texto, fotos, fondos, capas y mis botones.
 import { SHAPES, type ShapeId } from '../../lib/botones/config';
-import { FIGURES, PATTERNS, figurePath, newDesign, newShape, newText, paint, uid, type Background, type Design, type FigureId, type PatternId, type TextLayer } from '../../lib/botones/model';
+import { FIGURES, PATTERNS, PATTERNS_C, figurePath, figureSize, newDesign, newShape, newText, paint, uid, type Background, type Design, type FigureId, type PatternId, type TextLayer } from '../../lib/botones/model';
 import { TEMPLATES, fromTemplate } from '../../lib/botones/templates';
 import { S, addDesign, bitmaps, buttons, commit, ensurePhoto, esc, forgetPhoto, importPhoto, layer, on, open, photoLibrary, removeDesign, say, select, shape, sources, templates } from './state';
 import { ACTIONS, addLayer, nameOf, placePhoto, reorder, toggle } from './ops';
@@ -57,12 +57,33 @@ const ICON = {
 
 /* ---------- plantillas ---------- */
 
+// estilos en el orden en que aparecen los sets; «Todas» muestra cada estilo con su título
+const STYLES = [...new Set(TEMPLATES.map((t) => t.style))];
+let style = 'Todas';
+
+function drawStyles() {
+  const bar = $('[data-template-styles]');
+  bar.innerHTML = '';
+  for (const s of ['Todas', ...STYLES]) {
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: s });
+    b.setAttribute('aria-pressed', String(s === style));
+    b.addEventListener('click', () => { style = s; drawStyles(); drawTemplates(); });
+    bar.append(b);
+  }
+}
+
 function drawTemplates() {
-  const grid = $('[data-templates]');
-  grid.innerHTML = '';
-  for (const t of TEMPLATES) {
-    const d = fromTemplate(t, S.d.shape);
-    grid.append(card(d, t.name, () => useTemplate(fromTemplate(t, S.d.shape))));
+  const groups = $('[data-templates]');
+  groups.innerHTML = '';
+  for (const s of style === 'Todas' ? STYLES : [style]) {
+    if (style === 'Todas') groups.append(Object.assign(document.createElement('h3'), { textContent: s }));
+    const grid = Object.assign(document.createElement('ul'), { className: 'tarjetas' });
+    grid.setAttribute('role', 'list');
+    for (const t of TEMPLATES.filter((t) => t.style === s)) {
+      const d = fromTemplate(t, S.d.shape);
+      grid.append(card(d, t.name, () => useTemplate(fromTemplate(t, S.d.shape))));
+    }
+    groups.append(grid);
   }
   const mine = templates();
   const own = $('[data-own-templates]');
@@ -129,8 +150,8 @@ function drawElements() {
     const ctx = c.getContext('2d')!;
     ctx.scale(dpr, dpr);
     ctx.translate(24, 24);
-    const h = fig === 'ola' ? 10 : extra.h ? 12 : 34;
-    figurePath(ctx, fig, 34, h);
+    const [w, h] = extra.h ? [34, 12] : figureSize(fig, 34);
+    figurePath(ctx, fig, w, h);
     if (extra.filled === false) { ctx.lineWidth = 3; ctx.strokeStyle = '#18211d'; ctx.stroke(); }
     else { ctx.fillStyle = '#18211d'; ctx.fill(); }
     b.append(c, Object.assign(document.createElement('span'), { textContent: label }));
@@ -220,15 +241,27 @@ function drawPhotos() {
 
 /* ---------- fondos ---------- */
 
+const PALETTES = [
+  ['#f4cc2e', '#18211d', '#e5762c'], ['#e5762c', '#f4cc2e', '#b3124c'], ['#c0e2c7', '#17785a', '#f4cc2e'],
+  ['#d9ad55', '#25594b', '#f6dbe3'], ['#f6dbe3', '#2e3b7c', '#f4cc2e'], ['#18211d', '#efe4c8', '#b3124c'],
+  ['#2e3b7c', '#f6dbe3', '#e5762c'], ['#ffffff', '#b3124c', '#f4cc2e'],
+];
+const TILE: Partial<Record<PatternId, number>> = { tocapu: 10, kene: 10, flores: 10, escoces: 9, rayos: 8, estrellas: 9 };
+
 const BACKS: Partial<Background>[] = [
   { kind: 'solid', a: '#b3124c' }, { kind: 'solid', a: '#25594b' }, { kind: 'solid', a: '#18211d' }, { kind: 'solid', a: '#efe4c8' },
   { kind: 'solid', a: '#f4cc2e' }, { kind: 'solid', a: '#2e3b7c' },
   { kind: 'gradient', a: '#f4cc2e', b: '#e5762c', angle: 160 }, { kind: 'gradient', a: '#2e3b7c', b: '#5a2c85', angle: 180 },
   { kind: 'gradient', a: '#f6dbe3', b: '#b3124c', angle: 135 }, { kind: 'gradient', a: '#c0e2c7', b: '#17785a', angle: 90 },
-  ...(Object.keys(PATTERNS) as PatternId[]).flatMap((p, i) => [
-    { kind: 'pattern', pattern: p, a: '#b3124c', b: '#f6dbe3', tile: 8 },
-    { kind: 'pattern', pattern: p, a: ['#f4cc2e', '#e5762c', '#c0e2c7', '#d9ad55', '#f6dbe3'][i], b: ['#18211d', '#f4cc2e', '#17785a', '#25594b', '#2e3b7c'][i], tile: 8 },
-  ] as Partial<Background>[]),
+  ...(Object.keys(PATTERNS) as PatternId[]).flatMap((p, i) => {
+    const [a, b, c] = PALETTES[i % PALETTES.length];
+    // los motivos nuevos traen giro, opacidad y tercer color en 0/1/sin definir: se escriben para no heredar los del fondo actual
+    const base = { kind: 'pattern', pattern: p, tile: TILE[p] ?? 8, rot: 0, alpha: 1 } as const;
+    return [
+      { ...base, a: '#b3124c', b: '#f6dbe3', c: PATTERNS_C.includes(p) ? '#f4cc2e' : undefined },
+      { ...base, a, b, c: PATTERNS_C.includes(p) ? c : undefined },
+    ] as Partial<Background>[];
+  }),
 ];
 
 function drawBacks() {
@@ -326,7 +359,7 @@ function draw() {
   clearTimeout(timer);
   timer = window.setTimeout(() => {
     if (!S.d) return;
-    if (tab === 'plantillas') drawTemplates();
+    if (tab === 'plantillas') { drawStyles(); drawTemplates(); }
     if (tab === 'elementos') drawElements();
     if (tab === 'texto') drawTexts();
     if (tab === 'fotos') drawPhotos();

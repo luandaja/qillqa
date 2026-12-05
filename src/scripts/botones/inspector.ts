@@ -1,13 +1,13 @@
 // Inspector: los controles salen de un esquema por tipo de capa. Para un tipo nuevo, basta agregar su esquema.
-import { FIGURES, FONTS, MASKS, MODES, PATTERNS, type Layer, type LayerType } from '../../lib/botones/model';
+import { FIGURES, FIGURE_PARAMS, FONTS, MASKS, MODES, PATTERNS, PATTERNS_C, accentOf, mix, type FigureId, type Layer, type LayerType } from '../../lib/botones/model';
 import { S, commit, ensureFonts, esc, layer, on, shape } from './state';
 import { ACTIONS, nameOf } from './ops';
 
 type Target = Record<string, any>;
 type When = (t: Target) => boolean;
 type Field =
-  | { t: 'range'; k: string; label: string; min: number; max: number | ((t: Target) => number); step: number; unit?: string; when?: When }
-  | { t: 'color'; k: string; label: string; when?: When }
+  | { t: 'range'; k: string; label: string; min: number; max: number | ((t: Target) => number); step: number; unit?: string; when?: When; def?: (t: Target) => number }
+  | { t: 'color'; k: string; label: string; when?: When; def?: (t: Target) => string }
   | { t: 'select'; k: string; label: string; options: Record<string, string>; when?: When }
   | { t: 'segment'; k: string; label: string; options: Record<string, string>; when?: When }
   | { t: 'toggle'; k: string; label: string; when?: When }
@@ -20,6 +20,8 @@ type Field =
 interface Group { title: string; fields: Field[]; when?: When; closed?: boolean }
 
 const side = () => shape().side;
+const param = (l: Target) => FIGURE_PARAMS[l.figure as FigureId] ?? {};
+const isPattern = (d: Target) => d.bg.kind === 'pattern';
 
 const POSITION: Group = {
   title: 'Posición',
@@ -59,7 +61,10 @@ export const SCHEMA: Record<LayerType, Group[]> = {
         { t: 'range', k: 'outline', label: 'Borde', min: 0, max: 2.5, step: 0.1, unit: 'mm' },
         { t: 'color', k: 'outlineColor', label: 'Color del borde', when: (l) => l.outline > 0 },
         { t: 'range', k: 'shadow', label: 'Sombra', min: 0, max: 3, step: 0.1, unit: 'mm' },
-        { t: 'color', k: 'shadowColor', label: 'Color de la sombra', when: (l) => l.shadow > 0 },
+        { t: 'range', k: 'shadowX', label: 'Sombra → X', min: -3, max: 3, step: 0.1, unit: 'mm' },
+        { t: 'range', k: 'shadowY', label: 'Sombra → Y', min: -3, max: 3, step: 0.1, unit: 'mm', def: (l) => (l.shadowX !== undefined || l.shadowBlur !== undefined ? l.shadow : 0) },
+        { t: 'range', k: 'shadowBlur', label: 'Difuminar sombra', min: 0, max: 3, step: 0.1, unit: 'mm' },
+        { t: 'color', k: 'shadowColor', label: 'Color de la sombra', when: (l) => l.shadow > 0 || Boolean(l.shadowX || l.shadowY) },
       ],
     },
     POSITION,
@@ -103,10 +108,15 @@ export const SCHEMA: Record<LayerType, Group[]> = {
         { t: 'select', k: 'figure', label: 'Figura', options: FIGURES },
         { t: 'range', k: 'w', label: 'Ancho', min: 1, max: 80, step: 0.5, unit: 'mm' },
         { t: 'range', k: 'h', label: 'Alto', min: 1, max: 80, step: 0.5, unit: 'mm' },
+        { t: 'range', k: 'points', label: 'Puntas', min: 3, max: 48, step: 1, when: (l) => param(l).points !== undefined, def: (l) => param(l).points ?? 5 },
+        { t: 'range', k: 'inner', label: 'Profundidad', min: 0.05, max: 0.98, step: 0.01, when: (l) => param(l).inner !== undefined, def: (l) => param(l).inner ?? 0.5 },
         { t: 'toggle', k: 'filled', label: 'Relleno' },
         { t: 'color', k: 'fill', label: 'Color', when: (l) => l.filled },
+        { t: 'toggle', k: 'gradient', label: 'Degradado', when: (l) => l.filled },
+        { t: 'color', k: 'fill2', label: 'Color de abajo', when: (l) => l.filled && l.gradient, def: (l) => mix(l.fill, '#000000', 0.4) },
         { t: 'range', k: 'stroke', label: 'Borde', min: 0, max: 5, step: 0.1, unit: 'mm' },
         { t: 'color', k: 'strokeColor', label: 'Color del borde', when: (l) => l.stroke > 0 },
+        { t: 'range', k: 'dash', label: 'Costura (largo del guion)', min: 0, max: 5, step: 0.1, unit: 'mm', when: (l) => l.stroke > 0 },
       ],
     },
     POSITION,
@@ -131,6 +141,10 @@ const DESIGN: Group[] = [
       { t: 'range', k: 'bg.angle', label: 'Ángulo', min: 0, max: 360, step: 5, unit: '°', when: (d) => d.bg.kind === 'gradient' },
       { t: 'select', k: 'bg.pattern', label: 'Motivo', options: PATTERNS, when: (d) => d.bg.kind === 'pattern' },
       { t: 'range', k: 'bg.tile', label: 'Tamaño del motivo', min: 3, max: 25, step: 0.5, unit: 'mm', when: (d) => d.bg.kind === 'pattern' },
+      { t: 'color', k: 'bg.c', label: 'Color 3 (acento)', when: (d) => isPattern(d) && PATTERNS_C.includes(d.bg.pattern), def: (d) => accentOf(d.bg) },
+      { t: 'range', k: 'bg.rot', label: 'Giro del motivo', min: -180, max: 180, step: 5, unit: '°', when: isPattern },
+      { t: 'range', k: 'bg.alpha', label: 'Intensidad del motivo', min: 0, max: 1, step: 0.05, unit: '%', when: isPattern, def: () => 1 },
+      { t: 'range', k: 'bg.grain', label: 'Textura de impresión', min: 0, max: 1, step: 0.05, unit: '%' },
     ],
   },
 ];
@@ -152,9 +166,10 @@ const groups = (): Group[] => { const l = layer(); return l ? SCHEMA[l.type] : D
 /** Colores que ya usa el diseño, para repetirlos con un toque. */
 function docColors(): string[] {
   const out = new Set<string>([S.d.bg.a, S.d.bg.b]);
+  if (S.d.bg.c) out.add(S.d.bg.c);
   for (const l of S.d.layers) {
     if (l.type === 'text') out.add(l.color);
-    if (l.type === 'shape') { if (l.filled) out.add(l.fill); if (l.stroke) out.add(l.strokeColor); }
+    if (l.type === 'shape') { if (l.filled) out.add(l.fill); if (l.filled && l.gradient && l.fill2) out.add(l.fill2); if (l.stroke) out.add(l.strokeColor); }
     if (l.type === 'image' && l.mask.stroke) out.add(l.mask.color);
   }
   ['#ffffff', '#18211d', '#b3124c', '#f4cc2e', '#25594b', '#2e3b7c'].forEach((c) => out.add(c));
@@ -217,7 +232,9 @@ function sync(full = false) {
     el.hidden = f.when ? !f.when(t) : false;
     if (f.t === 'actions') return;
     const inputs = el.querySelectorAll<HTMLInputElement & HTMLSelectElement>('[data-k]');
-    const v = get(t, f.k);
+    // campos nuevos que un diseño viejo no tiene: se muestra su valor por defecto
+    const raw = get(t, f.k);
+    const v = raw ?? ('def' in f && f.def ? f.def(t) : f.t === 'range' ? 0 : undefined);
     inputs.forEach((input) => {
       if (!full && input === active && input.type !== 'range') return;
       if (input.type === 'checkbox') input.checked = Boolean(v);
@@ -262,6 +279,7 @@ root.addEventListener('input', (e) => {
   if (el.type === 'radio' && !el.checked) return;
   if (k === 'qty') v = Math.max(0, Math.min(240, Math.round(Number(v) || 0)));
   set(t, k, v);
+  if (k === 'figure') { delete t.points; delete t.inner; }
   if (k === 'font') {
     const f = FONTS.find((x) => x.family === t.font)!;
     if (!(f.weights as readonly number[]).includes(t.weight)) t.weight = f.weights[f.weights.length - 1];
