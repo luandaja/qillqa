@@ -1,5 +1,5 @@
 // Un botón: fondo + capas (imágenes, textos y formas). Todo en mm, con el origen en el centro de la pieza.
-import { SHAPES, print, type ShapeId } from './config';
+import { SHAPES, print, shapePath, type ShapeId } from './config';
 import { FRAMES, frameWindow, paintFrame, type Frame } from './frames';
 
 export {
@@ -1092,19 +1092,18 @@ export function paint(ctx: CanvasRenderingContext2D, d: Design, scale: number, s
 
 /** Líneas de ayuda: doblez (lo que se ve) y zona segura. Solo en pantalla. */
 export function paintGuides(ctx: CanvasRenderingContext2D, d: Design, scale: number) {
-  const { side, face, round } = SHAPES[d.shape];
+  const sh = SHAPES[d.shape];
+  const { side, face } = sh;
   const c = (side / 2) * scale;
   const ring = (size: number) => {
     ctx.beginPath();
-    if (round) ctx.arc(c, c, (size / 2) * scale, 0, Math.PI * 2);
-    else ctx.rect(c - (size / 2) * scale, c - (size / 2) * scale, size * scale, size * scale);
+    shapePath(ctx, sh, size, c, c, scale);
   };
   ctx.save();
   // fuera de la cara: se dobla hacia atrás
   ctx.beginPath();
   ctx.rect(0, 0, side * scale, side * scale);
-  if (round) ctx.arc(c, c, (face / 2) * scale, 0, Math.PI * 2, true);
-  else ctx.rect(c + (face / 2) * scale, c - (face / 2) * scale, -face * scale, face * scale);
+  shapePath(ctx, sh, face, c, c, scale);
   ctx.fillStyle = 'rgb(236 238 232 / 0.55)';
   ctx.fill('evenodd');
   ctx.setLineDash([4, 4]);

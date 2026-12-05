@@ -1,5 +1,5 @@
 // Lienzo: zoom, paneo, seleccionar, mover con imán, escalar y girar con manijas.
-import { SHAPES, print } from '../../lib/botones/config';
+import { SHAPES, print, shapePath } from '../../lib/botones/config';
 import { paint, paintGuides, type Layer } from '../../lib/botones/model';
 import { S, commit, emit, layer, on, select, shape, sources } from './state';
 import { assetOf } from '../../lib/botones/assets';
@@ -109,7 +109,8 @@ export function render() {
 
 function draw() {
   if (!S.d) return;
-  const { side, round } = SHAPES[S.d.shape];
+  const sh = SHAPES[S.d.shape];
+  const { side } = sh;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.scale(dpr, dpr);
@@ -117,8 +118,7 @@ function draw() {
   const z = view.zoom;
   const piece = () => {
     ctx.beginPath();
-    if (round) ctx.arc(view.ox + (side * z) / 2, view.oy + (side * z) / 2, (side * z) / 2, 0, Math.PI * 2);
-    else ctx.rect(view.ox, view.oy, side * z, side * z);
+    shapePath(ctx, sh, side, view.ox + (side * z) / 2, view.oy + (side * z) / 2, z);
   };
   // sombra de la pieza sobre el tapete
   ctx.save();

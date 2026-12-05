@@ -1,5 +1,5 @@
 // Hoja A4: dónde cae cada botón, el PDF para imprimir y el SVG de corte (sacado de expediente-32).
-import { print, type Shape, type Spot } from './config';
+import { print, radiusAt, shapePath, type Shape, type Spot } from './config';
 import { pdfBytes, type PdfPage } from '../print/pdf';
 import { zipBytes, type ZipFile } from '../print/zip';
 
@@ -26,10 +26,9 @@ export const sheetsOf = <T>(items: readonly T[], each: number): T[][] =>
 
 export const printedAt = ([x, y]: Spot, [right, down]: Spot = [0, 0]): Spot => [x + nudge[0] + right, y + nudge[1] + down];
 
-const outline = (ctx: CanvasRenderingContext2D, { side, round }: Shape, scale: number) => {
+const outline = (ctx: CanvasRenderingContext2D, s: Shape, scale: number) => {
   ctx.beginPath();
-  if (round) ctx.arc((side * scale) / 2, (side * scale) / 2, (side * scale) / 2, 0, Math.PI * 2);
-  else ctx.rect(0, 0, side * scale, side * scale);
+  shapePath(ctx, s, s.side, (s.side * scale) / 2, (s.side * scale) / 2, scale);
 };
 
 // aclara los tonos oscuros para que en papel se vean como en pantalla
@@ -105,11 +104,13 @@ const n = (v: number) => String(Math.round(v * 1000) / 1000);
 export const cutSvg = (stamps: readonly Stamp[], shift: Spot): string => {
   const slots = stamps[0] ? slotsOf(stamps[0].shape.side).map((s) => printedAt(s, shift)) : [];
   const shapes = stamps
-    .map(({ shape: { side, round } }, i) => {
+    .map(({ shape }, i) => {
+      const { side, round } = shape;
       const [x, y] = slots[i];
+      const r = radiusAt(shape, side);
       return round
         ? `<circle cx="${n(x + side / 2)}" cy="${n(y + side / 2)}" r="${n(side / 2)}"/>`
-        : `<rect x="${n(x)}" y="${n(y)}" width="${n(side)}" height="${n(side)}"/>`;
+        : `<rect x="${n(x)}" y="${n(y)}" width="${n(side)}" height="${n(side)}"${r ? ` rx="${n(r)}" ry="${n(r)}"` : ''}/>`;
     })
     .join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${paper.width}mm" height="${paper.height}mm" viewBox="0 0 ${paper.width} ${paper.height}"><g fill="#000000">${shapes}</g></svg>`;

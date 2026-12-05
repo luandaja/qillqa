@@ -31,7 +31,7 @@ for (const [file, family] of FONTS) GlobalFonts.registerFromPath(nm(file), famil
 // fuentes que agreguen después: cualquier @fontsource que esté en model.FONTS con archivo latin-400 o latin-wght
 const model = await import(pathToFileURL(join(root, 'src/lib/botones/model.ts')).href);
 const assets = await import(pathToFileURL(join(root, 'src/lib/botones/assets.ts')).href);
-const { SHAPES } = await import(pathToFileURL(join(root, 'src/lib/botones/config.ts')).href);
+const { SHAPES, shapePath } = await import(pathToFileURL(join(root, 'src/lib/botones/config.ts')).href);
 for (const f of model.FONTS as { family: string; pkg?: string }[]) {
   if (FONTS.some(([, fam]) => fam === f.family) || !f.pkg) continue;
   const dir = nm(`${f.pkg}/files`);
@@ -223,8 +223,7 @@ items.forEach(({ label, design }, i) => {
   ctx.save();
   ctx.translate(x, y);
   ctx.beginPath();
-  if (round) ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
-  else ctx.rect(0, 0, size, size);
+  shapePath(ctx, SHAPES[design.shape], span, size / 2, size / 2, k);
   ctx.clip();
   ctx.translate((-(side - span) / 2) * k, (-(side - span) / 2) * k);
   model.paint(ctx, design, k, sources);

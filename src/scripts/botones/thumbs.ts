@@ -1,5 +1,5 @@
 // Miniaturas que comparten paneles, inspector e imprimir: botones, fondos, figuras y fotos filtradas.
-import { SHAPES } from '../../lib/botones/config';
+import { SHAPES, shapePath } from '../../lib/botones/config';
 import { applyFilter, figurePath, figureSize, newDesign, paint, type Background, type Design, type Filter, type FigureId } from '../../lib/botones/model';
 import { bitmaps, sources } from './state';
 
@@ -10,10 +10,10 @@ export function thumb(d: Design, px: number) {
   const c = document.createElement('canvas');
   c.width = c.height = Math.round(px * dpr());
   const ctx = c.getContext('2d')!;
-  const { side, round } = SHAPES[d.shape];
+  const sh = SHAPES[d.shape];
+  const { side } = sh;
   ctx.beginPath();
-  if (round) ctx.arc(c.width / 2, c.width / 2, c.width / 2, 0, Math.PI * 2);
-  else ctx.rect(0, 0, c.width, c.width);
+  shapePath(ctx, sh, side, c.width / 2, c.width / 2, c.width / side);
   ctx.clip();
   paint(ctx, d, c.width / side, sources);
   return c;

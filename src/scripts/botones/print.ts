@@ -1,5 +1,5 @@
 // Imprimir: copias por botón, vista de las hojas, PDF A4, corte Cricut y PNG.
-import { SHAPES, print, type ShapeId } from '../../lib/botones/config';
+import { SHAPES, print, shapePath, type ShapeId } from '../../lib/botones/config';
 import { paint, type Design } from '../../lib/botones/model';
 import { cutDownload, drawSheet, perSheet, sheetsOf, sheetsPdf, type Press, type Stamp } from '../../lib/botones/sheet';
 import { S, buttons, commit, downloadBlob, ensureFonts, ensurePhotos, esc, sources, toBlob } from './state';
@@ -138,11 +138,12 @@ $('[data-svg]', dlg).addEventListener('click', () => {
 /** PNG a 300 dpi del botón abierto. */
 export async function downloadPng() {
   await ready([S.d]);
-  const { side, round } = SHAPES[S.d.shape];
+  const sh = SHAPES[S.d.shape];
+  const { side } = sh;
   const scale = print.dpi / print.inch;
   const c = Object.assign(document.createElement('canvas'), { width: Math.round(side * scale), height: Math.round(side * scale) });
   const ctx = c.getContext('2d')!;
-  if (round) { ctx.beginPath(); ctx.arc(c.width / 2, c.width / 2, c.width / 2, 0, Math.PI * 2); ctx.clip(); }
+  ctx.beginPath(); shapePath(ctx, sh, side, c.width / 2, c.width / 2, scale); ctx.clip();
   paint(ctx, S.d, scale, sources);
   const slug = S.d.name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'boton';
   downloadBlob(await toBlob(c, 'image/png'), `${slug}.png`);

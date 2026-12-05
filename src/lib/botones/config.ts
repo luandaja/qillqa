@@ -22,4 +22,27 @@ export const SHAPES = {
 
 export type ShapeId = keyof typeof SHAPES;
 export type Shape = (typeof SHAPES)[ShapeId];
+
+/**
+ * Esquinas del cuadrado: radio en la cara que se ve (mm). El corte sigue la misma curva, 5 mm más afuera
+ * (con 7 en la cara, el corte va a 12). 0 = esquinas rectas. Se elige en el editor y se guarda en este navegador.
+ */
+export const CORNER_KEY = 'qillqa:botones:esquinas';
+const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(CORNER_KEY) : null;
+export const corner = { face: saved !== null && Number.isFinite(Number(saved)) ? Number(saved) : 7 };
+export const setCorner = (mm: number) => {
+  corner.face = mm;
+  if (typeof localStorage !== 'undefined') localStorage.setItem(CORNER_KEY, String(mm));
+};
+
+/** Radio de la esquina de un contorno de `size` mm de lado (cara, corte o zona segura). */
+export const radiusAt = (s: Shape, size: number) =>
+  s.round ? size / 2 : corner.face > 0 ? Math.max(0, Math.min(size / 2, corner.face + (size - s.face) / 2)) : 0;
+
+/** Traza el contorno de la pieza (círculo o cuadrado redondeado) de `size` mm centrado en (cx, cy), ya escalado. */
+export function shapePath(ctx: CanvasRenderingContext2D, s: Shape, size: number, cx: number, cy: number, scale = 1) {
+  const h = (size * scale) / 2;
+  if (s.round) ctx.arc(cx, cy, h, 0, Math.PI * 2);
+  else ctx.roundRect(cx - h, cy - h, 2 * h, 2 * h, radiusAt(s, size) * scale);
+}
 export type Spot = readonly [number, number];

@@ -5,6 +5,7 @@ import { ACTIONS, addLayer, isAsset, nameOf, toggle } from './ops';
 import { onBand } from '../../lib/botones/templates/kit';
 import { openPanel, startReplace } from './panels';
 import { PACKS, assetOf } from '../../lib/botones/assets';
+import { corner, setCorner } from '../../lib/botones/config';
 import { arrowStep, clamp, closePop, decimals, fmtNum, parseNum, popOpen, togglePop } from './controls';
 import { WEIGHT_NAME, fontInfo } from './fonts';
 import { openFontPicker } from './fontpicker';
@@ -335,6 +336,14 @@ const DESIGN: Group[] = [
     ],
   },
   {
+    title: 'Esquinas',
+    fields: [{
+      t: 'range', k: 'corner', label: 'Radio en la cara', min: 0, max: 15, step: 0.5, unit: 'mm', when: (d) => d.shape === 'square',
+      // es de la botonera, no del diseño: vale para todos los cuadrados y se guarda en este navegador
+      get: () => corner.face, put: (_d, v) => setCorner(Number(v)),
+    }],
+  },
+  {
     title: 'Textura',
     fields: [{ t: 'range', k: 'bg.grain', label: 'Grano de impresión', min: 0, max: 1, step: 0.05, unit: '%' }],
   },
@@ -364,7 +373,8 @@ const kind = () => { const l = layer(); return isAsset(l) ? 'asset' : l?.type ??
 const groups = (): Group[] => {
   const l = layer();
   if (isAsset(l)) return assetGroups(l);
-  return l ? SCHEMA[l.type] : S.d.frame ? [DESIGN[0], FRAME_GROUP, ...DESIGN.slice(1)] : DESIGN;
+  const design = DESIGN.filter((g) => g.title !== 'Esquinas' || S.d.shape === 'square');
+  return l ? SCHEMA[l.type] : S.d.frame ? [design[0], FRAME_GROUP, ...design.slice(1)] : design;
 };
 const fieldAt = (g: string, f: string): Field => (g === 'h' ? HEAD : groups()[Number(g)].fields)[Number(f)];
 

@@ -21,6 +21,7 @@ En cada diseño:
 Editor tipo Canva/Affinity: paneles a la izquierda, lienzo con zoom en el centro, inspector a la derecha.
 
 - **Plantillas**: 101 de fábrica, filtrables por **ocasión** (Navidad, Año Nuevo, San Valentín, Día de la Madre/Padre, Día del Cusco, Fiestas Patrias, Carnaval, Halloween, Canción Criolla, cumpleaños, graduación, memes…) y por **estilo**; se arman para cuadrado o círculo. Y las tuyas («Más ▾ › Guardar como plantilla»).
+- **Esquinas del cuadrado**: redondeadas, 7 mm en la cara por defecto (el corte sigue la curva, 5 mm más afuera); se cambian en el inspector del botón › Esquinas y valen para pantalla, PDF y corte Cricut.
 - **Marcos**: 26 bandas decorativas alrededor de la cara (tocapu, escalonado, wiphala, escarapela, acebo, luces, corazones, polaroid, película, laurel, neón…), con grosor, colores y espacio para escribir en el marco.
 - **Fuentes**: selector visual con búsqueda, categorías y recientes.
 - **Elementos**: formas y 284 assets libres (Fluent Emoji, banderas Noto, iconos Tabler/Phosphor, Open Doodles) con búsqueda y filtro por ocasión; los iconos se pueden teñir. Licencias y créditos en `public/botones/assets/LICENSES/` y en «Más ▾ › Créditos».
