@@ -2,8 +2,8 @@
 // F = cara visible (50 cuadrado / 58 círculo), side = corte (60 / 69). Lo que pase de la cara se dobla hacia atrás.
 import { SHAPES, print, type ShapeId } from '../config';
 import {
-  CURVE_K, newImage, newShape, newText,
-  type Background, type FigureId, type ImageLayer, type Layer, type ShapeLayer, type TextLayer,
+  CURVE_K, frameInk, frameWidth, frameWindow, newFrame, newImage, newShape, newText,
+  type Background, type FigureId, type Frame, type FrameId, type ImageLayer, type Layer, type ShapeLayer, type TextLayer,
 } from '../model';
 
 export interface Template {
@@ -11,7 +11,9 @@ export interface Template {
   name: string;
   /** Para agrupar en el panel: andino, retro, tipográfico, foto, gráfico, divertido, minimal… */
   style: string;
-  make: (shape: ShapeId) => { bg: Background; layers: Layer[] };
+  /** Ocasión para filtrar en el panel: Navidad, Año Nuevo, San Valentín, Cumpleaños, Día del Cusco… (opcional) */
+  occasion?: string;
+  make: (shape: ShapeId) => { bg: Background; layers: Layer[]; frame?: Frame };
 }
 
 /** Medidas útiles de la forma: F cara, side corte, R radio de la cara, safe margen interior, round. */
@@ -70,4 +72,26 @@ export const band = (
 export const photo = (size: number, o: Partial<ImageLayer> = {}): ImageLayer => {
   const l = newImage('', size, 1);
   return Object.assign(l, { w: size, name: 'Foto', ...o });
+};
+
+/** Marco del catálogo (`FRAMES`) con sus valores por defecto; `o` cambia ancho, colores o el tramo liso (`gap`). */
+export const frame = (id: FrameId, o: Partial<Omit<Frame, 'id'>> = {}): Frame => newFrame(id, o);
+
+/**
+ * Ventana del marco: donde se ve el contenido. x, y = centro (la polaroid la sube); w, h = tamaño;
+ * r = medio lado o radio útil. Sin marco, la cara entera. Deja `safe` mm más adentro para textos y caras.
+ */
+export const inside = (s: ShapeId, fr?: Frame) => frameWindow(s, fr);
+
+/**
+ * Texto sobre la banda del marco, arriba o abajo, centrado en el ancho de la banda: en arco en el círculo,
+ * recto en el cuadrado. Úsalo con `gap` para que no lo pisen los motivos. Los textos anclados sobre la banda
+ * se pintan encima del marco. Tamaño por defecto: el que cabe con 1,2 mm de aire a cada lado.
+ */
+export const onBand = (s: ShapeId, fr: Frame, t: string, where: 'top' | 'bottom', o: Partial<TextLayer> = {}): TextLayer => {
+  const { R, round } = dims(s);
+  const w = frameWidth(s, fr);
+  const mid = R - w / 2, up = where === 'top';
+  const size = o.size ?? Math.max(3.5, (w - 2.4) / 0.72);
+  return text(t, { font: 'Archivo Black', spacing: 0.4, color: frameInk(fr), size, ...o, x: 0, y: up ? -mid : mid, curve: round ? (up ? 1 : -1) * (CURVE_K / mid) : 0 });
 };

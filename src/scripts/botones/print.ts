@@ -3,7 +3,7 @@ import { SHAPES, print, type ShapeId } from '../../lib/botones/config';
 import { paint, type Design } from '../../lib/botones/model';
 import { cutDownload, drawSheet, perSheet, sheetsOf, sheetsPdf, type Press, type Stamp } from '../../lib/botones/sheet';
 import { S, buttons, commit, downloadBlob, ensureFonts, ensurePhotos, esc, sources, toBlob } from './state';
-import { thumb } from './panels';
+import { thumb } from './thumbs';
 import * as store from '../../lib/botones/store';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;

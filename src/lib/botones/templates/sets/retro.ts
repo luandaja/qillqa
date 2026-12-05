@@ -95,7 +95,7 @@ const RETRO: Template[] = [
   },
   {
     // insignia de equipo: banda con texto en aro y número grande al centro
-    id: 'varsity-equipo', name: 'Equipo 07', style: 'Varsity',
+    id: 'varsity-equipo', occasion: 'Deportes', name: 'Equipo 07', style: 'Varsity',
     make: (s) => {
       const { F, R } = dims(s);
       const size = 4.2, inset = 3.5, width = size + 2.8;
@@ -133,7 +133,7 @@ const RETRO: Template[] = [
   },
   {
     // laurel con nota 20 al centro y texto en aro arriba y abajo
-    id: 'premio-laurel', name: 'Mejor profe', style: 'Premios',
+    id: 'premio-laurel', occasion: 'Día del Maestro', name: 'Mejor profe', style: 'Premios',
     make: (s) => {
       const { round } = dims(s);
       const lw = round ? 46 : 38, ly = 3;

@@ -1,9 +1,10 @@
 // Barra lateral: plantillas, elementos, texto, fotos, fondos, capas y mis botones.
 import { SHAPES, type ShapeId } from '../../lib/botones/config';
-import { FIGURES, PATTERNS, PATTERNS_C, figurePath, figureSize, newDesign, newShape, newText, paint, uid, type Background, type Design, type FigureId, type PatternId, type TextLayer } from '../../lib/botones/model';
+import { FIGURES, FRAMES, newFrame, type FrameId, PATTERNS, PATTERNS_C, newDesign, newShape, newText, uid, type Background, type Design, type FigureId, type PatternId, type TextLayer } from '../../lib/botones/model';
 import { TEMPLATES, fromTemplate } from '../../lib/botones/templates';
-import { S, addDesign, bitmaps, buttons, commit, ensurePhoto, esc, forgetPhoto, importPhoto, layer, on, open, photoLibrary, removeDesign, say, select, shape, sources, templates } from './state';
+import { S, addDesign, bitmaps, buttons, commit, ensurePhoto, esc, forgetPhoto, importPhoto, layer, on, open, photoLibrary, removeDesign, say, select, shape, templates } from './state';
 import { ACTIONS, addLayer, nameOf, placePhoto, reorder, toggle } from './ops';
+import { backThumb, figureThumb, thumb } from './thumbs';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
 
@@ -29,19 +30,7 @@ $('[data-flyout-close]').addEventListener('click', () => show(null));
 
 /* ---------- miniaturas ---------- */
 
-export function thumb(d: Design, px: number) {
-  const c = document.createElement('canvas');
-  const dpr = window.devicePixelRatio || 1;
-  c.width = c.height = Math.round(px * dpr);
-  const ctx = c.getContext('2d')!;
-  const { side, round } = SHAPES[d.shape];
-  ctx.beginPath();
-  if (round) ctx.arc(c.width / 2, c.width / 2, c.width / 2, 0, Math.PI * 2);
-  else ctx.rect(0, 0, c.width, c.width);
-  ctx.clip();
-  paint(ctx, d, c.width / side, sources);
-  return c;
-}
+export { thumb };
 
 const icon = (paths: string) => `<svg viewBox="0 0 16 16" aria-hidden="true">${paths}</svg>`;
 const ICON = {
@@ -54,37 +43,71 @@ const ICON = {
   del: icon('<path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/>'),
   x: icon('<path d="m4 4 8 8M12 4l-8 8"/>'),
 };
+const KIND_ICON = {
+  text: icon('<path d="M3.5 4.5V3h9v1.5M8 3v10M6 13h4"/>'),
+  image: icon('<rect x="2" y="3" width="12" height="10" rx="1.5"/><circle cx="6" cy="6.5" r="1.2"/><path d="m2.5 12 3.5-3.5 2.5 2.5 2-1.8 3 2.8"/>'),
+  shape: icon('<circle cx="6" cy="6" r="3.5"/><path d="m11 7.5 3.5 6h-7Z"/>'),
+};
 
 /* ---------- plantillas ---------- */
 
-// estilos en el orden en que aparecen los sets; «Todas» muestra cada estilo con su título
+// estilos en el orden en que aparecen los sets; «Todas» muestra cada estilo con su título.
+// Ocasión: las plantillas pueden traer `occasion` (cumpleaños, graduación…); sin ninguna, la fila no aparece.
+const ALL = 'Todas';
 const STYLES = [...new Set(TEMPLATES.map((t) => t.style))];
-let style = 'Todas';
+const occasionOf = (t: (typeof TEMPLATES)[number]): string | undefined => (t as unknown as { occasion?: string }).occasion;
+const OCCASIONS = [...new Set(TEMPLATES.map(occasionOf).filter((o): o is string => Boolean(o)))];
+let style = ALL;
+let occasion = ALL;
 
-function drawStyles() {
-  const bar = $('[data-template-styles]');
-  bar.innerHTML = '';
-  for (const s of ['Todas', ...STYLES]) {
-    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: s });
-    b.setAttribute('aria-pressed', String(s === style));
-    b.addEventListener('click', () => { style = s; drawStyles(); drawTemplates(); });
+function chipRow(label: string, values: string[], current: string, pick: (v: string) => void, redraw = () => { drawStyles(); drawTemplates(); }, scope = 'plantillas') {
+  const row = Object.assign(document.createElement('div'), { className: 'filtro-fila' });
+  const id = `filtro-${label.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '')}-${scope}`;
+  row.innerHTML = `<span class="filtro-eti" id="${id}">${label}</span>`;
+  const bar = Object.assign(document.createElement('div'), { className: 'estilos' });
+  bar.setAttribute('role', 'group');
+  bar.setAttribute('aria-labelledby', id);
+  for (const v of [ALL, ...values]) {
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: v });
+    b.setAttribute('aria-pressed', String(v === current));
+    b.addEventListener('click', () => {
+      pick(v);
+      redraw();
+      document.querySelector<HTMLElement>(`[aria-labelledby="${id}"] [aria-pressed="true"]`)?.focus();
+    });
     bar.append(b);
   }
+  row.append(bar);
+  return row;
+}
+
+function drawStyles() {
+  const box = $('[data-template-styles]');
+  box.replaceChildren(
+    ...(OCCASIONS.length ? [chipRow('Ocasión', OCCASIONS, occasion, (v) => (occasion = v))] : []),
+    chipRow('Estilo', STYLES, style, (v) => (style = v)),
+  );
 }
 
 function drawTemplates() {
   const groups = $('[data-templates]');
   groups.innerHTML = '';
-  for (const s of style === 'Todas' ? STYLES : [style]) {
-    if (style === 'Todas') groups.append(Object.assign(document.createElement('h3'), { textContent: s }));
+  const fits = (t: (typeof TEMPLATES)[number]) => occasion === ALL || occasionOf(t) === occasion;
+  let shownAny = false;
+  for (const s of style === ALL ? STYLES : [style]) {
+    const list = TEMPLATES.filter((t) => t.style === s && fits(t));
+    if (!list.length) continue;
+    shownAny = true;
+    if (style === ALL) groups.append(Object.assign(document.createElement('h3'), { textContent: s }));
     const grid = Object.assign(document.createElement('ul'), { className: 'tarjetas' });
     grid.setAttribute('role', 'list');
-    for (const t of TEMPLATES.filter((t) => t.style === s)) {
+    for (const t of list) {
       const d = fromTemplate(t, S.d.shape);
       grid.append(card(d, t.name, () => useTemplate(fromTemplate(t, S.d.shape))));
     }
     groups.append(grid);
   }
+  if (!shownAny) groups.append(Object.assign(document.createElement('p'), { className: 'nota', textContent: 'No hay plantillas con esos filtros.' }));
   const mine = templates();
   const own = $('[data-own-templates]');
   own.innerHTML = '';
@@ -121,14 +144,14 @@ async function useTemplate(d: Design) {
   say(`Nuevo botón desde «${d.name}». Toca el hueco gris para poner tu foto.`);
 }
 
-$('[data-save-template]').addEventListener('click', async () => {
+export async function saveAsTemplate() {
   const name = prompt('Nombre de la plantilla', S.d.name);
   if (!name) return;
   const t: Design = { ...structuredClone(S.d), id: uid(), name, template: true, qty: 0, updated: Date.now() };
   await addDesign(t, false);
   show('plantillas');
   say(`Plantilla «${name}» guardada.`);
-});
+}
 
 /* ---------- elementos ---------- */
 
@@ -144,16 +167,7 @@ function drawElements() {
     const b = Object.assign(document.createElement('button'), { type: 'button', className: 'figura' });
     b.setAttribute('aria-label', `Agregar ${label}`);
     b.title = label;
-    const c = document.createElement('canvas');
-    const dpr = window.devicePixelRatio || 1;
-    c.width = c.height = 48 * dpr;
-    const ctx = c.getContext('2d')!;
-    ctx.scale(dpr, dpr);
-    ctx.translate(24, 24);
-    const [w, h] = extra.h ? [34, 12] : figureSize(fig, 34);
-    figurePath(ctx, fig, w, h);
-    if (extra.filled === false) { ctx.lineWidth = 3; ctx.strokeStyle = '#18211d'; ctx.stroke(); }
-    else { ctx.fillStyle = '#18211d'; ctx.fill(); }
+    const c = figureThumb(fig, 48, extra.filled === false, Boolean(extra.h));
     b.append(c, Object.assign(document.createElement('span'), { textContent: label }));
     b.addEventListener('click', () => {
       const F = shape().face;
@@ -209,10 +223,22 @@ upload.addEventListener('change', async () => {
   upload.value = '';
 });
 
+// sin fotos: zona para soltarlas
+const drop = $('[data-photos-empty]');
+drop.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); drop.classList.add('encima'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('encima'));
+drop.addEventListener('drop', async (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  drop.classList.remove('encima');
+  for (const f of e.dataTransfer?.files ?? []) await importPhoto(f);
+});
+
 function drawPhotos() {
   const grid = $('[data-photos]');
   const ids = photoLibrary();
   $('[data-photos-empty]').hidden = ids.length > 0;
+  $('[data-photos-upload]').hidden = ids.length === 0;
   grid.innerHTML = '';
   for (const id of ids) {
     void ensurePhoto(id);
@@ -268,15 +294,52 @@ function drawBacks() {
   const grid = $('[data-backs]');
   grid.innerHTML = '';
   for (const b of BACKS) {
-    const d: Design = { ...newDesign(S.d.shape), layers: [], bg: { ...S.d.bg, ...b } as Background };
     const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'fondo-boton' });
     btn.setAttribute('aria-label', b.kind === 'pattern' ? `Tejido ${PATTERNS[b.pattern!]}` : b.kind === 'gradient' ? 'Degradado' : `Liso ${b.a}`);
-    const c = thumb(d, 56);
-    if (SHAPES[S.d.shape].round) c.className = 'redondo';
-    btn.append(c);
+    btn.append(backThumb({ ...S.d.bg, ...b } as Background, S.d.shape, 56));
     btn.addEventListener('click', () => { S.d.bg = { ...S.d.bg, ...b } as Background; commit(); select(null); });
     grid.append(btn);
   }
+}
+
+/* ---------- marcos ---------- */
+
+// etiquetas (ocasiones) ordenadas por cuántos marcos las usan; «todo» no es una ocasión
+const FRAME_IDS = Object.keys(FRAMES) as FrameId[];
+const FRAME_TAGS = (() => {
+  const n = new Map<string, number>();
+  FRAME_IDS.forEach((id) => FRAMES[id].tags.forEach((t) => t !== 'todo' && n.set(t, (n.get(t) ?? 0) + 1)));
+  return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es')).map(([t]) => t);
+})();
+const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+let frameTag = ALL;
+
+function drawFrames() {
+  const bar = $('[data-frame-tags]');
+  bar.replaceChildren(chipRow('Ocasión', FRAME_TAGS.map(cap), frameTag === ALL ? ALL : cap(frameTag), (v) => (frameTag = v === ALL ? ALL : v.toLowerCase()), drawFrames, 'marcos'));
+  const grid = $('[data-frames]');
+  grid.innerHTML = '';
+  const now = S.d.frame?.id;
+  const ids = FRAME_IDS.filter((id) => frameTag === ALL || FRAMES[id].tags.includes(frameTag) || FRAMES[id].tags.includes('todo'));
+  const pick = (id: FrameId | null) => {
+    if ((S.d.frame?.id ?? null) === id) return;
+    if (id) S.d.frame = newFrame(id);
+    else delete S.d.frame;
+    commit();
+    select(null);
+    say(id ? `Marco «${FRAMES[id].label}».` : 'Sin marco.');
+  };
+  const item = (id: FrameId | null) => {
+    const name = id ? FRAMES[id].label : 'Sin marco';
+    const d: Design = { ...S.d, frame: id ? newFrame(id) : undefined };
+    const li = card(d, name, () => { pick(id); drawFrames(); grid.querySelector<HTMLElement>(`[data-frame="${id ?? ''}"]`)?.focus(); });
+    const b = li.querySelector('button')!;
+    b.dataset.frame = id ?? '';
+    b.setAttribute('aria-pressed', String((now ?? null) === id));
+    b.setAttribute('aria-label', name);
+    return li;
+  };
+  grid.append(item(null), ...ids.map(item));
 }
 
 /* ---------- capas ---------- */
@@ -287,7 +350,7 @@ function drawLayers() {
   list.innerHTML = [...S.d.layers].reverse().map((l, ri) => {
     const i = n - 1 - ri;
     const name = esc(nameOf(l));
-    const kind = { text: 'T', image: '▧', shape: '◆' }[l.type];
+    const kind = KIND_ICON[l.type];
     return `<li class="capa${l.hidden ? ' oculta' : ''}" aria-current="${l.id === S.sel}" data-id="${l.id}">
       <button type="button" class="capa-nombre" data-act="select"><span class="capa-tipo" aria-hidden="true">${kind}</span>${name}</button>
       <span class="capa-botones">
@@ -297,7 +360,7 @@ function drawLayers() {
         <button type="button" data-act="hide" aria-pressed="${l.hidden}" aria-label="${l.hidden ? 'Mostrar' : 'Ocultar'} ${name}">${l.hidden ? ICON.off : ICON.eye}</button>
       </span>
     </li>`;
-  }).join('') + `<li class="capa capa-fondo" aria-current="${S.sel === null}"><button type="button" class="capa-nombre" data-act="background"><span class="capa-tipo" aria-hidden="true">▦</span>Fondo</button></li>`;
+  }).join('') + `<li class="capa capa-fondo" aria-current="${S.sel === null}"><button type="button" class="capa-nombre" data-act="background"><span class="capa-tipo" aria-hidden="true">${icon('<rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="m2.5 9 6.5-6.5M6 13.5l7.5-7.5"/>')}</span>Fondo</button></li>`;
 }
 
 $('[data-layers]').addEventListener('click', (e) => {
@@ -361,6 +424,7 @@ function draw() {
     if (!S.d) return;
     if (tab === 'plantillas') { drawStyles(); drawTemplates(); }
     if (tab === 'elementos') drawElements();
+    if (tab === 'marcos') drawFrames();
     if (tab === 'texto') drawTexts();
     if (tab === 'fotos') drawPhotos();
     if (tab === 'fondo') drawBacks();
@@ -369,7 +433,12 @@ function draw() {
   }, 60);
 }
 
-on(['change', 'select'], () => { if (tab === 'capas') drawLayers(); else if (tab === 'fotos') drawPhotos(); });
+on(['change', 'select'], () => {
+  if (tab === 'capas') drawLayers();
+  else if (tab === 'fotos') drawPhotos();
+  // marcos: solo la marca del elegido; las miniaturas se rehacen al guardar
+  else if (tab === 'marcos') document.querySelectorAll<HTMLElement>('[data-frames] [data-frame]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.frame === (S.d.frame?.id ?? ''))));
+});
 on(['library', 'photos', 'open'], draw);
 
 export const startPanels = () => show(tab || null);

@@ -1,38 +1,108 @@
 // Inspector: los controles salen de un esquema por tipo de capa. Para un tipo nuevo, basta agregar su esquema.
-import { FIGURES, FIGURE_PARAMS, FONTS, MASKS, MODES, PATTERNS, PATTERNS_C, accentOf, mix, type FigureId, type Layer, type LayerType } from '../../lib/botones/model';
-import { S, commit, ensureFonts, esc, layer, on, shape } from './state';
-import { ACTIONS, nameOf } from './ops';
+import { FIGURES, FIGURE_PARAMS, FRAMES, FRAME_WIDTH, onFrame, type FrameGap, type FrameId, MASKS, MODES, PATTERNS, PATTERNS_C, accentOf, mix, type FigureId, type Layer, type LayerType, type PatternId, type TextLayer } from '../../lib/botones/model';
+import { S, bitmaps, commit, ensureFonts, esc, layer, on, say, shape } from './state';
+import { ACTIONS, addLayer, nameOf, toggle } from './ops';
+import { onBand } from '../../lib/botones/templates/kit';
+import { openPanel } from './panels';
+import { arrowStep, clamp, closePop, decimals, fmtNum, parseNum, popOpen, togglePop } from './controls';
+import { WEIGHT_NAME, fontInfo } from './fonts';
+import { openFontPicker } from './fontpicker';
+import { backThumb, figureThumb, filterThumb } from './thumbs';
 
 type Target = Record<string, any>;
 type When = (t: Target) => boolean;
+interface Base {
+  k: string; label: string; when?: When; in?: string;
+  /** valor que se muestra si la capa no tiene el campo (diseños viejos) */
+  def?: (t: Target) => unknown;
+  /** leer y escribir algo que no es un campo directo (modo de relleno, preset de sombra…) */
+  get?: (t: Target) => unknown;
+  put?: (t: Target, v: any) => void;
+}
+interface Num extends Base { min: number; max: number | ((t: Target) => number); step: number; unit?: string }
+type Opt = [value: string, label: string];
+type Look = 'segment' | 'chips' | 'icons' | 'thumbs';
 type Field =
-  | { t: 'range'; k: string; label: string; min: number; max: number | ((t: Target) => number); step: number; unit?: string; when?: When; def?: (t: Target) => number }
-  | { t: 'color'; k: string; label: string; when?: When; def?: (t: Target) => string }
-  | { t: 'select'; k: string; label: string; options: Record<string, string>; when?: When }
-  | { t: 'segment'; k: string; label: string; options: Record<string, string>; when?: When }
-  | { t: 'toggle'; k: string; label: string; when?: When }
-  | { t: 'textarea'; k: string; label: string; when?: When }
-  | { t: 'font'; k: string; label: string; when?: When }
-  | { t: 'weight'; k: string; label: string; when?: When }
-  | { t: 'text'; k: string; label: string; when?: When }
-  | { t: 'number'; k: string; label: string; min: number; max: number; when?: When }
-  | { t: 'actions'; items: [string, string][]; when?: When };
-interface Group { title: string; fields: Field[]; when?: When; closed?: boolean }
+  | (Num & { t: 'range' })
+  | (Num & { t: 'num'; btn?: [act: string, label: string, aria: string] })
+  | { t: 'pair'; a: Num; b: Num; lock?: boolean; when?: When; in?: string }
+  | (Base & { t: 'color' })
+  | (Base & { t: 'choice'; look: Look; options: Opt[]; hideLabel?: boolean; cols?: number; art?: (v: string, t: Target) => string | HTMLElement; artKey?: (t: Target) => string })
+  | (Base & { t: 'toggle' })
+  | (Base & { t: 'info' })
+  | (Base & { t: 'textarea' })
+  | (Base & { t: 'font' })
+  | (Base & { t: 'figure' })
+  | { t: 'actions'; items: [act: string, label: string, icon?: string][]; when?: When; in?: string };
+interface Group { title: string; fields: Field[] }
 
 const side = () => shape().side;
 const param = (l: Target) => FIGURE_PARAMS[l.figure as FigureId] ?? {};
 const isPattern = (d: Target) => d.bg.kind === 'pattern';
+const svg = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg>`;
 
-const POSITION: Group = {
-  title: 'Posición',
+/* ---------- piezas de esquema ---------- */
+
+const LAYOUT: Group = {
+  title: 'Disposición',
   fields: [
-    { t: 'range', k: 'x', label: 'X', min: -50, max: 50, step: 0.5, unit: 'mm' },
-    { t: 'range', k: 'y', label: 'Y', min: -50, max: 50, step: 0.5, unit: 'mm' },
-    { t: 'range', k: 'rot', label: 'Giro', min: -180, max: 180, step: 1, unit: '°' },
-    { t: 'range', k: 'opacity', label: 'Opacidad', min: 0, max: 1, step: 0.05, unit: '%' },
-    { t: 'actions', items: [['center', 'Centrar'], ['front', 'Al frente'], ['back', 'Al fondo']] },
+    { t: 'pair', a: { k: 'x', label: 'X', min: -100, max: 100, step: 0.5, unit: 'mm' }, b: { k: 'y', label: 'Y', min: -100, max: 100, step: 0.5, unit: 'mm' } },
+    { t: 'num', k: 'rot', label: 'Giro', min: -180, max: 180, step: 1, unit: '°', btn: ['rot90', '↻ 90°', 'Girar 90° a la derecha'] },
+    {
+      t: 'actions',
+      items: [
+        ['center-h', 'Centrar en horizontal', svg('<path d="M10 2.5v15"/><rect x="5" y="6" width="10" height="8" rx="1.5"/>')],
+        ['center-v', 'Centrar en vertical', svg('<path d="M2.5 10h15"/><rect x="6" y="5" width="8" height="10" rx="1.5"/>')],
+        ['front', 'Al frente', svg('<rect x="3" y="3" width="9" height="9" rx="1.5"/><rect x="8" y="8" width="9" height="9" rx="1.5" fill="currentColor"/>')],
+        ['back', 'Al fondo', svg('<rect x="8" y="8" width="9" height="9" rx="1.5" fill="currentColor"/><rect x="3" y="3" width="9" height="9" rx="1.5" fill="var(--paper)"/>')],
+      ],
+    },
   ],
 };
+
+/* sombra: presets y «Personalizar» */
+const offset = (l: Target) => l.shadowX !== undefined || l.shadowY !== undefined || l.shadowBlur !== undefined;
+const SUAVE = { shadowX: 0.3, shadowY: 0.5, shadowBlur: 1.2 };
+const NITIDA = { shadowX: 0.6, shadowY: 0.6, shadowBlur: 0 };
+const near = (a: number, b: number) => Math.abs(a - b) < 0.01;
+function shadowPreset(l: Target) {
+  const o = offset(l);
+  const sx = o ? l.shadowX ?? 0 : 0, sy = o ? l.shadowY ?? l.shadow : l.shadow, blur = o ? l.shadowBlur ?? 0 : l.shadow;
+  if (!sx && !sy && !blur) return 'none';
+  if (!o) return '';
+  if (near(sx, NITIDA.shadowX) && near(sy, NITIDA.shadowY) && blur === 0) return l.outline > 0 ? 'contorno' : 'nitida';
+  if (near(sx, SUAVE.shadowX) && near(sy, SUAVE.shadowY) && near(blur, SUAVE.shadowBlur)) return 'suave';
+  return '';
+}
+function applyShadow(l: Target, v: string) {
+  const was = shadowPreset(l);
+  if (v === 'none') { l.shadow = 0; delete l.shadowX; delete l.shadowY; delete l.shadowBlur; return; }
+  l.shadow = 0;
+  Object.assign(l, v === 'suave' ? SUAVE : NITIDA);
+  if (v === 'contorno') l.outline = l.outline || 0.6;
+  if (v === 'nitida' && was === 'contorno') l.outline = 0;
+}
+/** Editar a mano pasa la sombra clásica a la desplazada sin que salte. */
+const shadowPut = (k: string) => (l: Target, v: number) => {
+  if (!offset(l)) Object.assign(l, { shadowX: 0, shadowY: l.shadow, shadowBlur: l.shadow });
+  l[k] = v;
+};
+
+const MASK_ICON: Record<string, string> = {
+  none: '<rect x="3.5" y="3.5" width="13" height="13" rx="1"/><path d="m4 16 12-12"/>',
+  circle: '<circle cx="10" cy="10" r="6.5"/>',
+  rounded: '<rect x="3.5" y="3.5" width="13" height="13" rx="3.8"/>',
+  rect: '<rect x="2.5" y="5.5" width="15" height="9" rx="0.5"/>',
+  arch: '<path d="M3.5 16.5V10a6.5 6.5 0 0 1 13 0v6.5Z"/>',
+  star: `<path d="${Array.from({ length: 10 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? 3.3 : 7.2;
+    return `${i ? 'L' : 'M'}${(10 + Math.cos(a) * r).toFixed(1)} ${(10.6 + Math.sin(a) * r).toFixed(1)}`;
+  }).join('')}Z"/>`,
+  heart: '<path d="M10 16.5C4.2 12.6 2.6 9.6 3.6 7.1c1-2.5 4.4-3 6.4-.6 2-2.4 5.4-1.9 6.4.6 1 2.5-.6 5.5-6.4 9.4Z"/>',
+};
+const MODE_SHORT: Record<string, string> = { color: 'Color', bn: 'BN', sepia: 'Sepia', duo: 'Duotono', poster: 'Póster' };
+
+function arc(l: Target, where: 'top' | 'bottom') { ACTIONS[where === 'top' ? 'arc-top' : 'arc-bottom'](l as Layer); }
 
 export const SCHEMA: Record<LayerType, Group[]> = {
   text: [
@@ -41,33 +111,49 @@ export const SCHEMA: Record<LayerType, Group[]> = {
       fields: [
         { t: 'textarea', k: 'text', label: 'Frase' },
         { t: 'font', k: 'font', label: 'Fuente' },
-        { t: 'weight', k: 'weight', label: 'Grosor' },
         { t: 'range', k: 'size', label: 'Tamaño', min: 1.5, max: 30, step: 0.5, unit: 'mm' },
         { t: 'color', k: 'color', label: 'Color' },
-        { t: 'range', k: 'spacing', label: 'Espacio entre letras', min: -1, max: 4, step: 0.1 },
+        // Alineación: necesita un campo nuevo en el modelo; va aquí cuando exista.
+        { t: 'range', k: 'spacing', label: 'Espaciado', min: -1, max: 4, step: 0.1, unit: 'mm' },
       ],
     },
     {
       title: 'Curva',
       fields: [
-        { t: 'actions', items: [['arc-top', 'Arco arriba'], ['arc-bottom', 'Arco abajo'], ['arc-flat', 'Recto']] },
-        { t: 'range', k: 'curve', label: 'Curva', min: -200, max: 200, step: 1 },
+        {
+          t: 'choice', look: 'segment', k: 'curve-dir', label: 'Dirección de la curva', hideLabel: true,
+          options: [['top', '⌒ Arriba'], ['flat', '— Recto'], ['bottom', '⌣ Abajo']],
+          get: (l) => (l.curve > 0 ? 'top' : l.curve < 0 ? 'bottom' : 'flat'),
+          put: (l, v) => (v === 'flat' ? (l.curve = 0) : arc(l, v)),
+        },
+        {
+          t: 'range', k: 'curve', label: 'Intensidad', min: 1, max: 200, step: 1, when: (l) => l.curve !== 0,
+          get: (l) => Math.abs(l.curve), put: (l, v) => (l.curve = Math.sign(l.curve || 1) * v),
+        },
       ],
     },
     {
-      title: 'Borde y sombra',
-      closed: true,
+      title: 'Contorno',
       fields: [
-        { t: 'range', k: 'outline', label: 'Borde', min: 0, max: 2.5, step: 0.1, unit: 'mm' },
-        { t: 'color', k: 'outlineColor', label: 'Color del borde', when: (l) => l.outline > 0 },
-        { t: 'range', k: 'shadow', label: 'Sombra', min: 0, max: 3, step: 0.1, unit: 'mm' },
-        { t: 'range', k: 'shadowX', label: 'Sombra → X', min: -3, max: 3, step: 0.1, unit: 'mm' },
-        { t: 'range', k: 'shadowY', label: 'Sombra → Y', min: -3, max: 3, step: 0.1, unit: 'mm', def: (l) => (l.shadowX !== undefined || l.shadowBlur !== undefined ? l.shadow : 0) },
-        { t: 'range', k: 'shadowBlur', label: 'Difuminar sombra', min: 0, max: 3, step: 0.1, unit: 'mm' },
-        { t: 'color', k: 'shadowColor', label: 'Color de la sombra', when: (l) => l.shadow > 0 || Boolean(l.shadowX || l.shadowY) },
+        { t: 'range', k: 'outline', label: 'Grosor', min: 0, max: 2.5, step: 0.1, unit: 'mm' },
+        { t: 'color', k: 'outlineColor', label: 'Color', when: (l) => l.outline > 0 },
       ],
     },
-    POSITION,
+    {
+      title: 'Sombra',
+      fields: [
+        {
+          t: 'choice', look: 'chips', k: 'shadow-preset', label: 'Sombra', hideLabel: true,
+          options: [['none', 'Ninguna'], ['suave', 'Suave'], ['nitida', 'Nítida'], ['contorno', 'Contorno + sombra']],
+          get: shadowPreset, put: applyShadow,
+        },
+        { t: 'range', k: 'shadowX', label: 'X', min: -3, max: 3, step: 0.1, unit: 'mm', in: 'Personalizar', put: shadowPut('shadowX') },
+        { t: 'range', k: 'shadowY', label: 'Y', min: -3, max: 3, step: 0.1, unit: 'mm', in: 'Personalizar', def: (l) => l.shadow, put: shadowPut('shadowY') },
+        { t: 'range', k: 'shadowBlur', label: 'Difuminar', min: 0, max: 3, step: 0.1, unit: 'mm', in: 'Personalizar', def: (l) => (offset(l) ? 0 : l.shadow), put: shadowPut('shadowBlur') },
+        { t: 'color', k: 'shadowColor', label: 'Color', in: 'Personalizar' },
+      ],
+    },
+    LAYOUT,
   ],
   image: [
     {
@@ -81,79 +167,161 @@ export const SCHEMA: Record<LayerType, Group[]> = {
     {
       title: 'Recorte',
       fields: [
-        { t: 'select', k: 'mask.shape', label: 'Forma', options: MASKS },
-        { t: 'range', k: 'mask.size', label: 'Tamaño', min: 10, max: () => side(), step: 0.5, unit: 'mm', when: (l) => l.mask.shape !== 'none' },
-        { t: 'range', k: 'mask.stroke', label: 'Marco', min: 0, max: 4, step: 0.1, unit: 'mm', when: (l) => l.mask.shape !== 'none' },
-        { t: 'color', k: 'mask.color', label: 'Color del marco', when: (l) => l.mask.shape !== 'none' && l.mask.stroke > 0 },
+        { t: 'choice', look: 'icons', k: 'mask.shape', label: 'Forma del recorte', hideLabel: true, options: Object.entries(MASKS), art: (v) => svg(MASK_ICON[v]) },
+        { t: 'range', k: 'mask.size', label: 'Tamaño', min: 10, max: () => side(), step: 0.5, unit: 'mm', when: (l) => l.mask.shape !== 'none' && l.mask.shape !== 'rect' },
+        { t: 'range', k: 'mask.size', label: 'Ancho', min: 10, max: () => side(), step: 0.5, unit: 'mm', when: (l) => l.mask.shape === 'rect' },
+        { t: 'range', k: 'mask.h', label: 'Alto', min: 10, max: () => side(), step: 0.5, unit: 'mm', when: (l) => l.mask.shape === 'rect' },
+        { t: 'range', k: 'mask.stroke', label: 'Borde', min: 0, max: 4, step: 0.1, unit: 'mm', when: (l) => l.mask.shape !== 'none' },
+        { t: 'color', k: 'mask.color', label: 'Color del borde', when: (l) => l.mask.shape !== 'none' && l.mask.stroke > 0 },
       ],
     },
     {
-      title: 'Filtro',
+      title: 'Estilo',
       fields: [
-        { t: 'select', k: 'filter.mode', label: 'Estilo', options: MODES },
+        {
+          t: 'choice', look: 'thumbs', k: 'filter.mode', label: 'Estilo de la foto', hideLabel: true, cols: 5,
+          options: Object.keys(MODES).map((m) => [m, MODE_SHORT[m]] as Opt),
+          art: (v, l) => filterThumb(l.photo, { ...l.filter, mode: v }),
+          artKey: (l) => { const f = l.filter; return `${l.photo}|${bitmaps.has(l.photo)}|${f.dark}|${f.light}|${f.levels}|${f.bright}|${f.contrast}|${f.sat}`; },
+        },
         { t: 'color', k: 'filter.dark', label: 'Sombras', when: (l) => l.filter.mode === 'duo' },
         { t: 'color', k: 'filter.light', label: 'Luces', when: (l) => l.filter.mode === 'duo' },
         { t: 'range', k: 'filter.levels', label: 'Tonos', min: 2, max: 8, step: 1, when: (l) => l.filter.mode === 'poster' },
+      ],
+    },
+    {
+      title: 'Ajustes',
+      fields: [
         { t: 'range', k: 'filter.bright', label: 'Brillo', min: -100, max: 100, step: 1 },
         { t: 'range', k: 'filter.contrast', label: 'Contraste', min: -100, max: 100, step: 1 },
         { t: 'range', k: 'filter.sat', label: 'Saturación', min: -100, max: 100, step: 1 },
       ],
     },
-    POSITION,
+    LAYOUT,
   ],
   shape: [
     {
       title: 'Forma',
       fields: [
-        { t: 'select', k: 'figure', label: 'Figura', options: FIGURES },
-        { t: 'range', k: 'w', label: 'Ancho', min: 1, max: 80, step: 0.5, unit: 'mm' },
-        { t: 'range', k: 'h', label: 'Alto', min: 1, max: 80, step: 0.5, unit: 'mm' },
+        { t: 'figure', k: 'figure', label: 'Figura' },
+        { t: 'pair', lock: true, a: { k: 'w', label: 'Ancho', min: 1, max: 200, step: 0.5, unit: 'mm' }, b: { k: 'h', label: 'Alto', min: 1, max: 200, step: 0.5, unit: 'mm' } },
         { t: 'range', k: 'points', label: 'Puntas', min: 3, max: 48, step: 1, when: (l) => param(l).points !== undefined, def: (l) => param(l).points ?? 5 },
         { t: 'range', k: 'inner', label: 'Profundidad', min: 0.05, max: 0.98, step: 0.01, when: (l) => param(l).inner !== undefined, def: (l) => param(l).inner ?? 0.5 },
-        { t: 'toggle', k: 'filled', label: 'Relleno' },
-        { t: 'color', k: 'fill', label: 'Color', when: (l) => l.filled },
-        { t: 'toggle', k: 'gradient', label: 'Degradado', when: (l) => l.filled },
-        { t: 'color', k: 'fill2', label: 'Color de abajo', when: (l) => l.filled && l.gradient, def: (l) => mix(l.fill, '#000000', 0.4) },
-        { t: 'range', k: 'stroke', label: 'Borde', min: 0, max: 5, step: 0.1, unit: 'mm' },
-        { t: 'color', k: 'strokeColor', label: 'Color del borde', when: (l) => l.stroke > 0 },
-        { t: 'range', k: 'dash', label: 'Costura (largo del guion)', min: 0, max: 5, step: 0.1, unit: 'mm', when: (l) => l.stroke > 0 },
       ],
     },
-    POSITION,
+    {
+      title: 'Relleno',
+      fields: [
+        {
+          t: 'choice', look: 'segment', k: 'fill-mode', label: 'Relleno', hideLabel: true,
+          options: [['none', 'Ninguno'], ['solid', 'Liso'], ['gradient', 'Degradado']],
+          get: (l) => (!l.filled ? 'none' : l.gradient ? 'gradient' : 'solid'),
+          put: (l, v) => { l.filled = v !== 'none'; l.gradient = v === 'gradient'; if (l.gradient) l.fill2 ??= mix(l.fill, '#000000', 0.4); },
+        },
+        { t: 'color', k: 'fill', label: 'Color', when: (l) => l.filled && !l.gradient },
+        { t: 'color', k: 'fill', label: 'Arriba', when: (l) => l.filled && l.gradient },
+        { t: 'color', k: 'fill2', label: 'Abajo', when: (l) => l.filled && l.gradient, def: (l) => mix(l.fill, '#000000', 0.4) },
+      ],
+    },
+    {
+      title: 'Borde',
+      fields: [
+        { t: 'range', k: 'stroke', label: 'Grosor', min: 0, max: 5, step: 0.1, unit: 'mm' },
+        { t: 'color', k: 'strokeColor', label: 'Color', when: (l) => l.stroke > 0 },
+        {
+          t: 'choice', look: 'segment', k: 'dash-mode', label: 'Tipo de borde', hideLabel: true, when: (l) => l.stroke > 0,
+          options: [['solid', 'Continuo'], ['dash', 'Costura']],
+          get: (l) => (l.dash > 0 ? 'dash' : 'solid'),
+          put: (l, v) => (l.dash = v === 'dash' ? 1.2 : 0),
+        },
+        { t: 'range', k: 'dash', label: 'Puntada', min: 0.3, max: 5, step: 0.1, unit: 'mm', when: (l) => l.stroke > 0 && l.dash > 0 },
+      ],
+    },
+    LAYOUT,
   ],
 };
 
-/** Sin selección: el botón y su fondo. */
+/* ---------- marco (Design.frame) ---------- */
+
+type Ink = 'a' | 'b' | 'c' | 'd';
+const frameInfo = (d: Target) => FRAMES[d.frame.id as FrameId] as { label: string; inks: readonly Ink[]; gap: boolean } & Record<Ink, string | undefined>;
+const INK_NAME: Record<Ink, string> = { a: 'Base', b: 'Motivo', c: 'Acento', d: 'Acento 2' };
+const inkField = (i: Ink): Field => ({
+  t: 'color', k: `frame.${i}`, label: INK_NAME[i],
+  when: (d) => frameInfo(d).inks.includes(i), def: (d) => frameInfo(d)[i] ?? d.frame.b,
+});
+/** Huecos en el marco que ya tienen texto encima. */
+function bandTexts() {
+  const over = onFrame(S.d);
+  const used = { top: false, bottom: false };
+  for (const l of S.d.layers) if (over(l)) used[l.y < 0 ? 'top' : 'bottom'] = true;
+  return used;
+}
+const FRAME_GROUP: Group = {
+  title: 'Marco',
+  fields: [
+    { t: 'info', k: 'frame.id', label: 'Marco', get: (d) => frameInfo(d).label },
+    { t: 'actions', items: [['frame-change', 'Cambiar…'], ['frame-remove', 'Quitar']] },
+    { t: 'range', k: 'frame.width', label: 'Grosor', min: FRAME_WIDTH.min, max: FRAME_WIDTH.max, step: 0.5, unit: 'mm' },
+    inkField('a'), inkField('b'), inkField('c'), inkField('d'),
+    {
+      t: 'choice', look: 'segment', k: 'frame.gap', label: 'Espacio para texto', when: (d) => frameInfo(d).gap, def: () => 'none',
+      options: [['none', 'Ninguno'], ['top', 'Arriba'], ['bottom', 'Abajo'], ['both', 'Ambos']],
+    },
+    { t: 'actions', items: [['frame-text', 'Escribir en el marco']], when: (d) => frameInfo(d).gap && (d.frame.gap ?? 'none') !== 'none' },
+  ],
+};
+
+/** Pone un texto sobre el tramo liso que esté libre (arriba primero). */
+function writeOnFrame() {
+  const fr = S.d.frame;
+  if (!fr) return;
+  const gap: FrameGap = fr.gap ?? 'none';
+  if (gap === 'none') return;
+  const used = bandTexts();
+  const where = gap === 'both' ? (used.top && !used.bottom ? 'bottom' : 'top') : gap;
+  addLayer(onBand(S.d.shape, fr, where === 'top' ? 'ESCRIBE AQUÍ' : 'Y AQUÍ', where));
+  say('Texto sobre el marco. Doble clic para escribir.');
+}
+
+/** Sin selección: el botón y su fondo. El nombre está arriba y las copias, en Imprimir. */
 const DESIGN: Group[] = [
-  {
-    title: 'Nombre y copias',
-    fields: [
-      { t: 'text', k: 'name', label: 'Nombre' },
-      { t: 'number', k: 'qty', label: 'Copias para imprimir', min: 0, max: 240 },
-    ],
-  },
   {
     title: 'Fondo',
     fields: [
-      { t: 'segment', k: 'bg.kind', label: 'Tipo', options: { solid: 'Liso', gradient: 'Degradado', pattern: 'Tejido' } },
+      { t: 'choice', look: 'segment', k: 'bg.kind', label: 'Tipo de fondo', hideLabel: true, options: [['solid', 'Liso'], ['gradient', 'Degradado'], ['pattern', 'Tejido']] },
       { t: 'color', k: 'bg.a', label: 'Color' },
       { t: 'color', k: 'bg.b', label: 'Color 2', when: (d) => d.bg.kind !== 'solid' },
       { t: 'range', k: 'bg.angle', label: 'Ángulo', min: 0, max: 360, step: 5, unit: '°', when: (d) => d.bg.kind === 'gradient' },
-      { t: 'select', k: 'bg.pattern', label: 'Motivo', options: PATTERNS, when: (d) => d.bg.kind === 'pattern' },
-      { t: 'range', k: 'bg.tile', label: 'Tamaño del motivo', min: 3, max: 25, step: 0.5, unit: 'mm', when: (d) => d.bg.kind === 'pattern' },
-      { t: 'color', k: 'bg.c', label: 'Color 3 (acento)', when: (d) => isPattern(d) && PATTERNS_C.includes(d.bg.pattern), def: (d) => accentOf(d.bg) },
-      { t: 'range', k: 'bg.rot', label: 'Giro del motivo', min: -180, max: 180, step: 5, unit: '°', when: isPattern },
-      { t: 'range', k: 'bg.alpha', label: 'Intensidad del motivo', min: 0, max: 1, step: 0.05, unit: '%', when: isPattern, def: () => 1 },
-      { t: 'range', k: 'bg.grain', label: 'Textura de impresión', min: 0, max: 1, step: 0.05, unit: '%' },
+      {
+        t: 'choice', look: 'thumbs', k: 'bg.pattern', label: 'Motivo', cols: 4, when: isPattern, options: Object.entries(PATTERNS),
+        art: (v, d) => backThumb({ ...d.bg, kind: 'pattern', pattern: v as PatternId }, d.shape, 52),
+        artKey: (d) => `${d.shape}|${d.bg.a}|${d.bg.b}|${d.bg.c}|${d.bg.tile}|${d.bg.rot}|${d.bg.alpha}`,
+      },
+      { t: 'range', k: 'bg.tile', label: 'Tamaño', min: 3, max: 25, step: 0.5, unit: 'mm', when: isPattern },
+      { t: 'color', k: 'bg.c', label: 'Acento', when: (d) => isPattern(d) && PATTERNS_C.includes(d.bg.pattern), def: (d) => accentOf(d.bg) },
+      { t: 'range', k: 'bg.rot', label: 'Giro', min: -180, max: 180, step: 5, unit: '°', when: isPattern },
+      { t: 'range', k: 'bg.alpha', label: 'Intensidad', min: 0, max: 1, step: 0.05, unit: '%', when: isPattern, def: () => 1 },
     ],
+  },
+  {
+    title: 'Textura',
+    fields: [{ t: 'range', k: 'bg.grain', label: 'Grano de impresión', min: 0, max: 1, step: 0.05, unit: '%' }],
   },
 ];
 
-/* ---------- render ---------- */
+/** Cabecera de una capa: la opacidad vive en un popover. */
+const HEAD: Field[] = [{ t: 'range', k: 'opacity', label: 'Opacidad', min: 0, max: 1, step: 0.05, unit: '%' }];
 
+/* ---------- lectura y escritura ---------- */
+
+const insp = document.querySelector<HTMLElement>('.inspector')!;
+const head = document.querySelector<HTMLElement>('[data-inspector-head]')!;
 const root = document.querySelector<HTMLElement>('[data-inspector]')!;
 const title = document.querySelector<HTMLElement>('[data-inspector-title]')!;
-const get = (o: Target, path: string) => path.split('.').reduce((v, k) => v?.[k], o);
+
+// el alto del rectángulo vale lo que el ancho mientras no se toque
+const get = (o: Target, path: string) => path === 'mask.h' ? ((o as any).mask.h ?? (o as any).mask.size) : path.split('.').reduce((v, k) => v?.[k], o);
 const set = (o: Target, path: string, v: unknown) => {
   const keys = path.split('.');
   const end = keys.pop()!;
@@ -161,153 +329,491 @@ const set = (o: Target, path: string, v: unknown) => {
 };
 
 const target = (): Target => layer() ?? S.d;
-const groups = (): Group[] => { const l = layer(); return l ? SCHEMA[l.type] : DESIGN; };
+const kind = () => layer()?.type ?? 'design';
+/** Sin selección: Fondo → Marco (si hay) → Textura. */
+const groups = (): Group[] => { const l = layer(); return l ? SCHEMA[l.type] : S.d.frame ? [DESIGN[0], FRAME_GROUP, ...DESIGN.slice(1)] : DESIGN; };
+const fieldAt = (g: string, f: string): Field => (g === 'h' ? HEAD : groups()[Number(g)].fields)[Number(f)];
 
-/** Colores que ya usa el diseño, para repetirlos con un toque. */
+/** El campo de un control (en un par, el de su mitad) y el par si lo hay. */
+function fieldOf(el: HTMLElement): { f: Field | Num; pair?: Extract<Field, { t: 'pair' }>; sub?: 'a' | 'b' } | undefined {
+  const host = el.closest<HTMLElement>('[data-f]');
+  if (!host) return;
+  const f = fieldAt(host.dataset.g!, host.dataset.f!);
+  if (f.t === 'pair') { const sub = el.dataset.s as 'a' | 'b'; return { f: f[sub], pair: f, sub }; }
+  return { f };
+}
+
+const isNum = (f: Field | Num): f is Num => 'step' in f;
+const read = (f: Base, t: Target) => {
+  const v = f.get ? f.get(t) : get(t, f.k);
+  return v ?? f.def?.(t) ?? (isNum(f as Field) ? 0 : undefined);
+};
+const write = (f: Base, t: Target, v: unknown) => (f.put ? f.put(t, v) : set(t, f.k, v));
+const scaleOf = (f: Num) => (f.unit === '%' ? 100 : 1);
+const maxOf = (f: Num, t: Target) => (typeof f.max === 'function' ? f.max(t) : f.max);
+const shown = (f: Num, v: number) => fmtNum(v * scaleOf(f), f.step * scaleOf(f));
+const UNIT_NAME: Record<string, string> = { mm: 'milímetros', '°': 'grados', '%': 'por ciento' };
+
+/* ---------- colores ---------- */
+
+const PALETTE = ['#ffffff', '#18211d', '#b3124c', '#f6dbe3', '#f4cc2e', '#e5762c', '#25594b', '#2e3b7c'];
+
+/** Colores que ya usa el diseño (sin repetir la paleta), para repetirlos con un toque. */
 function docColors(): string[] {
-  const out = new Set<string>([S.d.bg.a, S.d.bg.b]);
-  if (S.d.bg.c) out.add(S.d.bg.c);
+  const out = new Set<string>([S.d.bg.a]);
+  if (S.d.bg.kind !== 'solid') out.add(S.d.bg.b);
+  if (S.d.bg.kind === 'pattern' && S.d.bg.c) out.add(S.d.bg.c);
   for (const l of S.d.layers) {
-    if (l.type === 'text') out.add(l.color);
+    if (l.type === 'text') { out.add(l.color); if (l.outline) out.add(l.outlineColor); }
     if (l.type === 'shape') { if (l.filled) out.add(l.fill); if (l.filled && l.gradient && l.fill2) out.add(l.fill2); if (l.stroke) out.add(l.strokeColor); }
     if (l.type === 'image' && l.mask.stroke) out.add(l.mask.color);
   }
-  ['#ffffff', '#18211d', '#b3124c', '#f4cc2e', '#25594b', '#2e3b7c'].forEach((c) => out.add(c));
-  return [...out].slice(0, 10);
+  return [...out].map((c) => c.toLowerCase()).filter((c) => !PALETTE.includes(c)).slice(0, 9);
 }
+const swatch = (c: string) => `<button type="button" class="muestra" style="--c:${c}" data-color="${c}" aria-label="${c}" aria-pressed="false" title="${c}"></button>`;
+
+/* ---------- html de cada campo ---------- */
 
 let fid = 0;
-function fieldHtml(f: Field, gi: number, fi: number): string {
+const chevron = svg('<path d="m6 8 4 4 4-4"/>');
+
+function numBox(f: Num, id: string, extra = '', aria = true) {
+  const unit = f.unit ? `<span class="unidad" aria-hidden="true">${f.unit}</span>` : '';
+  const label = aria ? ` aria-label="${esc(f.label)}${f.unit ? ` en ${UNIT_NAME[f.unit]}` : ''}"` : '';
+  return `<span class="num-caja"><input id="${id}" class="num mono" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-k="${f.k}" data-num${label} ${extra} />${unit}</span>`;
+}
+
+function fieldHtml(f: Field, gi: number | 'h', fi: number): string {
   const id = `f${++fid}`;
   const ref = `data-g="${gi}" data-f="${fi}"`;
-  if (f.t === 'actions') {
-    return `<div class="acciones" ${ref}>${f.items.map(([act, label]) => `<button type="button" class="boton chico secundario" data-act="${act}">${label}</button>`).join('')}</div>`;
-  }
-  const label = `<label for="${id}">${f.label}</label>`;
   switch (f.t) {
+    case 'actions': {
+      const icons = f.items.every((x) => x[2]);
+      return `<div class="acciones${icons ? ' iconos' : ''}" ${ref}>${f.items.map(([act, label, icon]) => icon
+        ? `<button type="button" class="icono" data-act="${act}" aria-label="${label}" title="${label}">${icon}</button>`
+        : `<button type="button" class="boton chico secundario" data-act="${act}">${label}</button>`).join('')}</div>`;
+    }
     case 'range':
-      return `<div class="campo rango" ${ref}>${label}<output class="mono" data-out></output><input id="${id}" type="range" min="${f.min}" step="${f.step}" data-k="${f.k}" /></div>`;
+      return `<div class="campo rango" ${ref}><label for="${id}">${f.label}</label><input id="${id}" type="range" min="${f.min}" step="${f.step}" data-k="${f.k}" />${numBox(f, `${id}n`)}</div>`;
+    case 'num':
+      return `<div class="par" ${ref}><label class="num-campo" for="${id}"><span>${f.label}</span>${numBox(f, id, '', false)}</label>${f.btn ? `<button type="button" class="boton chico secundario" data-act="${f.btn[0]}" aria-label="${f.btn[2]}">${f.btn[1]}</button>` : ''}</div>`;
+    case 'pair': {
+      const half = (n: Num, s: 'a' | 'b') => `<label class="num-campo" for="${id}${s}"><span>${n.label}</span>${numBox(n, `${id}${s}`, `data-s="${s}"`, false)}</label>`;
+      const lock = f.lock ? `<button type="button" class="cadena" data-lock aria-pressed="false" aria-label="Mantener proporción" title="Mantener proporción">${svg('<path d="M8.5 11.5 11.5 8.5M7 9.5 5.5 11a2.5 2.5 0 0 0 3.5 3.5L10.5 13M13 10.5 14.5 9A2.5 2.5 0 0 0 11 5.5L9.5 7"/>')}</button>` : '';
+      return `<div class="par${f.lock ? ' con-cadena' : ''}" ${ref}>${half(f.a, 'a')}${lock}${half(f.b, 'b')}</div>`;
+    }
     case 'color':
-      return `<div class="campo color" ${ref}>${label}<div class="color-fila"><input id="${id}" type="color" data-k="${f.k}" /><span class="muestras" data-swatches></span></div></div>`;
-    case 'select':
-      return `<div class="campo" ${ref}>${label}<select id="${id}" data-k="${f.k}">${Object.entries(f.options).map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>`;
-    case 'segment':
-      return `<fieldset class="segmento" ${ref}><legend>${f.label}</legend>${Object.entries(f.options).map(([v, t]) => `<label><input type="radio" name="${id}" value="${v}" data-k="${f.k}" />${t}</label>`).join('')}</fieldset>`;
+      return `<div class="campo color" ${ref}>
+        <div class="color-cabeza"><span id="${id}l">${f.label}</span><span class="mono hex" data-hex></span></div>
+        <div class="muestras" role="group" aria-labelledby="${id}l">
+          <div class="muestras-fila" role="group" aria-label="En este diseño" data-doc></div>
+          <div class="muestras-fila" role="group" aria-label="Paleta qillqa">${PALETTE.map(swatch).join('')}
+            <label class="muestra mas" title="Otro color"><input type="color" data-k="${f.k}" aria-label="Otro color para ${esc(f.label)}" />${svg('<path d="M10 5v10M5 10h10"/>')}</label>
+          </div>
+        </div></div>`;
+    case 'choice': {
+      const cols = f.cols ? ` style="--cols:${f.cols}"` : '';
+      return `<fieldset class="eleccion ${f.look}" ${ref}><legend class="${f.hideLabel ? 'visually-hidden' : ''}">${f.label}</legend>
+        <div class="eleccion-opciones" role="radiogroup" aria-label="${esc(f.label)}"${cols}>${f.options.map(([v, t]) =>
+          `<label title="${esc(t)}"><input type="radio" name="${id}" value="${v}" data-k="${f.k}" />${f.art ? `<span class="arte" data-art="${v}"></span>` : ''}<span class="${f.look === 'icons' ? 'visually-hidden' : 'eti'}">${esc(t)}</span></label>`).join('')}</div></fieldset>`;
+    }
+    case 'info':
+      return `<p class="info" ${ref}><span>${f.label}</span><strong data-info></strong></p>`;
     case 'toggle':
       return `<label class="check" ${ref}><input id="${id}" type="checkbox" data-k="${f.k}" /> ${f.label}</label>`;
     case 'textarea':
-      return `<div class="campo" ${ref}>${label}<textarea id="${id}" rows="2" data-k="${f.k}"></textarea></div>`;
-    case 'text':
-      return `<div class="campo" ${ref}>${label}<input id="${id}" type="text" autocomplete="off" data-k="${f.k}" /></div>`;
-    case 'number':
-      return `<div class="campo" ${ref}>${label}<input id="${id}" type="number" inputmode="numeric" min="${f.min}" max="${f.max}" step="1" data-k="${f.k}" /></div>`;
+      return `<div class="campo" ${ref}><label for="${id}">${f.label}</label><textarea id="${id}" rows="2" data-k="${f.k}"></textarea></div>`;
     case 'font':
-      return `<div class="campo" ${ref}>${label}<select id="${id}" data-k="${f.k}" class="fuentes">${FONTS.map((x) => `<option value="${x.family}" style="font-family:'${x.family}'">${x.label}</option>`).join('')}</select></div>`;
-    case 'weight':
-      return `<div class="campo" ${ref}>${label}<select id="${id}" data-k="${f.k}" data-weights></select></div>`;
+      return `<div class="campo fuente" ${ref}><span id="${id}l">${f.label}</span>
+        <div class="fuente-fila">
+          <button type="button" class="selector fuente-boton" data-fontpick aria-haspopup="listbox" aria-expanded="false" aria-labelledby="${id}l ${id}"><span id="${id}" class="selector-nombre" data-fontname></span>${chevron}</button>
+          <div class="peso" role="radiogroup" aria-label="Grosor" data-weights></div>
+        </div></div>`;
+    case 'figure':
+      return `<div class="campo" ${ref}><span id="${id}l">${f.label}</span>
+        <button type="button" class="selector figura-boton" data-figpick aria-haspopup="dialog" aria-expanded="false" aria-labelledby="${id}l ${id}"><span class="figura-arte" data-figart></span><span id="${id}" class="selector-nombre" data-figname></span>${chevron}</button>
+        <div class="pop figuras-pop" role="dialog" aria-label="Elegir figura" data-figpop hidden><div class="figuras-rejilla" role="radiogroup" aria-label="Figuras" data-figgrid></div></div></div>`;
   }
 }
 
-function build() {
+/** Campos seguidos con el mismo `in` van juntos dentro de un desplegable («Personalizar»). */
+function fieldsHtml(fields: Field[], gi: number) {
+  let out = '';
+  let box = '';
+  fields.forEach((f, fi) => {
+    const inn = f.in ?? '';
+    if (inn !== box) {
+      if (box) out += '</div></details>';
+      if (inn) out += `<details class="mas"><summary>${esc(inn)}</summary><div class="mas-cuerpo">`;
+      box = inn;
+    }
+    out += fieldHtml(f, gi, fi);
+  });
+  if (box) out += '</div></details>';
+  return out;
+}
+
+/* ---------- grupos abiertos ---------- */
+
+const OPEN_KEY = 'qillqa:botones:grupos';
+const openState: Record<string, boolean> = (() => { try { return JSON.parse(localStorage.getItem(OPEN_KEY) ?? '{}'); } catch { return {}; } })();
+const isOpen = (g: Group, gi: number) => openState[`${kind()}:${g.title}`] ?? gi === 0;
+
+/* ---------- cabecera ---------- */
+
+const ICON = {
+  opacity: svg('<circle cx="10" cy="10" r="6.5"/><path d="M10 3.5a6.5 6.5 0 0 1 0 13Z" fill="currentColor"/>'),
+  lock: svg('<rect x="4.5" y="9" width="11" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/>'),
+  dup: svg('<rect x="6.5" y="6.5" width="10" height="10" rx="1.8"/><path d="M3.5 13V4.8c0-.7.6-1.3 1.3-1.3H13"/>'),
+  del: svg('<path d="M3.5 5.5h13M8 5.5V3.8h4v1.7M5.5 5.5l.7 10.7h7.6l.7-10.7"/>'),
+};
+const KIND_NAME: Record<string, string> = { text: 'Texto', image: 'Imagen', shape: 'Forma' };
+
+function headHtml() {
   const l = layer();
-  title.textContent = l ? nameOf(l) : 'Botón';
-  root.dataset.kind = l?.type ?? 'design';
-  root.innerHTML =
-    (l ? `<div class="insp-acciones">
-        <button type="button" class="icono" data-act="duplicate" aria-label="Duplicar (⌘D)" title="Duplicar (⌘D)"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5"/><path d="M3 10.5V3.5A1 1 0 0 1 4 2.5h6.5"/></svg></button>
-        <button type="button" class="icono" data-act="remove" aria-label="Borrar (Supr)" title="Borrar (Supr)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg></button>
-      </div>` : '') +
-    groups()
-      .map((g, gi) => `<details class="grupo" ${g.closed ? '' : 'open'} data-g="${gi}"><summary>${esc(g.title)}</summary><div class="grupo-cuerpo">${g.fields.map((f, fi) => fieldHtml(f, gi, fi)).join('')}</div></details>`)
-      .join('');
+  if (!l) return `<p class="insp-titulo" aria-hidden="true">Botón</p>`;
+  return `<input class="insp-nombre" type="text" data-layer-name aria-label="Nombre de la capa" autocomplete="off" spellcheck="false" />
+    <div class="insp-iconos">
+      <button type="button" class="pildora" data-pop-opacity aria-haspopup="dialog" aria-expanded="false" title="Opacidad">${ICON.opacity}<span class="mono" data-opacity-label></span></button>
+      <div class="pop opacidad-pop" role="dialog" aria-label="Opacidad" data-opacity-pop hidden>${fieldHtml(HEAD[0], 'h', 0)}</div>
+      <button type="button" class="icono" data-act="lock" aria-label="Bloquear en el lienzo" title="Bloquear en el lienzo">${ICON.lock}</button>
+      <button type="button" class="icono" data-act="duplicate" aria-label="Duplicar (⌘D)" title="Duplicar (⌘D)">${ICON.dup}</button>
+      <button type="button" class="icono" data-act="remove" aria-label="Borrar (Supr)" title="Borrar (Supr)">${ICON.del}</button>
+    </div>`;
+}
+
+/* ---------- render ---------- */
+
+function build() {
+  if (popOpen()) closePop('outside');
+  const l = layer();
+  insp.dataset.kind = kind();
+  head.innerHTML = headHtml();
+  root.innerHTML = groups()
+    .map((g, gi) => `<details class="grupo" ${isOpen(g, gi) ? 'open' : ''} data-g="${gi}"><summary>${esc(g.title)}</summary><div class="grupo-cuerpo">${fieldsHtml(g.fields, gi)}</div></details>`)
+    .join('');
+  title.textContent = l ? `${KIND_NAME[l.type]}: ${nameOf(l)}` : 'Botón';
   sync(true);
+}
+
+function paintArt(el: HTMLElement, f: Extract<Field, { t: 'choice' }>, t: Target) {
+  if (!f.art) return;
+  const key = f.artKey?.(t) ?? 'static';
+  if (el.dataset.artKey === key) return;
+  el.dataset.artKey = key;
+  el.querySelectorAll<HTMLElement>('[data-art]').forEach((box) => {
+    const art = f.art!(box.dataset.art!, t);
+    if (typeof art === 'string') box.innerHTML = art;
+    else box.replaceChildren(art);
+  });
+}
+
+function syncNum(input: HTMLInputElement, f: Num, v: number, full: boolean) {
+  if (full || input !== document.activeElement) input.value = shown(f, v);
 }
 
 function sync(full = false) {
   const t = target();
-  const gs = groups();
   const active = document.activeElement;
-  root.querySelectorAll<HTMLElement>('[data-f]').forEach((el) => {
-    const f = gs[Number(el.dataset.g)].fields[Number(el.dataset.f)];
+  insp.querySelectorAll<HTMLElement>('[data-f]').forEach((el) => {
+    const f = fieldAt(el.dataset.g!, el.dataset.f!);
     el.hidden = f.when ? !f.when(t) : false;
-    if (f.t === 'actions') return;
-    const inputs = el.querySelectorAll<HTMLInputElement & HTMLSelectElement>('[data-k]');
-    // campos nuevos que un diseño viejo no tiene: se muestra su valor por defecto
-    const raw = get(t, f.k);
-    const v = raw ?? ('def' in f && f.def ? f.def(t) : f.t === 'range' ? 0 : undefined);
-    inputs.forEach((input) => {
-      if (!full && input === active && input.type !== 'range') return;
-      if (input.type === 'checkbox') input.checked = Boolean(v);
-      else if (input.type === 'radio') input.checked = input.value === v;
-      else if (v !== undefined) input.value = String(v);
-    });
-    if (f.t === 'range') {
-      const input = inputs[0];
-      input.max = String(typeof f.max === 'function' ? f.max(t) : f.max);
-      input.value = String(v);
-      const out = el.querySelector('output')!;
-      const n = Number(v);
-      out.textContent = f.k === 'curve' ? (n ? `${n > 0 ? '↑' : '↓'} ${Math.abs(Math.round(n))}` : 'recto')
-        : f.unit === '%' ? `${Math.round(n * 100)} %` : f.unit ? `${Math.round(n * 10) / 10} ${f.unit}` : String(Math.round(n * 10) / 10);
-    }
-    if (f.t === 'font') (inputs[0] as HTMLSelectElement).style.fontFamily = `'${v}'`;
-    if (f.t === 'weight' && full) fillWeights(inputs[0] as HTMLSelectElement, t);
-    if (f.t === 'color') {
-      const box = el.querySelector<HTMLElement>('[data-swatches]')!;
-      box.innerHTML = docColors().map((c) => `<button type="button" class="muestra" style="--c:${c}" data-color="${c}" aria-label="Usar ${c}" title="${c}"></button>`).join('');
+    if (el.hidden && !full) return;
+    switch (f.t) {
+      case 'range': {
+        const v = Number(read(f, t));
+        const range = el.querySelector<HTMLInputElement>('input[type="range"]')!;
+        range.min = String(f.min);
+        range.max = String(maxOf(f, t));
+        range.value = String(v);
+        syncNum(el.querySelector<HTMLInputElement>('[data-num]')!, f, v, full);
+        break;
+      }
+      case 'num':
+        syncNum(el.querySelector<HTMLInputElement>('[data-num]')!, f, Number(read(f, t)), full);
+        break;
+      case 'pair':
+        syncNum(el.querySelector<HTMLInputElement>('[data-s="a"]')!, f.a, Number(read(f.a, t)), full);
+        syncNum(el.querySelector<HTMLInputElement>('[data-s="b"]')!, f.b, Number(read(f.b, t)), full);
+        el.querySelector('[data-lock]')?.setAttribute('aria-pressed', String(keepRatio));
+        break;
+      case 'color': {
+        const v = String(read(f, t) ?? '#000000').toLowerCase();
+        const input = el.querySelector<HTMLInputElement>('input[type="color"]')!;
+        if (full || input !== active) input.value = v;
+        el.querySelector('[data-hex]')!.textContent = v;
+        const doc = el.querySelector<HTMLElement>('[data-doc]')!;
+        const list = docColors();
+        if (doc.dataset.key !== list.join()) { doc.dataset.key = list.join(); doc.innerHTML = list.map(swatch).join(''); }
+        doc.hidden = !list.length;
+        el.querySelectorAll<HTMLElement>('[data-color]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.color === v)));
+        break;
+      }
+      case 'choice': {
+        const v = String(read(f, t));
+        el.querySelectorAll<HTMLInputElement>('input[type="radio"]').forEach((r) => (r.checked = r.value === v));
+        paintArt(el, f, t);
+        break;
+      }
+      case 'info':
+        el.querySelector('[data-info]')!.textContent = String(read(f, t) ?? '');
+        break;
+      case 'toggle':
+        el.querySelector<HTMLInputElement>('input')!.checked = Boolean(read(f, t));
+        break;
+      case 'textarea': {
+        const ta = el.querySelector('textarea')!;
+        if (full || ta !== active) ta.value = String(read(f, t) ?? '');
+        break;
+      }
+      case 'font':
+        syncFont(el, t as TextLayer);
+        break;
+      case 'figure':
+        syncFigure(el, t);
+        break;
     }
   });
-  if (layer()) title.textContent = nameOf(layer()!);
+  // un desplegable sin nada visible tampoco se muestra
+  insp.querySelectorAll<HTMLDetailsElement>('details.mas').forEach((d) => (d.hidden = ![...d.querySelectorAll<HTMLElement>('.mas-cuerpo > [data-f]')].some((x) => !x.hidden)));
+  syncHead(full);
 }
 
-function fillWeights(select: HTMLSelectElement, t: Target) {
-  const f = FONTS.find((x) => x.family === t.font) ?? FONTS[0];
-  const names: Record<number, string> = { 400: 'Normal', 700: 'Negrita', 800: 'Extra', 900: 'Extra' };
-  select.innerHTML = f.weights.map((w) => `<option value="${w}">${names[w]}</option>`).join('');
-  select.value = String(t.weight);
-  select.disabled = f.weights.length < 2;
+function syncHead(full: boolean) {
+  const l = layer();
+  if (!l) return;
+  const name = head.querySelector<HTMLInputElement>('[data-layer-name]')!;
+  if (full || name !== document.activeElement) name.value = nameOf(l);
+  const pct = `${Math.round((l.opacity ?? 1) * 100)} %`;
+  head.querySelector('[data-opacity-label]')!.textContent = pct;
+  head.querySelector('[data-pop-opacity]')!.setAttribute('aria-label', `Opacidad ${pct}`);
+  title.textContent = `${KIND_NAME[l.type]}: ${nameOf(l)}`;
+}
+
+function syncFont(el: HTMLElement, l: TextLayer) {
+  const info = fontInfo(l.font);
+  const name = el.querySelector<HTMLElement>('[data-fontname]')!;
+  name.textContent = info.label;
+  name.style.fontFamily = `'${l.font}'`;
+  const box = el.querySelector<HTMLElement>('[data-weights]')!;
+  if (box.dataset.font !== l.font) {
+    box.dataset.font = l.font;
+    const id = `w${++fid}`;
+    box.innerHTML = info.weights.map((w) => `<label style="font-weight:${w}"><input type="radio" name="${id}" value="${w}" data-k="weight" />${WEIGHT_NAME[w]}</label>`).join('');
+  }
+  // una fuente de un solo peso no muestra «Grosor»
+  box.hidden = info.weights.length < 2;
+  box.querySelectorAll<HTMLInputElement>('input').forEach((r) => (r.checked = Number(r.value) === l.weight));
+}
+
+function syncFigure(el: HTMLElement, l: Target) {
+  const art = el.querySelector<HTMLElement>('[data-figart]')!;
+  if (art.dataset.fig === l.figure) return;
+  art.dataset.fig = l.figure;
+  art.replaceChildren(figureThumb(l.figure, 22));
+  el.querySelector('[data-figname]')!.textContent = FIGURES[l.figure as FigureId];
+  el.querySelectorAll('[data-fig]').forEach((b) => {
+    const on = (b as HTMLElement).dataset.fig === l.figure;
+    b.setAttribute('aria-checked', String(on));
+    (b as HTMLElement).tabIndex = on ? 0 : -1;
+  });
 }
 
 /* ---------- eventos ---------- */
 
-root.addEventListener('input', (e) => {
-  const el = e.target as HTMLInputElement;
-  const k = el.dataset.k;
-  if (!k) return;
+const KEEP_KEY = 'qillqa:botones:proporcion';
+let keepRatio = localStorage.getItem(KEEP_KEY) !== '0';
+
+function apply(el: HTMLElement, v: unknown) {
+  const hit = fieldOf(el);
+  if (!hit) return;
+  const { f, pair, sub } = hit;
   const t = target();
-  let v: unknown = el.type === 'checkbox' ? el.checked : el.type === 'range' || el.type === 'number' || k === 'weight' ? Number(el.value) : el.value;
-  if (el.type === 'radio' && !el.checked) return;
-  if (k === 'qty') v = Math.max(0, Math.min(240, Math.round(Number(v) || 0)));
-  set(t, k, v);
-  if (k === 'figure') { delete t.points; delete t.inner; }
-  if (k === 'font') {
-    const f = FONTS.find((x) => x.family === t.font)!;
-    if (!(f.weights as readonly number[]).includes(t.weight)) t.weight = f.weights[f.weights.length - 1];
-    fillWeights(root.querySelector<HTMLSelectElement>('[data-weights]')!, t);
-    void ensureFonts([S.d]);
+  if (pair?.lock && keepRatio && sub) {
+    // con la cadena puesta, la otra medida acompaña
+    const other = sub === 'a' ? pair.b : pair.a;
+    const before = Number(read(f as Num, t));
+    if (before > 0) set(t, other.k, clamp(Number(read(other, t)) * (Number(v) / before), other.min, maxOf(other, t)));
   }
-  if (k === 'weight') void ensureFonts([S.d]);
-  commit(`${k}:${S.sel ?? 'd'}`);
+  write(f as Base, t, v);
+  commit(`${(f as Base).k}:${S.sel ?? 'd'}`);
+}
+
+/** Número escrito o con flechas: se ajusta al rango y al paso. */
+function applyNum(input: HTMLInputElement, raw: number, strict: boolean) {
+  const f = fieldOf(input)?.f as Num | undefined;
+  if (!f) return;
+  const t = target();
+  let v = raw / scaleOf(f);
+  const max = maxOf(f, t);
+  if (strict && (v < f.min || v > max)) return;
+  v = Number(clamp(v, f.min, max).toFixed(decimals(f.step) + 1));
+  apply(input, v);
+}
+
+insp.addEventListener('input', (e) => {
+  const el = e.target as HTMLInputElement;
+  if (el.matches('[data-layer-name]')) {
+    const l = layer();
+    if (!l) return;
+    const named = el.value.trim() !== '';
+    l.name = named ? el.value : l.name;
+    // nombre puesto a mano: manda sobre la primera línea del texto
+    (l as Layer & { named?: boolean }).named = named || undefined;
+    commit(`name:${l.id}`);
+    return;
+  }
+  if (!el.dataset.k) return;
+  if (el.type === 'radio' && !el.checked) return;
+  if (el.dataset.k === 'weight') {
+    const l = layer();
+    if (l?.type !== 'text') return;
+    l.weight = Number(el.value);
+    void ensureFonts([S.d]);
+    commit(`weight:${l.id}`);
+    return;
+  }
+  if ('num' in el.dataset) {
+    const n = parseNum(el.value);
+    if (Number.isFinite(n)) applyNum(el, n, true);
+    return;
+  }
+  const v = el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value;
+  apply(el, v);
 });
 
-root.addEventListener('click', (e) => {
+insp.addEventListener('change', (e) => {
+  const el = e.target as HTMLInputElement;
+  if (el.matches('[data-layer-name]')) { syncHead(true); return; }
+  if (!('num' in el.dataset)) return;
+  const n = parseNum(el.value);
+  if (Number.isFinite(n)) applyNum(el, n, false);
+  sync(true);
+});
+
+insp.addEventListener('keydown', (e) => {
+  const el = e.target as HTMLInputElement;
+  if ('num' in el.dataset) {
+    const hit = fieldOf(el);
+    if (!hit) return;
+    const f = hit.f as Num;
+    if (e.key === 'Enter') { e.preventDefault(); el.dispatchEvent(new Event('change', { bubbles: true })); return; }
+    const d = arrowStep(e, f.step);
+    if (!d) return;
+    e.preventDefault();
+    const now = Number(read(f, target()));
+    applyNum(el, (now + d) * scaleOf(f), false);
+    el.value = shown(f, Number(read(f, target())));
+    return;
+  }
+  // rejilla de figuras: flechas para moverse
+  const fig = el.closest<HTMLElement>('[data-figgrid]');
+  if (fig) {
+    const all = [...fig.querySelectorAll<HTMLButtonElement>('[data-fig]')];
+    const i = all.indexOf(el as unknown as HTMLButtonElement);
+    const cols = 5;
+    const d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols, Home: -i, End: all.length - 1 - i }[e.key];
+    if (d === undefined || i < 0) return;
+    e.preventDefault();
+    all[clamp(i + d, 0, all.length - 1)].focus();
+  }
+});
+
+// recordar qué grupos quedan abiertos
+root.addEventListener('toggle', (e) => {
+  const d = e.target as HTMLDetailsElement;
+  if (!d.classList?.contains('grupo')) return;
+  const g = groups()[Number(d.dataset.g)];
+  if (!g) return;
+  openState[`${kind()}:${g.title}`] = d.open;
+  localStorage.setItem(OPEN_KEY, JSON.stringify(openState));
+}, true);
+
+function openFigures(btn: HTMLElement) {
+  const pop = btn.parentElement!.querySelector<HTMLElement>('[data-figpop]')!;
+  const grid = pop.querySelector<HTMLElement>('[data-figgrid]')!;
+  const l = layer();
+  if (!l || l.type !== 'shape') return;
+  if (!grid.childElementCount) {
+    for (const [fig, label] of Object.entries(FIGURES)) {
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: 'figura-opcion', title: label });
+      b.dataset.fig = fig;
+      b.setAttribute('role', 'radio');
+      b.setAttribute('aria-label', label);
+      b.append(figureThumb(fig as FigureId, 36));
+      grid.append(b);
+    }
+  }
+  grid.querySelectorAll<HTMLElement>('[data-fig]').forEach((b) => {
+    const on = b.dataset.fig === l.figure;
+    b.setAttribute('aria-checked', String(on));
+    b.tabIndex = on ? 0 : -1;
+  });
+  togglePop({ trigger: btn, panel: pop, width: 264 });
+  if (!pop.hidden) grid.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+}
+
+const LOCAL: Record<string, (l: Layer) => void> = {
+  'center-h': (l) => { l.x = 0; commit(); },
+  'center-v': (l) => { l.y = 0; commit(); },
+  rot90: (l) => { let r = Math.round(l.rot) + 90; if (r > 180) r -= 360; l.rot = r; commit(); },
+  lock: (l) => {
+    toggle(l.id, 'locked');
+    say(`${nameOf(l)} bloqueada: no se mueve en el lienzo. Desbloquéala en Capas.`);
+  },
+};
+
+insp.addEventListener('click', (e) => {
   const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
   if (!btn) return;
+  const l = layer();
   if (btn.dataset.color) {
-    const input = btn.closest('.color-fila')!.querySelector<HTMLInputElement>('input[type="color"]')!;
+    const input = btn.closest('.campo')!.querySelector<HTMLInputElement>('input[type="color"]')!;
     input.value = btn.dataset.color;
     input.dispatchEvent(new Event('input', { bubbles: true }));
     return;
   }
+  if ('fontpick' in btn.dataset && l?.type === 'text') return openFontPicker(btn, l);
+  if ('figpick' in btn.dataset) return openFigures(btn);
+  if (btn.dataset.fig && l?.type === 'shape') {
+    if (l.figure !== btn.dataset.fig) {
+      l.figure = btn.dataset.fig as FigureId;
+      delete l.points;
+      delete l.inner;
+      commit();
+    }
+    closePop('done');
+    return;
+  }
+  if ('popOpacity' in btn.dataset) {
+    const pop = head.querySelector<HTMLElement>('[data-opacity-pop]')!;
+    togglePop({ trigger: btn, panel: pop, width: 248 });
+    if (!pop.hidden) pop.querySelector<HTMLInputElement>('input[type="range"]')!.focus();
+    return;
+  }
+  if ('lock' in btn.dataset) {
+    keepRatio = !keepRatio;
+    localStorage.setItem(KEEP_KEY, keepRatio ? '1' : '0');
+    btn.setAttribute('aria-pressed', String(keepRatio));
+    return;
+  }
   const act = btn.dataset.act;
-  const l = layer();
+  if (act === 'frame-change') return openPanel('marcos');
+  if (act === 'frame-remove') { delete S.d.frame; commit(); say('Marco quitado. ⌘Z para recuperarlo.'); return; }
+  if (act === 'frame-text') return writeOnFrame();
+  if (!act || !l) return;
   if (act === 'cutout') return void document.dispatchEvent(new CustomEvent('qillqa:cutout'));
-  if (act && l && ACTIONS[act]) ACTIONS[act](l as Layer);
+  if (LOCAL[act]) return LOCAL[act](l);
+  if (ACTIONS[act]) ACTIONS[act](l);
 });
 
-let shown = '';
-on(['select', 'open'], () => { shown = `${S.sel}|${layer()?.type}`; build(); });
+let showing = '';
+// con o sin marco cambian los grupos del botón
+const shownKey = () => `${S.sel}|${layer()?.type}|${Boolean(S.d.frame)}`;
+on(['select', 'open'], () => { showing = shownKey(); build(); });
 on('change', () => {
-  const now = `${S.sel}|${layer()?.type}`;
-  if (now !== shown) { shown = now; build(); } else sync();
+  const now = shownKey();
+  if (now !== showing) { showing = now; build(); } else sync();
 });
+// la foto llega después: las miniaturas de estilo la necesitan
+on('photos', () => { if (layer()?.type === 'image') sync(); });

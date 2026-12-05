@@ -1,6 +1,7 @@
 // Dibuja plantillas en PNG (hoja de contactos) con el mismo motor del editor, sin navegador.
 //   pnpm tsx tools/render-templates.ts [archivo-de-set ...] [--out ruta.png] [--shape square|round|both] [--size 260] [--full]
-// Sin archivos: todos los sets de src/lib/botones/templates/sets/. También: --motifs (muestra fondos y figuras).
+// Sin archivos: todos los sets de src/lib/botones/templates/sets/. También: --motifs (muestra fondos y figuras),
+// --frames (cada marco en cuadrado y círculo; --gap top|bottom|both para ver el tramo liso; --only id,id).
 import { createCanvas, GlobalFonts, type SKRSContext2D } from '@napi-rs/canvas';
 import { readdirSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -41,13 +42,42 @@ const out = resolve(flag('--out') ?? join(root, '.render/plantillas.png'));
 const which = flag('--shape') ?? 'both';
 const size = Number(flag('--size') ?? 260);
 const full = args.includes('--full');
-const files = args.filter((a, i) => !a.startsWith('--') && !['--out', '--shape', '--size'].includes(args[i - 1]));
+const files = args.filter((a, i) => !a.startsWith('--') && !['--out', '--shape', '--size', '--gap', '--only'].includes(args[i - 1]));
 
 type Item = { label: string; design: any };
 const items: Item[] = [];
 const shapes = which === 'both' ? ['square', 'round'] : [which];
 
-if (args.includes('--motifs')) {
+if (args.includes('--frames')) {
+  // muestra: fondo claro liso y un texto centrado en la ventana, para ver el marco tal cual
+  const gap = flag('--gap');
+  const only = flag('--only')?.split(',');
+  for (const id of Object.keys(model.FRAMES)) {
+    if (only && !only.includes(id)) continue;
+    for (const s of shapes) {
+      const frame = model.newFrame(id, gap ? { gap } : {});
+      const win = model.frameWindow(s, frame);
+      const t = { ...model.newText('HOLA'), font: 'Anton', size: Math.min(win.w, win.h) * 0.34, color: '#18211d', x: win.x, y: win.y };
+      const layers: any[] = [t];
+      if (gap && model.FRAMES[id].gap) {
+        const w = model.frameWidth(s, frame), R = SHAPES[s].face / 2, mid = R - w / 2;
+        const size = Math.max(3.5, (w - 2.4) / 0.72);
+        const style = { font: 'Archivo Black', size, color: model.frameInk(frame) === '#000000' ? '#18211d' : model.frameInk(frame), spacing: 0.4 };
+        for (const where of ['top', 'bottom']) {
+          if (gap !== 'both' && gap !== where) continue;
+          const up = where === 'top';
+          layers.push(SHAPES[s].round
+            ? { ...model.newText(up ? 'ARRIBA' : 'ABAJO'), ...style, curve: (up ? 1 : -1) * (model.CURVE_K / mid), y: up ? -mid : mid }
+            : { ...model.newText(up ? 'ARRIBA' : 'ABAJO'), ...style, y: up ? -mid : mid });
+        }
+      }
+      items.push({
+        label: `${id} · ${model.FRAMES[id].label}`,
+        design: { shape: s, bg: { kind: 'solid', a: '#ece6d6', b: '#000', angle: 90, pattern: 'rombos', tile: 8 }, layers, frame },
+      });
+    }
+  }
+} else if (args.includes('--motifs')) {
   const sq = 'square';
   const back = (bg: any) => ({ kind: 'pattern', a: '#b3124c', b: '#f6dbe3', angle: 90, pattern: 'rombos', tile: 8, ...bg });
   // centro de la pieza: una cruz fina para ver que cada motivo queda centrado

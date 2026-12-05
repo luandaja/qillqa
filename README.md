@@ -20,7 +20,9 @@ En cada diseño:
 
 Editor tipo Canva/Affinity: paneles a la izquierda, lienzo con zoom en el centro, inspector a la derecha.
 
-- **Plantillas**: 36 de fábrica en 13 estilos (Andino, Chicha, Retro, Varsity, Premios, Kawaii, Gráfico, Minimal, Consignas, Punk, Fotos, Eventos, Fiesta), filtrables por estilo; se arman para cuadrado o círculo. Y las tuyas («Guardar como plantilla»).
+- **Plantillas**: 77 de fábrica, filtrables por **ocasión** (Navidad, Año Nuevo, San Valentín, Día de la Madre/Padre, Día del Cusco, Fiestas Patrias, Carnaval, Halloween, Canción Criolla, cumpleaños, graduación, memes…) y por **estilo**; se arman para cuadrado o círculo. Y las tuyas («Más ▾ › Guardar como plantilla»).
+- **Marcos**: 26 bandas decorativas alrededor de la cara (tocapu, escalonado, wiphala, escarapela, acebo, luces, corazones, polaroid, película, laurel, neón…), con grosor, colores y espacio para escribir en el marco.
+- **Fuentes**: selector visual con búsqueda, categorías y recientes.
 - **Lienzo**: manijas para escalar y girar, imán a centros, bordes y zona segura (`Alt` lo apaga), zoom con ⌘ + rueda o `+` `−` `0`, espacio + arrastrar para moverse.
 - **Elementos**: círculo, rombo, estrella, corazón, chakana, inti, ola, aro, franja…
 - **Texto**: 9 fuentes, borde, sombra y curva («Arco arriba» / «Arco abajo» siguen el borde).

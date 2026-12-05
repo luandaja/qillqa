@@ -1,5 +1,11 @@
 // Un botón: fondo + capas (imágenes, textos y formas). Todo en mm, con el origen en el centro de la pieza.
 import { SHAPES, print, type ShapeId } from './config';
+import { FRAMES, frameWindow, paintFrame, type Frame } from './frames';
+
+export {
+  FRAMES, FRAME_GAPS, FRAME_GAP, FRAME_WIDTH, newFrame, frameWindow, frameWidth, frameInk, paintFrame,
+  type Frame, type FrameId, type FrameGap, type FrameWindow,
+} from './frames';
 
 export const FONTS = [
   { family: 'Bricolage Grotesque Variable', label: 'Bricolage', weights: [400, 700, 800], pkg: '@fontsource-variable/bricolage-grotesque' },
@@ -39,14 +45,15 @@ export type PatternId = keyof typeof PATTERNS;
 /** Motivos que usan el tercer color (`bg.c`). */
 export const PATTERNS_C: readonly PatternId[] = ['tocapu', 'estrellas', 'confeti', 'flores', 'escoces'];
 
-export const MASKS = { none: 'Sin forma', circle: 'Círculo', rounded: 'Redondeado', arch: 'Arco', star: 'Estrella', heart: 'Corazón' } as const;
+export const MASKS = { none: 'Sin forma', circle: 'Círculo', rounded: 'Redondeado', arch: 'Arco', star: 'Estrella', heart: 'Corazón', rect: 'Rectángulo' } as const;
 export type MaskId = keyof typeof MASKS;
 
 export const MODES = { color: 'Color', bn: 'Blanco y negro', sepia: 'Sepia', duo: 'Duotono', poster: 'Posterizar' } as const;
 export type ModeId = keyof typeof MODES;
 
 export interface Filter { bright: number; contrast: number; sat: number; mode: ModeId; dark: string; light: string; levels: number }
-export interface Mask { shape: MaskId; size: number; stroke: number; color: string }
+/** Recorte de la foto: `size` = ancho; `h` = alto (solo rectángulo); `x`,`y` = centro del recorte (por defecto el centro de la pieza). */
+export interface Mask { shape: MaskId; size: number; stroke: number; color: string; x?: number; y?: number; h?: number }
 
 interface Base { id: string; x: number; y: number; rot: number; hidden: boolean; name: string; opacity: number; locked?: boolean }
 export interface ImageLayer extends Base { type: 'image'; photo: string; w: number; flip: boolean; filter: Filter; mask: Mask }
@@ -107,7 +114,11 @@ export interface Background {
   grain?: number;
 }
 
-export interface Design { id: string; name: string; shape: ShapeId; qty: number; bg: Background; layers: Layer[]; updated: number; template?: boolean }
+export interface Design {
+  id: string; name: string; shape: ShapeId; qty: number; bg: Background; layers: Layer[]; updated: number; template?: boolean;
+  /** Marco decorativo encima de las capas (opcional). */
+  frame?: Frame;
+}
 
 export const uid = () => Math.random().toString(36).slice(2, 10);
 
@@ -152,6 +163,8 @@ export function upgrade(d: Design) {
     l.opacity ??= 1;
     if (l.type === 'text') l.curve ??= 0;
   });
+  // marco: opcional; uno de un catálogo viejo que ya no existe se quita
+  if (d.frame && !(d.frame.id in FRAMES)) delete d.frame;
   return d;
 }
 
@@ -577,9 +590,10 @@ function paintBackground(ctx: CanvasRenderingContext2D, bg: Background, side: nu
 
 /* ---------- formas de recorte ---------- */
 
-export function maskPath(ctx: CanvasRenderingContext2D, shape: MaskId, s: number) {
+export function maskPath(ctx: CanvasRenderingContext2D, shape: MaskId, s: number, h = s) {
   const r = s / 2;
   ctx.beginPath();
+  if (shape === 'rect') { ctx.rect(-r, -h / 2, s, h); return; }
   if (shape === 'circle') ctx.arc(0, 0, r, 0, Math.PI * 2);
   else if (shape === 'rounded') ctx.roundRect(-r, -r, s, s, s * 0.18);
   else if (shape === 'arch') { ctx.moveTo(-r, r); ctx.lineTo(-r, 0); ctx.arc(0, 0, r, Math.PI, 0); ctx.lineTo(r, r); ctx.closePath(); }
@@ -595,6 +609,21 @@ export function maskPath(ctx: CanvasRenderingContext2D, shape: MaskId, s: number
     ctx.bezierCurveTo(r * 0.75, -r * 1.05, r * 1.25, r * 0.1, 0, r * 0.95);
     ctx.closePath();
   } else ctx.rect(-r, -r, s, s);
+}
+
+/** Contorno del recorte en su sitio (con desplazamiento y alto del rectángulo). */
+export function clipPath(ctx: CanvasRenderingContext2D, m: Mask) {
+  ctx.save();
+  ctx.translate(m.x ?? 0, m.y ?? 0);
+  maskPath(ctx, m.shape, m.size, m.h ?? m.size);
+  ctx.restore();
+}
+
+/** Ancho de foto que cubre el recorte (o la cara si no hay recorte). */
+export function coverWidth(m: Mask, aspect: number, face: number) {
+  const w = m.shape === 'none' ? face : m.size;
+  const h = m.shape === 'none' ? face : (m.h ?? m.size);
+  return Math.max(w, h * aspect);
 }
 
 /* ---------- formas ---------- */
@@ -974,6 +1003,16 @@ export function layerBox(l: Layer, aspect = 1): { w: number; h: number; cx?: num
 
 /* ---------- pintar el botón ---------- */
 
+/** Con marco: ¿la capa es un texto cuyo ancla cae sobre la banda (fuera de la ventana)? Esos se pintan encima del marco. */
+export function onFrame(d: Design) {
+  const v = frameWindow(d.shape, d.frame);
+  return (l: Layer) => {
+    if (l.type !== 'text') return false;
+    const dx = l.x - v.x, dy = l.y - v.y;
+    return v.round ? Math.hypot(dx, dy) > v.w / 2 : Math.abs(dx) > v.w / 2 || Math.abs(dy) > v.h / 2;
+  };
+}
+
 export interface Sources { image: (l: ImageLayer) => (CanvasImageSource & { width: number; height: number }) | undefined }
 
 /** Pinta el botón completo en mm × scale, con el origen arriba a la izquierda de la pieza. */
@@ -982,15 +1021,16 @@ export function paint(ctx: CanvasRenderingContext2D, d: Design, scale: number, s
   ctx.save();
   ctx.scale(scale, scale);
   paintBackground(ctx, d.bg, side);
-  for (const l of d.layers) {
-    if (l.hidden) continue;
+  // con marco, los textos anclados sobre la banda van encima del marco (para escribir en el tramo liso)
+  const over = d.frame ? onFrame(d) : () => false;
+  const one = (l: Layer) => {
     ctx.save();
     ctx.globalAlpha = l.opacity ?? 1;
     if (l.type === 'image') {
       const img = l.photo ? src.image(l) : undefined;
-      if (l.photo && !img) { ctx.restore(); continue; }
+      if (l.photo && !img) { ctx.restore(); return; }
       ctx.translate(side / 2, side / 2);
-      if (l.mask.shape !== 'none') { maskPath(ctx, l.mask.shape, l.mask.size); ctx.save(); ctx.clip(); }
+      if (l.mask.shape !== 'none') { clipPath(ctx, l.mask); ctx.save(); ctx.clip(); }
       ctx.save();
       ctx.translate(l.x, l.y);
       ctx.rotate((l.rot * Math.PI) / 180);
@@ -1004,7 +1044,7 @@ export function paint(ctx: CanvasRenderingContext2D, d: Design, scale: number, s
       if (l.mask.shape !== 'none') {
         ctx.restore();
         if (l.mask.stroke) {
-          maskPath(ctx, l.mask.shape, l.mask.size);
+          clipPath(ctx, l.mask);
           Object.assign(ctx, { strokeStyle: l.mask.color, lineWidth: l.mask.stroke, lineJoin: 'round' });
           ctx.stroke();
         }
@@ -1016,7 +1056,10 @@ export function paint(ctx: CanvasRenderingContext2D, d: Design, scale: number, s
       else paintShape(ctx, l);
     }
     ctx.restore();
-  }
+  };
+  for (const l of d.layers) if (!l.hidden && !over(l)) one(l);
+  paintFrame(ctx, d.frame, d.shape);
+  for (const l of d.layers) if (!l.hidden && over(l)) one(l);
   if (d.bg.grain) paintGrain(ctx, side, d.bg.grain);
   ctx.restore();
 }

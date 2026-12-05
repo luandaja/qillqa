@@ -1,12 +1,14 @@
 // Arranque del editor y barra de arriba: nombre, forma, deshacer, zoom, guías, imprimir y atajos.
 import { SHAPES, type ShapeId } from '../../lib/botones/config';
-import { newDesign } from '../../lib/botones/model';
+import { newDesign, onFrame } from '../../lib/botones/model';
+import { onBand } from '../../lib/botones/templates/kit';
 import { S, boot, commit, history, layer, on, redo, say, select, shape, undo } from './state';
 import { duplicateLayer, removeLayer, reorder } from './ops';
 import { fit, render, view, zoomBy } from './stage';
 import './inspector';
 import './cutout';
-import { openPanel, startPanels } from './panels';
+import { openPanel, saveAsTemplate, startPanels } from './panels';
+import { closePop, togglePop } from './controls';
 import { downloadPng, openPrint } from './print';
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -17,15 +19,23 @@ nameInput.addEventListener('input', () => { S.d.name = nameInput.value; commit('
 document.querySelectorAll<HTMLInputElement>('[name="forma"]').forEach((r) => r.addEventListener('change', () => {
   if (!r.checked) return;
   const before = shape();
+  // textos sobre la banda del marco: se vuelven a asentar en la banda de la forma nueva (en arco o rectos)
+  const over = S.d.frame ? onFrame(S.d) : () => false;
+  const onTheBand = S.d.layers.filter(over);
   S.d.shape = r.value as ShapeId;
   // lo que llenaba la cara la sigue llenando
   const k = shape().face / before.face;
   S.d.layers.forEach((l) => {
     l.x *= k; l.y *= k;
-    if (l.type === 'image') { l.w *= k; l.mask.size *= k; }
+    if (l.type === 'image') { l.w *= k; l.mask.size *= k; for (const m of ['x', 'y', 'h'] as const) if (l.mask[m] !== undefined) l.mask[m]! *= k; }
     else if (l.type === 'shape') { l.w *= k; l.h *= k; }
     else { l.size *= k; if (l.curve) l.curve /= k; }
   });
+  for (const l of onTheBand) {
+    if (l.type !== 'text' || !S.d.frame) continue;
+    const at = onBand(S.d.shape, S.d.frame, l.text, l.y < 0 ? 'top' : 'bottom', { size: l.size });
+    Object.assign(l, { x: at.x, y: at.y, curve: at.curve, rot: 0 });
+  }
   commit();
   fit();
 }));
@@ -35,9 +45,46 @@ $('[data-redo]').addEventListener('click', redo);
 $('[data-zoom-in]').addEventListener('click', () => zoomBy(1.25));
 $('[data-zoom-out]').addEventListener('click', () => zoomBy(0.8));
 $('[data-zoom-fit]').addEventListener('click', fit);
-$<HTMLInputElement>('[data-guides]').addEventListener('change', (e) => { S.guides = (e.target as HTMLInputElement).checked; render(); });
+const guides = $<HTMLButtonElement>('[data-guides]');
+guides.addEventListener('click', () => {
+  S.guides = !S.guides;
+  guides.setAttribute('aria-pressed', String(S.guides));
+  render();
+});
 $('[data-open-print]').addEventListener('click', openPrint);
-$('[data-download-png]').addEventListener('click', () => void downloadPng());
+
+/* ---------- menú «Más» ---------- */
+
+const more = $<HTMLButtonElement>('[data-more]');
+const moreMenu = $('[data-more-menu]');
+const items = () => [...moreMenu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
+more.addEventListener('click', () => {
+  togglePop({ trigger: more, panel: moreMenu, width: 220 });
+  if (!moreMenu.hidden) items()[0].focus();
+});
+more.addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+  e.preventDefault();
+  if (moreMenu.hidden) togglePop({ trigger: more, panel: moreMenu, width: 220 });
+  const list = items();
+  list[e.key === 'ArrowDown' ? 0 : list.length - 1].focus();
+});
+moreMenu.addEventListener('keydown', (e) => {
+  const list = items();
+  const i = list.indexOf(document.activeElement as HTMLButtonElement);
+  const d = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (d) { e.preventDefault(); list[(i + d + list.length) % list.length].focus(); }
+  else if (e.key === 'Home') { e.preventDefault(); list[0].focus(); }
+  else if (e.key === 'End') { e.preventDefault(); list[list.length - 1].focus(); }
+  else if (e.key === 'Tab') closePop('outside');
+});
+const MORE: Record<string, () => unknown> = { template: saveAsTemplate, png: downloadPng };
+moreMenu.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-more-act]');
+  if (!b) return;
+  closePop('done');
+  void MORE[b.dataset.moreAct!]();
+});
 
 function syncTop() {
   if (document.activeElement !== nameInput) nameInput.value = S.d.name;

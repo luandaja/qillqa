@@ -1,10 +1,12 @@
 // Acciones sobre capas que usan el lienzo, los paneles, el inspector y el teclado.
 import { print } from '../../lib/botones/config';
-import { CURVE_K, layerBox, newImage, uid, type ImageLayer, type Layer } from '../../lib/botones/model';
+import { CURVE_K, coverWidth, layerBox, newImage, uid, type ImageLayer, type Layer } from '../../lib/botones/model';
 import { S, bitmaps, commit, emit, ensureFonts, ensurePhoto, importPhoto, layer, say, select, shape } from './state';
 
+/** Nombre visible de una capa. `named` lo pone el inspector cuando la persona la renombra a mano. */
 export const nameOf = (l: Layer) =>
-  l.type === 'text' ? l.text.split('\n')[0].trim() || 'Texto' : l.type === 'image' ? (l.photo ? 'Imagen' : 'Hueco para foto') : l.name;
+  (l as Layer & { named?: boolean }).named && l.name.trim() ? l.name
+  : l.type === 'text' ? l.text.split('\n')[0].trim() || 'Texto' : l.type === 'image' ? (l.photo ? 'Imagen' : 'Hueco para foto') : l.name;
 
 export const aspectOf = (l: Layer) => {
   if (l.type !== 'image') return 1;
@@ -71,10 +73,10 @@ export async function placePhoto(id: string, target?: Layer) {
   const aspect = bmp.width / bmp.height;
   const t = target ?? layer();
   if (t?.type === 'image') {
-    const frame = t.mask.shape !== 'none' ? t.mask.size : t.w;
+    const frame = t.mask.shape !== 'none' ? t.mask : { ...t.mask, shape: 'rect' as const, size: t.w, h: t.w };
     t.photo = id;
     // la foto cubre el hueco o el recorte
-    t.w = aspect >= 1 ? frame * aspect : frame;
+    t.w = coverWidth(frame, aspect, t.w);
     commit();
     say('Foto puesta.');
     return;
@@ -99,8 +101,7 @@ export const ACTIONS: Record<string, (l: Layer) => void> = {
   fit: (l) => {
     if (l.type !== 'image') return;
     const a = aspectOf(l);
-    const face = l.mask.shape === 'none' ? shape().face : l.mask.size;
-    Object.assign(l, { x: 0, y: 0, rot: 0, w: a >= 1 ? face * a : face });
+    Object.assign(l, { x: l.mask.x ?? 0, y: l.mask.y ?? 0, rot: 0, w: coverWidth(l.mask, a, shape().face) });
     commit();
   },
   center: (l) => { Object.assign(l, { x: 0, y: 0 }); commit(); },

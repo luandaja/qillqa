@@ -18,7 +18,7 @@ const fullPhoto = (s: ShapeId, o: Partial<ImageLayer> = {}) => photo(dims(s).sid
 const FIESTA: Template[] = [
   /* ---------- Fotos ---------- */
   {
-    style: 'Fotos', id: 'foto-cumple', name: '¡Feliz cumple! con foto',
+    style: 'Fotos', id: 'foto-cumple', occasion: 'Cumpleaños', name: '¡Feliz cumple! con foto',
     make: (s) => {
       const { F, side, round } = dims(s);
       const top = round ? 6 : 11; // borde de arriba de la banda
@@ -52,7 +52,7 @@ const FIESTA: Template[] = [
     },
   },
   {
-    style: 'Fotos', id: 'foto-mejor-tia', name: 'La mejor tía (rayos)',
+    style: 'Fotos', id: 'foto-mejor-tia', occasion: 'Amistad', name: 'La mejor tía (rayos)',
     make: (s) => {
       const { F, round } = dims(s);
       const p = photo(F * 0.72, { y: -1, filter: look({ sat: 10 }) });
@@ -70,7 +70,7 @@ const FIESTA: Template[] = [
     },
   },
   {
-    style: 'Fotos', id: 'foto-mama', name: 'Te amo, mamá',
+    style: 'Fotos', id: 'foto-mama', occasion: 'Día de la Madre', name: 'Te amo, mamá',
     make: (s) => {
       const { F, round } = dims(s);
       const a = round ? 40 : 38;
@@ -90,7 +90,7 @@ const FIESTA: Template[] = [
     },
   },
   {
-    style: 'Fiesta', id: 'fiesta-baby-shower', name: 'Baby shower en nube',
+    style: 'Fiesta', id: 'fiesta-baby-shower', occasion: 'Baby shower', name: 'Baby shower en nube',
     make: (s) => {
       const { F, round } = dims(s);
       const w = F * 1.15;
@@ -107,7 +107,7 @@ const FIESTA: Template[] = [
     },
   },
   {
-    style: 'Fiesta', id: 'fiesta-promo', name: 'Promo 2026 (polaroid)',
+    style: 'Fiesta', id: 'fiesta-promo', occasion: 'Graduación', name: 'Promo 2026 (polaroid)',
     make: (s) => {
       const { round } = dims(s);
       const W = round ? 36.5 : 37, H = W * 1.17, rot = -5;
@@ -160,7 +160,7 @@ const FIESTA: Template[] = [
   },
   /* ---------- Fiesta ---------- */
   {
-    style: 'Fiesta', id: 'fiesta-navidad', name: 'Feliz Navidad',
+    style: 'Fiesta', id: 'fiesta-navidad', occasion: 'Navidad', name: 'Feliz Navidad',
     make: (s) => {
       const { F, round } = dims(s);
       return {

@@ -156,9 +156,9 @@ function draw() {
       ctx.save();
       ctx.setLineDash([2, 3]);
       ctx.strokeStyle = 'rgb(255 255 255 / 0.7)';
-      const [cx, cy] = toScreen([0, 0]);
-      const r = (l.mask.size / 2) * z;
-      ctx.strokeRect(cx - r, cy - r, r * 2, r * 2);
+      const [cx, cy] = toScreen([l.mask.x ?? 0, l.mask.y ?? 0]);
+      const r = (l.mask.size / 2) * z, q = ((l.mask.h ?? l.mask.size) / 2) * z;
+      ctx.strokeRect(cx - r, cy - q, r * 2, q * 2);
       ctx.restore();
     }
   }
