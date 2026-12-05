@@ -2,8 +2,9 @@
 import { SHAPES, type ShapeId } from '../../lib/botones/config';
 import { FIGURES, FRAMES, newFrame, type FrameId, PATTERNS, PATTERNS_C, newDesign, newShape, newText, uid, type Background, type Design, type FigureId, type PatternId, type TextLayer } from '../../lib/botones/model';
 import { TEMPLATES, fromTemplate } from '../../lib/botones/templates';
-import { S, addDesign, bitmaps, buttons, commit, ensurePhoto, esc, forgetPhoto, importPhoto, layer, on, open, photoLibrary, removeDesign, say, select, shape, templates } from './state';
-import { ACTIONS, addLayer, nameOf, placePhoto, reorder, toggle } from './ops';
+import { S, addDesign, bitmaps, buttons, commit, ensurePhoto, ensurePhotos, esc, forgetPhoto, importPhoto, layer, on, open, photoLibrary, removeDesign, say, select, shape, templates } from './state';
+import { ACTIONS, addAsset, addLayer, isAsset, nameOf, placePhoto, reorder, swapAsset, toggle } from './ops';
+import { ASSETS, PACKS, type Asset, type AssetPack } from '../../lib/botones/assets';
 import { backThumb, figureThumb, thumb } from './thumbs';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
@@ -103,6 +104,7 @@ function drawTemplates() {
     grid.setAttribute('role', 'list');
     for (const t of list) {
       const d = fromTemplate(t, S.d.shape);
+      void ensurePhotos([d]);
       grid.append(card(d, t.name, () => useTemplate(fromTemplate(t, S.d.shape))));
     }
     groups.append(grid);
@@ -153,32 +155,160 @@ export async function saveAsTemplate() {
   say(`Plantilla «${name}» guardada.`);
 }
 
-/* ---------- elementos ---------- */
+/* ---------- elementos (biblioteca de assets) ---------- */
+
+// Formas (figuras del motor) + los assets libres de /botones/assets, por secciones. Buscar mira nombre y etiquetas.
+const SECTIONS: { id: AssetPack | 'formas'; title: string }[] = [
+  { id: 'formas', title: 'Formas' }, { id: 'emoji', title: 'Emoji' }, { id: 'iconos', title: 'Stickers' },
+  { id: 'doodles', title: 'Ilustraciones' }, { id: 'banderas', title: 'Banderas' },
+];
+/** Ocasiones: chip → etiquetas que la cuentan. Solo salen las que tienen algún asset. */
+const ASSET_OCCASIONS = ([
+  ['Cumpleaños', ['cumpleaños']], ['Navidad', ['navidad']], ['Año Nuevo', ['año nuevo']], ['San Valentín', ['san valentín']],
+  ['Día del Cusco', ['día del cusco', 'inti raymi']], ['Fiestas Patrias', ['fiestas patrias']], ['Halloween', ['halloween']],
+  ['Memes/caras', ['meme', 'caras']], ['Día de la Madre', ['día de la madre']], ['Día del Padre', ['día del padre']],
+  ['Graduación', ['graduación']], ['Carnaval', ['carnaval']], ['Baby shower', ['baby shower']], ['Mascotas', ['mascotas']],
+  ['Deportes', ['deportes']], ['Viajes', ['viajes']], ['Música', ['música']],
+] as [string, string[]][]).filter(([, tags]) => ASSETS.some((a) => a.tags.some((t) => tags.includes(t))));
+
+const fold = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+const HAY = new Map(ASSETS.map((a) => [a, fold([a.label, a.id.replace(/-/g, ' '), ...a.tags, PACKS[a.pack].label].join(' '))]));
+const PREVIEW = { formas: 6, assets: 10 };
+let assetQuery = '';
+let assetOccasion = ALL;
+const expanded = new Set<string>();
+/** Capa cuyo elemento se está cambiando («Cambiar elemento» del inspector). */
+let replacing: string | null = null;
+
+type FigItem = [label: string, fig: FigureId, extra: Partial<ReturnType<typeof newShape>>];
+const FIG_ITEMS: FigItem[] = [
+  ...Object.entries(FIGURES).map(([id, label]) => [label, id as FigureId, {}] as FigItem),
+  ['Aro', 'circle', { filled: false, stroke: 1.2, strokeColor: '#ffffff' }],
+  ['Franja', 'rect', { h: 10 }],
+];
+
+function figureButton([label, fig, extra]: FigItem) {
+  const b = Object.assign(document.createElement('button'), { type: 'button', className: 'figura' });
+  b.setAttribute('aria-label', `Agregar ${label}`);
+  b.title = label;
+  b.append(figureThumb(fig, 48, extra.filled === false, Boolean(extra.h)), Object.assign(document.createElement('span'), { textContent: label }));
+  b.addEventListener('click', () => {
+    const F = shape().face;
+    const l = { ...newShape(fig, F * 0.4, contrastColor()), name: label, ...extra };
+    if (label === 'Aro') Object.assign(l, { w: F - 6, h: F - 6 });
+    if (label === 'Franja') Object.assign(l, { w: shape().side, h: F * 0.25 });
+    addLayer(l);
+  });
+  return b;
+}
+
+const assetSrc = (a: Asset) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/botones/assets/${a.file}`;
+
+function assetButton(a: Asset) {
+  const b = Object.assign(document.createElement('button'), { type: 'button', className: 'asset', title: `${a.label} · ${PACKS[a.pack].credit}`, draggable: true });
+  b.setAttribute('aria-label', `${replacing ? 'Cambiar a' : 'Agregar'} ${a.label}`);
+  const img = Object.assign(document.createElement('img'), { src: assetSrc(a), alt: '', loading: 'lazy', decoding: 'async', width: 40, height: 40, draggable: false });
+  b.append(img);
+  b.addEventListener('click', () => {
+    const l = replacing ? S.d.layers.find((x) => x.id === replacing) : undefined;
+    if (l && isAsset(l)) { swapAsset(l, a); stopReplace(); select(l.id); return; }
+    stopReplace();
+    addAsset(a);
+  });
+  b.addEventListener('dragstart', (e) => {
+    e.dataTransfer?.setData('application/x-qillqa-asset', a.file);
+    if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy';
+  });
+  return b;
+}
+
+function matches(a: Asset, words: string[], occ?: string[]) {
+  if (occ && !a.tags.some((t) => occ.includes(t))) return false;
+  const hay = HAY.get(a)!;
+  return words.every((w) => hay.includes(w));
+}
 
 function drawElements() {
-  const grid = $('[data-figures]');
-  if (grid.childElementCount) return;
-  const items: [string, FigureId, Partial<ReturnType<typeof newShape>>][] = [
-    ...Object.entries(FIGURES).map(([id, label]) => [label, id as FigureId, {}] as [string, FigureId, object]),
-    ['Aro', 'circle', { filled: false, stroke: 1.2, strokeColor: '#ffffff' }],
-    ['Franja', 'rect', { h: 10 }],
-  ];
-  for (const [label, fig, extra] of items) {
-    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'figura' });
-    b.setAttribute('aria-label', `Agregar ${label}`);
-    b.title = label;
-    const c = figureThumb(fig, 48, extra.filled === false, Boolean(extra.h));
-    b.append(c, Object.assign(document.createElement('span'), { textContent: label }));
-    b.addEventListener('click', () => {
-      const F = shape().face;
-      const l = { ...newShape(fig, F * 0.4, contrastColor()), name: label, ...extra };
-      if (label === 'Aro') Object.assign(l, { w: F - 6, h: F - 6 });
-      if (label === 'Franja') Object.assign(l, { w: shape().side, h: F * 0.25 });
-      addLayer(l);
-    });
-    grid.append(b);
+  const panel = $('[data-panel="elementos"]');
+  if (!panel.dataset.built) {
+    panel.dataset.built = '1';
+    const search = $<HTMLInputElement>('[data-asset-search]', panel);
+    search.addEventListener('input', () => { assetQuery = search.value; drawAssetSections(); });
+    $('[data-asset-replace-cancel]', panel).addEventListener('click', stopReplace);
   }
+  $('[data-asset-occasions]').replaceChildren(chipRow('Ocasión', ASSET_OCCASIONS.map(([o]) => o), assetOccasion, (v) => (assetOccasion = v), drawElements, 'elementos'));
+  drawAssetSections();
 }
+
+function drawAssetSections() {
+  const box = $('[data-asset-sections]');
+  const words = fold(assetQuery).split(/\s+/).filter(Boolean);
+  const occ = assetOccasion === ALL ? undefined : ASSET_OCCASIONS.find(([o]) => o === assetOccasion)?.[1];
+  const filtering = words.length > 0 || Boolean(occ);
+  const replaceNote = $('[data-asset-replace]');
+  replaceNote.hidden = !replacing;
+  box.replaceChildren();
+  let total = 0;
+  for (const sec of SECTIONS) {
+    // con una ocasión elegida las formas no aplican; al buscar, se buscan por nombre
+    const figs = sec.id === 'formas' ? (occ || replacing ? [] : FIG_ITEMS.filter(([label]) => words.every((w) => fold(label).includes(w)))) : [];
+    const assets = sec.id === 'formas' ? [] : ASSETS.filter((a) => a.pack === sec.id && matches(a, words, occ));
+    const n = figs.length + assets.length;
+    if (!n) continue;
+    total += n;
+    const limit = sec.id === 'formas' ? PREVIEW.formas : PREVIEW.assets;
+    const open = filtering || expanded.has(sec.id) || n <= limit;
+    const wrap = Object.assign(document.createElement('section'), { className: 'elementos-seccion' });
+    const head = Object.assign(document.createElement('div'), { className: 'seccion-cabeza' });
+    const h = Object.assign(document.createElement('h3'), { textContent: sec.title });
+    head.append(h);
+    if (sec.id !== 'formas') {
+      const p = PACKS[sec.id];
+      const badge = Object.assign(document.createElement('a'), { className: 'licencia', href: p.url, target: '_blank', rel: 'noopener', textContent: p.license.split(' ')[0] === 'Dominio' ? 'Dominio público' : p.license, title: p.credit });
+      badge.setAttribute('aria-label', `Licencia: ${p.credit}`);
+      head.append(badge);
+    }
+    if (!filtering && n > limit) {
+      const more = Object.assign(document.createElement('button'), { type: 'button', className: 'ver-todo', textContent: open ? 'Ver menos ‹' : `Ver todo (${n}) ›` });
+      more.setAttribute('aria-expanded', String(open));
+      more.addEventListener('click', () => {
+        if (expanded.has(sec.id)) expanded.delete(sec.id); else expanded.add(sec.id);
+        drawAssetSections();
+        $<HTMLElement>(`[data-asset-sections] [data-sec="${sec.id}"] .ver-todo`).focus();
+      });
+      head.append(more);
+    }
+    wrap.dataset.sec = sec.id;
+    const grid = Object.assign(document.createElement('div'), { className: sec.id === 'formas' ? 'figuras' : 'assets' });
+    grid.setAttribute('role', 'group');
+    grid.setAttribute('aria-label', sec.title);
+    if (figs.length) grid.append(...(open ? figs : figs.slice(0, limit)).map(figureButton));
+    if (assets.length) grid.append(...(open ? assets : assets.slice(0, limit)).map(assetButton));
+    wrap.append(head, grid);
+    box.append(wrap);
+  }
+  if (!total) box.append(Object.assign(document.createElement('p'), { className: 'nota', textContent: 'Nada con ese nombre. Prueba con otra palabra (corazón, fiesta, perro…).' }));
+}
+
+/** «Cambiar elemento»: abre la biblioteca y el próximo toque reemplaza al elegido. */
+export function startReplace(id: string) {
+  replacing = id;
+  show('elementos');
+  drawAssetSections();
+  $<HTMLInputElement>('[data-asset-search]').focus();
+}
+function stopReplace() {
+  if (!replacing) return;
+  replacing = null;
+  drawAssetSections();
+}
+on('select', () => { if (replacing && S.sel !== replacing) stopReplace(); });
+
+/* ---------- créditos ---------- */
+
+const credits = document.querySelector<HTMLDialogElement>('[data-credits-dialog]');
+export const openCredits = () => credits?.showModal();
+document.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-open-credits]')) openCredits(); });
 
 const contrastColor = () => {
   const v = parseInt(S.d.bg.a.slice(1), 16);
@@ -423,7 +553,7 @@ function draw() {
   timer = window.setTimeout(() => {
     if (!S.d) return;
     if (tab === 'plantillas') { drawStyles(); drawTemplates(); }
-    if (tab === 'elementos') drawElements();
+    if (tab === 'elementos' && !$('[data-panel="elementos"]').dataset.built) drawElements();
     if (tab === 'marcos') drawFrames();
     if (tab === 'texto') drawTexts();
     if (tab === 'fotos') drawPhotos();

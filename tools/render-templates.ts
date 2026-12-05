@@ -1,9 +1,11 @@
 // Dibuja plantillas en PNG (hoja de contactos) con el mismo motor del editor, sin navegador.
 //   pnpm tsx tools/render-templates.ts [archivo-de-set ...] [--out ruta.png] [--shape square|round|both] [--size 260] [--full]
 // Sin archivos: todos los sets de src/lib/botones/templates/sets/. También: --motifs (muestra fondos y figuras),
-// --frames (cada marco en cuadrado y círculo; --gap top|bottom|both para ver el tramo liso; --only id,id).
-import { createCanvas, GlobalFonts, type SKRSContext2D } from '@napi-rs/canvas';
-import { readdirSync, writeFileSync, mkdirSync } from 'node:fs';
+// --frames (cada marco en cuadrado y círculo; --gap top|bottom|both para ver el tramo liso; --only id,id),
+// --assets (botones de muestra con emoji, stickers teñidos, banderas e ilustraciones de public/botones/assets).
+// Las capas `asset:<file>` se cargan de public/botones/assets (con su tinte y filtro); las fotos quedan vacías.
+import { createCanvas, GlobalFonts, loadImage, type SKRSContext2D } from '@napi-rs/canvas';
+import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -28,6 +30,7 @@ const FONTS: [string, string][] = [
 for (const [file, family] of FONTS) GlobalFonts.registerFromPath(nm(file), family);
 // fuentes que agreguen después: cualquier @fontsource que esté en model.FONTS con archivo latin-400 o latin-wght
 const model = await import(pathToFileURL(join(root, 'src/lib/botones/model.ts')).href);
+const assets = await import(pathToFileURL(join(root, 'src/lib/botones/assets.ts')).href);
 const { SHAPES } = await import(pathToFileURL(join(root, 'src/lib/botones/config.ts')).href);
 for (const f of model.FONTS as { family: string; pkg?: string }[]) {
   if (FONTS.some(([, fam]) => fam === f.family) || !f.pkg) continue;
@@ -48,7 +51,25 @@ type Item = { label: string; design: any };
 const items: Item[] = [];
 const shapes = which === 'both' ? ['square', 'round'] : [which];
 
-if (args.includes('--frames')) {
+if (args.includes('--assets')) {
+  // muestras con la API de plantillas: kit.asset(file, size, { tint, x, y, rot… })
+  const kit = await import(pathToFileURL(join(root, 'src/lib/botones/templates/kit.ts')).href);
+  const { asset, text, arc, bg, dims } = kit;
+  const samples: [string, (s: string) => { bg: any; layers: any[] }][] = [
+    ['emoji llama + arco', (s) => ({ bg: bg({ a: '#f4cc2e' }), layers: [asset('emoji/llama.svg', dims(s).F * 0.55, { y: 2 }), arc(s, 'CUSCO 2026', 'top', { font: 'Archivo Black', color: '#18211d' })] })],
+    ['sticker teñido', (s) => ({ bg: bg({ a: '#18211d' }), layers: [asset('corazon-icono', dims(s).F * 0.5, { tint: '#b3124c', y: -3 }), text('te quiero', { font: 'Pacifico', size: 6, y: 14, color: '#f6dbe3' })] })],
+    ['sticker sin tinte', (s) => ({ bg: bg({ a: '#f6dbe3' }), layers: [asset('iconos/estrella-icono.svg', dims(s).F * 0.6)] })],
+    ['bandera Perú', (s) => ({ bg: bg({ a: '#efe4c8' }), layers: [asset('banderas/peru.svg', dims(s).F * 0.7, { y: -4 }), text('¡FELICES FIESTAS!', { font: 'Anton', size: 5, y: 15, color: '#d91023' })] })],
+    ['doodle', (s) => ({ bg: bg({ a: '#c0e2c7' }), layers: [asset('doodles/perrito.svg', dims(s).F * 0.85, { y: 3 }), text('guau', { font: 'Titan One', size: 7, y: -16, color: '#18211d' })] })],
+    ['emojis + filtro BN', (s) => ({ bg: bg({ kind: 'pattern', a: '#2e3b7c', b: '#f6dbe3', pattern: 'lunares', tile: 9 }), layers: [
+      asset('torta', 22, { x: -9, y: 2 }), asset('globo', 16, { x: 12, y: -8, rot: 12 }),
+      { ...asset('confeti', 14, { x: 11, y: 10 }), filter: { ...model.newFilter(), mode: 'bn' } },
+    ] })],
+    ['icono girado + espejo', (s) => ({ bg: bg({ kind: 'gradient', a: '#f4cc2e', b: '#e5762c', angle: 160 }), layers: [asset('cohete-icono', dims(s).F * 0.5, { tint: '#ffffff', rot: -20, flip: true })] })],
+    ['bandera orgullo', (s) => ({ bg: bg({ a: '#18211d' }), layers: [asset('orgullo', dims(s).F * 0.6, { rot: -8 })] })],
+  ];
+  for (const [label, make] of samples) for (const s of shapes) items.push({ label: `${label}${shapes.length > 1 ? ` (${s === 'round' ? '○' : '□'})` : ''}`, design: { shape: s, ...make(s) } });
+} else if (args.includes('--frames')) {
   // muestra: fondo claro liso y un texto centrado en la ventana, para ver el marco tal cual
   const gap = flag('--gap');
   const only = flag('--only')?.split(',');
@@ -155,6 +176,34 @@ if (args.includes('--frames')) {
   }
 }
 
+// assets: el SVG con su tamaño puesto a 1024 px de lado largo (así se rasteriza nítido) y luego a canvas
+const ASSET_PX = 1024;
+const pictures = new Map<string, any>();
+const refs = new Set<string>(items.flatMap(({ design }) => design.layers.filter((l: any) => l.type === 'image' && assets.isAssetRef(l.photo)).map((l: any) => l.photo)));
+for (const ref of refs) {
+  const file = assets.assetFile(ref);
+  const a = assets.assetOf(ref);
+  if (!file || !a) { console.warn(`asset desconocido: ${ref}`); continue; }
+  try {
+    const k = ASSET_PX / Math.max(a.w, a.h);
+    const w = Math.round(a.w * k), h = Math.round(a.h * k);
+    const svg = readFileSync(join(root, 'public/botones/assets', file), 'utf8')
+      .replace(/<svg\b([^>]*)>/, (_m, attrs: string) => `<svg${attrs.replace(/\s(width|height)="[^"]*"/g, '')} width="${w}" height="${h}">`);
+    const img = await loadImage(Buffer.from(svg));
+    const c = createCanvas(w, h);
+    c.getContext('2d').drawImage(img, 0, 0, w, h);
+    pictures.set(ref, c);
+  } catch (e) { console.warn(`no pude cargar ${ref}: ${(e as Error).message}`); }
+}
+const sources = {
+  image: (l: any) => {
+    const raw = pictures.get(l.photo);
+    if (!raw) return undefined;
+    const tinted = l.tint ? model.tinted(raw, l.tint) : raw;
+    return model.plainFilter(l.filter) ? tinted : model.applyFilter(tinted, l.filter);
+  },
+};
+
 const cols = Math.min(items.length, shapes.length === 2 && !args.includes('--motifs') ? 6 : 6);
 const pad = 18, labelH = 34;
 const rows = Math.ceil(items.length / cols);
@@ -178,7 +227,7 @@ items.forEach(({ label, design }, i) => {
   else ctx.rect(0, 0, size, size);
   ctx.clip();
   ctx.translate((-(side - span) / 2) * k, (-(side - span) / 2) * k);
-  model.paint(ctx, design, k, { image: () => undefined });
+  model.paint(ctx, design, k, sources);
   if (full) model.paintGuides(ctx, design, k);
   ctx.restore();
   ctx.fillStyle = '#e8ede6';

@@ -1,9 +1,10 @@
 // Inspector: los controles salen de un esquema por tipo de capa. Para un tipo nuevo, basta agregar su esquema.
 import { FIGURES, FIGURE_PARAMS, FRAMES, FRAME_WIDTH, onFrame, type FrameGap, type FrameId, MASKS, MODES, PATTERNS, PATTERNS_C, accentOf, mix, type FigureId, type Layer, type LayerType, type PatternId, type TextLayer } from '../../lib/botones/model';
 import { S, bitmaps, commit, ensureFonts, esc, layer, on, say, shape } from './state';
-import { ACTIONS, addLayer, nameOf, toggle } from './ops';
+import { ACTIONS, addLayer, isAsset, nameOf, toggle } from './ops';
 import { onBand } from '../../lib/botones/templates/kit';
-import { openPanel } from './panels';
+import { openPanel, startReplace } from './panels';
+import { PACKS, assetOf } from '../../lib/botones/assets';
 import { arrowStep, clamp, closePop, decimals, fmtNum, parseNum, popOpen, togglePop } from './controls';
 import { WEIGHT_NAME, fontInfo } from './fonts';
 import { openFontPicker } from './fontpicker';
@@ -241,6 +242,35 @@ export const SCHEMA: Record<LayerType, Group[]> = {
   ],
 };
 
+/* ---------- elementos de la biblioteca (capas de imagen con `asset:`) ---------- */
+
+const assetInfo = (l: Target) => assetOf(l.photo);
+const IMAGE_STYLE = SCHEMA.image.filter((g) => g.title === 'Estilo' || g.title === 'Ajustes');
+const ASSET_MAIN: Group = {
+  title: 'Elemento',
+  fields: [
+    { t: 'info', k: 'photo', label: 'Elemento', get: (l) => assetInfo(l)?.label ?? '—' },
+    { t: 'actions', items: [['change-asset', 'Cambiar elemento']] },
+    { t: 'range', k: 'w', label: 'Ancho', min: 3, max: 200, step: 0.5, unit: 'mm' },
+    { t: 'toggle', k: 'flip', label: 'Espejo' },
+    { t: 'info', k: 'credit', label: 'Licencia', get: (l) => { const a = assetInfo(l); return a ? PACKS[a.pack].credit : ''; } },
+  ],
+};
+/** Solo los assets de una tinta (`recolor`) se pueden teñir. */
+const ASSET_TINT: Group = {
+  title: 'Color',
+  fields: [
+    {
+      t: 'choice', look: 'segment', k: 'tint-mode', label: 'Color del elemento', hideLabel: true,
+      options: [['original', 'Original'], ['tint', 'Teñir']],
+      get: (l) => (l.tint ? 'tint' : 'original'),
+      put: (l, v) => { if (v === 'original') delete l.tint; else l.tint ??= '#b3124c'; },
+    },
+    { t: 'color', k: 'tint', label: 'Color', when: (l) => Boolean(l.tint) },
+  ],
+};
+const assetGroups = (l: Layer): Group[] => [ASSET_MAIN, ...(assetInfo(l)?.recolor ? [ASSET_TINT] : []), ...IMAGE_STYLE, LAYOUT];
+
 /* ---------- marco (Design.frame) ---------- */
 
 type Ink = 'a' | 'b' | 'c' | 'd';
@@ -329,9 +359,13 @@ const set = (o: Target, path: string, v: unknown) => {
 };
 
 const target = (): Target => layer() ?? S.d;
-const kind = () => layer()?.type ?? 'design';
-/** Sin selección: Fondo → Marco (si hay) → Textura. */
-const groups = (): Group[] => { const l = layer(); return l ? SCHEMA[l.type] : S.d.frame ? [DESIGN[0], FRAME_GROUP, ...DESIGN.slice(1)] : DESIGN; };
+const kind = () => { const l = layer(); return isAsset(l) ? 'asset' : l?.type ?? 'design'; };
+/** Sin selección: Fondo → Marco (si hay) → Textura. Un elemento de la biblioteca tiene su propio esquema. */
+const groups = (): Group[] => {
+  const l = layer();
+  if (isAsset(l)) return assetGroups(l);
+  return l ? SCHEMA[l.type] : S.d.frame ? [DESIGN[0], FRAME_GROUP, ...DESIGN.slice(1)] : DESIGN;
+};
 const fieldAt = (g: string, f: string): Field => (g === 'h' ? HEAD : groups()[Number(g)].fields)[Number(f)];
 
 /** El campo de un control (en un par, el de su mitad) y el par si lo hay. */
@@ -367,6 +401,7 @@ function docColors(): string[] {
     if (l.type === 'text') { out.add(l.color); if (l.outline) out.add(l.outlineColor); }
     if (l.type === 'shape') { if (l.filled) out.add(l.fill); if (l.filled && l.gradient && l.fill2) out.add(l.fill2); if (l.stroke) out.add(l.strokeColor); }
     if (l.type === 'image' && l.mask.stroke) out.add(l.mask.color);
+    if (l.type === 'image' && l.tint) out.add(l.tint);
   }
   return [...out].map((c) => c.toLowerCase()).filter((c) => !PALETTE.includes(c)).slice(0, 9);
 }
@@ -467,7 +502,7 @@ const ICON = {
   dup: svg('<rect x="6.5" y="6.5" width="10" height="10" rx="1.8"/><path d="M3.5 13V4.8c0-.7.6-1.3 1.3-1.3H13"/>'),
   del: svg('<path d="M3.5 5.5h13M8 5.5V3.8h4v1.7M5.5 5.5l.7 10.7h7.6l.7-10.7"/>'),
 };
-const KIND_NAME: Record<string, string> = { text: 'Texto', image: 'Imagen', shape: 'Forma' };
+const KIND_NAME: Record<string, string> = { text: 'Texto', image: 'Imagen', shape: 'Forma', asset: 'Elemento' };
 
 function headHtml() {
   const l = layer();
@@ -492,7 +527,7 @@ function build() {
   root.innerHTML = groups()
     .map((g, gi) => `<details class="grupo" ${isOpen(g, gi) ? 'open' : ''} data-g="${gi}"><summary>${esc(g.title)}</summary><div class="grupo-cuerpo">${fieldsHtml(g.fields, gi)}</div></details>`)
     .join('');
-  title.textContent = l ? `${KIND_NAME[l.type]}: ${nameOf(l)}` : 'Botón';
+  title.textContent = l ? `${KIND_NAME[kind()]}: ${nameOf(l)}` : 'Botón';
   sync(true);
 }
 
@@ -587,7 +622,7 @@ function syncHead(full: boolean) {
   const pct = `${Math.round((l.opacity ?? 1) * 100)} %`;
   head.querySelector('[data-opacity-label]')!.textContent = pct;
   head.querySelector('[data-pop-opacity]')!.setAttribute('aria-label', `Opacidad ${pct}`);
-  title.textContent = `${KIND_NAME[l.type]}: ${nameOf(l)}`;
+  title.textContent = `${KIND_NAME[kind()]}: ${nameOf(l)}`;
 }
 
 function syncFont(el: HTMLElement, l: TextLayer) {
@@ -802,6 +837,7 @@ insp.addEventListener('click', (e) => {
   if (act === 'frame-remove') { delete S.d.frame; commit(); say('Marco quitado. ⌘Z para recuperarlo.'); return; }
   if (act === 'frame-text') return writeOnFrame();
   if (!act || !l) return;
+  if (act === 'change-asset') return startReplace(l.id);
   if (act === 'cutout') return void document.dispatchEvent(new CustomEvent('qillqa:cutout'));
   if (LOCAL[act]) return LOCAL[act](l);
   if (ACTIONS[act]) ACTIONS[act](l);
@@ -809,7 +845,8 @@ insp.addEventListener('click', (e) => {
 
 let showing = '';
 // con o sin marco cambian los grupos del botón
-const shownKey = () => `${S.sel}|${layer()?.type}|${Boolean(S.d.frame)}`;
+// un elemento de la biblioteca cambia de esquema (y de grupo «Color») según el asset
+const shownKey = () => { const l = layer(); return `${S.sel}|${l?.type}|${Boolean(S.d.frame)}|${isAsset(l) ? assetInfo(l)?.recolor : '-'}`; };
 on(['select', 'open'], () => { showing = shownKey(); build(); });
 on('change', () => {
   const now = shownKey();

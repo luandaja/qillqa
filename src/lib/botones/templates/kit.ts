@@ -1,6 +1,7 @@
 // Herramientas para escribir plantillas. Todo en mm, origen en el centro de la pieza.
 // F = cara visible (50 cuadrado / 58 círculo), side = corte (60 / 69). Lo que pase de la cara se dobla hacia atrás.
 import { SHAPES, print, type ShapeId } from '../config';
+import { assetOf, assetRef } from '../assets';
 import {
   CURVE_K, frameInk, frameWidth, frameWindow, newFrame, newImage, newShape, newText,
   type Background, type FigureId, type Frame, type FrameId, type ImageLayer, type Layer, type ShapeLayer, type TextLayer,
@@ -72,6 +73,19 @@ export const band = (
 export const photo = (size: number, o: Partial<ImageLayer> = {}): ImageLayer => {
   const l = newImage('', size, 1);
   return Object.assign(l, { w: size, name: 'Foto', ...o });
+};
+
+/**
+ * Elemento de la biblioteca (emoji, sticker, bandera, ilustración) como capa de imagen.
+ * `file` = ruta en /botones/assets (`'emoji/llama.svg'`) o id del asset (`'llama'`); `size` = lado largo en mm.
+ * `o.tint` tiñe los assets de una tinta (`recolor`); el resto de `o` (x, y, rot, opacity, flip…) se copia tal cual.
+ */
+export const asset = (file: string, size: number, o: Partial<ImageLayer> = {}): ImageLayer => {
+  const a = assetOf(file);
+  if (!a) throw new Error(`asset desconocido: ${file}`);
+  const aspect = a.w / a.h;
+  const l = newImage(assetRef(a), size, aspect);
+  return Object.assign(l, { w: aspect >= 1 ? size : size * aspect, name: a.label }, o);
 };
 
 /** Marco del catálogo (`FRAMES`) con sus valores por defecto; `o` cambia ancho, colores o el tramo liso (`gap`). */

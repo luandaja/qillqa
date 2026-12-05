@@ -56,7 +56,11 @@ export interface Filter { bright: number; contrast: number; sat: number; mode: M
 export interface Mask { shape: MaskId; size: number; stroke: number; color: string; x?: number; y?: number; h?: number }
 
 interface Base { id: string; x: number; y: number; rot: number; hidden: boolean; name: string; opacity: number; locked?: boolean }
-export interface ImageLayer extends Base { type: 'image'; photo: string; w: number; flip: boolean; filter: Filter; mask: Mask }
+/**
+ * Foto o elemento de la biblioteca. `photo` = id de la foto guardada, `asset:<file>` para un asset de /botones/assets
+ * o '' para un hueco. `tint` tiñe todo el dibujo de un color (solo assets de una tinta, `recolor`).
+ */
+export interface ImageLayer extends Base { type: 'image'; photo: string; w: number; flip: boolean; filter: Filter; mask: Mask; tint?: string }
 export interface TextLayer extends Base {
   type: 'text'; text: string; font: string; weight: number; size: number; color: string;
   spacing: number; curve: number; outline: number; outlineColor: string; shadow: number; shadowColor: string;
@@ -218,6 +222,27 @@ export function applyFilter(src: CanvasImageSource & { width: number; height: nu
     d[i] = r; d[i + 1] = g; d[i + 2] = bl;
   }
   ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+/* ---------- teñir ---------- */
+
+type Src = CanvasImageSource & { width: number; height: number };
+const tints = new WeakMap<object, Map<string, HTMLCanvasElement>>();
+/** El dibujo entero de un solo color (respeta la transparencia). Se guarda por fuente y color. */
+export function tinted(src: Src, color: string): Src {
+  let byColor = tints.get(src);
+  if (!byColor) tints.set(src, (byColor = new Map()));
+  let c = byColor.get(color);
+  if (!c) {
+    c = Object.assign(document.createElement('canvas'), { width: src.width, height: src.height });
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(src, 0, 0);
+    ctx.globalCompositeOperation = 'source-in';
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, c.width, c.height);
+    byColor.set(color, c);
+  }
   return c;
 }
 
@@ -1013,6 +1038,7 @@ export function onFrame(d: Design) {
   };
 }
 
+/** De dónde salen las imágenes: devuelve la imagen lista (teñida y filtrada) o nada si aún no está. */
 export interface Sources { image: (l: ImageLayer) => (CanvasImageSource & { width: number; height: number }) | undefined }
 
 /** Pinta el botón completo en mm × scale, con el origen arriba a la izquierda de la pieza. */

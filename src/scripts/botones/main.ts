@@ -7,7 +7,7 @@ import { duplicateLayer, removeLayer, reorder } from './ops';
 import { fit, render, view, zoomBy } from './stage';
 import './inspector';
 import './cutout';
-import { openPanel, saveAsTemplate, startPanels } from './panels';
+import { openCredits, openPanel, saveAsTemplate, startPanels } from './panels';
 import { closePop, togglePop } from './controls';
 import { downloadPng, openPrint } from './print';
 
@@ -78,7 +78,7 @@ moreMenu.addEventListener('keydown', (e) => {
   else if (e.key === 'End') { e.preventDefault(); list[list.length - 1].focus(); }
   else if (e.key === 'Tab') closePop('outside');
 });
-const MORE: Record<string, () => unknown> = { template: saveAsTemplate, png: downloadPng };
+const MORE: Record<string, () => unknown> = { template: saveAsTemplate, png: downloadPng, credits: openCredits };
 moreMenu.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-more-act]');
   if (!b) return;

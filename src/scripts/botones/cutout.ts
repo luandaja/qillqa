@@ -1,7 +1,7 @@
 // Quitar fondo: varita (por parecido de color), borrador y pincel para recuperar.
 import type { Spot } from '../../lib/botones/config';
 import type { ImageLayer } from '../../lib/botones/model';
-import { bitmaps, commit, ensurePhoto, layer, savePhoto, say } from './state';
+import { bitmaps, commit, ensurePhoto, layer, savePhoto, say, type Picture } from './state';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll<T>(s)];
@@ -9,7 +9,7 @@ const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document
 const dlg = $<HTMLDialogElement>('[data-cutout-dialog]');
 const work = $<HTMLCanvasElement>('[data-cut-canvas]');
 const wctx = work.getContext('2d', { willReadFrequently: true })!;
-let original: ImageBitmap | undefined;
+let original: Picture | undefined;
 let cutHistory: ImageData[] = [];
 let editing: ImageLayer | undefined;
 const tool = () => $<HTMLInputElement>('input[name="herr"]:checked').value;

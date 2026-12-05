@@ -24,6 +24,7 @@ import '@fontsource/press-start-2p/latin-400.css';
 import Base from '../../layouts/Base.astro';
 import { base } from '../../lib/materials';
 import { SHAPES, print } from '../../lib/botones/config';
+import { PACKS } from '../../lib/botones/assets';
 
 const i = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 // '|' separa lo que se agrega al botón (arriba) de lo que lo organiza (abajo).
@@ -72,6 +73,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         <div class="menu" id="menu-mas" role="menu" aria-label="Más acciones" data-more-menu hidden>
           <button type="button" role="menuitem" tabindex="-1" data-more-act="template">Guardar como plantilla</button>
           <button type="button" role="menuitem" tabindex="-1" data-more-act="png">Descargar PNG (300 dpi)</button>
+          <button type="button" role="menuitem" tabindex="-1" data-more-act="credits">Créditos de elementos</button>
         </div>
       </div>
       <button class="boton chico acento" type="button" data-open-print>Imprimir</button>
@@ -99,7 +101,15 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
 
       <section data-panel="elementos" hidden>
         <h2>Elementos</h2>
-        <div class="figuras" data-figures></div>
+        <label class="buscar">
+          <span class="visually-hidden">Buscar elementos</span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5"/><path d="m12.5 12.5 4 4"/></svg>
+          <input type="search" placeholder="Buscar stickers, emoji, banderas…" autocomplete="off" spellcheck="false" data-asset-search />
+        </label>
+        <div class="filtros desliza" data-asset-occasions></div>
+        <p class="nota cambiando" data-asset-replace hidden>Elige el elemento nuevo. <button type="button" class="enlace" data-asset-replace-cancel>Cancelar</button></p>
+        <div class="elementos-secciones" data-asset-sections></div>
+        <p class="nota creditos-pie">Toca para agregar o arrastra al botón. Emoji, stickers, banderas e ilustraciones libres para uso comercial · <button type="button" class="enlace" data-open-credits>Créditos</button></p>
       </section>
 
       <section data-panel="texto" hidden>
@@ -203,6 +213,23 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         </div>
         <p class="nota">Imprime al 100 %, sin «ajustar a la página». En Design Space sube el SVG sin cambiarle el tamaño, usa «Adjuntar» y pon la hoja en la esquina de arriba a la izquierda del tapete.</p>
       </div>
+    </div>
+  </dialog>
+
+  <!-- créditos de los assets -->
+  <dialog class="dialogo creditos" data-credits-dialog aria-labelledby="cred-t">
+    <form method="dialog" class="dialogo-cabeza">
+      <h2 id="cred-t">Créditos de elementos</h2>
+      <button class="icono" value="cancel" aria-label="Cerrar" set:html={ic('<path d="m5 5 10 10M15 5 5 15"/>')} />
+    </form>
+    <div class="creditos-cuerpo">
+      <p class="nota">Los emoji, stickers, banderas e ilustraciones son de colecciones libres que permiten uso comercial. Un botón impreso no necesita llevar créditos.</p>
+      <ul role="list">
+        {Object.values(PACKS).map((p) => (
+          <li><strong>{p.label}</strong> <span class="licencia">{p.license}</span><br /><span>{p.credit}</span> · <a href={p.url} target="_blank" rel="noopener">fuente</a></li>
+        ))}
+      </ul>
+      <p class="nota"><a href={base('botones/assets/LICENSES/README.md')} target="_blank" rel="noopener">Licencias completas y atribuciones</a></p>
     </div>
   </dialog>
 
@@ -373,6 +400,33 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .tarjeta-quitar:focus-visible { outline: 2px solid var(--cantuta); }
 
   .figuras { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); }
+  /* elementos: buscador, secciones y miniaturas de assets */
+  .buscar { position: relative; display: block; }
+  .buscar svg { position: absolute; left: 10px; top: 50%; translate: 0 -50%; width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; pointer-events: none; }
+  .buscar input { width: 100%; box-sizing: border-box; font: inherit; font-size: 0.9rem; padding: 8px 10px 8px 32px; border: 1px solid var(--line); border-radius: 8px; background: #fbfbf9; color: var(--ink); }
+  .buscar input:focus { outline: 2px solid var(--cantuta); outline-offset: 1px; }
+  .elementos-secciones { display: grid; gap: var(--s3); }
+  .elementos-seccion { display: grid; gap: var(--s2); }
+  .seccion-cabeza { display: flex; align-items: center; gap: 6px; }
+  .seccion-cabeza h3 { margin: 0; font-size: 0.86rem; color: var(--ink); }
+  .licencia { font-size: 0.64rem; font-weight: 680; letter-spacing: 0.03em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); text-decoration: none; white-space: nowrap; }
+  a.licencia:hover { color: var(--ink); border-color: var(--muted); }
+  .ver-todo { all: unset; cursor: pointer; margin-left: auto; font-size: 0.76rem; font-weight: 640; color: var(--muted); padding: 2px 4px; border-radius: 6px; }
+  .ver-todo:hover { color: var(--ink); }
+  .ver-todo:focus-visible { outline: 2px solid var(--cantuta); }
+  .assets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .asset { all: unset; cursor: pointer; display: grid; place-items: center; aspect-ratio: 1; border-radius: 8px; }
+  .asset img { width: 70%; height: 70%; object-fit: contain; pointer-events: none; }
+  .asset:hover { background: var(--paper-2); }
+  .asset:active { scale: 0.94; }
+  .asset:focus-visible { outline: 2px solid var(--cantuta); }
+  .enlace { all: unset; cursor: pointer; text-decoration: underline; color: var(--ink); }
+  .enlace:focus-visible { outline: 2px solid var(--cantuta); }
+  .cambiando { background: var(--paper-2); padding: 6px 10px; border-radius: 8px; color: var(--ink); }
+  .creditos-pie { font-size: 0.74rem; }
+  .creditos { width: min(520px, 94vw); }
+  .creditos-cuerpo { display: grid; gap: var(--s3); padding: var(--s4); overflow: auto; }
+  .creditos-cuerpo ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s3); font-size: 0.88rem; line-height: 1.45; }
   .figura { all: unset; cursor: pointer; display: grid; justify-items: center; gap: 4px; padding: var(--s2) 2px; border-radius: 8px; font-size: 0.74rem; color: var(--muted); }
   .figura canvas { width: 48px; height: 48px; }
   .figura:hover { background: var(--paper-2); color: var(--ink); }
@@ -671,5 +725,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
     .panel { width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
     .inspector { border-left: 0; }
     .imprimir-cuerpo { grid-template-columns: 1fr; }
+    /* 16 px: iOS no acerca la página al enfocar */
+    .buscar input { font-size: 16px; }
   }
 </style>

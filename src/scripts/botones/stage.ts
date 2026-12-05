@@ -2,7 +2,8 @@
 import { SHAPES, print } from '../../lib/botones/config';
 import { paint, paintGuides, type Layer } from '../../lib/botones/model';
 import { S, commit, emit, layer, on, select, shape, sources } from './state';
-import { addFile, boxOf, isImage } from './ops';
+import { assetOf } from '../../lib/botones/assets';
+import { addAsset, addFile, boxOf, isAsset, isImage } from './ops';
 
 type Pt = [number, number];
 
@@ -354,10 +355,13 @@ host.addEventListener('dragleave', () => host.classList.remove('soltar'));
 host.addEventListener('drop', (e) => {
   e.preventDefault();
   host.classList.remove('soltar');
+  // un elemento arrastrado desde «Elementos»: queda donde se soltó
+  const asset = assetOf(e.dataTransfer?.getData('application/x-qillqa-asset'));
+  if (asset) return addAsset(asset, toMm(local(e)).map((v) => Math.round(v * 2) / 2) as Pt);
   const file = e.dataTransfer?.files[0];
   if (!file) return;
   const target = hitLayer(local(e));
-  void addFile(file, isImage(target) ? target : undefined);
+  void addFile(file, isImage(target) && !isAsset(target) ? target : undefined);
 });
 
 window.addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target === canvas) { spaceDown = true; e.preventDefault(); canvas.style.cursor = 'grab'; } });

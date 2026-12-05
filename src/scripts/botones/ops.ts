@@ -1,15 +1,23 @@
 // Acciones sobre capas que usan el lienzo, los paneles, el inspector y el teclado.
 import { print } from '../../lib/botones/config';
+import { assetOf, assetRef, isAssetRef, type Asset } from '../../lib/botones/assets';
 import { CURVE_K, coverWidth, layerBox, newImage, uid, type ImageLayer, type Layer } from '../../lib/botones/model';
 import { S, bitmaps, commit, emit, ensureFonts, ensurePhoto, importPhoto, layer, say, select, shape } from './state';
 
 /** Nombre visible de una capa. `named` lo pone el inspector cuando la persona la renombra a mano. */
 export const nameOf = (l: Layer) =>
   (l as Layer & { named?: boolean }).named && l.name.trim() ? l.name
-  : l.type === 'text' ? l.text.split('\n')[0].trim() || 'Texto' : l.type === 'image' ? (l.photo ? 'Imagen' : 'Hueco para foto') : l.name;
+  : l.type === 'text' ? l.text.split('\n')[0].trim() || 'Texto'
+  : l.type === 'image' ? (isAssetRef(l.photo) ? assetOf(l.photo)?.label ?? 'Elemento' : l.photo ? 'Imagen' : 'Hueco para foto') : l.name;
+
+/** ¿La capa es un elemento de la biblioteca (emoji, icono, bandera, ilustración)? */
+export const isAsset = (l?: Layer): l is ImageLayer => l?.type === 'image' && isAssetRef(l.photo);
 
 export const aspectOf = (l: Layer) => {
   if (l.type !== 'image') return 1;
+  // los assets conocen su proporción antes de cargar
+  const a = isAssetRef(l.photo) ? assetOf(l.photo) : undefined;
+  if (a) return a.w / a.h;
   const b = bitmaps.get(l.photo);
   return b ? b.width / b.height : 1;
 };
@@ -75,6 +83,7 @@ export async function placePhoto(id: string, target?: Layer) {
   if (t?.type === 'image') {
     const frame = t.mask.shape !== 'none' ? t.mask : { ...t.mask, shape: 'rect' as const, size: t.w, h: t.w };
     t.photo = id;
+    delete t.tint;
     // la foto cubre el hueco o el recorte
     t.w = coverWidth(frame, aspect, t.w);
     commit();
@@ -84,6 +93,30 @@ export async function placePhoto(id: string, target?: Layer) {
   const l = newImage(id, shape().face, aspect);
   addLayer(l, true);
   say('Imagen agregada.');
+}
+
+/** Agrega un elemento de la biblioteca: lado largo ≈ 45 % de la cara, centrado (o donde se soltó). Un paso de deshacer. */
+export function addAsset(a: Asset, at: [number, number] = [0, 0]) {
+  const long = shape().face * 0.45;
+  const aspect = a.w / a.h;
+  const l: ImageLayer = { ...newImage(assetRef(a), long, aspect), name: a.label, w: aspect >= 1 ? long : long * aspect, x: at[0], y: at[1] };
+  void ensurePhoto(l.photo);
+  addLayer(l);
+  say(`${a.label} agregado.`);
+}
+
+/** Cambia el elemento de una capa conservando su lado largo, su lugar y su color (si el nuevo se puede teñir). */
+export function swapAsset(l: ImageLayer, a: Asset) {
+  const before = aspectOf(l);
+  const long = before >= 1 ? l.w : l.w / before;
+  const aspect = a.w / a.h;
+  l.photo = assetRef(a);
+  l.w = aspect >= 1 ? long : long * aspect;
+  if (!a.recolor) delete l.tint;
+  if (!(l as Layer & { named?: boolean }).named) l.name = a.label;
+  void ensurePhoto(l.photo);
+  commit();
+  say(`Ahora es ${a.label}.`);
 }
 
 export async function addFile(file: File, target?: Layer) {

@@ -1,7 +1,8 @@
 // Estado compartido del editor: diseño abierto, selección, historial, fotos y fuentes.
 // Los módulos (lienzo, paneles, inspector) escuchan eventos y no se llaman entre sí.
 import { SHAPES } from '../../lib/botones/config';
-import { applyFilter, filterKey, plainFilter, uid, upgrade, type Design, type ImageLayer, type Layer } from '../../lib/botones/model';
+import { assetFile, assetOf, isAssetRef } from '../../lib/botones/assets';
+import { applyFilter, filterKey, plainFilter, tinted, uid, upgrade, type Design, type ImageLayer, type Layer } from '../../lib/botones/model';
 import * as store from '../../lib/botones/store';
 
 export type Ev = 'change' | 'select' | 'open' | 'library' | 'photos' | 'view';
@@ -129,15 +130,44 @@ export async function boot(fresh: () => Design) {
 
 /* ---------- fotos ---------- */
 
-export const bitmaps = new Map<string, ImageBitmap>();
+/** Fotos (ImageBitmap) y assets ya pasados a canvas, por id o `asset:<file>`. */
+export type Picture = CanvasImageSource & { width: number; height: number };
+export const bitmaps = new Map<string, Picture>();
 const pending = new Map<string, Promise<void>>();
+
+/** Lado largo con que se rasteriza un asset: 1200 px ≈ 600 dpi a 50 mm, sobra para imprimir. */
+const ASSET_PX = 1200;
+
+/** Un asset de la biblioteca: el SVG público pasado a canvas. No va a IndexedDB ni a «Fotos». */
+async function loadAsset(id: string) {
+  const file = assetFile(id);
+  if (!file) return;
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/botones/assets/${file}`;
+  await img.decode();
+  const a = assetOf(id);
+  const aspect = a ? a.w / a.h : (img.naturalWidth || 1) / (img.naturalHeight || 1);
+  const c = Object.assign(document.createElement('canvas'), {
+    width: Math.round(aspect >= 1 ? ASSET_PX : ASSET_PX * aspect),
+    height: Math.round(aspect >= 1 ? ASSET_PX / aspect : ASSET_PX),
+  });
+  const ctx = c.getContext('2d')!;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, c.width, c.height);
+  return c;
+}
 
 export const ensurePhoto = (id: string) => {
   if (!id || bitmaps.has(id)) return Promise.resolve();
   if (!pending.has(id)) {
-    pending.set(id, store.getPhoto(id).then(async (blob) => {
-      if (blob) { bitmaps.set(id, await createImageBitmap(blob)); emit('photos'); }
-    }));
+    const job = isAssetRef(id)
+      ? loadAsset(id).then((c) => { if (c) { bitmaps.set(id, c); emit('photos'); } })
+      : store.getPhoto(id).then(async (blob) => {
+        if (blob) { bitmaps.set(id, await createImageBitmap(blob)); emit('photos'); }
+      });
+    // sin conexión (o un archivo que ya no está): se salta, y se reintenta la próxima vez
+    pending.set(id, job.catch(() => { pending.delete(id); }));
   }
   return pending.get(id)!;
 };
@@ -146,10 +176,13 @@ export const ensurePhotos = (list: Design[]) =>
   Promise.all(list.flatMap((x) => x.layers.filter((l): l is ImageLayer => l.type === 'image').map((l) => ensurePhoto(l.photo))));
 
 const filtered = new Map<string, { key: string; canvas: HTMLCanvasElement }>();
-export const sourceOf = (l: ImageLayer) => {
-  const bmp = bitmaps.get(l.photo);
-  if (!bmp || plainFilter(l.filter)) return bmp;
-  const key = `${l.photo}|${filterKey(l.filter)}`;
+/** La imagen de una capa lista para pintar: teñida (assets de una tinta) y con su filtro. */
+export const sourceOf = (l: ImageLayer): Picture | undefined => {
+  const raw = bitmaps.get(l.photo);
+  if (!raw) return;
+  const bmp = l.tint ? tinted(raw, l.tint) : raw;
+  if (plainFilter(l.filter)) return bmp;
+  const key = `${l.photo}|${l.tint ?? ''}|${filterKey(l.filter)}`;
   let hit = filtered.get(l.id);
   if (hit?.key !== key) filtered.set(l.id, (hit = { key, canvas: applyFilter(bmp, l.filter) }));
   return hit.canvas;
