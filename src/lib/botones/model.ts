@@ -909,11 +909,17 @@ function paintShape(ctx: CanvasRenderingContext2D, l: ShapeLayer) {
 function paintPlaceholder(ctx: CanvasRenderingContext2D, w: number, h: number) {
   ctx.fillStyle = '#c9cec6';
   ctx.fillRect(-w / 2, -h / 2, w, h);
+  // las rayas, solo dentro del hueco
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(-w / 2, -h / 2, w, h);
+  ctx.clip();
   ctx.strokeStyle = 'rgb(24 33 29 / 0.12)';
   ctx.lineWidth = 0.6;
   ctx.beginPath();
-  for (let x = -w - h; x < w + h; x += 3) { ctx.moveTo(x, -h / 2); ctx.lineTo(x + h, h / 2); }
+  for (let x = -w / 2 - h; x < w / 2; x += 3) { ctx.moveTo(x, -h / 2); ctx.lineTo(x + h, h / 2); }
   ctx.stroke();
+  ctx.restore();
   ctx.fillStyle = 'rgb(24 33 29 / 0.55)';
   ctx.font = `700 ${Math.max(3, Math.min(w, h) * 0.09)}px "Bricolage Grotesque Variable"`;
   ctx.textAlign = 'center';

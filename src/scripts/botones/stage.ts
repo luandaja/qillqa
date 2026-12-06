@@ -126,8 +126,23 @@ export function render() {
   frame = requestAnimationFrame(() => { frame = 0; draw(); });
 }
 
+/** El tapete se mueve y crece con la vista: 1 cm real por cuadro, con una línea por la esquina de la pieza. */
+let gridKey = '';
+function syncMat() {
+  const cm = view.zoom * 10;
+  const key = `${cm.toFixed(2)}|${view.ox.toFixed(1)}|${view.oy.toFixed(1)}`;
+  if (key === gridKey) return;
+  gridKey = key;
+  // las líneas gruesas (cada 5 cm) también pasan por la esquina
+  const mod = (v: number) => ((v % (cm * 5)) + cm * 5) % (cm * 5);
+  host.style.setProperty('--cm', `${cm}px`);
+  host.style.setProperty('--grid-x', `${mod(view.ox)}px`);
+  host.style.setProperty('--grid-y', `${mod(view.oy)}px`);
+}
+
 function draw() {
   if (!S.d) return;
+  syncMat();
   const sh = SHAPES[S.d.shape];
   const { side } = sh;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
