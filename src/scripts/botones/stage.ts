@@ -410,7 +410,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (drag.mode === 'pan') {
     view.ox = drag.from[0] + p[0] - drag.start[0];
     view.oy = drag.from[1] + p[1] - drag.start[1];
-    view.fitted = false;
+    if (view.fitted) { view.fitted = false; emit('view'); }
     canvas.style.cursor = 'grabbing';
     return render();
   }
@@ -514,7 +514,7 @@ canvas.addEventListener('pointerleave', () => { if (hover) { hover = null; rende
 canvas.addEventListener('wheel', (e) => {
   e.preventDefault();
   if (e.ctrlKey || e.metaKey) zoomBy(Math.exp(-e.deltaY * 0.01), local(e));
-  else { view.ox -= e.deltaX; view.oy -= e.deltaY; view.fitted = false; render(); }
+  else { view.ox -= e.deltaX; view.oy -= e.deltaY; if (view.fitted) { view.fitted = false; emit('view'); } render(); }
 }, { passive: false });
 
 canvas.addEventListener('dblclick', (e) => {

@@ -181,6 +181,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
     <main id="contenido" class="escenario tapete" data-stage>
       <canvas data-canvas tabindex="0" aria-label="Lienzo del botón. Arrastra para mover; las manijas escalan y giran; flechas para ajustar."></canvas>
       <p class="leyenda mono"><span class="raya doblez"></span>se dobla <span class="raya segura"></span>zona segura</p>
+      <button type="button" class="recentrar" data-recenter title="Centrar el botón (0)" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.2"/><path d="M10 1.5v3.5M10 15v3.5M1.5 10H5M15 10h3.5"/></svg>Centrar</button>
       <p class="visually-hidden" aria-live="polite" data-say></p>
     </main>
     <div class="aviso" popover="manual" data-toast><span data-toast-text></span><button type="button" data-toast-undo>Deshacer</button></div>
@@ -564,6 +565,16 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .escenario { grid-area: stage; position: relative; overflow: hidden; --cm: 40px; border-radius: 0; }
   .escenario canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
   .escenario.soltar::after { content: 'Suelta la foto'; position: absolute; inset: 16px; display: grid; place-items: center; border: 3px dashed var(--cantuta-soft); border-radius: 16px; font-weight: 700; color: var(--mat-ink); pointer-events: none; }
+  /* aparece cuando la vista se movió o se acercó: vuelve al botón centrado */
+  .recentrar {
+    all: unset; cursor: pointer; position: absolute; right: 14px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px;
+    padding: 7px 12px 7px 10px; border-radius: 999px; background: var(--paper); color: var(--ink); font-size: 0.82rem; font-weight: 650;
+    box-shadow: 0 2px 4px rgb(0 0 0 / 0.2), 0 10px 24px -8px rgb(0 0 0 / 0.5);
+  }
+  .recentrar[hidden] { display: none; }
+  .recentrar:hover { background: #fff; }
+  .recentrar:focus-visible { outline: 2px solid var(--cantuta-soft); outline-offset: 2px; }
+  .recentrar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
   .leyenda { position: absolute; left: 14px; bottom: 10px; margin: 0; font-size: 0.74rem; color: rgb(232 237 230 / 0.8); display: flex; align-items: center; gap: 6px; pointer-events: none; }
   .raya { display: inline-block; width: 1.3rem; border-top: 2px dashed; }
   .raya.doblez { border-color: #e8ede6; }

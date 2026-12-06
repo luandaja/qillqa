@@ -47,6 +47,7 @@ $('[data-redo]').addEventListener('click', redo);
 $('[data-zoom-in]').addEventListener('click', () => zoomBy(1.25));
 $('[data-zoom-out]').addEventListener('click', () => zoomBy(0.8));
 $('[data-zoom-fit]').addEventListener('click', fit);
+$('[data-recenter]').addEventListener('click', () => { fit(); $('[data-stage] canvas').focus(); });
 const guides = $<HTMLButtonElement>('[data-guides]');
 guides.addEventListener('click', () => {
   S.guides = !S.guides;
@@ -97,7 +98,10 @@ function syncTop() {
   $<HTMLButtonElement>('[data-redo]').disabled = !h.redo;
 }
 on(['change', 'open'], syncTop);
-on('view', () => { $('[data-zoom]').textContent = `${Math.round((view.zoom / 3.78) * 100)} %`; });
+on('view', () => {
+  $('[data-zoom]').textContent = `${Math.round((view.zoom / 3.78) * 100)} %`;
+  $('[data-recenter]').hidden = view.fitted;
+});
 
 /* ---------- atajos ---------- */
 
