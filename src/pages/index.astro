@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import { VERSION } from '../lib/version';
 import { MATERIALS, base, mm, type MaterialId } from '../lib/materials';
 
 // lo más nuevo primero
@@ -78,6 +79,7 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
   <footer class="pie">
     <p>Cortados en una Cricut Maker 5.</p>
     <a href="https://github.com/luandaja/qillqa">GitHub</a>
+    <span class="mono version" title="Versión publicada">v{VERSION}</span>
   </footer>
 </Base>
 

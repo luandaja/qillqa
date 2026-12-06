@@ -22,6 +22,7 @@ import '@fontsource/special-elite/latin-400.css';
 import '@fontsource/monoton/latin-400.css';
 import '@fontsource/press-start-2p/latin-400.css';
 import Base from '../../layouts/Base.astro';
+import { VERSION } from '../../lib/version';
 import { base } from '../../lib/materials';
 import { SHAPES, print } from '../../lib/botones/config';
 import { PACKS } from '../../lib/botones/assets';
@@ -77,6 +78,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
           <button type="button" role="menuitem" tabindex="-1" data-more-act="receive">Abrir un código…</button>
           <button type="button" role="menuitem" tabindex="-1" data-more-act="png">Descargar PNG (300 dpi)</button>
           <button type="button" role="menuitem" tabindex="-1" data-more-act="credits">Créditos de elementos</button>
+          <p class="menu-version mono" role="none">qillqa v{VERSION}</p>
         </div>
       </div>
       <button class="boton chico acento" type="button" data-open-print>Imprimir</button>
@@ -381,6 +383,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
     box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.45), 0 2px 6px rgb(0 0 0 / 0.08); padding: 8px; overflow: auto;
   }
   .menu { display: grid; padding: 4px; }
+  .menu-version { margin: 4px 0 0; padding: 8px 10px 4px; border-top: 1px solid var(--paper-2); font-size: 0.72rem; color: var(--muted); }
   .menu [role='menuitem'] { all: unset; cursor: pointer; padding: 9px 10px; border-radius: 8px; font-size: 0.88rem; font-weight: 560; }
   .menu [role='menuitem']:hover, .menu [role='menuitem']:focus { background: var(--paper-2); }
   .menu [role='menuitem']:focus-visible { outline: 2px solid var(--cantuta); outline-offset: -2px; }
