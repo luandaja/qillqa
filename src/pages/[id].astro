@@ -1,11 +1,11 @@
 ---
-import { getCollection } from 'astro:content';
+import { designList } from '../lib/designs';
 import Base from '../layouts/Base.astro';
 import { CRICUT, MATERIALS, base, mm, type MaterialId } from '../lib/materials';
 import { inlineDesign } from '../lib/design-files';
 
 export async function getStaticPaths() {
-  const all = (await getCollection('designs')).sort((a, b) => +b.data.date - +a.data.date || a.data.title.localeCompare(b.data.title));
+  const all = await designList();
   return all.map((entry, i) => ({
     params: { id: entry.id },
     props: { entry, prev: all[i - 1], next: all[i + 1] },

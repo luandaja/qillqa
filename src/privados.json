@@ -1,0 +1,4 @@
+{
+  "$comment": "Diseños que solo se ven en local (pnpm dev) y no se publican. Pon el nombre del archivo de src/content/designs sin .md.",
+  "privados": ["tapa-adviento"]
+}

@@ -1,11 +1,11 @@
 ---
-import { getCollection } from 'astro:content';
+import { designList, isPrivate } from '../lib/designs';
 import Base from '../layouts/Base.astro';
 import { VERSION } from '../lib/version';
 import { MATERIALS, base, mm, type MaterialId } from '../lib/materials';
 
 // lo más nuevo primero
-const designs = (await getCollection('designs')).sort((a, b) => +b.data.date - +a.data.date || a.data.title.localeCompare(b.data.title));
+const designs = await designList();
 const widest = Math.max(...designs.map((d) => d.data.size.w));
 const used = [...new Set(designs.map((d) => d.data.material))] as MaterialId[];
 const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -43,7 +43,7 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
                   style={`--ground: ${m.ground}; --ink-piece: ${m.ink}; --mask: url('${base(`vistas/${d.id}.svg`)}')`}
                   aria-hidden="true"
                 />
-                <span class="pieza-nombre">{d.data.title}</span>
+                <span class="pieza-nombre">{d.data.title}{isPrivate(d.id) && <span class="pieza-privado mono" title="Solo en local: no se publica">privado</span>}</span>
                 <span class="pieza-medida mono">{mm(d.data.size.w)} × {mm(d.data.size.h)} mm</span>
               </a>
             </li>
@@ -250,6 +250,7 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
   .pieza-enlace:hover .pieza-lamina { translate: 0 -3px; box-shadow: 0 2px 2px rgb(0 0 0 / 0.2), 0 18px 30px -10px rgb(0 0 0 / 0.55); }
   .pieza-nombre { font-weight: 640; line-height: 1.2; max-width: max(calc(var(--w) * var(--mm)), 9rem); }
   .pieza-enlace:hover .pieza-nombre { text-decoration: underline; text-decoration-color: var(--cantuta-soft); text-underline-offset: 0.2em; }
+  .pieza-privado { margin-left: 8px; padding: 1px 6px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.7rem; font-weight: 500; vertical-align: 2px; }
   .pieza-medida { font-size: 0.8rem; color: rgb(232 237 230 / 0.78); }
   .escala { margin-top: calc(var(--cm) * 2); font-size: 0.78rem; color: rgb(232 237 230 / 0.78); }
 

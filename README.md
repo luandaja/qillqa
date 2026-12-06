@@ -70,6 +70,7 @@ pnpm install
 pnpm dev      # http://localhost:4321/qillqa/
 pnpm build
 pnpm check    # chequeo de tipos (astro check)
+# diseños privados: sus ids en src/privados.json; se ven con pnpm dev y no se publican
 # versión: subir "version" en package.json antes de publicar; se ve en el pie y en Más ▾
 pnpm test     # happy paths: compartir, plantillas, paletas, recolor, marcos
 ```
