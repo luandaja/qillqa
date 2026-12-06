@@ -67,7 +67,7 @@ export async function openShare(list: Design[]) {
   $<HTMLButtonElement>('[data-share-send]').hidden = !fits || !navigator.canShare?.({ url: link });
   // el botón principal: Enviar si hay hoja de compartir, si no Copiar enlace, si no Copiar código
   const primary = !fits ? 'code' : 'link';
-  for (const b of shareDialog.querySelectorAll<HTMLButtonElement>('[data-share-copy]')) b.classList.toggle('acento', b.dataset.shareCopy === primary && $<HTMLButtonElement>('[data-share-send]').hidden);
+  for (const b of shareDialog.querySelectorAll<HTMLButtonElement>('[data-share-copy]')) b.classList.toggle('acento', b.dataset.shareCopy === primary && $<HTMLButtonElement>('[data-share-send]').hidden === true);
   $<HTMLDetailsElement>('.compartir-codigo').open = false;
   shareDialog.showModal();
   await preview($('[data-share-thumbs]'), list);

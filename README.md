@@ -68,6 +68,7 @@ QILLQA_DESIGNS=public/designs python generadores/tarjeta-andina.py
 pnpm install
 pnpm dev      # http://localhost:4321/qillqa/
 pnpm build
+pnpm check    # chequeo de tipos (astro check)
 pnpm test     # happy paths: compartir, plantillas, paletas, recolor, marcos
 ```
 

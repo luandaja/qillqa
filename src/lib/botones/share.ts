@@ -37,7 +37,7 @@ const fromB64url = (s: string) => {
 async function pipe(bytes: Uint8Array, t: CompressionStream | DecompressionStream, max = Infinity) {
   const out: Uint8Array[] = [];
   let size = 0;
-  const reader = new Blob([bytes]).stream().pipeThrough(t).getReader();
+  const reader = new Blob([bytes as BlobPart]).stream().pipeThrough(t).getReader();
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -157,7 +157,7 @@ function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
   if (x.type === 'text') {
     const t = newText();
     let font = str(x.font, t.font, 80);
-    if (!FAMILIES.includes(font)) { notes.add(`La letra «${font}» no está disponible; usamos otra.`); font = t.font; }
+    if (!(FAMILIES as readonly string[]).includes(font)) { notes.add(`La letra «${font}» no está disponible; usamos otra.`); font = t.font; }
     return {
       ...t, ...base, text: str(x.text, '', 400), font, weight: num(x.weight, 400, 100, 900), size: num(x.size, 9, 0.5, 200),
       color: color(x.color, t.color), spacing: num(x.spacing, 0, -20, 50), curve: num(x.curve, 0, -5000, 5000),

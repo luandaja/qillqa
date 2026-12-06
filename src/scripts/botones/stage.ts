@@ -282,7 +282,8 @@ canvas.addEventListener('pointermove', (e) => {
     canvas.style.cursor = 'grabbing';
     return render();
   }
-  const l = S.d.layers.find((x) => x.id === drag!.id);
+  const dragId = drag.id;
+  const l = S.d.layers.find((x) => x.id === dragId);
   if (!l) return;
   if (drag.mode === 'move') {
     const [mx, my] = toMm(p);
