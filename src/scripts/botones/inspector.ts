@@ -631,10 +631,21 @@ function build() {
   sync(true);
 }
 
-function paintArt(el: HTMLElement, f: Extract<Field, { t: 'choice' }>, t: Target) {
+/**
+ * Las miniaturas (motivos, filtros…) son caras: rehacer 20 por cada paso de un deslizador congela la página.
+ * Al armar el inspector salen al momento; mientras se ajusta un valor, cuando se deja quieto.
+ */
+const artTimers = new WeakMap<HTMLElement, number>();
+const ART_WAIT = 220;
+function paintArt(el: HTMLElement, f: Extract<Field, { t: 'choice' }>, t: Target, now = false) {
   if (!f.art) return;
   const key = f.artKey?.(t) ?? 'static';
+  clearTimeout(artTimers.get(el));
   if (el.dataset.artKey === key) return;
+  if (!now && el.dataset.artKey) {
+    artTimers.set(el, window.setTimeout(() => { if (el.isConnected) paintArt(el, f, target(), true); }, ART_WAIT));
+    return;
+  }
   el.dataset.artKey = key;
   el.querySelectorAll<HTMLElement>('[data-art]').forEach((box) => {
     const art = f.art!(box.dataset.art!, t);
@@ -688,7 +699,7 @@ function sync(full = false) {
       case 'choice': {
         const v = String(read(f, t));
         el.querySelectorAll<HTMLInputElement>('input[type="radio"]').forEach((r) => (r.checked = r.value === v));
-        paintArt(el, f, t);
+        paintArt(el, f, t, full);
         break;
       }
       case 'info':

@@ -36,7 +36,7 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
         {designs.map((d) => {
           const m = MATERIALS[d.data.material];
           return (
-            <li class="pieza" data-material={d.data.material} style={`--w: ${d.data.size.w}; --h: ${d.data.size.h}`}>
+            <li class="pieza" data-material={d.data.material} data-key={`d:${d.id}`} style={`--w: ${d.data.size.w}; --h: ${d.data.size.h}`}>
               <a href={base(`${d.id}/`)} class="pieza-enlace">
                 <span
                   class="lamina pieza-lamina"
@@ -90,15 +90,8 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
   import type { Design } from '../lib/botones/model';
 
   const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
-  const pieces = document.querySelector<HTMLUListElement>('[data-piezas]');
-  // fila propia arriba de los diseños de corte
-  const list = pieces ? document.createElement('ul') : null;
-  if (list && pieces) {
-    list.className = 'mios-lista';
-    list.setAttribute('role', 'list');
-    list.setAttribute('aria-label', 'Mis botones');
-    pieces.before(list);
-  }
+  // mis botones van en el mismo tapete que los diseños de corte (primero, salvo que se reordene)
+  const list = document.querySelector<HTMLUListElement>('[data-piezas]');
   const filter = document.querySelector<HTMLFieldSetElement>('[data-filter]');
   const toastEl = document.querySelector<HTMLElement>('[data-toast]');
   const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -133,6 +126,7 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
     const li = document.createElement('li');
     li.className = 'pieza mio';
     li.dataset.material = 'botones';
+    li.dataset.key = `b:${d.id}`;
     li.style.setProperty('--w', String(sh.face));
     li.style.setProperty('--h', String(sh.face));
     const src = thumb ? URL.createObjectURL(thumb) : '';
@@ -150,12 +144,14 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
       mine = mine.filter((x) => x !== d);
       chip();
       (next?.querySelector<HTMLElement>('.mio-quitar, a') ?? list?.querySelector<HTMLElement>('a'))?.focus();
+      saveOrder();
       toast(`«${d.name}» borrado.`, async () => {
         await store.putDesign(d);
         if (thumb) await store.putThumb(d.id, thumb);
         mine.push(d);
         list?.insertBefore(li, next && next.parentNode === list ? next : null);
         chip();
+        saveOrder();
       });
     });
     return li;
@@ -169,13 +165,99 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
     mine = (await store.allDesigns().catch(() => [] as Design[])).filter((d) => !d.template && d.layers).sort((a, b) => b.updated - a.updated);
     if (!mine.length) return;
     const thumbs = await Promise.all(mine.map((d) => store.getThumb(d.id).catch(() => undefined)));
-    list.append(...mine.map((d, i) => item(d, thumbs[i])));
+    list.prepend(...mine.map((d, i) => item(d, thumbs[i])));
+    applyOrder();
     chip();
     // respeta el filtro elegido
     const value = filter?.querySelector<HTMLInputElement>(':checked')?.value;
     if (value) filter?.dispatchEvent(new Event('change', { bubbles: true }));
   }
+
+  /* ---------- reordenar el tapete (arrastrar en escritorio; Alt + flechas con teclado) ---------- */
+
+  const ORDER_KEY = 'qillqa:portada:orden';
+  const items = () => [...(list?.querySelectorAll<HTMLLIElement>(':scope > li[data-key]') ?? [])];
+  function saveOrder() {
+    try { localStorage.setItem(ORDER_KEY, JSON.stringify(items().map((li) => li.dataset.key))); } catch {}
+  }
+  /** Pone las piezas en el orden guardado; las nuevas (no guardadas) quedan donde estaban, al principio. */
+  function applyOrder() {
+    if (!list) return;
+    let saved: string[] = [];
+    try { saved = JSON.parse(localStorage.getItem(ORDER_KEY) ?? '[]'); } catch {}
+    if (!Array.isArray(saved) || !saved.length) return;
+    const byKey = new Map(items().map((li) => [li.dataset.key!, li]));
+    const known = saved.map((k) => byKey.get(k)).filter((li): li is HTMLLIElement => Boolean(li));
+    const fresh = items().filter((li) => !saved.includes(li.dataset.key!));
+    list.append(...fresh, ...known);
+  }
+  applyOrder();
   void showMine();
+
+  /** Anima el cambio de lugar de las piezas (de donde estaban a donde quedaron). */
+  function flip(change: () => void) {
+    const before = new Map(items().map((li) => [li, li.getBoundingClientRect()]));
+    change();
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    for (const [li, r] of before) {
+      const now = li.getBoundingClientRect();
+      const dx = r.left - now.left, dy = r.top - now.top;
+      if (dx || dy) li.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 200, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
+    }
+  }
+
+  if (list && matchMedia('(pointer: fine)').matches) {
+    let dragged: HTMLLIElement | null = null;
+    let moved = false;
+    list.classList.add('reordenable');
+    const mark = () => items().forEach((li) => (li.draggable = true));
+    mark();
+    new MutationObserver(mark).observe(list, { childList: true });
+    list.addEventListener('dragstart', (e) => {
+      const li = (e.target as HTMLElement).closest<HTMLLIElement>('li[data-key]');
+      if (!li || !e.dataTransfer) return;
+      dragged = li;
+      moved = false;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', li.dataset.key!);
+      // la imagen que arrastra el cursor es la lámina, sin el nombre
+      const pic = li.querySelector<HTMLElement>('.pieza-lamina, .mio-lamina');
+      if (pic) e.dataTransfer.setDragImage(pic, pic.offsetWidth / 2, pic.offsetHeight / 2);
+      requestAnimationFrame(() => li.classList.add('arrastrando'));
+    });
+    list.addEventListener('dragover', (e) => {
+      if (!dragged) return;
+      e.preventDefault();
+      const over = (e.target as HTMLElement).closest<HTMLLIElement>('li[data-key]');
+      if (!over || over === dragged || over.getAnimations().length) return;
+      const r = over.getBoundingClientRect();
+      const after = e.clientX > r.left + r.width / 2;
+      const ref = after ? over.nextElementSibling : over;
+      if (ref === dragged || dragged.nextElementSibling === ref) return;
+      flip(() => list.insertBefore(dragged!, ref));
+      moved = true;
+    });
+    list.addEventListener('drop', (e) => e.preventDefault());
+    list.addEventListener('dragend', () => {
+      dragged?.classList.remove('arrastrando');
+      if (moved) saveOrder();
+      dragged = null;
+    });
+  }
+
+  // teclado: Alt + ← / → mueve la pieza enfocada
+  list?.addEventListener('keydown', (e) => {
+    if (!e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    const li = (e.target as HTMLElement).closest<HTMLLIElement>('li[data-key]');
+    if (!li) return;
+    e.preventDefault();
+    const sib = e.key === 'ArrowLeft' ? li.previousElementSibling : li.nextElementSibling?.nextElementSibling ?? null;
+    if (e.key === 'ArrowLeft' && !sib) return;
+    if (e.key === 'ArrowRight' && !li.nextElementSibling) return;
+    flip(() => list.insertBefore(li, sib));
+    (e.target as HTMLElement).focus();
+    saveOrder();
+  });
 
   // filtro por material: oculta en la mesa y en la tabla
   filter?.addEventListener('change', (e) => {
@@ -281,11 +363,8 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
 
 <style is:global>
   /* mis botones en el tapete (se crean en el navegador; por eso los estilos son globales) */
-  .mios-lista {
-    list-style: none; margin: 0 0 calc(var(--cm) * 2); padding: 0;
-    display: flex; flex-wrap: wrap; align-items: flex-end; gap: calc(var(--cm) * 1.5) calc(var(--cm) * 2);
-  }
-  .mios-lista:not(:has(> li:not([hidden]))) { display: none; }
+  .reordenable > li { cursor: grab; }
+  .reordenable > li.arrastrando { opacity: 0.35; }
   .pieza.mio { position: relative; }
   .pieza.mio[hidden] { display: none; }
   .mio-enlace { display: grid; gap: var(--s2); text-decoration: none; color: var(--mat-ink); }
