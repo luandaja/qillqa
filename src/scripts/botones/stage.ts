@@ -1,10 +1,10 @@
 // Lienzo: zoom, paneo, seleccionar, mover con imán, escalar y girar con manijas.
 import { SHAPES, print, shapePath } from '../../lib/botones/config';
 import { paint, paintGuides, type Layer } from '../../lib/botones/model';
-import { S, commit, emit, layer, on, picked, pickedIds, select, selectMany, shape, sources } from './state';
+import { S, commit, emit, layer, on, picked, pickedIds, say, select, selectMany, shape, sources } from './state';
 import { boundsOf, groupIds, moveLayer, rotateLayer, scaleLayer } from '../../lib/botones/group';
-import { assetOf } from '../../lib/botones/assets';
-import { addAsset, addFile, boxOf, isAsset, isImage } from './ops';
+import { assetOf, isAssetRef } from '../../lib/botones/assets';
+import { addAsset, addFile, boxOf, isImage } from './ops';
 
 type Pt = [number, number];
 
@@ -523,20 +523,41 @@ canvas.addEventListener('dblclick', (e) => {
   if (l?.type === 'image' && !l.photo) document.querySelector<HTMLButtonElement>('[data-act="replace-photo"]')?.click();
 });
 
-// soltar fotos: sobre un hueco lo llena, si no agrega una capa
+// soltar fotos: sobre un hueco (o una foto recortada) la pone ahí; si no, capa nueva donde se soltó, elegida para editarla
+const hasFiles = (e: DragEvent) => [...(e.dataTransfer?.types ?? [])].includes('Files');
 host.addEventListener('dragover', (e) => { e.preventDefault(); host.classList.add('soltar'); });
-host.addEventListener('dragleave', () => host.classList.remove('soltar'));
+host.addEventListener('dragleave', (e) => { if (!host.contains(e.relatedTarget as Node)) host.classList.remove('soltar'); });
 host.addEventListener('drop', (e) => {
   e.preventDefault();
+  e.stopPropagation();
   host.classList.remove('soltar');
   // un elemento arrastrado desde «Elementos»: queda donde se soltó
   const asset = assetOf(e.dataTransfer?.getData('application/x-qillqa-asset'));
-  if (asset) return addAsset(asset, toMm(local(e)).map((v) => Math.round(v * 2) / 2) as Pt);
-  const file = e.dataTransfer?.files[0];
-  if (!file) return;
-  const target = hitLayer(local(e));
-  void addFile(file, isImage(target) && !isAsset(target) ? target : undefined);
+  const at = toMm(local(e));
+  if (asset) return addAsset(asset, at.map((v) => Math.round(v * 2) / 2) as Pt);
+  void dropFiles([...(e.dataTransfer?.files ?? [])], at, hitLayer(local(e)));
 });
+// fuera del lienzo (paneles, inspector): también se acepta, en vez de que el navegador abra la imagen
+document.addEventListener('dragover', (e) => { if (hasFiles(e)) { e.preventDefault(); host.classList.add('soltar'); } });
+document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) host.classList.remove('soltar'); });
+document.addEventListener('drop', (e) => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  host.classList.remove('soltar');
+  void dropFiles([...(e.dataTransfer?.files ?? [])], [0, 0]);
+});
+
+async function dropFiles(files: File[], at: Pt, over?: Layer) {
+  const images = files.filter((f) => f.type.startsWith('image/'));
+  if (!images.length) { if (files.length) say('Solo se pueden soltar imágenes (JPG, PNG, WebP…).'); return; }
+  say(images.length > 1 ? `Subiendo ${images.length} fotos…` : 'Subiendo la foto…');
+  // la primera llena el hueco o la foto recortada de debajo; las demás van en capas nuevas, corridas un poco
+  const img = isImage(over) ? over : undefined;
+  const slot = img && !isAssetRef(img.photo) && (!img.photo || img.mask.shape !== 'none') ? img : undefined;
+  for (const [i, file] of images.entries()) {
+    await addFile(file, i === 0 ? slot : undefined, { drop: true, at: [at[0] + i * 4, at[1] + i * 4] });
+  }
+}
 
 window.addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target === canvas) { spaceDown = true; e.preventDefault(); canvas.style.cursor = 'grab'; } });
 window.addEventListener('keyup', (e) => { if (e.code === 'Space') { spaceDown = false; canvas.style.cursor = 'default'; } });

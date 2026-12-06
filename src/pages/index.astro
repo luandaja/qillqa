@@ -173,13 +173,24 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
     if (value) filter?.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
-  /* ---------- reordenar el tapete (arrastrar en escritorio; Alt + flechas con teclado) ---------- */
+  /* ---------- el tapete: orden automático o piezas sueltas donde las dejes ---------- */
+  // Orden automático: las piezas fluyen en filas (Alt + ← → las reordena).
+  // En escritorio, arrastrar una pieza la suelta en el tapete: queda donde la dejes, encima de otras si quieres.
+  // Clic derecho en el tapete: «Ordenar automáticamente», «Traer al frente», «Enviar al fondo».
 
   const ORDER_KEY = 'qillqa:portada:orden';
+  const FREE_KEY = 'qillqa:portada:tapete';
+  type Spot = { x: number; y: number; z: number };
   const items = () => [...(list?.querySelectorAll<HTMLLIElement>(':scope > li[data-key]') ?? [])];
+  const canFree = matchMedia('(pointer: fine)').matches;
+  let spots: Record<string, Spot> | null = null;
+  try { const v = JSON.parse(localStorage.getItem(FREE_KEY) ?? 'null'); if (v && typeof v === 'object') spots = v; } catch {}
+
   function saveOrder() {
     try { localStorage.setItem(ORDER_KEY, JSON.stringify(items().map((li) => li.dataset.key))); } catch {}
   }
+  const saveSpots = () => { try { spots ? localStorage.setItem(FREE_KEY, JSON.stringify(spots)) : localStorage.removeItem(FREE_KEY); } catch {} };
+
   /** Pone las piezas en el orden guardado; las nuevas (no guardadas) quedan donde estaban, al principio. */
   function applyOrder() {
     if (!list) return;
@@ -191,8 +202,46 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
     const fresh = items().filter((li) => !saved.includes(li.dataset.key!));
     list.append(...fresh, ...known);
   }
-  applyOrder();
-  void showMine();
+
+  /** px de pantalla por mm del tapete (las piezas están a escala). */
+  const mmPx = () => {
+    const li = items().find((x) => !x.hidden);
+    const pic = li?.querySelector<HTMLElement>('.pieza-lamina, .mio-lamina');
+    return pic && li ? pic.getBoundingClientRect().width / Number(li.style.getPropertyValue('--w')) : 2;
+  };
+
+  /** Dónde está cada pieza ahora en el orden automático (para soltarlas sin que salten). */
+  function captureFlow(): Record<string, Spot> {
+    const k = mmPx(), box = list!.getBoundingClientRect();
+    return Object.fromEntries(items().map((li, i) => {
+      const r = li.getBoundingClientRect();
+      return [li.dataset.key!, { x: (r.left - box.left) / k, y: (r.top - box.top) / k, z: i }];
+    }));
+  }
+
+  /** Dibuja el modo actual: sueltas (con su lugar) o en filas. */
+  function layout() {
+    if (!list) return;
+    const free = Boolean(spots) && canFree;
+    list.classList.toggle('libre', free);
+    if (!free) {
+      items().forEach((li) => { li.style.removeProperty('--x'); li.style.removeProperty('--y'); li.style.zIndex = ''; });
+      list.style.removeProperty('--alto');
+      return;
+    }
+    const k = mmPx();
+    const top = Math.max(0, ...Object.values(spots!).map((s) => s.z));
+    let alto = 0;
+    items().forEach((li, i) => {
+      // una pieza nueva aparece arriba a la izquierda, encima de las demás
+      const s = (spots![li.dataset.key!] ??= { x: i * 4, y: 0, z: top + 1 + i });
+      li.style.setProperty('--x', String(Math.max(0, s.x)));
+      li.style.setProperty('--y', String(Math.max(0, s.y)));
+      li.style.zIndex = String(s.z);
+      if (!li.hidden) alto = Math.max(alto, s.y + li.offsetHeight / k);
+    });
+    list.style.setProperty('--alto', String(Math.ceil(alto + 4)));
+  }
 
   /** Anima el cambio de lugar de las piezas (de donde estaban a donde quedaron). */
   function flip(change: () => void) {
@@ -202,55 +251,138 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
     for (const [li, r] of before) {
       const now = li.getBoundingClientRect();
       const dx = r.left - now.left, dy = r.top - now.top;
-      if (dx || dy) li.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 200, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
+      if (dx || dy) li.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: 240, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
     }
   }
 
-  if (list && matchMedia('(pointer: fine)').matches) {
-    let dragged: HTMLLIElement | null = null;
-    let moved = false;
-    list.classList.add('reordenable');
-    const mark = () => items().forEach((li) => (li.draggable = true));
-    mark();
-    new MutationObserver(mark).observe(list, { childList: true });
-    list.addEventListener('dragstart', (e) => {
+  /** Vuelve a las filas, en el orden en que se leen las piezas sueltas (de arriba abajo, de izquierda a derecha). */
+  function autoArrange() {
+    if (!list) return;
+    flip(() => {
+      if (spots) {
+        const s = spots;
+        const row = (li: HTMLLIElement) => Math.round((s[li.dataset.key!]?.y ?? 0) / 30);
+        list.append(...items().sort((a, b) => row(a) - row(b) || (s[a.dataset.key!]?.x ?? 0) - (s[b.dataset.key!]?.x ?? 0)));
+      }
+      spots = null;
+      layout();
+    });
+    saveSpots();
+    saveOrder();
+  }
+
+  const raise = (li: HTMLLIElement, front: boolean) => {
+    if (!spots) return;
+    const zs = Object.values(spots).map((s) => s.z);
+    spots[li.dataset.key!].z = front ? Math.max(...zs) + 1 : Math.min(...zs) - 1;
+    layout();
+    saveSpots();
+  };
+
+  applyOrder();
+  layout();
+  void showMine().then(layout);
+  addEventListener('resize', layout);
+
+  if (list && canFree) {
+    list.classList.add('movible');
+    // los enlaces e imágenes no se arrastran como enlace: la pieza entera se mueve
+    list.addEventListener('dragstart', (e) => e.preventDefault());
+    let drag: { li: HTMLLIElement; sx: number; sy: number; from: Spot; k: number; moved: boolean } | null = null;
+    let swallowClick = false;
+    list.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.pointerType !== 'mouse') return;
       const li = (e.target as HTMLElement).closest<HTMLLIElement>('li[data-key]');
-      if (!li || !e.dataTransfer) return;
-      dragged = li;
-      moved = false;
-      e.dataTransfer.effectAllowed = 'move';
-      e.dataTransfer.setData('text/plain', li.dataset.key!);
-      // la imagen que arrastra el cursor es la lámina, sin el nombre
-      const pic = li.querySelector<HTMLElement>('.pieza-lamina, .mio-lamina');
-      if (pic) e.dataTransfer.setDragImage(pic, pic.offsetWidth / 2, pic.offsetHeight / 2);
-      requestAnimationFrame(() => li.classList.add('arrastrando'));
+      if (!li || (e.target as HTMLElement).closest('.mio-quitar')) return;
+      const k = mmPx();
+      const from = spots?.[li.dataset.key!] ?? { x: 0, y: 0, z: 0 };
+      drag = { li, sx: e.clientX, sy: e.clientY, from: { ...from }, k, moved: false };
     });
-    list.addEventListener('dragover', (e) => {
-      if (!dragged) return;
+    addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      if (!drag.moved) {
+        if (Math.hypot(dx, dy) < 5) return;
+        // primer arrastre: todas quedan sueltas donde estaban
+        if (!spots) { spots = captureFlow(); layout(); }
+        drag.from = { ...spots[drag.li.dataset.key!] };
+        drag.moved = true;
+        drag.li.classList.add('arrastrando');
+        raise(drag.li, true);
+        drag.from.z = spots[drag.li.dataset.key!].z;
+      }
+      const maxX = (list.clientWidth - drag.li.offsetWidth) / drag.k;
+      const s = spots![drag.li.dataset.key!];
+      s.x = Math.round(Math.min(Math.max(0, drag.from.x + dx / drag.k), Math.max(0, maxX)));
+      s.y = Math.round(Math.max(0, drag.from.y + dy / drag.k));
+      drag.li.style.setProperty('--x', String(s.x));
+      drag.li.style.setProperty('--y', String(s.y));
+    });
+    addEventListener('pointerup', () => {
+      if (!drag) return;
+      if (drag.moved) {
+        drag.li.classList.remove('arrastrando');
+        swallowClick = true;
+        setTimeout(() => (swallowClick = false), 0);
+        layout();
+        saveSpots();
+      }
+      drag = null;
+    });
+    // soltar una pieza no la abre
+    list.addEventListener('click', (e) => { if (swallowClick) { e.preventDefault(); e.stopPropagation(); } }, true);
+
+    // menú del clic derecho
+    const menu = document.createElement('div');
+    menu.className = 'tapete-menu';
+    menu.setAttribute('popover', '');
+    menu.setAttribute('role', 'menu');
+    document.body.append(menu);
+    const mesa = list.closest<HTMLElement>('.mesa') ?? list;
+    mesa.addEventListener('contextmenu', (e) => {
+      const li = (e.target as HTMLElement).closest<HTMLLIElement>('li[data-key]');
       e.preventDefault();
-      const over = (e.target as HTMLElement).closest<HTMLLIElement>('li[data-key]');
-      if (!over || over === dragged || over.getAnimations().length) return;
-      const r = over.getBoundingClientRect();
-      const after = e.clientX > r.left + r.width / 2;
-      const ref = after ? over.nextElementSibling : over;
-      if (ref === dragged || dragged.nextElementSibling === ref) return;
-      flip(() => list.insertBefore(dragged!, ref));
-      moved = true;
+      const acts: [string, () => void, boolean][] = [
+        ['Ordenar automáticamente', autoArrange, Boolean(spots)],
+        ['Traer al frente', () => li && raise(li, true), Boolean(spots && li)],
+        ['Enviar al fondo', () => li && raise(li, false), Boolean(spots && li)],
+      ];
+      menu.replaceChildren(...acts.map(([label, run, on]) => {
+        const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label, disabled: !on });
+        b.setAttribute('role', 'menuitem');
+        b.addEventListener('click', () => { menu.hidePopover(); run(); });
+        return b;
+      }));
+      menu.style.left = `${Math.min(e.clientX, innerWidth - 220)}px`;
+      menu.style.top = `${Math.min(e.clientY, innerHeight - 140)}px`;
+      menu.showPopover();
+      menu.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
     });
-    list.addEventListener('drop', (e) => e.preventDefault());
-    list.addEventListener('dragend', () => {
-      dragged?.classList.remove('arrastrando');
-      if (moved) saveOrder();
-      dragged = null;
+    menu.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault();
+      const all = [...menu.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')];
+      const i = all.indexOf(document.activeElement as HTMLButtonElement);
+      all[(i + (e.key === 'ArrowDown' ? 1 : -1) + all.length) % all.length]?.focus();
     });
   }
 
-  // teclado: Alt + ← / → mueve la pieza enfocada
+  // teclado: Alt + flechas. En filas reordena; sueltas, mueve la pieza 1 cm
   list?.addEventListener('keydown', (e) => {
-    if (!e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    if (!e.altKey || !e.key.startsWith('Arrow')) return;
     const li = (e.target as HTMLElement).closest<HTMLLIElement>('li[data-key]');
     if (!li) return;
     e.preventDefault();
+    if (spots && canFree) {
+      const s = spots[li.dataset.key!];
+      const step: Record<string, [number, number]> = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] };
+      s.x = Math.max(0, s.x + step[e.key][0]);
+      s.y = Math.max(0, s.y + step[e.key][1]);
+      layout();
+      saveSpots();
+      return;
+    }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
     const sib = e.key === 'ArrowLeft' ? li.previousElementSibling : li.nextElementSibling?.nextElementSibling ?? null;
     if (e.key === 'ArrowLeft' && !sib) return;
     if (e.key === 'ArrowRight' && !li.nextElementSibling) return;
@@ -363,8 +495,22 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
 
 <style is:global>
   /* mis botones en el tapete (se crean en el navegador; por eso los estilos son globales) */
-  .reordenable > li { cursor: grab; }
-  .reordenable > li.arrastrando { opacity: 0.35; }
+  .movible > li { cursor: grab; }
+  .movible > li.arrastrando { cursor: grabbing; }
+  .movible > li.arrastrando .pieza-lamina, .movible > li.arrastrando .mio-lamina { translate: 0 -4px; box-shadow: 0 4px 4px rgb(0 0 0 / 0.2), 0 26px 40px -12px rgb(0 0 0 / 0.6); }
+  .movible { user-select: none; }
+  /* sueltas: cada pieza en su lugar (en mm del tapete, así escalan con la pantalla) */
+  .piezas.libre { display: block; position: relative; height: calc(var(--alto, 0) * var(--mm)); }
+  .piezas.libre > li { position: absolute; left: calc(var(--x, 0) * var(--mm)); top: calc(var(--y, 0) * var(--mm)); }
+  .tapete-menu {
+    position: fixed; inset: auto; margin: 0; min-width: 200px; padding: 4px; display: none;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink);
+    box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.35);
+  }
+  .tapete-menu:popover-open { display: grid; }
+  .tapete-menu button { all: unset; cursor: pointer; padding: 8px 10px; border-radius: 6px; font-size: 0.88rem; font-weight: 560; }
+  .tapete-menu button:hover:not(:disabled), .tapete-menu button:focus-visible { background: var(--paper-2); }
+  .tapete-menu button:disabled { opacity: 0.4; cursor: default; }
   .pieza.mio { position: relative; }
   .pieza.mio[hidden] { display: none; }
   .mio-enlace { display: grid; gap: var(--s2); text-decoration: none; color: var(--mat-ink); }

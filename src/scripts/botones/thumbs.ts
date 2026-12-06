@@ -114,7 +114,8 @@ function smallPhoto(photo: string) {
 
 /** Miniatura de la foto con un filtro: para elegir el estilo viéndolo. */
 export function filterThumb(photo: string, f: Filter) {
-  const out = applyFilter(smallPhoto(photo), f);
+  // en una miniatura de 64 px el semitono necesita puntos más grandes para verse
+  const out = applyFilter(smallPhoto(photo), f.mode === 'halftone' ? { ...f, dots: Math.min(f.dots ?? 60, 14) } : f);
   out.className = 'filtro-mini';
   return out;
 }

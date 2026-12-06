@@ -1,6 +1,7 @@
 // Un botón: fondo + capas (imágenes, textos y formas). Todo en mm, con el origen en el centro de la pieza.
 import { SHAPES, print, shapePath, type ShapeId } from './config';
-import { hex, luma, mix } from './color';
+import { luma, mix } from './color';
+import { filterPixels } from './filters';
 import { FRAMES, frameWindow, paintFrame, type Frame } from './frames';
 
 export {
@@ -49,10 +50,14 @@ export const PATTERNS_C: readonly PatternId[] = ['tocapu', 'estrellas', 'confeti
 export const MASKS = { none: 'Sin forma', circle: 'Círculo', rounded: 'Redondeado', arch: 'Arco', star: 'Estrella', heart: 'Corazón', rect: 'Rectángulo' } as const;
 export type MaskId = keyof typeof MASKS;
 
-export const MODES = { color: 'Color', bn: 'Blanco y negro', sepia: 'Sepia', duo: 'Duotono', poster: 'Posterizar' } as const;
+export const MODES = {
+  color: 'Color', bn: 'Blanco y negro', sepia: 'Sepia', vintage: 'Vintage', duo: 'Duotono', tri: 'Tritono',
+  stencil: 'Esténcil', halftone: 'Semitono', poster: 'Posterizar',
+} as const;
 export type ModeId = keyof typeof MODES;
 
-export interface Filter { bright: number; contrast: number; sat: number; mode: ModeId; dark: string; light: string; levels: number }
+/** `mid`: tono medio del tritono; `cut`: umbral del esténcil (0–100); `dots`: puntos a lo ancho del semitono. */
+export interface Filter { bright: number; contrast: number; sat: number; mode: ModeId; dark: string; light: string; levels: number; mid?: string; cut?: number; dots?: number }
 /** Recorte de la foto: `size` = ancho; `h` = alto (solo rectángulo); `x`,`y` = centro del recorte (por defecto el centro de la pieza); `rot` = giro en grados (al girar un grupo). */
 export interface Mask { shape: MaskId; size: number; stroke: number; color: string; x?: number; y?: number; h?: number; rot?: number }
 
@@ -198,7 +203,7 @@ export function upgrade(d: Design) {
 
 export { mix };
 
-export const filterKey = (f: Filter) => `${f.bright}|${f.contrast}|${f.sat}|${f.mode}|${f.dark}|${f.light}|${f.levels}`;
+export const filterKey = (f: Filter) => `${f.bright}|${f.contrast}|${f.sat}|${f.mode}|${f.dark}|${f.light}|${f.levels}|${f.mid}|${f.cut}|${f.dots}`;
 export const plainFilter = (f: Filter) => f.mode === 'color' && !f.bright && !f.contrast && !f.sat;
 
 /** Aplica el filtro píxel a píxel (igual en la vista y en la impresión). */
@@ -208,31 +213,7 @@ export function applyFilter(src: CanvasImageSource & { width: number; height: nu
   ctx.drawImage(src, 0, 0);
   if (plainFilter(f)) return c;
   const img = ctx.getImageData(0, 0, c.width, c.height);
-  const d = img.data;
-  const b = f.bright * 1.28;
-  const k = f.contrast >= 0 ? 1 + f.contrast / 50 : 1 + f.contrast / 100;
-  const s = 1 + f.sat / 100;
-  const [dr, dg, db] = hex(f.dark);
-  const [lr, lg, lb] = hex(f.light);
-  const steps = Math.max(2, f.levels) - 1;
-  for (let i = 0; i < d.length; i += 4) {
-    let r = (d[i] - 128) * k + 128 + b;
-    let g = (d[i + 1] - 128) * k + 128 + b;
-    let bl = (d[i + 2] - 128) * k + 128 + b;
-    const y = 0.299 * r + 0.587 * g + 0.114 * bl;
-    r = y + (r - y) * s; g = y + (g - y) * s; bl = y + (bl - y) * s;
-    if (f.mode === 'bn') { r = g = bl = y; }
-    else if (f.mode === 'sepia') { r = y * 1.07 + 20; g = y * 0.95 + 8; bl = y * 0.78 - 4; }
-    else if (f.mode === 'duo') {
-      const t = Math.min(1, Math.max(0, y / 255));
-      r = dr + (lr - dr) * t; g = dg + (lg - dg) * t; bl = db + (lb - db) * t;
-    } else if (f.mode === 'poster') {
-      r = Math.round((r / 255) * steps) * (255 / steps);
-      g = Math.round((g / 255) * steps) * (255 / steps);
-      bl = Math.round((bl / 255) * steps) * (255 / steps);
-    }
-    d[i] = r; d[i + 1] = g; d[i + 2] = bl;
-  }
+  filterPixels(img.data, c.width, c.height, f);
   ctx.putImageData(img, 0, 0);
   return c;
 }

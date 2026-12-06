@@ -1,7 +1,8 @@
 // Inspector: los controles salen de un esquema por tipo de capa. Para un tipo nuevo, basta agregar su esquema.
 import { FIGURES, FIGURE_PARAMS, FRAMES, FRAME_WIDTH, FRAME_FIXED, FRAME_DENS, FRAME_GAP_SIZE, FRAME_PALETTES, frameInk, onFrame, type FrameGap, type FrameId, MASKS, MODES, PATTERNS, PATTERNS_C, accentOf, mix, type FigureId, type Layer, type LayerType, type PatternId, type TextLayer } from '../../lib/botones/model';
 import { S, bitmaps, commit, ensureFonts, esc, isIllo, layer, on, picked, say, shape } from './state';
-import { ILLO_DEFAULT, fillOf, type Background, type Fill } from '../../lib/botones/model';
+import { ILLO_DEFAULT, fillOf, filterKey, type Background, type Fill, type ImageLayer } from '../../lib/botones/model';
+import { FILTER_PRESETS, isPreset, midOf, usesInks, withPreset } from '../../lib/botones/filters';
 import { ACTIONS, addLayer, boxOf, duplicatePicked, fillTarget, groupPicked, isAsset, nameOf, pickedIsGroup, removePicked, toggle, ungroupPicked } from './ops';
 import { boundsOf, moveLayer } from '../../lib/botones/group';
 import { onBand } from '../../lib/botones/templates/kit';
@@ -104,7 +105,7 @@ const MASK_ICON: Record<string, string> = {
   }).join('')}Z"/>`,
   heart: '<path d="M10 16.5C4.2 12.6 2.6 9.6 3.6 7.1c1-2.5 4.4-3 6.4-.6 2-2.4 5.4-1.9 6.4.6 1 2.5-.6 5.5-6.4 9.4Z"/>',
 };
-const MODE_SHORT: Record<string, string> = { color: 'Color', bn: 'BN', sepia: 'Sepia', duo: 'Duotono', poster: 'Póster' };
+const MODE_SHORT: Record<string, string> = { color: 'Color', bn: 'BN', sepia: 'Sepia', vintage: 'Vintage', duo: 'Duotono', tri: 'Tritono', stencil: 'Esténcil', halftone: 'Semitono', poster: 'Póster' };
 
 function arc(l: Target, where: 'top' | 'bottom') { ACTIONS[where === 'top' ? 'arc-top' : 'arc-bottom'](l as Layer); }
 
@@ -180,16 +181,33 @@ export const SCHEMA: Record<LayerType, Group[]> = {
       ],
     },
     {
+      title: 'Estilos listos',
+      fields: [
+        {
+          // un toque: modo + colores + ajustes que combinan bien; después se puede afinar en «Estilo»
+          t: 'choice', look: 'thumbs', k: 'filter.preset', label: 'Estilos listos', hideLabel: true, cols: 4,
+          options: FILTER_PRESETS.map((p) => [p.id, p.name] as Opt),
+          get: (l) => FILTER_PRESETS.find((p) => isPreset((l as ImageLayer).filter, p))?.id ?? '',
+          put: (l, v) => { const p = FILTER_PRESETS.find((x) => x.id === v); if (p) (l as ImageLayer).filter = withPreset((l as ImageLayer).filter, p); },
+          art: (v, l) => filterThumb(l.photo, withPreset(l.filter, FILTER_PRESETS.find((p) => p.id === v)!)),
+          artKey: (l) => `${l.photo}|${bitmaps.has(l.photo)}`,
+        },
+      ],
+    },
+    {
       title: 'Estilo',
       fields: [
         {
           t: 'choice', look: 'thumbs', k: 'filter.mode', label: 'Estilo de la foto', hideLabel: true, cols: 5,
           options: Object.keys(MODES).map((m) => [m, MODE_SHORT[m]] as Opt),
           art: (v, l) => filterThumb(l.photo, { ...l.filter, mode: v }),
-          artKey: (l) => { const f = l.filter; return `${l.photo}|${bitmaps.has(l.photo)}|${f.dark}|${f.light}|${f.levels}|${f.bright}|${f.contrast}|${f.sat}`; },
+          artKey: (l) => `${l.photo}|${bitmaps.has(l.photo)}|${filterKey({ ...l.filter, mode: 'color' })}`,
         },
-        { t: 'color', k: 'filter.dark', label: 'Sombras', when: (l) => l.filter.mode === 'duo' },
-        { t: 'color', k: 'filter.light', label: 'Luces', when: (l) => l.filter.mode === 'duo' },
+        { t: 'color', k: 'filter.dark', label: 'Sombras', when: (l) => usesInks(l.filter) },
+        { t: 'color', k: 'filter.mid', label: 'Medios', when: (l) => l.filter.mode === 'tri', def: (l) => midOf((l as ImageLayer).filter) },
+        { t: 'color', k: 'filter.light', label: 'Luces', when: (l) => usesInks(l.filter) },
+        { t: 'range', k: 'filter.cut', label: 'Corte', min: 0.05, max: 0.95, step: 0.01, unit: '%', when: (l) => l.filter.mode === 'stencil', def: () => 50, get: (l) => ((l as ImageLayer).filter.cut ?? 50) / 100, put: (l, v) => ((l as ImageLayer).filter.cut = Math.round(Number(v) * 100)) },
+        { t: 'range', k: 'filter.dots', label: 'Puntos', min: 15, max: 150, step: 1, when: (l) => l.filter.mode === 'halftone', def: () => 60 },
         { t: 'range', k: 'filter.levels', label: 'Tonos', min: 2, max: 8, step: 1, when: (l) => l.filter.mode === 'poster' },
       ],
     },

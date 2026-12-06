@@ -144,7 +144,10 @@ export function toggle(id: string, key: 'hidden' | 'locked') {
 export const fillTarget = { v: null as null | { id: string; part: 'accent' | 'body' } };
 on('select', () => { if (fillTarget.v && S.sel !== fillTarget.v.id) fillTarget.v = null; });
 
-export async function placePhoto(id: string, target?: Layer) {
+/** `drop`: la foto se soltó sobre el lienzo; no reemplaza la capa elegida, va al hueco de debajo o a una capa nueva en `at`. */
+export interface PlaceOpts { drop?: boolean; at?: [number, number] }
+
+export async function placePhoto(id: string, target?: Layer, opts: PlaceOpts = {}) {
   await ensurePhoto(id);
   const bmp = bitmaps.get(id);
   if (!bmp) return;
@@ -160,7 +163,7 @@ export async function placePhoto(id: string, target?: Layer) {
     return;
   }
   const aspect = bmp.width / bmp.height;
-  const t = target ?? layer();
+  const t = target ?? (opts.drop ? undefined : layer());
   if (t?.type === 'image') {
     const frame = t.mask.shape !== 'none' ? t.mask : { ...t.mask, shape: 'rect' as const, size: t.w, h: t.w };
     t.photo = id;
@@ -168,12 +171,14 @@ export async function placePhoto(id: string, target?: Layer) {
     // la foto cubre el hueco o el recorte
     t.w = coverWidth(frame, aspect, t.w);
     commit();
-    say('Foto puesta.');
+    select(t.id);
+    say('Foto puesta. Ajústala en el panel de la derecha.');
     return;
   }
   const l = newImage(id, shape().face, aspect);
-  addLayer(l, true);
-  say('Imagen agregada.');
+  if (opts.at) [l.x, l.y] = opts.at.map((v) => Math.round(v * 2) / 2);
+  addLayer(l, !opts.drop);
+  say('Imagen agregada. Ajústala en el panel de la derecha.');
 }
 
 /** Agrega un elemento de la biblioteca: lado largo ≈ 45 % de la cara, centrado (o donde se soltó). Un paso de deshacer. */
@@ -200,10 +205,10 @@ export function swapAsset(l: ImageLayer, a: Asset) {
   say(`Ahora es ${a.label}.`);
 }
 
-export async function addFile(file: File, target?: Layer) {
+export async function addFile(file: File, target?: Layer, opts: PlaceOpts = {}) {
   const id = await importPhoto(file);
   if (!id) return say('No pude abrir esa imagen.');
-  await placePhoto(id, target);
+  await placePhoto(id, target, opts);
 }
 
 /* ---------- acciones del inspector ---------- */

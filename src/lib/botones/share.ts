@@ -201,6 +201,7 @@ function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
       filter: {
         bright: num(f.bright, 0, -100, 100), contrast: num(f.contrast, 0, -100, 100), sat: num(f.sat, 0, -100, 100), mode: oneOf(f.mode, MODES, 'color'),
         dark: color(f.dark, def.dark), light: color(f.light, def.light), levels: Math.round(num(f.levels, 4, 2, 12)),
+        ...(f.mid !== undefined ? { mid: color(f.mid, def.dark) } : {}), ...(f.cut !== undefined ? { cut: num(f.cut, 50, 0, 100) } : {}), ...(f.dots !== undefined ? { dots: num(f.dots, 60, 10, 200) } : {}),
       },
       ...(x.tint !== undefined ? { tint: color(x.tint, '#18211d') } : {}),
       ...(il ? { illo: { ...(il.line !== undefined ? { line: color(il.line, '#000000') } : {}), ...(accent ? { accent } : {}), ...(body ? { body } : {}) } } : {}),

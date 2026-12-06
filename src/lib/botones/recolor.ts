@@ -7,6 +7,7 @@ import type { Design } from './model';
 interface Slot { get: () => string; set: (c: string) => void }
 
 import { isHex, luminance, norm } from './color';
+import { usesInks } from './filters';
 
 export { luminance };
 
@@ -30,7 +31,7 @@ function slots(d: Design): Slot[] {
     } else {
       if (l.mask.stroke > 0) add(l.mask, 'color');
       if (l.tint) add(l, 'tint');
-      if (l.filter.mode === 'duo') { add(l.filter, 'dark'); add(l.filter, 'light'); }
+      if (usesInks(l.filter)) { add(l.filter, 'dark'); add(l.filter, 'light'); if (l.filter.mode === 'tri' && l.filter.mid) add(l.filter, 'mid'); }
       if (l.illo) {
         add(l.illo, 'line');
         for (const p of [l.illo.accent, l.illo.body]) {
