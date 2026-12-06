@@ -22,12 +22,13 @@ Editor tipo Canva/Affinity: paneles a la izquierda, lienzo con zoom en el centro
 
 - **Plantillas**: 101 de fábrica, filtrables por **ocasión** (Navidad, Año Nuevo, San Valentín, Día de la Madre/Padre, Día del Cusco, Fiestas Patrias, Carnaval, Halloween, Canción Criolla, cumpleaños, graduación, memes…) y por **estilo**; se arman para cuadrado o círculo. Y las tuyas («Más ▾ › Guardar como plantilla»).
 - **Esquinas del cuadrado**: redondeadas, 7 mm en la cara y 7 mm en el corte por defecto; cada radio se cambia (0 = recto) en el inspector del botón › Esquinas y vale para pantalla, PDF, PNG y corte Cricut.
-- **Marcos**: 26 bandas decorativas alrededor de la cara (tocapu, escalonado, wiphala, escarapela, acebo, luces, corazones, polaroid, película, laurel, neón…), con grosor, colores y espacio para escribir en el marco.
+- **Marcos**: 26 bandas decorativas alrededor de la cara (tocapu, escalonado, wiphala, escarapela, acebo, luces, corazones, polaroid, película, laurel, neón…), con grosor, cantidad de motivos, opacidad, combinaciones de color, espacio para escribir (y su largo), filete interior y sombra hacia adentro.
 - **Fuentes**: selector visual con búsqueda, categorías y recientes.
 - **Elementos**: formas y 284 assets libres (Fluent Emoji, banderas Noto, iconos Tabler/Phosphor, Open Doodles) con búsqueda y filtro por ocasión; los iconos se pueden teñir. Licencias y créditos en `public/botones/assets/LICENSES/` y en «Más ▾ › Créditos».
 - **Lienzo**: manijas para escalar y girar, imán a centros, bordes y zona segura (`Alt` lo apaga), zoom con ⌘ + rueda o `+` `−` `0`, espacio + arrastrar para moverse.
 - **Elementos**: círculo, rombo, estrella, corazón, chakana, inti, ola, aro, franja…
 - **Texto**: 9 fuentes, borde, sombra y curva («Arco arriba» / «Arco abajo» siguen el borde).
+- **Mis botones**: solo se guarda lo que modificas (abrir una plantilla no cuenta); casillas para elegir varios y duplicar o borrar en lote, con «Deshacer». También aparecen en la portada, a escala, para abrirlos o borrarlos (X al pasar el mouse).
 - **Fotos**: biblioteca local; huecos de foto en las plantillas; recorte con forma y marco, filtros y **quitar fondo** (varita, borrador, recuperar).
 - **Capas**: orden, ocultar, bloquear. Atajos: `[` `]`, ⌘D, Supr, ⌘Z.
 - **Imprimir**: copias por botón, vista de cada hoja, PDF A4 a 300 dpi, SVG de corte para Cricut, PNG.

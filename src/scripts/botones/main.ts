@@ -10,6 +10,7 @@ import './cutout';
 import { openCredits, openPanel, saveAsTemplate, startPanels } from './panels';
 import { closePop, togglePop } from './controls';
 import { downloadPng, openPrint } from './print';
+import { backfillThumbs } from './thumbs';
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 
@@ -122,4 +123,8 @@ document.addEventListener('keydown', (e) => {
 });
 
 startPanels();
-void boot(() => newDesign()).then(() => say('Listo.'));
+void boot(() => newDesign()).then(() => {
+  say('Listo.');
+  // miniaturas para la portada de los botones guardados antes de que existieran
+  setTimeout(() => void backfillThumbs(), 1500);
+});

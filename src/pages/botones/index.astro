@@ -151,8 +151,16 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
 
       <section data-panel="botones" hidden>
         <div class="panel-cabeza"><h2>Mis botones</h2><button class="boton chico" type="button" data-new>Nuevo</button></div>
+        <p class="lote-pista" data-bulk-hint hidden>Elegir: <button type="button" data-bulk-act="all">todos</button> <button type="button" data-bulk-act="zero">los que tienen 0 copias</button></p>
+        <div class="lote" role="toolbar" aria-label="Acciones con los elegidos" data-bulk hidden>
+          <span class="lote-cuenta" data-bulk-count></span>
+          <button class="boton chico secundario" type="button" data-bulk-act="all">Todos</button>
+          <button class="boton chico secundario" type="button" data-bulk-act="dup">Duplicar</button>
+          <button class="boton chico peligro" type="button" data-bulk-act="del">Borrar</button>
+          <button class="icono" type="button" data-bulk-act="none" aria-label="Quitar la selección" set:html={ic('<path d="m5 5 10 10M15 5 5 15"/>')} />
+        </div>
         <ul class="lista-botones" role="list" data-library></ul>
-        <p class="nota">Se guardan en este navegador, con sus fotos.</p>
+        <p class="nota">Se guardan en este navegador, con sus fotos, cuando les cambias algo. Abrir una plantilla sin tocarla no cuenta.</p>
       </section>
     </aside>
 
@@ -161,6 +169,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
       <p class="leyenda mono"><span class="raya doblez"></span>se dobla <span class="raya segura"></span>zona segura</p>
       <p class="visually-hidden" aria-live="polite" data-say></p>
     </main>
+    <div class="aviso" popover="manual" data-toast><span data-toast-text></span><button type="button" data-toast-undo>Deshacer</button></div>
 
     <aside class="inspector" aria-labelledby="insp-t">
       <h2 id="insp-t" class="visually-hidden" data-inspector-title>Botón</h2>
@@ -728,4 +737,59 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
     /* 16 px: iOS no acerca la página al enfocar */
     .buscar input { font-size: 16px; }
   }
+
+  /* mis botones: selección y acciones en lote */
+  .boton-item { grid-template-columns: 20px 52px 1fr auto !important; }
+  .boton-item.borrador { border-style: dashed; border-color: var(--line); }
+  .boton-elegir { display: grid; place-items: center; }
+  .boton-elegir input { width: 16px; height: 16px; accent-color: var(--cantuta); cursor: pointer; }
+  .boton-acciones { display: flex; gap: 2px; opacity: 0.55; transition: opacity 150ms var(--ease-out); }
+  .boton-item:hover .boton-acciones, .boton-item:focus-within .boton-acciones { opacity: 1; }
+  @media (hover: none) { .boton-acciones { opacity: 1; } }
+  .boton-acciones button { all: unset; cursor: pointer; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); }
+  .boton-acciones button:hover { background: var(--paper); color: var(--ink); }
+  .boton-acciones button[data-del]:hover { color: var(--cantuta); }
+  .boton-acciones button:focus-visible { outline: 2px solid var(--cantuta); }
+  .boton-acciones svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .boton-meta { font-size: 0.74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block !important; }
+  .lote-pista { font-size: 0.78rem; color: var(--muted); margin: 0 0 var(--s2); }
+  .lote-pista button { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 0.2em; margin-left: 4px; }
+  .lote-pista button:hover { color: var(--ink); }
+  .lote-pista button:focus-visible { outline: 2px solid var(--cantuta); }
+  .lote-pista button[hidden] { display: none; }
+  .lote {
+    position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    padding: 8px; margin: 0 0 var(--s2); border-radius: 10px; background: var(--ink); color: var(--paper);
+  }
+  .lote[hidden] { display: none; }
+  .lote-cuenta { font-weight: 650; font-size: 0.85rem; margin-right: auto; padding-left: 4px; }
+  .lote .boton.secundario { background: transparent; color: var(--paper); border-color: rgb(255 255 255 / 0.35); }
+  .lote .icono { color: var(--paper); }
+  .boton.peligro { background: var(--cantuta); border-color: var(--cantuta); color: #fff; }
+  .aviso {
+    inset: auto auto 24px 50%; translate: -50% 0; margin: 0; border: 0; padding: 10px 10px 10px 16px;
+    display: none; align-items: center; gap: 14px; border-radius: 10px; background: var(--ink); color: var(--paper);
+    font-size: 0.9rem; box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.5);
+  }
+  .aviso:popover-open { display: flex; }
+  .aviso button { all: unset; cursor: pointer; font-weight: 700; color: var(--cantuta-soft, #f6a5be); padding: 4px 8px; border-radius: 6px; }
+  .aviso button:hover { background: rgb(255 255 255 / 0.1); }
+  .aviso button:focus-visible { outline: 2px solid var(--cantuta-soft, #f6a5be); }
+  .aviso button[hidden] { display: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .aviso:popover-open { animation: aviso-entra 200ms var(--ease-out); }
+    @keyframes aviso-entra { from { opacity: 0; translate: -50% 8px; } }
+  }
+  /* copias en imprimir: quitar */
+  .copia { grid-template-columns: 40px 1fr auto auto !important; }
+  .copia-quitar { all: unset; cursor: pointer; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); }
+  .copia-quitar:hover { color: var(--cantuta); background: var(--paper-2); }
+  .copia-quitar:focus-visible { outline: 2px solid var(--cantuta); }
+  .copia-quitar svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  /* combinaciones de color del marco */
+  .paleta-mini { display: flex; width: 100%; height: 22px; border-radius: 5px; overflow: hidden; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); }
+  .paleta-mini i { flex: 1; }
+  .eleccion.thumbs label:hover .paleta-mini { outline: 2px solid var(--line); outline-offset: 2px; }
+  .eleccion.thumbs label:has(:checked) .paleta-mini { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .eleccion.thumbs label:has(:focus-visible) .paleta-mini { outline: 2px solid var(--cantuta); outline-offset: 2px; }
 </style>

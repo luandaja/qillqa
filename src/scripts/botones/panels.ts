@@ -2,7 +2,7 @@
 import { SHAPES, type ShapeId } from '../../lib/botones/config';
 import { FIGURES, FRAMES, newFrame, type FrameId, PATTERNS, PATTERNS_C, newDesign, newShape, newText, uid, type Background, type Design, type FigureId, type PatternId, type TextLayer } from '../../lib/botones/model';
 import { TEMPLATES, fromTemplate } from '../../lib/botones/templates';
-import { S, addDesign, bitmaps, buttons, commit, ensurePhoto, ensurePhotos, esc, forgetPhoto, importPhoto, layer, on, open, photoLibrary, removeDesign, say, select, shape, templates } from './state';
+import { S, addDesign, bitmaps, buttons, commit, ensurePhoto, ensurePhotos, esc, forgetPhoto, importPhoto, layer, on, open, photoLibrary, removeWithUndo, say, select, shape, templates } from './state';
 import { ACTIONS, addAsset, addLayer, isAsset, nameOf, placePhoto, reorder, swapAsset, toggle } from './ops';
 import { ASSETS, PACKS, type Asset, type AssetPack } from '../../lib/botones/assets';
 import { backThumb, figureThumb, thumb } from './thumbs';
@@ -118,9 +118,9 @@ function drawTemplates() {
     const c = card(t, t.name, () => useTemplate(fromTemplate(t, t.shape)));
     const del = Object.assign(document.createElement('button'), { type: 'button', className: 'tarjeta-quitar', innerHTML: ICON.x, title: 'Borrar plantilla' });
     del.setAttribute('aria-label', `Borrar la plantilla ${t.name}`);
-    del.addEventListener('click', async (e) => {
+    del.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (confirm(`¿Borrar la plantilla «${t.name}»?`)) await removeDesign(t.id);
+      void removeWithUndo([t.id], `Plantilla «${t.name}»`);
     });
     c.append(del);
     own.append(c);
@@ -140,15 +140,16 @@ function card(d: Design, name: string, onPick: () => void) {
   return li;
 }
 
+/** Una plantilla se abre como borrador: llega a «Mis botones» recién con el primer cambio. */
 async function useTemplate(d: Design) {
-  await addDesign(d);
+  await addDesign(d, true, true);
   await Promise.all(d.layers.map((l) => (l.type === 'image' ? ensurePhoto(l.photo) : null)));
-  say(`Nuevo botón desde «${d.name}». Toca el hueco gris para poner tu foto.`);
+  say(`«${d.name}» abierto. Se guarda en Mis botones cuando le cambies algo.`);
 }
 
 export async function saveAsTemplate() {
-  const name = prompt('Nombre de la plantilla', S.d.name);
-  if (!name) return;
+  // con el nombre del botón (sin prompt(): algunos navegadores lo bloquean)
+  const name = S.d.name.trim() || 'Mi plantilla';
   const t: Design = { ...structuredClone(S.d), id: uid(), name, template: true, qty: 0, updated: Date.now() };
   await addDesign(t, false);
   show('plantillas');
@@ -509,12 +510,44 @@ $('[data-layers]').addEventListener('click', (e) => {
 
 /* ---------- mis botones ---------- */
 
+// Selección múltiple: casillas en cada botón; con alguno elegido aparece la barra de acciones.
+const chosen = new Set<string>();
+let lastPick = -1;
+
+const sortedButtons = () => [...buttons()].sort((a, b) => Number(Boolean(b.draft)) - Number(Boolean(a.draft)) || b.updated - a.updated);
+
+async function duplicate(list: Design[]) {
+  let first: Design | undefined;
+  for (const x of list) {
+    const copy: Design = { ...structuredClone(x), id: uid(), name: `${x.name} (copia)`, updated: Date.now() };
+    delete copy.draft;
+    copy.layers.forEach((l) => (l.id = uid()));
+    await addDesign(copy, false);
+    first ??= copy;
+  }
+  if (list.length === 1 && first) open(first.id);
+  say(list.length === 1 ? 'Duplicado.' : `${list.length} botones duplicados.`);
+}
+
+function drawBulk() {
+  const real = buttons().filter((x) => !x.draft);
+  for (const id of [...chosen]) if (!real.some((x) => x.id === id)) chosen.delete(id);
+  const bar = $('[data-bulk]');
+  bar.hidden = chosen.size === 0;
+  $('[data-bulk-count]').textContent = `${chosen.size} ${chosen.size === 1 ? 'elegido' : 'elegidos'}`;
+  $('[data-bulk-hint]').hidden = chosen.size > 0 || real.length < 2;
+  $<HTMLButtonElement>('[data-bulk-act="zero"]').hidden = !real.some((x) => x.qty === 0);
+  document.querySelectorAll<HTMLInputElement>('[data-library] [data-pick]').forEach((c) => (c.checked = chosen.has(c.value)));
+}
+
 function drawLibrary() {
   const list = $('[data-library]');
   list.innerHTML = '';
-  for (const x of [...buttons()].sort((a, b) => b.updated - a.updated)) {
+  const all = sortedButtons();
+  const real = all.filter((x) => !x.draft);
+  all.forEach((x) => {
     const li = document.createElement('li');
-    li.className = 'boton-item';
+    li.className = `boton-item${x.draft ? ' borrador' : ''}`;
     li.setAttribute('aria-current', String(x.id === S.d.id));
     const openBtn = Object.assign(document.createElement('button'), { type: 'button', className: 'boton-abrir' });
     openBtn.setAttribute('aria-label', `Abrir ${x.name}`);
@@ -524,26 +557,54 @@ function drawLibrary() {
     openBtn.addEventListener('click', () => open(x.id));
     const info = document.createElement('span');
     info.className = 'boton-texto';
-    info.innerHTML = `<span class="boton-nombre">${esc(x.name)}</span><span class="boton-meta"><span class="mono">×${x.qty} · ${SHAPES[x.shape].label}</span>
-      <button type="button" data-dup>Duplicar</button><button type="button" data-del>Borrar</button></span>`;
-    info.querySelector('[data-dup]')!.addEventListener('click', async () => {
-      const copy: Design = { ...structuredClone(x), id: uid(), name: `${x.name} (copia)`, updated: Date.now() };
-      copy.layers.forEach((l) => (l.id = uid()));
-      await addDesign(copy);
-    });
-    info.querySelector('[data-del]')!.addEventListener('click', async () => {
-      if (!confirm(`¿Borrar «${x.name}»? No se puede deshacer.`)) return;
-      const wasOpen = x.id === S.d.id;
-      await removeDesign(x.id);
-      if (!buttons().length) await addDesign(newDesign(x.shape));
-      else if (wasOpen) open([...buttons()].sort((a, b) => b.updated - a.updated)[0].id);
-    });
-    li.append(openBtn, info);
+    info.innerHTML = `<span class="boton-nombre">${esc(x.name)}</span><span class="boton-meta mono">${x.draft ? 'sin cambios · no se guarda' : `×${x.qty} · ${SHAPES[x.shape].label}`}</span>`;
+    const pick = document.createElement('label');
+    pick.className = 'boton-elegir';
+    if (!x.draft) {
+      const i = real.indexOf(x);
+      pick.innerHTML = `<input type="checkbox" data-pick value="${x.id}" aria-label="Elegir ${esc(x.name)}" />`;
+      const box = pick.querySelector('input')!;
+      box.checked = chosen.has(x.id);
+      box.addEventListener('click', (e) => {
+        // mayúsculas + clic: elige el tramo desde el último
+        const range = e.shiftKey && lastPick >= 0 ? real.slice(Math.min(lastPick, i), Math.max(lastPick, i) + 1) : [x];
+        for (const r of range) if (box.checked) chosen.add(r.id); else chosen.delete(r.id);
+        lastPick = i;
+        drawBulk();
+      });
+    }
+    const acts = document.createElement('span');
+    acts.className = 'boton-acciones';
+    if (!x.draft) {
+      acts.innerHTML = `<button type="button" data-dup aria-label="Duplicar ${esc(x.name)}" title="Duplicar">${icon('<rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 3.5v-.5A1.5 1.5 0 0 0 9 1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"/>')}</button>
+        <button type="button" data-del aria-label="Borrar ${esc(x.name)}" title="Borrar">${ICON.del}</button>`;
+      acts.querySelector('[data-dup]')!.addEventListener('click', () => void duplicate([x]));
+      acts.querySelector('[data-del]')!.addEventListener('click', () => { chosen.delete(x.id); void removeWithUndo([x.id], `«${x.name}»`); });
+    }
+    li.append(pick, openBtn, info, acts);
     list.append(li);
-  }
+  });
+  drawBulk();
 }
 
-$('[data-new]').addEventListener('click', () => void addDesign(newDesign(S.d.shape)));
+$('[data-new]').addEventListener('click', () => void addDesign(newDesign(S.d.shape), true, true));
+$('[data-panel="botones"]').addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-bulk-act]');
+  if (!b) return;
+  const real = buttons().filter((x) => !x.draft);
+  const act = b.dataset.bulkAct!;
+  if (act === 'all') real.forEach((x) => chosen.add(x.id));
+  if (act === 'zero') real.filter((x) => x.qty === 0).forEach((x) => chosen.add(x.id));
+  if (act === 'none') chosen.clear();
+  if (act === 'dup') { void duplicate(real.filter((x) => chosen.has(x.id))); chosen.clear(); }
+  if (act === 'del') {
+    const ids = [...chosen];
+    chosen.clear();
+    void removeWithUndo(ids, ids.length === 1 ? `«${real.find((x) => x.id === ids[0])?.name}»` : `${ids.length} botones`);
+  }
+  drawBulk();
+  if (act === 'all' || act === 'zero') $<HTMLButtonElement>('[data-bulk-act="del"]').focus();
+});
 
 /* ---------- redibujar lo que se ve ---------- */
 

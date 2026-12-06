@@ -66,7 +66,22 @@ export interface Frame {
   a: string; b: string; c?: string; d?: string;
   /** Tramo liso (sin motivos) arriba y/o abajo, para escribir encima. */
   gap?: FrameGap;
+  /** Largo del tramo liso (1 = normal). */
+  gapSize?: number;
+  /** Cuántos motivos caben (1 = normal; más = más juntos y chicos de paso). */
+  dens?: number;
+  /** Filete en el borde de adentro: grosor en mm (0 = sin filete) y su color. */
+  line?: number; lineColor?: string;
+  /** Sombra suave hacia la ventana, como si el marco estuviera encima. */
+  shade?: boolean;
+  /** Opacidad del marco (0.3–1). */
+  alpha?: number;
 }
+
+/** Marcos en los que «Motivos» no cambia nada (bandas lisas o cuadrículas fijas). */
+export const FRAME_FIXED: readonly FrameId[] = ['liso', 'chakana', 'wiphala', 'polaroid', 'cuadros', 'arcoiris', 'neon'];
+export const FRAME_DENS = { min: 0.6, max: 1.6 } as const;
+export const FRAME_GAP_SIZE = { min: 0.6, max: 1.3 } as const;
 
 export const FRAME_WIDTH = { min: 3, max: 9 } as const;
 
@@ -88,6 +103,10 @@ interface G {
   w: number;
   a: string; b: string; c: string; d: string;
   top: boolean; bottom: boolean;
+  /** Huecos: medio ángulo arriba y abajo (círculo, en grados) y fracción del lado (cuadrado). */
+  gt: number; gb: number; gs: number;
+  /** Multiplicador de motivos. */
+  dens: number;
   /** px por mm (para desenfoques). */
   k: number;
 }
@@ -108,6 +127,12 @@ const mix = (c1: string, c2: string, k: number) => {
   return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join('');
 };
 
+const clampTo = (v: number, r: { min: number; max: number }) => Math.max(r.min, Math.min(r.max, Number.isFinite(v) ? v : 1));
+const gapsOf = (fr: Frame) => {
+  const k = clampTo(fr.gapSize ?? 1, FRAME_GAP_SIZE);
+  return { gt: Math.min(88, FRAME_GAP.top * k), gb: Math.min(88, FRAME_GAP.bottom * k), gs: Math.min(0.95, FRAME_GAP.square * k) };
+};
+
 function geo(fr: Frame, shape: ShapeId, k = 1): G {
   const { face, side, round } = SHAPES[shape];
   const info: FrameInfo = FRAMES[fr.id];
@@ -117,6 +142,7 @@ function geo(fr: Frame, shape: ShapeId, k = 1): G {
     w: Math.max(FRAME_WIDTH.min, Math.min(FRAME_WIDTH.max, fr.width || info.width)),
     a: fr.a, b: fr.b, c: fr.c ?? info.c ?? fr.b, d: fr.d ?? info.d ?? fr.c ?? fr.b,
     top: gap === 'top' || gap === 'both', bottom: gap === 'bottom' || gap === 'both', k,
+    ...gapsOf(fr), dens: clampTo(fr.dens ?? 1, FRAME_DENS),
   };
   PAINTERS[fr.id]?.fit?.(g);
   return g;
@@ -159,15 +185,15 @@ function track(g: G, inset: number, rc = 0): Track {
   const m = g.R - inset;
   if (g.round) {
     const gaps: [number, number][] = [];
-    if (g.top) gaps.push([0, FRAME_GAP.top * DEG * m]);
-    if (g.bottom) gaps.push([Math.PI * m, FRAME_GAP.bottom * DEG * m]);
+    if (g.top) gaps.push([0, g.gt * DEG * m]);
+    if (g.bottom) gaps.push([Math.PI * m, g.gb * DEG * m]);
     return {
       L: TAU * m, gaps, corners: [],
       at: (s) => { const t = s / m; return { x: m * Math.sin(t), y: -m * Math.cos(t), rot: t, corner: false }; },
     };
   }
   const r = Math.max(0, Math.min(rc, m)), e = m - r, q = (Math.PI * r) / 2, Q = 2 * e + q, L = 4 * Q;
-  const half = (g.R - g.w) * FRAME_GAP.square;
+  const half = (g.R - g.w) * g.gs;
   const gaps: [number, number][] = [];
   if (g.top) gaps.push([0, half]);
   if (g.bottom) gaps.push([L / 2, half]);
@@ -257,6 +283,7 @@ interface Spot { i: number; n: number; p: number; corner: boolean; x: number; y:
 /** Reparte `n` motivos a lo largo de la pista (n múltiplo de `mult`: [cuadrado, círculo]), saltando los huecos. */
 function along(ctx: Ctx, g: G, inset: number, pitch: number, fn: (o: Spot) => void, o: AlongOpts = {}) {
   const t = track(g, inset, o.rc ?? 0);
+  pitch /= g.dens;
   const mult = (o.mult ?? [8, 4])[g.round ? 1 : 0];
   const n = Math.max(mult, Math.round(t.L / pitch / mult) * mult);
   const p = t.L / n;
@@ -291,6 +318,7 @@ interface Cell {
 function cells(ctx: Ctx, g: G, pitch: number, fn: (c: Cell) => void, o: { mult?: number; corners?: boolean } = {}) {
   const { R, w } = g;
   const out = bleed(g);
+  pitch /= g.dens;
   if (g.round) {
     const m = R - w / 2, mult = o.mult ?? 4;
     const n = Math.max(mult, Math.round((TAU * m) / pitch / mult) * mult);
@@ -317,7 +345,7 @@ function cells(ctx: Ctx, g: G, pitch: number, fn: (c: Cell) => void, o: { mult?:
   const h = R - w;
   const n = Math.max(1, Math.round((2 * h) / pitch));
   const cw = (2 * h) / n;
-  const half = h * FRAME_GAP.square;
+  const half = h * g.gs;
   for (let k = 0; k < 4; k++) {
     ctx.save();
     ctx.rotate((k * Math.PI) / 2);
@@ -370,7 +398,7 @@ function grid(ctx: Ctx, g: G, rows: number, color: (i: number, j: number) => str
     return;
   }
   const k = Math.round((2 * R) / s), c = (2 * R) / k;
-  const half = (R - w) * FRAME_GAP.square;
+  const half = (R - w) * g.gs;
   for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) {
     if (i >= rows && j >= rows && i < k - rows && j < k - rows) continue;
     let x = -R + i * c, y = -R + j * c, cwid = c, chei = c;
@@ -811,12 +839,12 @@ const PAINTERS: Record<FrameId, Painter> = {
       }, { mult: [8, 4], keep: true });
       if (g.top || g.bottom) {
         // tramo liso: tapa las ondas con una banda recta
-        const h = (g.R - w) * FRAME_GAP.square;
+        const h = (g.R - w) * g.gs;
         ctx.fillStyle = g.a;
         for (const [on, sg] of [[g.top, -1], [g.bottom, 1]] as const) {
           if (!on) continue;
           if (g.round) {
-            const ang = (sg < 0 ? FRAME_GAP.top : FRAME_GAP.bottom) * DEG, c = sg < 0 ? -Math.PI / 2 : Math.PI / 2;
+            const ang = (sg < 0 ? g.gt : g.gb) * DEG, c = sg < 0 ? -Math.PI / 2 : Math.PI / 2;
             ctx.beginPath(); ctx.arc(0, 0, g.R - w, c - ang, c + ang); ctx.arc(0, 0, g.R + 1, c + ang, c - ang, true); ctx.fill();
           } else { ctx.beginPath(); ctx.rect(-h, sg < 0 ? -g.R - 1 : g.R - w, 2 * h, w + 1); ctx.fill(); }
         }
@@ -1099,8 +1127,55 @@ export function paintFrame(ctx: Ctx, fr: Frame | undefined, shape: ShapeId) {
   if (v.round) { ctx.moveTo(v.x + v.w / 2, v.y); ctx.ellipse(v.x, v.y, v.w / 2, v.h / 2, 0, 0, TAU); }
   else ctx.rect(v.x - v.w / 2, v.y - v.h / 2, v.w, v.h);
   ctx.clip('evenodd');
+  ctx.globalAlpha = Math.max(0.3, Math.min(1, fr.alpha ?? 1));
   p.draw(ctx, g);
   ctx.restore();
+  ctx.save();
+  ctx.globalAlpha = Math.max(0.3, Math.min(1, fr.alpha ?? 1));
   p.over?.(ctx, g);
   ctx.restore();
+  extras(ctx, fr, g, v);
+  ctx.restore();
 }
+
+/** Lo que vale para cualquier marco: sombra hacia la ventana y filete en el borde de adentro. */
+function extras(ctx: Ctx, fr: Frame, g: G, v: FrameWindow) {
+  const edge = () => {
+    ctx.beginPath();
+    if (v.round) ctx.ellipse(v.x, v.y, v.w / 2, v.h / 2, 0, 0, TAU);
+    else ctx.rect(v.x - v.w / 2, v.y - v.h / 2, v.w, v.h);
+  };
+  if (fr.shade) {
+    // solo adentro de la ventana: un anillo grueso fuera de ella, con su sombra cayendo hacia el centro
+    ctx.save();
+    edge();
+    ctx.clip();
+    ctx.beginPath();
+    ctx.rect(-g.side, -g.side, 2 * g.side, 2 * g.side);
+    if (v.round) { ctx.moveTo(v.x + v.w / 2, v.y); ctx.ellipse(v.x, v.y, v.w / 2, v.h / 2, 0, 0, TAU); }
+    else ctx.rect(v.x - v.w / 2, v.y - v.h / 2, v.w, v.h);
+    Object.assign(ctx, { fillStyle: '#000000', shadowColor: 'rgb(0 0 0 / 0.45)', shadowBlur: 1.6 * g.k, shadowOffsetX: 0, shadowOffsetY: 0.35 * g.k });
+    ctx.fill('evenodd');
+    ctx.restore();
+  }
+  const lw = fr.line ?? 0;
+  if (lw > 0) {
+    ctx.save();
+    edge();
+    Object.assign(ctx, { strokeStyle: fr.lineColor ?? frameInk(fr), lineWidth: lw });
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/** Combinaciones de color listas para cualquier marco (a = base, b = motivo, c y d = acentos). */
+export const FRAME_PALETTES: { id: string; label: string; a: string; b: string; c: string; d: string }[] = [
+  { id: 'clasico', label: 'Azul y crema', a: '#1D3557', b: '#F4EDE1', c: '#F2B705', d: '#B3122E' },
+  { id: 'cantuta', label: 'Cantuta', a: '#B3124C', b: '#F6DBE3', c: '#F4CC2E', d: '#25594B' },
+  { id: 'bosque', label: 'Bosque', a: '#25594B', b: '#F4CC2E', c: '#EFE4C8', d: '#E5762C' },
+  { id: 'noche', label: 'Noche', a: '#18211D', b: '#F2B705', c: '#FFFFFF', d: '#FF4D5A' },
+  { id: 'papel', label: 'Papel', a: '#FBFAF6', b: '#18211D', c: '#B3124C', d: '#2E3B7C' },
+  { id: 'rosa', label: 'Rosa', a: '#FFE3E8', b: '#D62839', c: '#FF8FAB', d: '#F2B705' },
+  { id: 'dorado', label: 'Dorado', a: '#F4EDE1', b: '#B79E78', c: '#1D3557', d: '#E9C46A' },
+  { id: 'fiesta', label: 'Fiesta', a: '#2E3B7C', b: '#FF1F8E', c: '#3FD0C9', d: '#F2B705' },
+];

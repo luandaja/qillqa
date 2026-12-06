@@ -31,7 +31,7 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
     )}
 
     <section class="mesa tapete" aria-label="Diseños a escala" style={`--widest: ${widest}`}>
-      <ul class="piezas" role="list">
+      <ul class="piezas" role="list" data-piezas>
         {designs.map((d) => {
           const m = MATERIALS[d.data.material];
           return (
@@ -73,6 +73,8 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
     </section>
   </main>
 
+  <div class="aviso-portada" popover="manual" data-toast><span data-toast-text></span><button type="button" data-toast-undo>Deshacer</button></div>
+
   <footer class="pie">
     <p>Cortados en una Cricut Maker 5.</p>
     <a href="https://github.com/luandaja/qillqa">GitHub</a>
@@ -80,8 +82,100 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
 </Base>
 
 <script>
-  // filtro por material: oculta en la mesa y en la tabla
+  // Mis botones (del diseñador, guardados en este navegador): a escala en el tapete, para abrirlos rápido o borrarlos.
+  import { SHAPES, corner } from '../lib/botones/config';
+  import * as store from '../lib/botones/store';
+  import type { Design } from '../lib/botones/model';
+
+  const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+  const pieces = document.querySelector<HTMLUListElement>('[data-piezas]');
+  // fila propia arriba de los diseños de corte
+  const list = pieces ? document.createElement('ul') : null;
+  if (list && pieces) {
+    list.className = 'mios-lista';
+    list.setAttribute('role', 'list');
+    list.setAttribute('aria-label', 'Mis botones');
+    pieces.before(list);
+  }
   const filter = document.querySelector<HTMLFieldSetElement>('[data-filter]');
+  const toastEl = document.querySelector<HTMLElement>('[data-toast]');
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  let mine: Design[] = [];
+
+  function chip() {
+    if (!filter) return;
+    let label = filter.querySelector<HTMLLabelElement>('[data-chip-botones]');
+    if (!mine.length) { label?.remove(); return; }
+    if (!label) {
+      label = document.createElement('label');
+      label.dataset.chipBotones = '';
+      label.innerHTML = '<input type="radio" name="filtro" value="botones" />Mis botones <span class="mono"></span>';
+      filter.append(label);
+    }
+    label.querySelector('.mono')!.textContent = String(mine.length);
+  }
+
+  let toastTimer = 0;
+  function toast(text: string, undo: () => void) {
+    if (!toastEl) return;
+    const hide = () => { clearTimeout(toastTimer); if (toastEl.matches(':popover-open')) toastEl.hidePopover(); };
+    toastEl.querySelector('[data-toast-text]')!.textContent = text;
+    toastEl.querySelector<HTMLButtonElement>('[data-toast-undo]')!.onclick = () => { hide(); undo(); };
+    hide();
+    toastEl.showPopover();
+    toastTimer = window.setTimeout(hide, 8000);
+  }
+
+  function item(d: Design, thumb: Blob | undefined) {
+    const sh = SHAPES[d.shape];
+    const li = document.createElement('li');
+    li.className = 'pieza mio';
+    li.dataset.material = 'botones';
+    li.style.setProperty('--w', String(sh.face));
+    li.style.setProperty('--h', String(sh.face));
+    const src = thumb ? URL.createObjectURL(thumb) : '';
+    li.innerHTML = `<a class="mio-enlace" href="${BASE}/botones/?abrir=${encodeURIComponent(d.id)}">
+        <span class="mio-lamina${sh.round ? ' redondo' : ''}" style="--fondo:${esc(d.bg.a)}; --r:${corner.face}">${src ? `<img src="${src}" alt="" />` : ''}</span>
+        <span class="mio-nombre">${esc(d.name)}</span>
+        <span class="mio-medida mono">${sh.label} · ${sh.face} mm</span>
+      </a>
+      <button type="button" class="mio-quitar" aria-label="Borrar ${esc(d.name)}" title="Borrar"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>`;
+    li.querySelector('.mio-quitar')!.addEventListener('click', async () => {
+      const next = li.nextElementSibling;
+      await store.dropDesign(d.id);
+      await store.dropThumb(d.id).catch(() => {});
+      li.remove();
+      mine = mine.filter((x) => x !== d);
+      chip();
+      (next?.querySelector<HTMLElement>('.mio-quitar, a') ?? list?.querySelector<HTMLElement>('a'))?.focus();
+      toast(`«${d.name}» borrado.`, async () => {
+        await store.putDesign(d);
+        if (thumb) await store.putThumb(d.id, thumb);
+        mine.push(d);
+        list?.insertBefore(li, next && next.parentNode === list ? next : null);
+        chip();
+      });
+    });
+    return li;
+  }
+
+  async function showMine() {
+    if (!list || !('indexedDB' in window)) return;
+    // sin diseños guardados no se crea nada: la base solo existe si ya se usó el diseñador
+    const dbs = await indexedDB.databases?.().catch(() => undefined);
+    if (dbs && !dbs.some((x) => x.name === 'qillqa-botones')) return;
+    mine = (await store.allDesigns().catch(() => [] as Design[])).filter((d) => !d.template && d.layers).sort((a, b) => b.updated - a.updated);
+    if (!mine.length) return;
+    const thumbs = await Promise.all(mine.map((d) => store.getThumb(d.id).catch(() => undefined)));
+    list.append(...mine.map((d, i) => item(d, thumbs[i])));
+    chip();
+    // respeta el filtro elegido
+    const value = filter?.querySelector<HTMLInputElement>(':checked')?.value;
+    if (value) filter?.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  void showMine();
+
+  // filtro por material: oculta en la mesa y en la tabla
   filter?.addEventListener('change', (e) => {
     const value = (e.target as HTMLInputElement).value;
     document.querySelectorAll<HTMLElement>('[data-material]').forEach((el) => {
@@ -111,16 +205,16 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
     border: 0; margin: 0 clamp(1rem, 4vw, 3rem) var(--s4); padding: 0;
     display: flex; flex-wrap: wrap; gap: var(--s2);
   }
-  .filtro label {
+  .filtro :global(label) {
     display: inline-flex; align-items: center; gap: var(--s2); min-height: 40px; padding: var(--s1) var(--s4);
     border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font-size: 0.92rem;
     transition: border-color 150ms ease-out, background-color 150ms ease-out;
   }
-  .filtro label:hover { border-color: var(--muted); }
-  .filtro label:has(:checked) { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-  .filtro label:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 2px; }
-  .filtro input { position: absolute; opacity: 0; pointer-events: none; }
-  .filtro .mono { font-size: 0.78rem; opacity: 0.75; }
+  .filtro :global(label:hover) { border-color: var(--muted); }
+  .filtro :global(label:has(:checked)) { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+  .filtro :global(label:has(:focus-visible)) { outline: 2px solid var(--cantuta); outline-offset: 2px; }
+  .filtro :global(input) { position: absolute; opacity: 0; pointer-events: none; }
+  .filtro :global(.mono) { font-size: 0.78rem; opacity: 0.75; }
 
   /* todo a la misma escala: el diseño más ancho llena el tapete (más 4 cm de margen); el resto fluye en filas */
   .mesa {
@@ -180,4 +274,51 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
     tbody th { grid-column: 1 / -1; margin-bottom: var(--s2); }
     td:nth-child(2) { grid-column: 1 / -1; color: var(--muted); }
   }
+</style>
+
+<style is:global>
+  /* mis botones en el tapete (se crean en el navegador; por eso los estilos son globales) */
+  .mios-lista {
+    list-style: none; margin: 0 0 calc(var(--cm) * 2); padding: 0;
+    display: flex; flex-wrap: wrap; align-items: flex-end; gap: calc(var(--cm) * 1.5) calc(var(--cm) * 2);
+  }
+  .mios-lista:not(:has(> li:not([hidden]))) { display: none; }
+  .pieza.mio { position: relative; }
+  .pieza.mio[hidden] { display: none; }
+  .mio-enlace { display: grid; gap: var(--s2); text-decoration: none; color: var(--mat-ink); }
+  .mio-lamina {
+    display: block; position: relative; overflow: hidden;
+    width: calc(var(--w) * var(--mm)); aspect-ratio: 1;
+    border-radius: calc(var(--r, 7) * var(--mm)); background: var(--fondo);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 8px 18px -8px rgb(0 0 0 / 0.5);
+    transition: translate 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+  }
+  .mio-lamina.redondo { border-radius: 50%; }
+  .mio-lamina img { display: block; width: 100%; height: 100%; }
+  .mio-enlace:hover .mio-lamina { translate: 0 -3px; box-shadow: 0 2px 2px rgb(0 0 0 / 0.2), 0 18px 30px -10px rgb(0 0 0 / 0.55); }
+  .mio-enlace:focus-visible { outline: none; }
+  .mio-enlace:focus-visible .mio-lamina { outline: 2px solid var(--cantuta-soft); outline-offset: 3px; }
+  .mio-nombre { font-weight: 640; line-height: 1.2; max-width: 9rem; overflow-wrap: anywhere; }
+  .mio-enlace:hover .mio-nombre { text-decoration: underline; text-decoration-color: var(--cantuta-soft); text-underline-offset: 0.2em; }
+  .mio-medida { font-size: 0.8rem; color: rgb(232 237 230 / 0.78); }
+  .mio-quitar {
+    all: unset; cursor: pointer; position: absolute; top: -9px; left: calc(var(--w) * var(--mm) - 15px);
+    width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%;
+    background: var(--paper); color: var(--ink); box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+    opacity: 0; scale: 0.85; transition: opacity 150ms var(--ease-out), scale 150ms var(--ease-out);
+  }
+  .mio-quitar svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .pieza.mio:hover .mio-quitar, .mio-quitar:focus-visible { opacity: 1; scale: 1; }
+  .mio-quitar:hover { background: var(--cantuta); color: #fff; }
+  .mio-quitar:focus-visible { outline: 2px solid var(--cantuta-soft); outline-offset: 2px; }
+  @media (hover: none) { .mio-quitar { opacity: 1; scale: 1; } }
+  .aviso-portada {
+    inset: auto auto 24px 50%; translate: -50% 0; margin: 0; border: 0; padding: 10px 10px 10px 16px;
+    display: none; align-items: center; gap: 14px; border-radius: 10px; background: var(--ink); color: var(--paper);
+    font-size: 0.92rem; box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.5);
+  }
+  .aviso-portada:popover-open { display: flex; }
+  .aviso-portada button { all: unset; cursor: pointer; font-weight: 700; color: var(--cantuta-soft); padding: 4px 8px; border-radius: 6px; }
+  .aviso-portada button:hover { background: rgb(255 255 255 / 0.1); }
+  .aviso-portada button:focus-visible { outline: 2px solid var(--cantuta-soft); }
 </style>

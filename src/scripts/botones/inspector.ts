@@ -1,5 +1,5 @@
 // Inspector: los controles salen de un esquema por tipo de capa. Para un tipo nuevo, basta agregar su esquema.
-import { FIGURES, FIGURE_PARAMS, FRAMES, FRAME_WIDTH, onFrame, type FrameGap, type FrameId, MASKS, MODES, PATTERNS, PATTERNS_C, accentOf, mix, type FigureId, type Layer, type LayerType, type PatternId, type TextLayer } from '../../lib/botones/model';
+import { FIGURES, FIGURE_PARAMS, FRAMES, FRAME_WIDTH, FRAME_FIXED, FRAME_DENS, FRAME_GAP_SIZE, FRAME_PALETTES, frameInk, onFrame, type FrameGap, type FrameId, MASKS, MODES, PATTERNS, PATTERNS_C, accentOf, mix, type FigureId, type Layer, type LayerType, type PatternId, type TextLayer } from '../../lib/botones/model';
 import { S, bitmaps, commit, ensureFonts, esc, layer, on, say, shape } from './state';
 import { ACTIONS, addLayer, isAsset, nameOf, toggle } from './ops';
 import { onBand } from '../../lib/botones/templates/kit';
@@ -294,12 +294,37 @@ const FRAME_GROUP: Group = {
     { t: 'info', k: 'frame.id', label: 'Marco', get: (d) => frameInfo(d).label },
     { t: 'actions', items: [['frame-change', 'Cambiar…'], ['frame-remove', 'Quitar']] },
     { t: 'range', k: 'frame.width', label: 'Grosor', min: FRAME_WIDTH.min, max: FRAME_WIDTH.max, step: 0.5, unit: 'mm' },
-    inkField('a'), inkField('b'), inkField('c'), inkField('d'),
+    { t: 'range', k: 'frame.dens', label: 'Motivos', min: FRAME_DENS.min, max: FRAME_DENS.max, step: 0.1, unit: '%', def: () => 1, when: (d) => !FRAME_FIXED.includes(d.frame.id) },
+    { t: 'range', k: 'frame.alpha', label: 'Opacidad', min: 0.3, max: 1, step: 0.05, unit: '%', def: () => 1 },
     {
       t: 'choice', look: 'segment', k: 'frame.gap', label: 'Espacio para texto', when: (d) => frameInfo(d).gap, def: () => 'none',
       options: [['none', 'Ninguno'], ['top', 'Arriba'], ['bottom', 'Abajo'], ['both', 'Ambos']],
     },
+    { t: 'range', k: 'frame.gapSize', label: 'Largo del espacio', min: FRAME_GAP_SIZE.min, max: FRAME_GAP_SIZE.max, step: 0.05, unit: '%', def: () => 1, when: (d) => frameInfo(d).gap && (d.frame.gap ?? 'none') !== 'none' },
     { t: 'actions', items: [['frame-text', 'Escribir en el marco']], when: (d) => frameInfo(d).gap && (d.frame.gap ?? 'none') !== 'none' },
+  ],
+};
+const swatches = (cs: string[]) => `<span class="paleta-mini">${cs.map((c) => `<i style="background:${c}"></i>`).join('')}</span>`;
+const FRAME_COLORS: Group = {
+  title: 'Colores del marco',
+  fields: [
+    {
+      t: 'choice', look: 'thumbs', k: 'frame.palette', label: 'Combinaciones', cols: 4,
+      options: FRAME_PALETTES.map((p) => [p.id, p.label] as Opt),
+      art: (v) => { const p = FRAME_PALETTES.find((x) => x.id === v)!; return swatches([p.a, p.b, p.c, p.d]); },
+      get: (d) => FRAME_PALETTES.find((p) => frameInfo(d).inks.every((i) => (d.frame[i] ?? '').toLowerCase() === p[i].toLowerCase()))?.id ?? '',
+      put: (d, v) => { const p = FRAME_PALETTES.find((x) => x.id === v); if (p) for (const i of frameInfo(d).inks) d.frame[i] = p[i]; },
+    },
+    inkField('a'), inkField('b'), inkField('c'), inkField('d'),
+    { t: 'actions', items: [['frame-swap', 'Invertir base y motivo']], when: (d) => frameInfo(d).inks.includes('b') },
+  ],
+};
+const FRAME_EXTRA: Group = {
+  title: 'Acabado del marco',
+  fields: [
+    { t: 'range', k: 'frame.line', label: 'Filete interior', min: 0, max: 1.5, step: 0.1, unit: 'mm', def: () => 0 },
+    { t: 'color', k: 'frame.lineColor', label: 'Color del filete', when: (d) => (d.frame.line ?? 0) > 0, def: (d) => frameInk(d.frame) },
+    { t: 'toggle', k: 'frame.shade', label: 'Sombra hacia adentro' },
   ],
 };
 
@@ -374,7 +399,7 @@ const groups = (): Group[] => {
   const l = layer();
   if (isAsset(l)) return assetGroups(l);
   const design = DESIGN.filter((g) => g.title !== 'Esquinas' || S.d.shape === 'square');
-  return l ? SCHEMA[l.type] : S.d.frame ? [design[0], FRAME_GROUP, ...design.slice(1)] : design;
+  return l ? SCHEMA[l.type] : S.d.frame ? [design[0], FRAME_GROUP, FRAME_COLORS, FRAME_EXTRA, ...design.slice(1)] : design;
 };
 const fieldAt = (g: string, f: string): Field => (g === 'h' ? HEAD : groups()[Number(g)].fields)[Number(f)];
 
@@ -844,6 +869,7 @@ insp.addEventListener('click', (e) => {
   }
   const act = btn.dataset.act;
   if (act === 'frame-change') return openPanel('marcos');
+  if (act === 'frame-swap' && S.d.frame) { const f = S.d.frame; [f.a, f.b] = [f.b, f.a]; commit(); return; }
   if (act === 'frame-remove') { delete S.d.frame; commit(); say('Marco quitado. ⌘Z para recuperarlo.'); return; }
   if (act === 'frame-text') return writeOnFrame();
   if (!act || !l) return;

@@ -1,7 +1,8 @@
 // Miniaturas que comparten paneles, inspector e imprimir: botones, fondos, figuras y fotos filtradas.
 import { SHAPES, shapePath } from '../../lib/botones/config';
 import { applyFilter, figurePath, figureSize, newDesign, paint, type Background, type Design, type Filter, type FigureId } from '../../lib/botones/model';
-import { bitmaps, sources } from './state';
+import { S, bitmaps, ensureFonts, ensurePhotos, hooks, saved, sources, toBlob } from './state';
+import * as store from '../../lib/botones/store';
 
 const dpr = () => window.devicePixelRatio || 1;
 
@@ -17,6 +18,39 @@ export function thumb(d: Design, px: number) {
   ctx.clip();
   paint(ctx, d, c.width / side, sources);
   return c;
+}
+
+/* ---------- miniaturas para la portada ---------- */
+
+/** Solo la cara (lo que se ve del botón armado), a `px` px fijos. */
+export function faceThumb(d: Design, px = 240) {
+  const c = Object.assign(document.createElement('canvas'), { width: px, height: px });
+  const ctx = c.getContext('2d')!;
+  const sh = SHAPES[d.shape];
+  const k = px / sh.face;
+  ctx.beginPath();
+  shapePath(ctx, sh, sh.face, px / 2, px / 2, k);
+  ctx.clip();
+  ctx.translate((-(sh.side - sh.face) / 2) * k, (-(sh.side - sh.face) / 2) * k);
+  paint(ctx, d, k, sources);
+  return c;
+}
+
+const saveThumb = async (d: Design) => {
+  if (d.template || d.draft) return;
+  await store.putThumb(d.id, await toBlob(faceThumb(d), 'image/png')).catch(() => {});
+};
+hooks.saved = (d) => void saveThumb(d);
+
+/** Botones guardados que aún no tienen miniatura (de antes de la portada): se hacen sin apuro. */
+export async function backfillThumbs() {
+  const have = new Set((await store.thumbIds().catch(() => [])).map(String));
+  const missing = saved().filter((d) => !have.has(d.id));
+  if (!missing.length) return;
+  await ensurePhotos(missing);
+  await ensureFonts(missing);
+  await document.fonts.ready;
+  for (const d of missing) if (S.designs.includes(d)) await saveThumb(d);
 }
 
 /** Solo un fondo, con la forma del botón abierto. */

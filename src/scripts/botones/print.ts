@@ -2,7 +2,7 @@
 import { SHAPES, print, shapePath, type ShapeId } from '../../lib/botones/config';
 import { paint, type Design } from '../../lib/botones/model';
 import { cutDownload, drawSheet, perSheet, sheetsOf, sheetsPdf, type Press, type Stamp } from '../../lib/botones/sheet';
-import { S, buttons, commit, downloadBlob, ensureFonts, ensurePhotos, esc, sources, toBlob } from './state';
+import { S, buttons, commit, downloadBlob, ensureFonts, ensurePhotos, esc, on, removeWithUndo, sources, toBlob } from './state';
 import { thumb } from './thumbs';
 import * as store from '../../lib/botones/store';
 
@@ -34,6 +34,7 @@ export function openPrint() {
 }
 
 function draw() {
+  idsShown = idsNow();
   const all = buttons().filter((x) => x.shape === kind);
   const list = $('[data-print-list]', dlg);
   list.innerHTML = '';
@@ -45,7 +46,9 @@ function draw() {
     li.innerHTML = `<span class="copia-nombre">${esc(x.name)}</span>
       <span class="paso"><button type="button" data-step="-1" aria-label="Una copia menos de ${esc(x.name)}">−</button>
       <input type="number" min="0" max="240" value="${x.qty}" inputmode="numeric" aria-label="Copias de ${esc(x.name)}" />
-      <button type="button" data-step="1" aria-label="Una copia más de ${esc(x.name)}">+</button></span>`;
+      <button type="button" data-step="1" aria-label="Una copia más de ${esc(x.name)}">+</button></span>
+      <button type="button" class="copia-quitar" data-remove aria-label="Borrar ${esc(x.name)}" title="Borrar este botón"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg></button>`;
+    li.querySelector('[data-remove]')!.addEventListener('click', () => void removeWithUndo([x.id], `«${x.name}»`));
     li.prepend(pic);
     const input = li.querySelector('input')!;
     const setQty = (n: number) => {
@@ -89,6 +92,12 @@ function sheet() {
     await drawSheet(c.getContext('2d')!, sheets[page] ?? [], c.width / print.paper.width, { ...press, tone: false });
   }, 80);
 }
+
+// al borrar o recuperar un botón con el diálogo abierto
+// (solo si cambió qué botones hay: cambiar copias también avisa y no debe robar el foco)
+const idsNow = () => buttons().map((x) => x.id).sort().join();
+let idsShown = '';
+on('library', () => { if (dlg.open && idsNow() !== idsShown) draw(); });
 
 dlg.addEventListener('change', (e) => {
   const el = e.target as HTMLInputElement;

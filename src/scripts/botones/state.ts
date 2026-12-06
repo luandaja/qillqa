@@ -2,7 +2,7 @@
 // Los módulos (lienzo, paneles, inspector) escuchan eventos y no se llaman entre sí.
 import { SHAPES } from '../../lib/botones/config';
 import { assetFile, assetOf, isAssetRef } from '../../lib/botones/assets';
-import { applyFilter, filterKey, plainFilter, tinted, uid, upgrade, type Design, type ImageLayer, type Layer } from '../../lib/botones/model';
+import { applyFilter, filterKey, newDesign, plainFilter, tinted, uid, upgrade, type Design, type ImageLayer, type Layer } from '../../lib/botones/model';
 import * as store from '../../lib/botones/store';
 
 export type Ev = 'change' | 'select' | 'open' | 'library' | 'photos' | 'view';
@@ -21,6 +21,9 @@ export const emit = (ev: Ev) => subs.get(ev)?.forEach((fn) => fn());
 export const layer = (): Layer | undefined => S.d.layers.find((l) => l.id === S.sel);
 export const shape = () => SHAPES[S.d.shape];
 export const buttons = () => S.designs.filter((x) => !x.template);
+/** Los botones guardados (sin el borrador abierto). */
+export const saved = () => buttons().filter((x) => !x.draft);
+const latest = () => [...saved()].sort((a, b) => b.updated - a.updated)[0];
 export const templates = () => S.designs.filter((x) => x.template);
 
 export function select(id: string | null) {
@@ -39,9 +42,12 @@ let lastTime = 0;
 
 export const history = () => ({ undo: undoStack.length > 0, redo: redoStack.length > 0 });
 
+/** El diseño como texto, sin la marca de borrador (para comparar y deshacer). */
+const snap = () => JSON.stringify(S.d, (k, v) => (k === 'draft' ? undefined : v));
+
 /** Guarda un paso. Los cambios seguidos con el mismo `group` en menos de 1 s cuentan como uno. */
 export function commit(group = '') {
-  const now = JSON.stringify(S.d);
+  const now = snap();
   if (now !== last) {
     const merge = group !== '' && group === lastGroup && Date.now() - lastTime < 1000;
     if (!merge) {
@@ -77,23 +83,33 @@ export const redo = () => travel(redoStack, undoStack);
 
 /* ---------- guardar ---------- */
 
+/** Ganchos de otros módulos (miniaturas): se llaman después de guardar. */
+export const hooks = { saved: (_d: Design) => {} };
+
 let saveTimer = 0;
+/** Guarda el diseño abierto. El primer cambio convierte el borrador en un botón de «Mis botones». */
 function persist() {
   S.d.updated = Date.now();
+  const wasDraft = Boolean(S.d.draft);
+  delete S.d.draft;
   clearTimeout(saveTimer);
   const snapshot = S.d;
-  saveTimer = window.setTimeout(() => { void store.putDesign(snapshot); emit('library'); }, 300);
+  saveTimer = window.setTimeout(() => { void store.putDesign(snapshot).then(() => hooks.saved(snapshot)); emit('library'); }, 300);
+  if (wasDraft) emit('library');
 }
 
 export function open(id: string) {
   const found = S.designs.find((x) => x.id === id);
   if (!found) return;
+  // un borrador que se deja sin tocar desaparece
+  const prev = S.d as Design | undefined;
+  if (prev?.draft && prev.id !== id) S.designs = S.designs.filter((x) => x !== prev);
   S.d = upgrade(found);
   S.sel = null;
   localStorage.setItem('qillqa:botones:abierto', S.d.id);
   undoStack = [];
   redoStack = [];
-  last = JSON.stringify(S.d);
+  last = snap();
   lastGroup = '';
   emit('open');
   emit('select');
@@ -103,25 +119,62 @@ export function open(id: string) {
   void ensureFonts(S.designs);
 }
 
-export async function addDesign(d: Design, openIt = true) {
+/** `draft`: se abre sin guardarse; entra a «Mis botones» con el primer cambio. */
+export async function addDesign(d: Design, openIt = true, draft = false) {
+  if (draft) d.draft = true;
   S.designs.push(d);
-  await store.putDesign(d);
+  if (!draft) { await store.putDesign(d); hooks.saved(d); }
   if (openIt) open(d.id);
   else emit('library');
 }
 
-export async function removeDesign(id: string) {
-  await store.dropDesign(id);
-  S.designs = S.designs.filter((x) => x.id !== id);
+/** Borra varios (botones o plantillas propias). Devuelve lo borrado, para «Deshacer». */
+export async function removeDesigns(ids: string[]) {
+  const gone = S.designs.filter((x) => ids.includes(x.id));
+  await Promise.all(gone.map((x) => (x.draft ? null : store.dropDesign(x.id))));
+  gone.forEach((x) => void store.dropThumb(x.id).catch(() => {}));
+  S.designs = S.designs.filter((x) => !ids.includes(x.id));
+  if (ids.includes(S.d.id)) {
+    const next = latest();
+    if (next) open(next.id);
+    else await addDesign(newDesign(S.d.shape), true, true);
+  }
   emit('library');
+  return gone;
+}
+export const removeDesign = (id: string) => removeDesigns([id]);
+
+export async function restoreDesigns(list: Design[]) {
+  for (const d of list) {
+    if (S.designs.some((x) => x.id === d.id)) continue;
+    delete d.draft;
+    S.designs.push(d);
+    await store.putDesign(d);
+    hooks.saved(d);
+  }
+  // si quedó abierto un borrador vacío, se vuelve al recuperado
+  const back = list.filter((x) => !x.template).sort((a, b) => b.updated - a.updated)[0];
+  if (S.d.draft && back) open(back.id);
+  emit('library');
+}
+
+/** Borra con aviso y «Deshacer» (sin confirm(), que algunos navegadores bloquean). */
+export async function removeWithUndo(ids: string[], what: string) {
+  const gone = await removeDesigns(ids);
+  if (!gone.length) return;
+  toast(`${what} ${gone.length === 1 ? 'borrado' : 'borrados'}.`, () => void restoreDesigns(gone));
 }
 
 export async function boot(fresh: () => Design) {
   S.designs = (await store.allDesigns().catch(() => [])).map(upgrade);
-  if (!buttons().length) await addDesign(fresh(), false);
-  const lastId = localStorage.getItem('qillqa:botones:abierto');
-  const mine = buttons();
-  open((mine.find((x) => x.id === lastId) ?? [...mine].sort((a, b) => b.updated - a.updated)[0]).id);
+  // ?abrir=<id>: desde la portada
+  const url = new URL(location.href);
+  const want = url.searchParams.get('abrir');
+  if (want) { url.searchParams.delete('abrir'); window.history.replaceState(null, '', url); }
+  const lastId = want ?? localStorage.getItem('qillqa:botones:abierto');
+  const pick = saved().find((x) => x.id === lastId) ?? latest();
+  if (pick) open(pick.id);
+  else await addDesign(fresh(), true, true);
   // fotos que ya nadie usa y que no están en «Fotos»
   const used = new Set([...S.designs.flatMap((x) => x.layers.flatMap((l) => (l.type === 'image' && l.photo ? [l.photo] : []))), ...photoLibrary()]);
   const all = await store.photoIds().catch(() => []);
@@ -239,6 +292,22 @@ export async function ensureFonts(list: Design[]) {
 }
 
 /* ---------- utilidades ---------- */
+
+let toastTimer = 0;
+/** Aviso abajo, con un botón opcional («Deshacer»). Va en la capa de arriba: se ve también sobre los diálogos. */
+export function toast(text: string, undo?: () => void) {
+  say(text);
+  const el = document.querySelector<HTMLElement>('[data-toast]');
+  if (!el) return;
+  const hide = () => { clearTimeout(toastTimer); if (el.matches(':popover-open')) el.hidePopover(); };
+  el.querySelector('[data-toast-text]')!.textContent = text;
+  const b = el.querySelector<HTMLButtonElement>('[data-toast-undo]')!;
+  b.hidden = !undo;
+  b.onclick = () => { hide(); undo?.(); say('Recuperado.'); };
+  hide();
+  el.showPopover();
+  toastTimer = window.setTimeout(hide, 8000);
+}
 
 export const say = (t: string) => {
   const live = document.querySelector<HTMLElement>('[data-say]');

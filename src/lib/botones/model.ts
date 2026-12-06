@@ -3,7 +3,7 @@ import { SHAPES, print, shapePath, type ShapeId } from './config';
 import { FRAMES, frameWindow, paintFrame, type Frame } from './frames';
 
 export {
-  FRAMES, FRAME_GAPS, FRAME_GAP, FRAME_WIDTH, newFrame, frameWindow, frameWidth, frameInk, paintFrame,
+  FRAMES, FRAME_GAPS, FRAME_GAP, FRAME_WIDTH, FRAME_FIXED, FRAME_DENS, FRAME_GAP_SIZE, FRAME_PALETTES, newFrame, frameWindow, frameWidth, frameInk, paintFrame,
   type Frame, type FrameId, type FrameGap, type FrameWindow,
 } from './frames';
 
@@ -122,6 +122,8 @@ export interface Design {
   id: string; name: string; shape: ShapeId; qty: number; bg: Background; layers: Layer[]; updated: number; template?: boolean;
   /** Marco decorativo encima de las capas (opcional). */
   frame?: Frame;
+  /** Recién abierto y sin cambios: vive solo en memoria hasta el primer cambio. */
+  draft?: boolean;
 }
 
 export const uid = () => Math.random().toString(36).slice(2, 10);
