@@ -2,7 +2,8 @@
 import { print } from '../../lib/botones/config';
 import { assetOf, assetRef, isAssetRef, type Asset } from '../../lib/botones/assets';
 import { CURVE_K, coverWidth, layerBox, newImage, uid, type ImageLayer, type Layer } from '../../lib/botones/model';
-import { S, bitmaps, commit, emit, ensureFonts, ensurePhoto, importPhoto, layer, on, say, select, shape } from './state';
+import { moveLayer } from '../../lib/botones/group';
+import { S, bitmaps, commit, emit, ensureFonts, ensurePhoto, importPhoto, layer, on, picked, say, select, selectMany, shape } from './state';
 
 /** Nombre visible de una capa. `named` lo pone el inspector cuando la persona la renombra a mano. */
 export const nameOf = (l: Layer) =>
@@ -30,6 +31,7 @@ export function addLayer(l: Layer, below = false) {
     S.d.layers.splice(firstText < 0 ? S.d.layers.length : firstText, 0, l);
   } else S.d.layers.push(l);
   S.sel = l.id;
+  S.many = [];
   commit();
   emit('select');
   void ensureFonts([S.d]);
@@ -49,10 +51,73 @@ export function duplicateLayer(id = S.sel) {
   const l = S.d.layers.find((x) => x.id === id);
   if (!l) return;
   const copy: Layer = { ...structuredClone(l), id: uid(), x: l.x + 3, y: l.y + 3 };
+  // la copia de una capa sola no entra al grupo de la original
+  delete copy.group;
   S.d.layers.splice(S.d.layers.indexOf(l) + 1, 0, copy);
   commit();
   select(copy.id);
 }
+
+/* ---------- varias capas ---------- */
+
+/** Borra las capas elegidas. */
+export function removePicked() {
+  const gone = new Set(picked().map((l) => l.id));
+  if (!gone.size) return;
+  S.d.layers = S.d.layers.filter((l) => !gone.has(l.id));
+  S.sel = null;
+  S.many = [];
+  commit();
+  emit('select');
+  say(`${gone.size === 1 ? '1 capa borrada' : `${gone.size} capas borradas`}. ⌘Z para recuperar.`);
+}
+
+/** Duplica las capas elegidas (corridas 3 mm); los grupos copiados forman grupos nuevos. */
+export function duplicatePicked() {
+  const list = picked();
+  if (list.length < 2) return duplicateLayer(list[0]?.id ?? null);
+  const groups = new Map<string, string>();
+  const copies = list.map((l) => {
+    const copy: Layer = { ...structuredClone(l), id: uid() };
+    moveLayer(copy, 3, 3);
+    if (l.group) copy.group = groups.get(l.group) ?? groups.set(l.group, uid()).get(l.group)!;
+    return copy;
+  });
+  // encima de la más alta de las originales, en el mismo orden
+  const top = Math.max(...list.map((l) => S.d.layers.indexOf(l)));
+  S.d.layers.splice(top + 1, 0, ...copies);
+  commit();
+  selectMany(copies.map((c) => c.id));
+  say(`${copies.length} capas duplicadas.`);
+}
+
+/** Agrupa las capas elegidas: desde ahora se eligen, mueven y escalan juntas. */
+export function groupPicked() {
+  const list = picked();
+  if (list.length < 2) return;
+  const id = uid();
+  list.forEach((l) => (l.group = id));
+  commit();
+  emit('select');
+  say(`${list.length} capas agrupadas. Para editar una sola, elígela en Capas.`);
+}
+
+/** Desagrupa: cada capa vuelve a ir por su cuenta (siguen elegidas). */
+export function ungroupPicked() {
+  const list = picked();
+  if (!list.some((l) => l.group)) return;
+  list.forEach((l) => delete l.group);
+  commit();
+  emit('select');
+  say('Grupo deshecho.');
+}
+
+/** ¿Las capas elegidas son exactamente un grupo entero? */
+export const pickedIsGroup = () => {
+  const list = picked();
+  const g = list[0]?.group;
+  return list.length > 1 && Boolean(g) && list.every((l) => l.group === g) && S.d.layers.filter((l) => l.group === g).length === list.length;
+};
 
 /** Mueve una capa en el orden: +1 sube, -1 baja, 'top' / 'bottom' al extremo. */
 export function reorder(id: string, to: 1 | -1 | 'top' | 'bottom') {
@@ -69,6 +134,7 @@ export function toggle(id: string, key: 'hidden' | 'locked') {
   if (!l) return;
   l[key] = !l[key];
   if (key === 'locked' && l.locked && S.sel === id) S.sel = null;
+  if (key === 'locked' && l.locked && S.many.includes(id)) { S.many = S.many.filter((x) => x !== id); if (S.many.length < 2) S.many = []; }
   commit();
   emit('select');
 }

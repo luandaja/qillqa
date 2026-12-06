@@ -34,6 +34,7 @@ Editor tipo Canva/Affinity: paneles a la izquierda, lienzo con zoom en el centro
 - **Ilustraciones recoloreables**: las ilustraciones de línea se separan en trazo, acento y cuerpo; cada parte se pinta liso, degradado, tejido o con una foto.
 - **Fotos**: biblioteca local; huecos de foto en las plantillas; recorte con forma y marco, filtros y **quitar fondo** (varita, borrador, recuperar).
 - **Capas**: orden, ocultar, bloquear. Atajos: `[` `]`, ⌘D, Supr, ⌘Z.
+- **Varias capas y grupos**: Mayús/⌘ + clic (en el lienzo o en Capas) o Mayús + arrastrar en vacío elige varias; se mueven, escalan y giran juntas (tamaños, bordes, sombras y recorte de foto incluidos). ⌘G agrupa y ⇧⌘G desagrupa: un toque elige el grupo entero; para editar una sola capa, elígela en Capas.
 - **Imprimir**: copias por botón, vista de cada hoja, PDF A4 a 300 dpi, SVG de corte para Cricut, PNG.
 
 Código: `src/scripts/botones/` (un módulo por parte; el inspector sale de un esquema por tipo de capa, así un tipo nuevo es su esquema y su `paint`). Medidas en `src/lib/botones/config.ts`, plantillas en `src/lib/botones/templates/sets/*.ts` (un archivo por familia; `kit.ts` trae ayudas como `arc`, `band` y `photo`). Para verlas sin navegador: `pnpm tsx tools/render-templates.ts [set.ts] --out .render/x.png` (`--motifs` muestra fondos, figuras y fuentes).

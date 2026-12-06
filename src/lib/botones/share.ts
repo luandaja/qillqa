@@ -153,6 +153,7 @@ function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
   const base = {
     id: uid(), name: str(x.name, 'Capa', 80), x: num(x.x, 0), y: num(x.y, 0), rot: num(x.rot, 0, -360, 360),
     hidden: bool(x.hidden, false), opacity: num(x.opacity, 1, 0, 1),
+    ...(typeof x.group === 'string' && /^[\w-]{1,40}$/.test(x.group) ? { group: x.group } : {}),
   };
   if (x.type === 'text') {
     const t = newText();
@@ -195,7 +196,7 @@ function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
       ...i, ...base, w: num(x.w, 40, 0.5, 500), flip: bool(x.flip, false),
       mask: {
         shape: oneOf(m.shape, MASKS, 'none'), size: num(m.size, 40, 0.5, 500), stroke: num(m.stroke, 0, 0, 20), color: color(m.color, '#ffffff'),
-        ...(m.x !== undefined ? { x: num(m.x, 0) } : {}), ...(m.y !== undefined ? { y: num(m.y, 0) } : {}), ...(m.h !== undefined ? { h: num(m.h, 40, 0.5, 500) } : {}),
+        ...(m.x !== undefined ? { x: num(m.x, 0) } : {}), ...(m.y !== undefined ? { y: num(m.y, 0) } : {}), ...(m.h !== undefined ? { h: num(m.h, 40, 0.5, 500) } : {}), ...(m.rot !== undefined ? { rot: num(m.rot, 0, -360, 360) } : {}),
       },
       filter: {
         bright: num(f.bright, 0, -100, 100), contrast: num(f.contrast, 0, -100, 100), sat: num(f.sat, 0, -100, 100), mode: oneOf(f.mode, MODES, 'color'),

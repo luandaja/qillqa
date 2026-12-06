@@ -159,7 +159,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
       <section data-panel="capas" hidden>
         <h2>Capas</h2>
         <ol class="capas" role="list" data-layers></ol>
-        <p class="nota mono atajos">[ ] subir o bajar · ⌘D duplicar · Supr borrar · Alt mueve sin imán · espacio + arrastrar mueve la vista</p>
+        <p class="nota mono atajos">Mayús+clic elegir varias · ⌘G agrupar · ⇧⌘G desagrupar · ⌘A todas · [ ] subir o bajar · ⌘D duplicar · Supr borrar · Alt mueve sin imán · espacio + arrastrar mueve la vista</p>
       </section>
 
       <section data-panel="botones" hidden>
@@ -538,6 +538,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .capa-fondo { background: var(--paper-2); }
   .capa-nombre { all: unset; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: 0.88rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .capa-nombre:focus-visible { outline: 2px solid var(--cantuta); border-radius: 4px; }
+  .capa-grupo { flex: none; width: 8px; height: 8px; margin-left: auto; border-radius: 50%; background: oklch(0.62 0.15 var(--g)); }
   .capa-tipo { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; background: var(--paper-2); color: var(--muted); flex: none; }
   .capa-tipo svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   .capa-botones { display: flex; }
@@ -575,6 +576,10 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
     margin: 0 calc(-1 * var(--s4)); padding: 8px calc(var(--s4) - 6px) 8px var(--s4); background: var(--paper); border-bottom: 1px solid var(--line);
   }
   .insp-titulo { font-weight: 720; font-size: 1.05rem; letter-spacing: -0.02em; }
+  .insp-cabeza .insp-titulo { flex: 1; }
+  .insp-cuenta { margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: var(--paper-2); font-size: 0.75rem; font-weight: 600; }
+  .grupo-varias { display: grid; gap: var(--s3); padding: var(--s4) 0; }
+  .grupo-varias kbd { font: inherit; font-size: 0.72rem; color: var(--muted); }
   .insp-nombre {
     flex: 1; width: 0; min-width: 0; margin-left: -7px; padding: 4px 6px; font: inherit; font-weight: 680; font-size: 0.98rem; color: var(--ink);
     background: transparent; border: 1px solid transparent; border-radius: 6px; text-overflow: ellipsis;

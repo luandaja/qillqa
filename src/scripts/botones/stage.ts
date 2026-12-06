@@ -1,7 +1,8 @@
 // Lienzo: zoom, paneo, seleccionar, mover con imán, escalar y girar con manijas.
 import { SHAPES, print, shapePath } from '../../lib/botones/config';
 import { paint, paintGuides, type Layer } from '../../lib/botones/model';
-import { S, commit, emit, layer, on, select, shape, sources } from './state';
+import { S, commit, emit, layer, on, picked, pickedIds, select, selectMany, shape, sources } from './state';
+import { boundsOf, groupIds, moveLayer, rotateLayer, scaleLayer } from '../../lib/botones/group';
 import { assetOf } from '../../lib/botones/assets';
 import { addAsset, addFile, boxOf, isAsset, isImage } from './ops';
 
@@ -86,6 +87,24 @@ function handles(l: Layer): [Handle, Pt][] {
   return list;
 }
 
+/** Varias capas elegidas: su caja común en pantalla, con 4 esquinas y el giro arriba. */
+const multi = () => { const list = picked(); return list.length > 1 ? list : undefined; };
+function groupBox(list: Layer[]) {
+  const b = boundsOf(list, boxOf);
+  const [x0, y0] = toScreen([b.x0, b.y0]);
+  const [x1, y1] = toScreen([b.x1, b.y1]);
+  return { b, x0, y0, x1, y1, c: toScreen([b.cx, b.cy]) };
+}
+function groupHandles(list: Layer[]): [Handle, Pt][] {
+  const { x0, y0, x1, y1 } = groupBox(list);
+  return [['nw', [x0, y0]], ['ne', [x1, y0]], ['se', [x1, y1]], ['sw', [x0, y1]], ['rot', [(x0 + x1) / 2, y0 - 26]]];
+}
+/** Capas a elegir al tocar `l`: su grupo entero (lo visible y sin candado) o ella sola. */
+const pickFor = (l: Layer) => {
+  const ids = groupIds(S.d.layers, l);
+  return S.d.layers.filter((x) => ids.includes(x.id) && !x.hidden && !x.locked).map((x) => x.id);
+};
+
 function hitLayer(p: Pt): Layer | undefined {
   const [px, py] = toMm(p);
   for (const l of [...S.d.layers].reverse()) {
@@ -136,8 +155,39 @@ function draw() {
   ctx.restore();
 
   // contorno de la capa bajo el puntero
-  const hl = hover && hover !== S.sel ? S.d.layers.find((l) => l.id === hover) : undefined;
-  if (hl) outline(hl, 'rgb(246 219 227 / 0.9)', [4, 3]);
+  const hl = hover && hover !== S.sel && !S.many.includes(hover) ? S.d.layers.find((l) => l.id === hover) : undefined;
+  if (hl) for (const id of pickFor(hl)) outline(S.d.layers.find((l) => l.id === id)!, 'rgb(246 219 227 / 0.9)', [4, 3]);
+
+  const many = multi();
+  if (many) {
+    for (const m of many) if (!m.hidden) outline(m, 'rgb(246 219 227 / 0.75)', [3, 3]);
+    const { x0, y0, x1, y1 } = groupBox(many);
+    ctx.save();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#f6dbe3';
+    ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = '#b3124c';
+    ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    ctx.restore();
+    for (const [k, [x, y]] of groupHandles(many)) {
+      ctx.beginPath();
+      if (k === 'rot') ctx.arc(x, y, 6, 0, Math.PI * 2);
+      else ctx.rect(x - 5, y - 5, 10, 10);
+      Object.assign(ctx, { fillStyle: '#ffffff', strokeStyle: '#b3124c', lineWidth: 1.5 });
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+  if (marquee) {
+    const [ax, ay] = marquee.a, [bx, by] = marquee.b;
+    ctx.save();
+    Object.assign(ctx, { fillStyle: 'rgb(246 219 227 / 0.15)', strokeStyle: '#f6dbe3', lineWidth: 1 });
+    ctx.setLineDash([4, 3]);
+    ctx.fillRect(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay));
+    ctx.strokeRect(Math.min(ax, bx), Math.min(ay, by), Math.abs(bx - ax), Math.abs(by - ay));
+    ctx.restore();
+  }
 
   const l = layer();
   if (l && !l.hidden) {
@@ -159,7 +209,9 @@ function draw() {
       ctx.strokeStyle = 'rgb(255 255 255 / 0.7)';
       const [cx, cy] = toScreen([l.mask.x ?? 0, l.mask.y ?? 0]);
       const r = (l.mask.size / 2) * z, q = ((l.mask.h ?? l.mask.size) / 2) * z;
-      ctx.strokeRect(cx - r, cy - q, r * 2, q * 2);
+      ctx.translate(cx, cy);
+      if (l.mask.rot) ctx.rotate((l.mask.rot * Math.PI) / 180);
+      ctx.strokeRect(-r, -q, r * 2, q * 2);
       ctx.restore();
     }
   }
@@ -222,22 +274,64 @@ function snapMove(l: Layer, x: number, y: number) {
   return [x, y];
 }
 
+/** Imán para una caja (varias capas): su centro o sus bordes contra el centro, la cara y la zona segura. */
+function snapBox(cx: number, cy: number, hw: number, hh: number): Pt {
+  const tol = SNAP_PX / view.zoom;
+  const F = shape().face / 2;
+  const inner = F - print.safe;
+  const lines = [0, -F, F, -inner, inner];
+  snapLines = {};
+  const best = (v: number, half: number) => {
+    let pick: { d: number; v: number; line: number } | undefined;
+    for (const t of lines) for (const off of [0, -half, half]) {
+      const d = Math.abs(v + off - t);
+      if (d < tol && (!pick || d < pick.d)) pick = { d, v: t - off, line: t };
+    }
+    return pick;
+  };
+  const bx = best(cx, hw), by = best(cy, hh);
+  if (bx) { cx = bx.v; snapLines.x = bx.line; }
+  if (by) { cy = by.v; snapLines.y = by.line; }
+  return [cx, cy];
+}
+
 /* ---------- puntero ---------- */
 
 type Drag =
   | { mode: 'move'; id: string; start: Pt; from: Pt }
   | { mode: 'scale'; id: string; handle: Handle; start: Pt; base: Record<string, number> }
   | { mode: 'rotate'; id: string; start: number; from: number }
-  | { mode: 'pan'; start: Pt; from: Pt };
+  | { mode: 'pan'; start: Pt; from: Pt }
+  // varias capas: se calcula siempre desde cómo estaban al empezar (`base`), sin acumular redondeos
+  | { mode: 'gmove'; start: Pt; base: Layer[]; box: { cx: number; cy: number; hw: number; hh: number } }
+  | { mode: 'gscale'; start: Pt; c: Pt; base: Layer[] }
+  | { mode: 'grotate'; start: number; c: Pt; base: Layer[] }
+  | { mode: 'marquee'; keep: string[] };
 let drag: Drag | null = null;
+let marquee: { a: Pt; b: Pt } | null = null;
 let spaceDown = false;
 
 const HANDLE_CURSOR: Record<Handle, string> = { nw: 'nwse-resize', se: 'nwse-resize', ne: 'nesw-resize', sw: 'nesw-resize', n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', rot: 'grab' };
 
 function handleAt(p: Pt): Handle | undefined {
+  const many = multi();
   const l = layer();
-  if (!l || l.hidden) return;
-  return handles(l).find(([, [x, y]]) => Math.hypot(p[0] - x, p[1] - y) < 10)?.[0];
+  const list = many ? groupHandles(many) : l && !l.hidden ? handles(l) : [];
+  return list.find(([, [x, y]]) => Math.hypot(p[0] - x, p[1] - y) < 10)?.[0];
+}
+
+/** Lo que vale cada capa elegida ahora, para transformarla desde ahí. */
+const snapshot = (list: Layer[]) => list.map((l) => structuredClone(l));
+/** Devuelve la capa a como estaba en `from` sin cambiar el objeto (otros módulos lo tienen). */
+const restore = (l: Layer, from: Layer) => Object.assign(l, structuredClone(from));
+const live = (base: Layer[]) => base.map((b) => [S.d.layers.find((l) => l.id === b.id), b] as const).filter((x): x is readonly [Layer, Layer] => Boolean(x[0]));
+
+function startGroup(p: Pt, h: Handle | undefined, list: Layer[]) {
+  const { b, c } = groupBox(list);
+  const base = snapshot(list);
+  if (h === 'rot') drag = { mode: 'grotate', start: Math.atan2(p[1] - c[1], p[0] - c[0]), c: [b.cx, b.cy], base };
+  else if (h) drag = { mode: 'gscale', start: p, c: [b.cx, b.cy], base };
+  else drag = { mode: 'gmove', start: toMm(p), base, box: { cx: b.cx, cy: b.cy, hw: b.w / 2, hh: b.h / 2 } };
 }
 
 canvas.addEventListener('pointerdown', (e) => {
@@ -248,15 +342,38 @@ canvas.addEventListener('pointerdown', (e) => {
   } else if (e.button === 0) {
     const l = layer();
     const h = handleAt(p);
-    if (l && h === 'rot') {
+    const many = multi();
+    const additive = e.shiftKey || e.metaKey || e.ctrlKey;
+    if (many && h) startGroup(p, h, many);
+    else if (additive) {
+      // Mayús/⌘ + clic suma o quita la capa (con su grupo); en el vacío, arrastrar elige con un recuadro
+      const hit = hitLayer(p);
+      const now = pickedIds();
+      if (hit) {
+        const ids = pickFor(hit);
+        const isIn = ids.every((id) => now.includes(id));
+        selectMany(isIn ? now.filter((id) => !ids.includes(id)) : [...now, ...ids]);
+        e.preventDefault();
+        return;
+      }
+      drag = { mode: 'marquee', keep: now };
+      marquee = { a: p, b: p };
+    } else if (l && h === 'rot') {
       const [cx, cy] = toScreen([l.x, l.y]);
       drag = { mode: 'rotate', id: l.id, start: Math.atan2(p[1] - cy, p[0] - cx), from: l.rot };
     } else if (l && h) {
       drag = { mode: 'scale', id: l.id, handle: h, start: p, base: sizeOf(l) };
     } else {
       const hit = hitLayer(p);
-      select(hit?.id ?? null);
-      drag = hit ? { mode: 'move', id: hit.id, start: toMm(p), from: [hit.x, hit.y] } : { mode: 'pan', start: p, from: [view.ox, view.oy] };
+      if (hit && many?.includes(hit)) startGroup(p, undefined, many);
+      // una capa de un grupo: se elige y se mueve el grupo entero (salvo que ya esté elegida sola, desde Capas)
+      else if (hit && hit.id !== S.sel && pickFor(hit).length > 1) {
+        selectMany(pickFor(hit));
+        startGroup(p, undefined, picked());
+      } else {
+        select(hit?.id ?? null);
+        drag = hit ? { mode: 'move', id: hit.id, start: toMm(p), from: [hit.x, hit.y] } : { mode: 'pan', start: p, from: [view.ox, view.oy] };
+      }
     }
   } else return;
   e.preventDefault();
@@ -281,6 +398,46 @@ canvas.addEventListener('pointermove', (e) => {
     view.fitted = false;
     canvas.style.cursor = 'grabbing';
     return render();
+  }
+  if (drag.mode === 'marquee') {
+    marquee!.b = p;
+    const [ax, ay] = toMm(marquee!.a), [bx, by] = toMm(p);
+    const x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), y0 = Math.min(ay, by), y1 = Math.max(ay, by);
+    // toca el recuadro = entra (con su grupo)
+    const inside = S.d.layers.filter((l) => {
+      if (l.hidden || l.locked) return false;
+      const b = boundsOf([l], boxOf);
+      return b.x0 <= x1 && b.x1 >= x0 && b.y0 <= y1 && b.y1 >= y0;
+    });
+    selectMany([...drag.keep, ...inside.flatMap(pickFor)]);
+    return render();
+  }
+  if (drag.mode === 'gmove') {
+    const [mx, my] = toMm(p);
+    let dx = mx - drag.start[0], dy = my - drag.start[1];
+    const { cx, cy, hw, hh } = drag.box;
+    if (!e.altKey) { const [sx, sy] = snapBox(cx + dx, cy + dy, hw, hh); dx = sx - cx; dy = sy - cy; }
+    else snapLines = {};
+    for (const [l, from] of live(drag.base)) { restore(l, from); moveLayer(l, dx, dy); }
+    render();
+    return emit('change');
+  }
+  if (drag.mode === 'gscale') {
+    const c = toScreen(drag.c);
+    const k = Math.max(0.05, Math.hypot(p[0] - c[0], p[1] - c[1]) / (Math.hypot(drag.start[0] - c[0], drag.start[1] - c[1]) || 1));
+    for (const [l, from] of live(drag.base)) scaleLayer(l, from, k, drag.c);
+    render();
+    return emit('change');
+  }
+  if (drag.mode === 'grotate') {
+    const c = toScreen(drag.c);
+    let deg = ((Math.atan2(p[1] - c[1], p[0] - c[0]) - drag.start) * 180) / Math.PI;
+    deg = ((deg + 540) % 360) - 180;
+    if (e.shiftKey) deg = Math.round(deg / 15) * 15;
+    else for (const t of [-90, 0, 90]) if (Math.abs(deg - t) < 3) deg = t;
+    for (const [l, from] of live(drag.base)) rotateLayer(l, from, deg, drag.c);
+    render();
+    return emit('change');
   }
   const dragId = drag.id;
   const l = S.d.layers.find((x) => x.id === dragId);
@@ -329,7 +486,8 @@ const end = () => {
   const was = drag;
   drag = null;
   snapLines = {};
-  if (was.mode !== 'pan') commit();
+  marquee = null;
+  if (was.mode !== 'pan' && was.mode !== 'marquee') commit();
   canvas.style.cursor = 'default';
   render();
 };
@@ -368,18 +526,21 @@ host.addEventListener('drop', (e) => {
 window.addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target === canvas) { spaceDown = true; e.preventDefault(); canvas.style.cursor = 'grab'; } });
 window.addEventListener('keyup', (e) => { if (e.code === 'Space') { spaceDown = false; canvas.style.cursor = 'default'; } });
 
-/** Flechas: 0,5 mm (Mayús: 2 mm). */
+/** Flechas: 0,5 mm (Mayús: 2 mm). Con varias capas se mueven todas (y sus recortes). */
 canvas.addEventListener('keydown', (e) => {
-  const l = layer();
-  if (!l) return;
+  const list = picked();
+  if (!list.length) return;
   const step = e.shiftKey ? 2 : 0.5;
   const moves: Record<string, Pt> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
   const m = moves[e.key];
   if (!m) return;
   e.preventDefault();
-  l.x = Math.round((l.x + m[0]) * 10) / 10;
-  l.y = Math.round((l.y + m[1]) * 10) / 10;
-  commit(`nudge:${l.id}`);
+  if (list.length === 1) {
+    const l = list[0];
+    l.x = Math.round((l.x + m[0]) * 10) / 10;
+    l.y = Math.round((l.y + m[1]) * 10) / 10;
+  } else for (const l of list) moveLayer(l, m[0], m[1]);
+  commit(`nudge:${list.map((l) => l.id).join()}`);
 });
 
 on(['change', 'select', 'photos'], render);

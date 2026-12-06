@@ -2,8 +2,8 @@
 import { SHAPES, type ShapeId } from '../../lib/botones/config';
 import { newDesign, onFrame } from '../../lib/botones/model';
 import { onBand } from '../../lib/botones/templates/kit';
-import { S, boot, commit, history, layer, on, redo, say, select, shape, undo } from './state';
-import { duplicateLayer, removeLayer, reorder } from './ops';
+import { S, boot, commit, history, layer, on, redo, say, select, selectMany, shape, undo } from './state';
+import { duplicateLayer, duplicatePicked, groupPicked, removeLayer, removePicked, reorder, ungroupPicked } from './ops';
 import { fit, render, view, zoomBy } from './stage';
 import './inspector';
 import './cutout';
@@ -111,7 +111,12 @@ document.addEventListener('keydown', (e) => {
   if (mod && key === 'y' && !typing(e.target)) { e.preventDefault(); redo(); return; }
   if (typing(e.target)) return;
   const l = layer();
-  if (mod && key === 'd' && l) { e.preventDefault(); duplicateLayer(); }
+  const many = S.many.length > 1;
+  if (mod && key === 'g') { e.preventDefault(); e.shiftKey ? ungroupPicked() : groupPicked(); }
+  else if (mod && key === 'a') { e.preventDefault(); selectMany(S.d.layers.filter((x) => !x.hidden && !x.locked).map((x) => x.id)); }
+  else if (mod && key === 'd' && many) { e.preventDefault(); duplicatePicked(); }
+  else if ((key === 'delete' || key === 'backspace') && many) { e.preventDefault(); removePicked(); }
+  else if (mod && key === 'd' && l) { e.preventDefault(); duplicateLayer(); }
   else if ((key === 'delete' || key === 'backspace') && l) { e.preventDefault(); removeLayer(); }
   else if (key === 'escape') select(null);
   else if (key === ']' && l) reorder(l.id, e.shiftKey ? 'top' : 1);

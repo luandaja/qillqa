@@ -1,8 +1,9 @@
 // Inspector: los controles salen de un esquema por tipo de capa. Para un tipo nuevo, basta agregar su esquema.
 import { FIGURES, FIGURE_PARAMS, FRAMES, FRAME_WIDTH, FRAME_FIXED, FRAME_DENS, FRAME_GAP_SIZE, FRAME_PALETTES, frameInk, onFrame, type FrameGap, type FrameId, MASKS, MODES, PATTERNS, PATTERNS_C, accentOf, mix, type FigureId, type Layer, type LayerType, type PatternId, type TextLayer } from '../../lib/botones/model';
-import { S, bitmaps, commit, ensureFonts, esc, isIllo, layer, on, say, shape } from './state';
+import { S, bitmaps, commit, ensureFonts, esc, isIllo, layer, on, picked, say, shape } from './state';
 import { ILLO_DEFAULT, fillOf, type Background, type Fill } from '../../lib/botones/model';
-import { ACTIONS, addLayer, fillTarget, isAsset, nameOf, toggle } from './ops';
+import { ACTIONS, addLayer, boxOf, duplicatePicked, fillTarget, groupPicked, isAsset, nameOf, pickedIsGroup, removePicked, toggle, ungroupPicked } from './ops';
+import { boundsOf, moveLayer } from '../../lib/botones/group';
 import { onBand } from '../../lib/botones/templates/kit';
 import { openPanel, startReplace } from './panels';
 import { PACKS, assetOf } from '../../lib/botones/assets';
@@ -594,8 +595,32 @@ function headHtml() {
 
 /* ---------- render ---------- */
 
+/** Varias capas elegidas: acciones de conjunto en vez de los controles de una capa. */
+function buildMany() {
+  const list = picked();
+  const isGroup = pickedIsGroup();
+  const anyGroup = list.some((l) => l.group);
+  insp.dataset.kind = 'many';
+  head.innerHTML = `<p class="insp-titulo">${isGroup ? 'Grupo' : 'Varias capas'} <span class="mono insp-cuenta">${list.length}</span></p>
+    <div class="insp-iconos">
+      <button type="button" class="icono" data-many="duplicate" aria-label="Duplicar todo (⌘D)" title="Duplicar todo (⌘D)">${ICON.dup}</button>
+      <button type="button" class="icono" data-many="remove" aria-label="Borrar todo (Supr)" title="Borrar todo (Supr)">${ICON.del}</button>
+    </div>`;
+  root.innerHTML = `<div class="grupo-varias">
+    <div class="acciones">
+      ${isGroup ? '' : `<button type="button" class="boton chico secundario" data-many="group">Agrupar <kbd>⌘G</kbd></button>`}
+      ${anyGroup ? `<button type="button" class="boton chico secundario" data-many="ungroup">Desagrupar <kbd>⇧⌘G</kbd></button>` : ''}
+      <button type="button" class="boton chico secundario" data-many="center">Centrar en el botón</button>
+    </div>
+    <p class="nota">Arrastra una esquina para cambiar el tamaño de todo junto, o el círculo de arriba para girarlo. ${isGroup ? 'Para editar una sola capa, elígela en Capas.' : 'Agrúpalas para que se elijan juntas con un toque.'}</p>
+    <p class="nota">Mayús + clic suma o quita capas; Mayús + arrastrar en un espacio vacío elige con un recuadro.</p>
+  </div>`;
+  title.textContent = `${list.length} capas`;
+}
+
 function build() {
   if (popOpen()) closePop('outside');
+  if (S.many.length > 1) return buildMany();
   const l = layer();
   insp.dataset.kind = kind();
   head.innerHTML = headHtml();
@@ -623,6 +648,7 @@ function syncNum(input: HTMLInputElement, f: Num, v: number, full: boolean) {
 }
 
 function sync(full = false) {
+  if (S.many.length > 1) return;
   const t = target();
   const active = document.activeElement;
   insp.querySelectorAll<HTMLElement>('[data-f]').forEach((el) => {
@@ -876,6 +902,18 @@ const LOCAL: Record<string, (l: Layer) => void> = {
 insp.addEventListener('click', (e) => {
   const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
   if (!btn) return;
+  const many = btn.dataset.many;
+  if (many === 'group') return groupPicked();
+  if (many === 'ungroup') return ungroupPicked();
+  if (many === 'duplicate') return duplicatePicked();
+  if (many === 'remove') return removePicked();
+  if (many === 'center') {
+    const list = picked();
+    const b = boundsOf(list, boxOf);
+    for (const l of list) moveLayer(l, -b.cx, -b.cy);
+    commit();
+    return;
+  }
   const l = layer();
   if (btn.dataset.color) {
     const input = btn.closest('.campo')!.querySelector<HTMLInputElement>('input[type="color"]')!;
@@ -929,7 +967,7 @@ insp.addEventListener('click', (e) => {
 let showing = '';
 // con o sin marco cambian los grupos del botón
 // un elemento de la biblioteca cambia de esquema (y de grupo «Color») según el asset
-const shownKey = () => { const l = layer(); return `${S.sel}|${l?.type}|${Boolean(S.d.frame)}|${isAsset(l) ? assetInfo(l)?.recolor : '-'}`; };
+const shownKey = () => { const l = layer(); return `${S.many.join()}|${picked().map((x) => x.group ?? '').join()}|${S.sel}|${l?.type}|${Boolean(S.d.frame)}|${isAsset(l) ? assetInfo(l)?.recolor : '-'}`; };
 on(['select', 'open'], () => { showing = shownKey(); build(); });
 on('change', () => {
   const now = shownKey();

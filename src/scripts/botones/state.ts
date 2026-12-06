@@ -11,6 +11,8 @@ export const S = {
   designs: [] as Design[],
   d: undefined as unknown as Design,
   sel: null as string | null,
+  /** Varias capas elegidas a la vez (2 o más); entonces `sel` es null. */
+  many: [] as string[],
   guides: true,
 };
 
@@ -27,10 +29,31 @@ const latest = () => [...saved()].sort((a, b) => b.updated - a.updated)[0];
 export const templates = () => S.designs.filter((x) => x.template);
 
 export function select(id: string | null) {
-  if (S.sel === id) return;
+  if (S.sel === id && !S.many.length) return;
   S.sel = id;
+  S.many = [];
   emit('select');
 }
+
+/** Elige varias capas (en el orden de la pila). Con una sola es como `select`. */
+export function selectMany(ids: string[]) {
+  const set = new Set(ids);
+  const list = S.d.layers.filter((l) => set.has(l.id)).map((l) => l.id);
+  if (list.length < 2) return select(list[0] ?? null);
+  if (!S.sel && list.join() === S.many.join()) return;
+  S.sel = null;
+  S.many = list;
+  emit('select');
+}
+
+/** Las capas elegidas: varias, una o ninguna. */
+export const picked = (): Layer[] => {
+  if (S.many.length) return S.d.layers.filter((l) => S.many.includes(l.id));
+  const l = layer();
+  return l ? [l] : [];
+};
+/** Ids elegidos (para sumar o quitar con Mayús/⌘). */
+export const pickedIds = () => picked().map((l) => l.id);
 
 /* ---------- historial ---------- */
 
@@ -72,6 +95,8 @@ function travel(from: string[], to: string[]) {
   S.d = JSON.parse(prev);
   S.designs = S.designs.map((x) => (x.id === S.d.id ? S.d : x));
   if (S.sel && !layer()) S.sel = null;
+  S.many = S.many.filter((id) => S.d.layers.some((l) => l.id === id));
+  if (S.many.length < 2) S.many = [];
   persist();
   void ensurePhotos([S.d]);
   void ensureFonts([S.d]);
@@ -106,6 +131,7 @@ export function open(id: string) {
   if (prev?.draft && prev.id !== id) S.designs = S.designs.filter((x) => x !== prev);
   S.d = upgrade(found);
   S.sel = null;
+  S.many = [];
   localStorage.setItem('qillqa:botones:abierto', S.d.id);
   undoStack = [];
   redoStack = [];

@@ -53,10 +53,11 @@ export const MODES = { color: 'Color', bn: 'Blanco y negro', sepia: 'Sepia', duo
 export type ModeId = keyof typeof MODES;
 
 export interface Filter { bright: number; contrast: number; sat: number; mode: ModeId; dark: string; light: string; levels: number }
-/** Recorte de la foto: `size` = ancho; `h` = alto (solo rectángulo); `x`,`y` = centro del recorte (por defecto el centro de la pieza). */
-export interface Mask { shape: MaskId; size: number; stroke: number; color: string; x?: number; y?: number; h?: number }
+/** Recorte de la foto: `size` = ancho; `h` = alto (solo rectángulo); `x`,`y` = centro del recorte (por defecto el centro de la pieza); `rot` = giro en grados (al girar un grupo). */
+export interface Mask { shape: MaskId; size: number; stroke: number; color: string; x?: number; y?: number; h?: number; rot?: number }
 
-interface Base { id: string; x: number; y: number; rot: number; hidden: boolean; name: string; opacity: number; locked?: boolean }
+/** `group`: las capas con el mismo valor se eligen, mueven y escalan juntas. */
+interface Base { id: string; x: number; y: number; rot: number; hidden: boolean; name: string; opacity: number; locked?: boolean; group?: string }
 /**
  * Foto o elemento de la biblioteca. `photo` = id de la foto guardada, `asset:<file>` para un asset de /botones/assets
  * o '' para un hueco. `tint` tiñe todo el dibujo de un color (solo assets de una tinta, `recolor`).
@@ -651,6 +652,7 @@ export function maskPath(ctx: CanvasRenderingContext2D, shape: MaskId, s: number
 export function clipPath(ctx: CanvasRenderingContext2D, m: Mask) {
   ctx.save();
   ctx.translate(m.x ?? 0, m.y ?? 0);
+  if (m.rot) ctx.rotate((m.rot * Math.PI) / 180);
   maskPath(ctx, m.shape, m.size, m.h ?? m.size);
   ctx.restore();
 }

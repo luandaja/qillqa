@@ -4,7 +4,7 @@ import { luma } from '../../lib/botones/color';
 import { SHAPES, type ShapeId } from '../../lib/botones/config';
 import { FIGURES, FRAMES, newFrame, type FrameId, PATTERNS, PATTERNS_C, newDesign, newShape, newText, uid, type Background, type Design, type FigureId, type PatternId, type TextLayer } from '../../lib/botones/model';
 import { TEMPLATES, fromTemplate } from '../../lib/botones/templates';
-import { S, addDesign, bitmaps, buttons, commit, ensurePhoto, ensurePhotos, esc, forgetPhoto, importPhoto, layer, on, open, photoLibrary, removeWithUndo, say, select, shape, templates, toast, undo } from './state';
+import { S, addDesign, bitmaps, buttons, commit, ensurePhoto, ensurePhotos, esc, forgetPhoto, importPhoto, layer, on, open, photoLibrary, pickedIds, removeWithUndo, say, select, selectMany, shape, templates, toast, undo } from './state';
 import { ACTIONS, addAsset, addLayer, isAsset, nameOf, placePhoto, reorder, swapAsset, toggle } from './ops';
 import { ASSETS, PACKS, assetUrl, type Asset, type AssetPack } from '../../lib/botones/assets';
 import { backThumb, figureThumb, thumb } from './thumbs';
@@ -519,6 +519,9 @@ function drawPalettes() {
 
 /* ---------- capas ---------- */
 
+/** Un tono estable por grupo, para distinguir dos grupos en la lista. */
+const groupHue = (id: string) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+
 function drawLayers() {
   const list = $('[data-layers]');
   const n = S.d.layers.length;
@@ -526,8 +529,10 @@ function drawLayers() {
     const i = n - 1 - ri;
     const name = esc(nameOf(l));
     const kind = KIND_ICON[l.type];
-    return `<li class="capa${l.hidden ? ' oculta' : ''}" aria-current="${l.id === S.sel}" data-id="${l.id}">
-      <button type="button" class="capa-nombre" data-act="select"><span class="capa-tipo" aria-hidden="true">${kind}</span>${name}</button>
+    // las capas de un mismo grupo llevan una marca del mismo color
+    const g = l.group ? `<span class="capa-grupo" style="--g:${groupHue(l.group)}" title="En un grupo" aria-label="(en grupo)"></span>` : '';
+    return `<li class="capa${l.hidden ? ' oculta' : ''}" aria-current="${l.id === S.sel || S.many.includes(l.id)}" data-id="${l.id}">
+      <button type="button" class="capa-nombre" data-act="select"><span class="capa-tipo" aria-hidden="true">${kind}</span>${name}${g}</button>
       <span class="capa-botones">
         <button type="button" data-act="up" aria-label="Subir ${name}" ${i === n - 1 ? 'disabled' : ''}>${ICON.up}</button>
         <button type="button" data-act="down" aria-label="Bajar ${name}" ${i === 0 ? 'disabled' : ''}>${ICON.down}</button>
@@ -535,7 +540,7 @@ function drawLayers() {
         <button type="button" data-act="hide" aria-pressed="${l.hidden}" aria-label="${l.hidden ? 'Mostrar' : 'Ocultar'} ${name}">${l.hidden ? ICON.off : ICON.eye}</button>
       </span>
     </li>`;
-  }).join('') + `<li class="capa capa-fondo" aria-current="${S.sel === null}"><button type="button" class="capa-nombre" data-act="background"><span class="capa-tipo" aria-hidden="true">${icon('<rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="m2.5 9 6.5-6.5M6 13.5l7.5-7.5"/>')}</span>Fondo</button></li>`;
+  }).join('') + `<li class="capa capa-fondo" aria-current="${S.sel === null && !S.many.length}"><button type="button" class="capa-nombre" data-act="background"><span class="capa-tipo" aria-hidden="true">${icon('<rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="m2.5 9 6.5-6.5M6 13.5l7.5-7.5"/>')}</span>Fondo</button></li>`;
 }
 
 $('[data-layers]').addEventListener('click', (e) => {
@@ -544,6 +549,11 @@ $('[data-layers]').addEventListener('click', (e) => {
   const act = btn.dataset.act!;
   if (act === 'background') return select(null);
   const id = btn.closest<HTMLElement>('[data-id]')!.dataset.id!;
+  // Mayús/⌘ + clic: suma o quita la capa de la selección
+  if (act === 'select' && (e.shiftKey || e.metaKey || e.ctrlKey)) {
+    const now = pickedIds();
+    return selectMany(now.includes(id) ? now.filter((x) => x !== id) : [...now, id]);
+  }
   if (act === 'select') return select(id);
   if (act === 'up') reorder(id, 1);
   if (act === 'down') reorder(id, -1);
