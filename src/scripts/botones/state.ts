@@ -1,8 +1,8 @@
 // Estado compartido del editor: diseño abierto, selección, historial, fotos y fuentes.
 // Los módulos (lienzo, paneles, inspector) escuchan eventos y no se llaman entre sí.
 import { SHAPES } from '../../lib/botones/config';
-import { assetFile, assetOf, isAssetRef } from '../../lib/botones/assets';
-import { applyFilter, filterKey, newDesign, plainFilter, tinted, uid, upgrade, type Design, type ImageLayer, type Layer } from '../../lib/botones/model';
+import { assetFile, assetOf, assetUrl, isAssetRef, isIlloAsset } from '../../lib/botones/assets';
+import { applyFilter, composeIllo, filterKey, illoParts, newDesign, plainFilter, tinted, uid, upgrade, type IlloParts, type Design, type ImageLayer, type Layer } from '../../lib/botones/model';
 import * as store from '../../lib/botones/store';
 
 export type Ev = 'change' | 'select' | 'open' | 'library' | 'photos' | 'view';
@@ -142,7 +142,6 @@ export async function removeDesigns(ids: string[]) {
   emit('library');
   return gone;
 }
-export const removeDesign = (id: string) => removeDesigns([id]);
 
 export async function restoreDesigns(list: Design[]) {
   for (const d of list) {
@@ -176,7 +175,7 @@ export async function boot(fresh: () => Design) {
   if (pick) open(pick.id);
   else await addDesign(fresh(), true, true);
   // fotos que ya nadie usa y que no están en «Fotos»
-  const used = new Set([...S.designs.flatMap((x) => x.layers.flatMap((l) => (l.type === 'image' && l.photo ? [l.photo] : []))), ...photoLibrary()]);
+  const used = new Set([...S.designs.flatMap((x) => x.layers.flatMap((l) => (l.type === 'image' ? [l.photo, ...fillPhotos(l)].filter(Boolean) : []))), ...photoLibrary()]);
   const all = await store.photoIds().catch(() => []);
   all.filter((k) => !used.has(String(k))).forEach((k) => void store.dropPhoto(String(k)));
 }
@@ -197,7 +196,7 @@ async function loadAsset(id: string) {
   if (!file) return;
   const img = new Image();
   img.decoding = 'async';
-  img.src = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/botones/assets/${file}`;
+  img.src = assetUrl(file);
   await img.decode();
   const a = assetOf(id);
   const aspect = a ? a.w / a.h : (img.naturalWidth || 1) / (img.naturalHeight || 1);
@@ -225,17 +224,52 @@ export const ensurePhoto = (id: string) => {
   return pending.get(id)!;
 };
 
+/** Fotos usadas como relleno de una ilustración. */
+const fillPhotos = (l: ImageLayer) => [l.illo?.accent?.photo, l.illo?.body?.photo].filter((p): p is string => Boolean(p));
+
 export const ensurePhotos = (list: Design[]) =>
-  Promise.all(list.flatMap((x) => x.layers.filter((l): l is ImageLayer => l.type === 'image').map((l) => ensurePhoto(l.photo))));
+  Promise.all(list.flatMap((x) => x.layers.filter((l): l is ImageLayer => l.type === 'image').flatMap((l) => [ensurePhoto(l.photo), ...fillPhotos(l).map(ensurePhoto)])));
+
+/* ---------- ilustraciones por partes ---------- */
+
+/** Ilustraciones (línea + acento) que se pueden recolorear y rellenar por partes. */
+export const isIllo = (id: string) => isAssetRef(id) && isIlloAsset(assetOf(id));
+const parts = new Map<string, IlloParts>();
+const partsJobs = new Map<string, Promise<void>>();
+export function ensureParts(id: string) {
+  if (parts.has(id) || !isIllo(id)) return Promise.resolve();
+  if (!partsJobs.has(id)) {
+    const a = assetOf(id)!;
+    const aspect = a.w / a.h;
+    const W = Math.round(aspect >= 1 ? ASSET_PX : ASSET_PX * aspect), H = Math.round(aspect >= 1 ? ASSET_PX / aspect : ASSET_PX);
+    const job = fetch(assetUrl(a.file))
+      .then((r) => r.text())
+      .then((svg) => illoParts(svg, W, H))
+      .then((p) => { parts.set(id, p); emit('photos'); });
+    partsJobs.set(id, job.catch(() => { partsJobs.delete(id); }));
+  }
+  return partsJobs.get(id)!;
+}
+const composed = new Map<string, { key: string; canvas: HTMLCanvasElement }>();
+function illoSource(l: ImageLayer): Picture | undefined {
+  const p = parts.get(l.photo);
+  if (!p) { void ensureParts(l.photo); return; }
+  fillPhotos(l).forEach((id) => void ensurePhoto(id));
+  const key = `${JSON.stringify(l.illo)}|${Math.round(l.w)}|${fillPhotos(l).map((id) => bitmaps.has(id)).join()}`;
+  let hit = composed.get(l.id);
+  if (hit?.key !== key) composed.set(l.id, (hit = { key, canvas: composeIllo(p, l.illo!, l.w, (id) => bitmaps.get(id)) }));
+  return hit.canvas;
+}
 
 const filtered = new Map<string, { key: string; canvas: HTMLCanvasElement }>();
 /** La imagen de una capa lista para pintar: teñida (assets de una tinta) y con su filtro. */
 export const sourceOf = (l: ImageLayer): Picture | undefined => {
-  const raw = bitmaps.get(l.photo);
+  let raw = bitmaps.get(l.photo);
   if (!raw) return;
+  if (l.illo && isIllo(l.photo)) raw = illoSource(l) ?? raw;
   const bmp = l.tint ? tinted(raw, l.tint) : raw;
   if (plainFilter(l.filter)) return bmp;
-  const key = `${l.photo}|${l.tint ?? ''}|${filterKey(l.filter)}`;
+  const key = `${l.photo}|${l.tint ?? ''}|${filterKey(l.filter)}|${l.illo ? composed.get(l.id)?.key : ''}`;
   let hit = filtered.get(l.id);
   if (hit?.key !== key) filtered.set(l.id, (hit = { key, canvas: applyFilter(bmp, l.filter) }));
   return hit.canvas;
@@ -274,7 +308,7 @@ export async function importPhoto(file: File): Promise<string | undefined> {
 
 export function forgetPhoto(id: string) {
   setLibrary(photoLibrary().filter((x) => x !== id));
-  const used = S.designs.some((x) => x.layers.some((l) => l.type === 'image' && l.photo === id));
+  const used = S.designs.some((x) => x.layers.some((l) => l.type === 'image' && (l.photo === id || fillPhotos(l).includes(id))));
   if (!used) { void store.dropPhoto(id); bitmaps.delete(id); }
 }
 

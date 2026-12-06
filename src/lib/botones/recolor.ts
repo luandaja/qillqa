@@ -6,21 +6,9 @@ import type { Design } from './model';
 
 interface Slot { get: () => string; set: (c: string) => void }
 
-const norm = (c: string) => {
-  const x = c.trim().toLowerCase();
-  return /^#[0-9a-f]{3}$/.test(x) ? '#' + x.slice(1).replace(/./g, (d) => d + d) : x.slice(0, 7);
-};
-const isHex = (c: unknown): c is string => typeof c === 'string' && /^#[0-9a-f]{3}([0-9a-f]{3})?/i.test(c);
+import { isHex, luminance, norm } from './color';
 
-/** Luminancia relativa (WCAG). */
-export function luminance(hex: string) {
-  const v = parseInt(norm(hex).slice(1), 16);
-  const ch = [(v >> 16) & 255, (v >> 8) & 255, v & 255].map((x) => {
-    const s = x / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
-}
+export { luminance };
 
 /** Todos los colores que se ven en el diseño, como lugares donde leer y escribir. */
 function slots(d: Design): Slot[] {
@@ -43,6 +31,14 @@ function slots(d: Design): Slot[] {
       if (l.mask.stroke > 0) add(l.mask, 'color');
       if (l.tint) add(l, 'tint');
       if (l.filter.mode === 'duo') { add(l.filter, 'dark'); add(l.filter, 'light'); }
+      if (l.illo) {
+        add(l.illo, 'line');
+        for (const p of [l.illo.accent, l.illo.body]) {
+          if (!p || p.kind === 'none' || p.kind === 'photo') continue;
+          add(p, 'a');
+          if (p.kind !== 'solid') add(p, 'b');
+        }
+      }
     }
   }
   if (d.frame && FRAMES[d.frame.id as FrameId]) {

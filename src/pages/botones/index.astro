@@ -73,6 +73,8 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         <button class="boton chico oscuro" type="button" data-more aria-haspopup="menu" aria-expanded="false" aria-controls="menu-mas">Más<Fragment set:html={ic('<path d="m6 8 4 4 4-4"/>')} /></button>
         <div class="menu" id="menu-mas" role="menu" aria-label="Más acciones" data-more-menu hidden>
           <button type="button" role="menuitem" tabindex="-1" data-more-act="template">Guardar como plantilla</button>
+          <button type="button" role="menuitem" tabindex="-1" data-more-act="share">Compartir este botón…</button>
+          <button type="button" role="menuitem" tabindex="-1" data-more-act="receive">Abrir un código…</button>
           <button type="button" role="menuitem" tabindex="-1" data-more-act="png">Descargar PNG (300 dpi)</button>
           <button type="button" role="menuitem" tabindex="-1" data-more-act="credits">Créditos de elementos</button>
         </div>
@@ -159,12 +161,13 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
       </section>
 
       <section data-panel="botones" hidden>
-        <div class="panel-cabeza"><h2>Mis botones</h2><button class="boton chico" type="button" data-new>Nuevo</button></div>
+        <div class="panel-cabeza"><h2>Mis botones</h2><span class="acciones"><button class="boton chico secundario" type="button" data-receive-open>Pegar código</button><button class="boton chico" type="button" data-new>Nuevo</button></span></div>
         <p class="lote-pista" data-bulk-hint hidden>Elegir: <button type="button" data-bulk-act="all">todos</button> <button type="button" data-bulk-act="zero">los que tienen 0 copias</button></p>
         <div class="lote" role="toolbar" aria-label="Acciones con los elegidos" data-bulk hidden>
           <span class="lote-cuenta" data-bulk-count></span>
           <button class="boton chico secundario" type="button" data-bulk-act="all">Todos</button>
           <button class="boton chico secundario" type="button" data-bulk-act="dup">Duplicar</button>
+          <button class="boton chico secundario" type="button" data-bulk-act="share">Compartir</button>
           <button class="boton chico peligro" type="button" data-bulk-act="del">Borrar</button>
           <button class="icono" type="button" data-bulk-act="none" aria-label="Quitar la selección" set:html={ic('<path d="m5 5 10 10M15 5 5 15"/>')} />
         </div>
@@ -248,6 +251,52 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         ))}
       </ul>
       <p class="nota"><a href={base('botones/assets/LICENSES/README.md')} target="_blank" rel="noopener">Licencias completas y atribuciones</a></p>
+    </div>
+  </dialog>
+
+  <!-- compartir -->
+  <dialog class="dialogo compartir" data-share aria-labelledby="comp-t">
+    <form method="dialog" class="dialogo-cabeza">
+      <h2 id="comp-t" data-share-title>Compartir</h2>
+      <button class="icono" value="cancel" aria-label="Cerrar" set:html={ic('<path d="m5 5 10 10M15 5 5 15"/>')} />
+    </form>
+    <div class="compartir-cuerpo">
+      <ul class="compartir-vista" role="list" data-share-thumbs></ul>
+      <p class="nota">Quien lo abra ve el diseño y lo puede editar e imprimir en su equipo. No hace falta cuenta.</p>
+      <p class="nota aviso-fotos" data-share-photos hidden>Las fotos no se envían: llegan como «Tu foto aquí» para que pongan la suya.</p>
+      <p class="nota" data-share-size></p>
+      <details class="compartir-codigo">
+        <summary>Ver el código</summary>
+        <textarea readonly rows="3" spellcheck="false" aria-label="Código para compartir" data-share-code></textarea>
+      </details>
+    </div>
+    <div class="dialogo-pie">
+      <button class="boton chico secundario" type="button" data-share-copy="code">Copiar código</button>
+      <span class="acciones">
+        <button class="boton chico secundario" type="button" data-share-copy="link">Copiar enlace</button>
+        <button class="boton chico acento" type="button" data-share-send hidden>Enviar…</button>
+      </span>
+    </div>
+  </dialog>
+
+  <!-- recibir -->
+  <dialog class="dialogo compartir" data-receive aria-labelledby="rec-t">
+    <form method="dialog" class="dialogo-cabeza">
+      <h2 id="rec-t" data-receive-title>Abrir un código</h2>
+      <button class="icono" value="cancel" aria-label="Cerrar" set:html={ic('<path d="m5 5 10 10M15 5 5 15"/>')} />
+    </form>
+    <div class="compartir-cuerpo">
+      <label class="campo" data-receive-paste>
+        <span>Pega el enlace o el código que te pasaron</span>
+        <textarea rows="4" spellcheck="false" autocomplete="off" data-receive-input></textarea>
+      </label>
+      <p class="error-compartir" role="alert" data-receive-error hidden></p>
+      <ul class="compartir-vista" role="list" data-receive-thumbs hidden></ul>
+      <ul class="nota compartir-notas" role="list" data-receive-notes hidden></ul>
+    </div>
+    <div class="dialogo-pie">
+      <button class="boton chico secundario" type="button" data-receive-cancel>Ahora no</button>
+      <button class="boton chico acento" type="button" data-receive-go>Ver</button>
     </div>
   </dialog>
 
@@ -715,6 +764,22 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .calibrar summary { cursor: pointer; font-size: 0.86rem; font-weight: 560; }
   .calibrar[open] { display: grid; gap: var(--s2); }
   .calibrar .campo input { width: 6rem; }
+
+  /* compartir */
+  .compartir { width: min(520px, 94vw); }
+  .compartir-cuerpo { display: grid; gap: var(--s3); padding: var(--s4); overflow: auto; align-content: start; }
+  .compartir-vista { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
+  .compartir-vista li { display: grid; gap: 4px; justify-items: center; width: 84px; font-size: 0.74rem; text-align: center; }
+  .compartir-vista canvas { width: 72px; height: 72px; border-radius: 50%; box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); }
+  .compartir-vista li.cuadrado canvas { border-radius: 6px; }
+  .compartir-vista span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .compartir-vista .mas { align-self: center; color: var(--muted); }
+  .aviso-fotos { color: var(--ink); background: var(--paper-2); padding: 6px 10px; border-radius: 8px; }
+  .compartir-codigo summary { cursor: pointer; font-size: 0.82rem; color: var(--muted); }
+  .compartir-codigo textarea { width: 100%; margin-top: 6px; font: 0.72rem/1.35 ui-monospace, monospace; word-break: break-all; border: 1px solid var(--line); border-radius: 8px; padding: 6px; background: var(--paper-2); resize: vertical; }
+  .compartir-notas { margin: 0; padding-left: 1.1rem; display: grid; gap: 4px; }
+  .error-compartir { color: var(--cantuta); font-size: 0.86rem; font-weight: 560; }
+  .panel-cabeza .acciones { flex-wrap: nowrap; }
 
   .recorte { width: min(980px, 96vw); grid-template-rows: auto auto minmax(0, 1fr) auto !important; }
   .recorte-herramientas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s4); padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); }

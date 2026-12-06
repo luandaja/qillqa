@@ -1,10 +1,12 @@
 // Barra lateral: plantillas, elementos, texto, fotos, fondos, capas y mis botones.
+import { openShare } from './share-ui';
+import { luma } from '../../lib/botones/color';
 import { SHAPES, type ShapeId } from '../../lib/botones/config';
 import { FIGURES, FRAMES, newFrame, type FrameId, PATTERNS, PATTERNS_C, newDesign, newShape, newText, uid, type Background, type Design, type FigureId, type PatternId, type TextLayer } from '../../lib/botones/model';
 import { TEMPLATES, fromTemplate } from '../../lib/botones/templates';
 import { S, addDesign, bitmaps, buttons, commit, ensurePhoto, ensurePhotos, esc, forgetPhoto, importPhoto, layer, on, open, photoLibrary, removeWithUndo, say, select, shape, templates, toast, undo } from './state';
 import { ACTIONS, addAsset, addLayer, isAsset, nameOf, placePhoto, reorder, swapAsset, toggle } from './ops';
-import { ASSETS, PACKS, type Asset, type AssetPack } from '../../lib/botones/assets';
+import { ASSETS, PACKS, assetUrl, type Asset, type AssetPack } from '../../lib/botones/assets';
 import { backThumb, figureThumb, thumb } from './thumbs';
 import { PALETTES as BUTTON_PALETTES, PALETTE_GROUPS, type Palette } from '../../lib/botones/palettes';
 import { VARIANTS, colorsOf, recolor } from '../../lib/botones/recolor';
@@ -33,7 +35,6 @@ $('[data-flyout-close]').addEventListener('click', () => show(null));
 
 /* ---------- miniaturas ---------- */
 
-export { thumb };
 
 const icon = (paths: string) => `<svg viewBox="0 0 16 16" aria-hidden="true">${paths}</svg>`;
 const ICON = {
@@ -163,7 +164,7 @@ export async function saveAsTemplate() {
 // Formas (figuras del motor) + los assets libres de /botones/assets, por secciones. Buscar mira nombre y etiquetas.
 const SECTIONS: { id: AssetPack | 'formas'; title: string }[] = [
   { id: 'formas', title: 'Formas' }, { id: 'emoji', title: 'Emoji' }, { id: 'iconos', title: 'Stickers' },
-  { id: 'doodles', title: 'Ilustraciones' }, { id: 'banderas', title: 'Banderas' },
+  { id: 'dibujos', title: 'Ilustraciones' }, { id: 'doodles', title: 'Personas (doodles)' }, { id: 'banderas', title: 'Banderas' },
 ];
 /** Ocasiones: chip → etiquetas que la cuentan. Solo salen las que tienen algún asset. */
 const ASSET_OCCASIONS = ([
@@ -205,7 +206,7 @@ function figureButton([label, fig, extra]: FigItem) {
   return b;
 }
 
-const assetSrc = (a: Asset) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}/botones/assets/${a.file}`;
+const assetSrc = (a: Asset) => assetUrl(a.file);
 
 function assetButton(a: Asset) {
   const b = Object.assign(document.createElement('button'), { type: 'button', className: 'asset', title: `${a.label} · ${PACKS[a.pack].credit}`, draggable: true });
@@ -313,11 +314,7 @@ const credits = document.querySelector<HTMLDialogElement>('[data-credits-dialog]
 export const openCredits = () => credits?.showModal();
 document.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-open-credits]')) openCredits(); });
 
-const contrastColor = () => {
-  const v = parseInt(S.d.bg.a.slice(1), 16);
-  const y = 0.299 * ((v >> 16) & 255) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255);
-  return y > 150 ? '#18211d' : '#ffffff';
-};
+const contrastColor = () => (luma(S.d.bg.a) > 150 ? '#18211d' : '#ffffff');
 
 /* ---------- texto ---------- */
 
@@ -643,6 +640,7 @@ $('[data-panel="botones"]').addEventListener('click', (e) => {
   if (act === 'all') real.forEach((x) => chosen.add(x.id));
   if (act === 'zero') real.filter((x) => x.qty === 0).forEach((x) => chosen.add(x.id));
   if (act === 'none') chosen.clear();
+  if (act === 'share') void openShare(real.filter((x) => chosen.has(x.id)));
   if (act === 'dup') { void duplicate(real.filter((x) => chosen.has(x.id))); chosen.clear(); }
   if (act === 'del') {
     const ids = [...chosen];
@@ -682,4 +680,3 @@ on(['library', 'photos', 'open'], draw);
 
 export const startPanels = () => show(tab || null);
 export const openPanel = show;
-export type { ShapeId };

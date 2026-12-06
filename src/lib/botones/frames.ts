@@ -2,6 +2,7 @@
 // «ventana» del medio. Todo en mm, con el origen en el centro de la pieza. La banda va desde el borde de la cara
 // (y sangra hasta el corte, para que el doblez quede cubierto) hasta `width` mm hacia adentro.
 import { SHAPES, type ShapeId } from './config';
+import { mix } from './color';
 
 type Ctx = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
@@ -117,15 +118,6 @@ export interface FrameWindow { x: number; y: number; w: number; h: number; round
 /** Huecos: medio ángulo en el círculo y fracción del lado en el cuadrado. */
 export const FRAME_GAP = { top: 54, bottom: 46, square: 0.72 } as const;
 
-const hex = (c: string): [number, number, number] => {
-  const x = c.length === 4 ? c.slice(1).replace(/./g, (d) => d + d) : c.slice(1, 7);
-  const v = parseInt(x, 16);
-  return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
-};
-const mix = (c1: string, c2: string, k: number) => {
-  const A = hex(c1), B = hex(c2);
-  return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join('');
-};
 
 const clampTo = (v: number, r: { min: number; max: number }) => Math.max(r.min, Math.min(r.max, Number.isFinite(v) ? v : 1));
 const gapsOf = (fr: Frame) => {

@@ -1,5 +1,6 @@
 // Un botón: fondo + capas (imágenes, textos y formas). Todo en mm, con el origen en el centro de la pieza.
 import { SHAPES, print, shapePath, type ShapeId } from './config';
+import { hex, luma, mix } from './color';
 import { FRAMES, frameWindow, paintFrame, type Frame } from './frames';
 
 export {
@@ -60,7 +61,25 @@ interface Base { id: string; x: number; y: number; rot: number; hidden: boolean;
  * Foto o elemento de la biblioteca. `photo` = id de la foto guardada, `asset:<file>` para un asset de /botones/assets
  * o '' para un hueco. `tint` tiñe todo el dibujo de un color (solo assets de una tinta, `recolor`).
  */
-export interface ImageLayer extends Base { type: 'image'; photo: string; w: number; flip: boolean; filter: Filter; mask: Mask; tint?: string }
+export interface ImageLayer extends Base {
+  type: 'image'; photo: string; w: number; flip: boolean; filter: Filter; mask: Mask; tint?: string;
+  /** Ilustración (línea + acento): colores y rellenos propios. Sin esto se ve como viene. */
+  illo?: Illo;
+}
+
+/** Relleno de una parte de una ilustración: nada, liso, degradado, tejido o una foto. Usa los campos de Background. */
+export interface Fill {
+  kind: 'none' | 'solid' | 'gradient' | 'pattern' | 'photo';
+  a: string; b: string; angle: number; pattern: PatternId; tile: number; c?: string;
+  /** Id de una foto de «Fotos» (kind = 'photo'). */
+  photo?: string;
+}
+/** Ilustración por partes: la línea, el acento (lo que venía en color) y el cuerpo (todo lo encerrado por la silueta). */
+export interface Illo { line?: string; accent?: Partial<Fill>; body?: Partial<Fill> }
+export const ILLO_DEFAULT = { line: '#000000', accent: '#ff5678' } as const;
+export const fillOf = (f: Partial<Fill> | undefined, fallback: Fill['kind'], color: string): Fill => ({
+  kind: fallback, a: color, b: '#f4cc2e', angle: 135, pattern: 'lunares', tile: 6, ...f,
+});
 export interface TextLayer extends Base {
   type: 'text'; text: string; font: string; weight: number; size: number; color: string;
   spacing: number; curve: number; outline: number; outlineColor: string; shadow: number; shadowColor: string;
@@ -176,17 +195,7 @@ export function upgrade(d: Design) {
 
 /* ---------- filtros ---------- */
 
-const hex = (c: string): [number, number, number] => {
-  const x = c.length === 4 ? c.slice(1).replace(/./g, (d) => d + d) : c.slice(1, 7);
-  const v = parseInt(x, 16);
-  return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
-};
-
-/** Mezcla dos colores (#rrggbb): k = 0 da c1, k = 1 da c2. */
-export const mix = (c1: string, c2: string, k: number) => {
-  const A = hex(c1), B = hex(c2);
-  return '#' + A.map((v, i) => Math.round(Math.max(0, Math.min(255, v + (B[i] - v) * k))).toString(16).padStart(2, '0')).join('');
-};
+export { mix };
 
 export const filterKey = (f: Filter) => `${f.bright}|${f.contrast}|${f.sat}|${f.mode}|${f.dark}|${f.light}|${f.levels}`;
 export const plainFilter = (f: Filter) => f.mode === 'color' && !f.bright && !f.contrast && !f.sat;
@@ -590,7 +599,7 @@ function paintGrain(ctx: CanvasRenderingContext2D, side: number, grain: number) 
   ctx.restore();
 }
 
-function paintBackground(ctx: CanvasRenderingContext2D, bg: Background, side: number) {
+export function paintBackground(ctx: CanvasRenderingContext2D, bg: Background, side: number) {
   if (bg.kind === 'gradient') {
     const a = ((bg.angle - 90) * Math.PI) / 180;
     const r = side / 2;
@@ -1118,4 +1127,119 @@ export function paintGuides(ctx: CanvasRenderingContext2D, d: Design, scale: num
   ring(face - print.safe * 2);
   ctx.stroke();
   ctx.restore();
+}
+
+/* ---------- ilustraciones por partes ---------- */
+
+/** Las tres máscaras de una ilustración (alfa = parte), del mismo tamaño en px. */
+export interface IlloParts { line: HTMLCanvasElement; accent: HTMLCanvasElement; body: HTMLCanvasElement }
+type Pic = CanvasImageSource & { width: number; height: number };
+
+/**
+ * Arma la ilustración: cuerpo (debajo) → acento → línea (encima), cada parte recortada por su máscara.
+ * `mm` = ancho de la capa en mm, para que tejidos y degradados tengan el tamaño real en el botón.
+ */
+export function composeIllo(parts: IlloParts, il: Illo, mm: number, photoOf: (id: string) => Pic | undefined) {
+  const { width: W, height: H } = parts.line;
+  const out = Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const ctx = out.getContext('2d')!;
+  const layer = (mask: HTMLCanvasElement, f: Fill) => {
+    if (f.kind === 'none') return;
+    const c = Object.assign(document.createElement('canvas'), { width: W, height: H });
+    const x = c.getContext('2d')!;
+    if (f.kind === 'photo') {
+      const p = f.photo ? photoOf(f.photo) : undefined;
+      if (p) {
+        const k = Math.max(W / p.width, H / p.height);
+        x.imageSmoothingQuality = 'high';
+        x.drawImage(p, (W - p.width * k) / 2, (H - p.height * k) / 2, p.width * k, p.height * k);
+      } else { x.fillStyle = '#c9c4bb'; x.fillRect(0, 0, W, H); }
+    } else {
+      const k = W / mm, side = Math.max(W, H) / k;
+      x.scale(k, k);
+      paintBackground(x, { ...f, kind: f.kind } as Background, side);
+    }
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.globalCompositeOperation = 'destination-in';
+    x.drawImage(mask, 0, 0);
+    ctx.drawImage(c, 0, 0);
+  };
+  layer(parts.body, fillOf(il.body, 'none', '#ffffff'));
+  layer(parts.accent, fillOf(il.accent, 'solid', ILLO_DEFAULT.accent));
+  layer(parts.line, fillOf({ kind: 'solid', a: il.line ?? ILLO_DEFAULT.line }, 'solid', ILLO_DEFAULT.line));
+  return out;
+}
+
+/**
+ * Separa una ilustración SVG (línea oscura + acento) en máscaras. El cuerpo es lo que no se alcanza desde el borde
+ * sin cruzar la línea (con la línea engrosada `close` px para tapar rendijas, y luego devuelto a su tamaño).
+ */
+export async function illoParts(svg: string, W: number, H: number): Promise<IlloParts> {
+  const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+  const root = doc.documentElement;
+  root.setAttribute('width', String(W));
+  root.setAttribute('height', String(H));
+  root.setAttribute('preserveAspectRatio', 'none');
+  const dark = (c: string) => {
+    const x = c.trim().toLowerCase();
+    if (x === 'black') return true;
+    return /^#([0-9a-f]{3}|[0-9a-f]{6})$/.test(x) && luma(x) < 70;
+  };
+  const variant = (keepDark: boolean) => {
+    const clone = root.cloneNode(true) as Element;
+    clone.querySelectorAll('[fill],[stroke]').forEach((el) => {
+      for (const attr of ['fill', 'stroke']) {
+        const v = el.getAttribute(attr);
+        if (!v || v === 'none') continue;
+        el.setAttribute(attr, dark(v) === keepDark ? '#000' : 'none');
+      }
+    });
+    return new XMLSerializer().serializeToString(clone);
+  };
+  const raster = async (src: string) => {
+    const img = new Image();
+    img.src = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' }));
+    await img.decode();
+    const c = Object.assign(document.createElement('canvas'), { width: W, height: H });
+    c.getContext('2d')!.drawImage(img, 0, 0, W, H);
+    URL.revokeObjectURL(img.src);
+    return c;
+  };
+  const [line, accent] = await Promise.all([raster(variant(true)), raster(variant(false))]);
+  // cuerpo: relleno desde el borde sobre la línea + acento (engrosados), lo que no se alcanza es adentro
+  const n = W * H;
+  const la = line.getContext('2d')!.getImageData(0, 0, W, H).data;
+  const aa = accent.getContext('2d')!.getImageData(0, 0, W, H).data;
+  const close = Math.max(2, Math.round(W / 220));
+  const wall = new Uint8Array(n);
+  for (let i = 0; i < n; i++) if (la[i * 4 + 3] > 60 || aa[i * 4 + 3] > 60) wall[i] = 1;
+  const grow = (src: Uint8Array, r: number) => {
+    // engrosa en cuadrado de lado 2r+1 (dos pasadas)
+    const tmp = new Uint8Array(n), out = new Uint8Array(n);
+    for (let y = 0; y < H; y++) { let run = -1e9; for (let x = 0; x < W; x++) { if (src[y * W + x]) run = x; if (x - run <= r) tmp[y * W + x] = 1; } run = 1e9; for (let x = W - 1; x >= 0; x--) { if (src[y * W + x]) run = x; if (run - x <= r) tmp[y * W + x] = 1; } }
+    for (let x = 0; x < W; x++) { let run = -1e9; for (let y = 0; y < H; y++) { if (tmp[y * W + x]) run = y; if (y - run <= r) out[y * W + x] = 1; } run = 1e9; for (let y = H - 1; y >= 0; y--) { if (tmp[y * W + x]) run = y; if (run - y <= r) out[y * W + x] = 1; } }
+    return out;
+  };
+  const thick = grow(wall, close);
+  const outside = new Uint8Array(n);
+  const queue = new Int32Array(n);
+  let head = 0, tail = 0;
+  const push = (i: number) => { if (!outside[i] && !thick[i]) { outside[i] = 1; queue[tail++] = i; } };
+  for (let x = 0; x < W; x++) { push(x); push((H - 1) * W + x); }
+  for (let y = 0; y < H; y++) { push(y * W); push(y * W + W - 1); }
+  while (head < tail) {
+    const i = queue[head++], x = i % W;
+    if (x > 0) push(i - 1);
+    if (x < W - 1) push(i + 1);
+    if (i >= W) push(i - W);
+    if (i < n - W) push(i + W);
+  }
+  // el exterior vuelve a crecer lo que se engrosó la línea: el cuerpo no se sale de la silueta
+  const out = grow(outside, close);
+  const body = Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const bctx = body.getContext('2d')!;
+  const img = bctx.createImageData(W, H);
+  for (let i = 0; i < n; i++) if (!out[i] || wall[i]) img.data[i * 4 + 3] = 255;
+  bctx.putImageData(img, 0, 0);
+  return { line, accent, body };
 }

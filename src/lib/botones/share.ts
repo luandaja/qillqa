@@ -1,0 +1,230 @@
+// Compartir: uno o varios diseños comprimidos en un código de texto (deflate + base64url) que viaja en un enlace
+// (`/botones/#c=<código>`) o se copia y pega. Sin servidor: el código ES el diseño.
+// Las fotos de la persona nunca salen: quedan como hueco. Lo recibido es input externo y se valida por lista blanca.
+import { ASSETS, ASSET_PREFIX } from './assets';
+import { SHAPES } from './config';
+import { FRAMES, FRAME_GAPS, FRAME_WIDTH } from './frames';
+import {
+  FIGURES, FONTS, MASKS, MODES, PATTERNS, newFilter, newImage, newShape, newText, uid, upgrade,
+  type Design, type Layer,
+} from './model';
+
+export const SHARE_VERSION = 1;
+export const CODE_PREFIX = 'qillqa-botones:';
+/** Largo máximo de un enlace que WhatsApp y los navegadores abren sin cortar. */
+export const LINK_MAX = 8000;
+const CODE_MAX = 200_000;
+const JSON_MAX = 512 * 1024;
+const LAYERS_MAX = 60;
+const DESIGNS_MAX = 24;
+
+export type ShareProblem = 'broken' | 'newer' | 'empty';
+export class ShareError extends Error {
+  constructor(public problem: ShareProblem) { super(problem); }
+}
+
+/* ---------- base64url + deflate ---------- */
+
+const toB64url = (bytes: Uint8Array) => {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+const fromB64url = (s: string) => {
+  const b = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4));
+  return Uint8Array.from(b, (c) => c.charCodeAt(0));
+};
+async function pipe(bytes: Uint8Array, t: CompressionStream | DecompressionStream, max = Infinity) {
+  const out: Uint8Array[] = [];
+  let size = 0;
+  const reader = new Blob([bytes]).stream().pipeThrough(t).getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > max) { await reader.cancel(); throw new ShareError('broken'); }
+    out.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const c of out) { all.set(c, at); at += c.length; }
+  return all;
+}
+
+/* ---------- enviar ---------- */
+
+/** Copia sin lo local: id, copias, fechas, marcas, y sin fotos (quedan como hueco con su forma). */
+export function shareable(d: Design) {
+  const c = structuredClone(d) as Partial<Design>;
+  delete c.id; delete c.updated; delete c.draft; delete c.template; delete c.qty;
+  for (const l of c.layers ?? []) {
+    delete (l as Partial<Layer>).id;
+    delete l.locked;
+    if (l.type !== 'image') continue;
+    if (!l.photo.startsWith(ASSET_PREFIX)) l.photo = '';
+    for (const part of ['accent', 'body'] as const) {
+      const f = l.illo?.[part];
+      if (f?.kind === 'photo') { delete f.photo; f.kind = part === 'body' ? 'none' : 'solid'; }
+    }
+  }
+  return c;
+}
+export const hasPhotos = (list: Design[]) => list.some((d) => d.layers.some((l) => l.type === 'image' && (
+  (l.photo && !l.photo.startsWith(ASSET_PREFIX)) || l.illo?.accent?.photo || l.illo?.body?.photo)));
+
+export async function encodeDesigns(list: Design[]) {
+  const json = JSON.stringify({ v: SHARE_VERSION, d: list.map(shareable) });
+  return toB64url(await pipe(new TextEncoder().encode(json), new CompressionStream('deflate-raw')));
+}
+export const shareLink = (code: string, base: string) => `${base}#c=${code}`;
+export const shareText = (code: string) => `${CODE_PREFIX}${SHARE_VERSION}:${code}`;
+
+/* ---------- recibir ---------- */
+
+/** Saca el código de lo que se pegó: el enlace, el mensaje entero de WhatsApp, el texto con prefijo o el código solo. */
+export function extractCode(text: string): string | null {
+  const t = text.trim();
+  const m = /#c=([A-Za-z0-9_-]+)/.exec(t) ?? /qillqa-botones:\d+:([A-Za-z0-9_-]+)/.exec(t) ?? /^([A-Za-z0-9_-]{16,})$/.exec(t);
+  return m ? m[1] : null;
+}
+
+export interface Received { designs: Design[]; notes: string[] }
+
+export async function decodeDesigns(input: string): Promise<Received> {
+  const code = extractCode(input);
+  if (!code) throw new ShareError(input.trim() ? 'broken' : 'empty');
+  if (code.length > CODE_MAX) throw new ShareError('broken');
+  let data: unknown;
+  try {
+    const bytes = await pipe(fromB64url(code), new DecompressionStream('deflate-raw'), JSON_MAX);
+    data = JSON.parse(new TextDecoder().decode(bytes));
+  } catch (e) {
+    if (e instanceof ShareError) throw e;
+    throw new ShareError('broken');
+  }
+  if (!isObj(data) || typeof data.v !== 'number' || !Array.isArray(data.d)) throw new ShareError('broken');
+  if (data.v > SHARE_VERSION) throw new ShareError('newer');
+  const notes = new Set<string>();
+  const designs = data.d.slice(0, DESIGNS_MAX).map((x) => cleanDesign(x, notes)).filter((d): d is Design => Boolean(d));
+  if (!designs.length) throw new ShareError('broken');
+  return { designs, notes: [...notes] };
+}
+
+/* ---------- validación por lista blanca ---------- */
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
+const HEX = /^#[0-9a-fA-F]{6}$|^#[0-9a-fA-F]{3}$/;
+const color = (v: unknown, def: string) => (typeof v === 'string' && HEX.test(v) ? v : def);
+const num = (v: unknown, def: number, min = -500, max = 500) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : def);
+const bool = (v: unknown, def: boolean) => (typeof v === 'boolean' ? v : def);
+const str = (v: unknown, def: string, max = 300) => (typeof v === 'string' ? v.slice(0, max) : def);
+const oneOf = <T extends string>(v: unknown, keys: readonly T[] | Record<T, unknown>, def: T): T => {
+  const list = (Array.isArray(keys) ? keys : Object.keys(keys)) as T[];
+  return typeof v === 'string' && list.includes(v as T) ? (v as T) : def;
+};
+const ASSET_FILES = new Set(ASSETS.map((a) => a.file));
+const FAMILIES = FONTS.map((f) => f.family);
+
+function cleanBg(b: unknown) {
+  const o = isObj(b) ? b : {};
+  return {
+    kind: oneOf(o.kind, ['solid', 'gradient', 'pattern'] as const, 'solid'),
+    a: color(o.a, '#b3124c'), b: color(o.b, '#f6dbe3'), angle: num(o.angle, 90, -360, 720),
+    pattern: oneOf(o.pattern, PATTERNS, 'rombos'), tile: num(o.tile, 8, 1, 60),
+    ...(o.c !== undefined ? { c: color(o.c, '#f4cc2e') } : {}),
+    ...(o.rot !== undefined ? { rot: num(o.rot, 0, -360, 360) } : {}),
+    ...(o.alpha !== undefined ? { alpha: num(o.alpha, 1, 0, 1) } : {}),
+    ...(o.grain !== undefined ? { grain: num(o.grain, 0, 0, 1) } : {}),
+  };
+}
+
+function cleanFill(f: unknown) {
+  if (!isObj(f)) return undefined;
+  return {
+    kind: oneOf(f.kind, ['none', 'solid', 'gradient', 'pattern'] as const, 'none'),
+    a: color(f.a, '#ffffff'), b: color(f.b, '#f4cc2e'), angle: num(f.angle, 135, -360, 720),
+    pattern: oneOf(f.pattern, PATTERNS, 'lunares'), tile: num(f.tile, 6, 1, 60),
+  };
+}
+
+function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
+  if (!isObj(x)) return;
+  const base = {
+    id: uid(), name: str(x.name, 'Capa', 80), x: num(x.x, 0), y: num(x.y, 0), rot: num(x.rot, 0, -360, 360),
+    hidden: bool(x.hidden, false), opacity: num(x.opacity, 1, 0, 1),
+  };
+  if (x.type === 'text') {
+    const t = newText();
+    let font = str(x.font, t.font, 80);
+    if (!FAMILIES.includes(font)) { notes.add(`La letra «${font}» no está disponible; usamos otra.`); font = t.font; }
+    return {
+      ...t, ...base, text: str(x.text, '', 400), font, weight: num(x.weight, 400, 100, 900), size: num(x.size, 9, 0.5, 200),
+      color: color(x.color, t.color), spacing: num(x.spacing, 0, -20, 50), curve: num(x.curve, 0, -5000, 5000),
+      outline: num(x.outline, 0, 0, 20), outlineColor: color(x.outlineColor, t.outlineColor),
+      shadow: num(x.shadow, 0, 0, 20), shadowColor: color(x.shadowColor, t.shadowColor),
+      ...(x.shadowX !== undefined ? { shadowX: num(x.shadowX, 0, -20, 20) } : {}),
+      ...(x.shadowY !== undefined ? { shadowY: num(x.shadowY, 0, -20, 20) } : {}),
+      ...(x.shadowBlur !== undefined ? { shadowBlur: num(x.shadowBlur, 0, 0, 20) } : {}),
+    };
+  }
+  if (x.type === 'shape') {
+    const s = newShape(oneOf(x.figure, FIGURES, 'circle'));
+    return {
+      ...s, ...base, w: num(x.w, s.w, 0.1, 500), h: num(x.h, s.h, 0.1, 500), filled: bool(x.filled, true),
+      fill: color(x.fill, s.fill), stroke: num(x.stroke, 0, 0, 50), strokeColor: color(x.strokeColor, s.strokeColor),
+      ...(x.dash !== undefined ? { dash: num(x.dash, 0, 0, 50) } : {}),
+      ...(x.gradient !== undefined ? { gradient: bool(x.gradient, false), fill2: color(x.fill2, s.fill) } : {}),
+      ...(x.points !== undefined ? { points: Math.round(num(x.points, 5, 3, 60)) } : {}),
+      ...(x.inner !== undefined ? { inner: num(x.inner, 0.5, 0, 1) } : {}),
+    };
+  }
+  if (x.type === 'image') {
+    let photo = str(x.photo, '', 300);
+    if (photo && !(photo.startsWith(ASSET_PREFIX) && ASSET_FILES.has(photo.slice(ASSET_PREFIX.length)))) {
+      if (photo.startsWith(ASSET_PREFIX)) notes.add('Algún elemento no existe en esta versión. Recarga la página para actualizarla.');
+      photo = '';
+    }
+    const i = newImage(photo, 40, 1);
+    const m = isObj(x.mask) ? x.mask : {};
+    const f = isObj(x.filter) ? x.filter : {};
+    const def = newFilter();
+    const il = isObj(x.illo) ? x.illo : undefined;
+    const accent = cleanFill(il?.accent), body = cleanFill(il?.body);
+    return {
+      ...i, ...base, w: num(x.w, 40, 0.5, 500), flip: bool(x.flip, false),
+      mask: {
+        shape: oneOf(m.shape, MASKS, 'none'), size: num(m.size, 40, 0.5, 500), stroke: num(m.stroke, 0, 0, 20), color: color(m.color, '#ffffff'),
+        ...(m.x !== undefined ? { x: num(m.x, 0) } : {}), ...(m.y !== undefined ? { y: num(m.y, 0) } : {}), ...(m.h !== undefined ? { h: num(m.h, 40, 0.5, 500) } : {}),
+      },
+      filter: {
+        bright: num(f.bright, 0, -100, 100), contrast: num(f.contrast, 0, -100, 100), sat: num(f.sat, 0, -100, 100), mode: oneOf(f.mode, MODES, 'color'),
+        dark: color(f.dark, def.dark), light: color(f.light, def.light), levels: Math.round(num(f.levels, 4, 2, 12)),
+      },
+      ...(x.tint !== undefined ? { tint: color(x.tint, '#18211d') } : {}),
+      ...(il ? { illo: { ...(il.line !== undefined ? { line: color(il.line, '#000000') } : {}), ...(accent ? { accent } : {}), ...(body ? { body } : {}) } } : {}),
+    };
+  }
+  notes.add('Alguna capa es de una versión más nueva del editor y no se pudo abrir. Recarga la página para actualizarla.');
+}
+
+function cleanFrame(f: unknown) {
+  if (!isObj(f) || typeof f.id !== 'string' || !(f.id in FRAMES)) return undefined;
+  const out: Obj = { id: f.id, width: num(f.width, 5, FRAME_WIDTH.min, FRAME_WIDTH.max), a: color(f.a, '#1D3557'), b: color(f.b, '#F4EDE1') };
+  for (const k of ['c', 'd', 'lineColor'] as const) if (f[k] !== undefined) out[k] = color(f[k], '#ffffff');
+  if (f.gap !== undefined) out.gap = oneOf(f.gap, FRAME_GAPS, 'none');
+  for (const [k, lo, hi] of [['gapSize', 0.3, 2], ['dens', 0.3, 3], ['line', 0, 5], ['alpha', 0, 1]] as const) if (f[k] !== undefined) out[k] = num(f[k], 1, lo, hi);
+  if (f.shade !== undefined) out.shade = bool(f.shade, false);
+  return out as unknown as Design['frame'];
+}
+
+function cleanDesign(x: unknown, notes: Set<string>): Design | undefined {
+  if (!isObj(x) || !Array.isArray(x.layers)) return;
+  const layers = x.layers.slice(0, LAYERS_MAX).map((l) => cleanLayer(l, notes)).filter((l): l is Layer => Boolean(l));
+  if (layers.some((l) => l.type === 'image' && !l.photo)) notes.add('Los huecos de foto llegan vacíos: toca uno para poner tu foto.');
+  const frame = cleanFrame(x.frame);
+  return upgrade({
+    id: uid(), name: str(x.name, 'Botón compartido', 80) || 'Botón compartido', shape: oneOf(x.shape, SHAPES, 'square'),
+    qty: 1, bg: cleanBg(x.bg), layers, updated: Date.now(), ...(frame ? { frame } : {}),
+  });
+}

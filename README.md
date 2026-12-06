@@ -30,6 +30,8 @@ Editor tipo Canva/Affinity: paneles a la izquierda, lienzo con zoom en el centro
 - **Texto**: 9 fuentes, borde, sombra y curva («Arco arriba» / «Arco abajo» siguen el borde).
 - **Paletas**: 40 paletas armoniosas en 9 estilos (andino, fiestas, retro, pastel…) que recolorean todo el botón; tocar la misma otra vez da otra combinación. Se validan con `pnpm tsx tools/check-palettes.ts` (contraste, colores distintos, aptas para impresora de tinta).
 - **Mis botones**: solo se guarda lo que modificas (abrir una plantilla no cuenta); casillas para elegir varios y duplicar o borrar en lote, con «Deshacer». También aparecen en la portada, a escala, para abrirlos o borrarlos (X al pasar el mouse).
+- **Compartir**: «Más ▾ › Compartir este botón…» o varios desde Mis botones. Sale un enlace (`/botones/#c=…`) o un código de texto con el diseño comprimido (sin servidor). Quien lo abre ve las miniaturas y lo guarda en sus botones; las fotos no viajan (quedan como hueco) y todo lo recibido se valida campo por campo. Para pegar un código: Mis botones › Pegar código.
+- **Ilustraciones recoloreables**: las ilustraciones de línea se separan en trazo, acento y cuerpo; cada parte se pinta liso, degradado, tejido o con una foto.
 - **Fotos**: biblioteca local; huecos de foto en las plantillas; recorte con forma y marco, filtros y **quitar fondo** (varita, borrador, recuperar).
 - **Capas**: orden, ocultar, bloquear. Atajos: `[` `]`, ⌘D, Supr, ⌘Z.
 - **Imprimir**: copias por botón, vista de cada hoja, PDF A4 a 300 dpi, SVG de corte para Cricut, PNG.
@@ -66,6 +68,7 @@ QILLQA_DESIGNS=public/designs python generadores/tarjeta-andina.py
 pnpm install
 pnpm dev      # http://localhost:4321/qillqa/
 pnpm build
+pnpm test     # happy paths: compartir, plantillas, paletas, recolor, marcos
 ```
 
-Cada push a `main` publica el sitio en GitHub Pages (`.github/workflows/deploy.yml`).
+Los tests (`tests/*.test.ts`, `node:test` + tsx, sin navegador) corren en CI antes del build. Cada push a `main` publica el sitio en GitHub Pages (`.github/workflows/deploy.yml`).

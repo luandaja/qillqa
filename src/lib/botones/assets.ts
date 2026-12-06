@@ -3,7 +3,9 @@
 // recolor: true = SVG de una sola tinta (#18211d) que se puede teñir; false = multicolor (emoji, banderas,
 // doodles con acento rosa).
 
-export type AssetPack = 'emoji' | 'banderas' | 'iconos' | 'doodles';
+import { DIBUJOS } from './illustrations';
+
+export type AssetPack = 'emoji' | 'banderas' | 'iconos' | 'doodles' | 'dibujos';
 
 export interface Asset {
   id: string;
@@ -23,6 +25,8 @@ export interface AssetPackInfo {
   license: string;
   credit: string;
   url: string;
+  /** sus dibujos se pueden pintar por partes (trazo, acento, cuerpo) */
+  illo?: boolean;
 }
 
 export const ASSET_BASE = '/botones/assets/';
@@ -52,10 +56,19 @@ export const PACKS: Record<AssetPack, AssetPackInfo> = {
     license: 'CC0',
     credit: 'Open Doodles por Pablo Stanley (CC0)',
     url: 'https://www.opendoodles.com',
+    illo: true,
+  },
+  dibujos: {
+    label: 'Dibujos qillqa',
+    license: 'Propias (qillqa)',
+    credit: 'Ilustraciones originales de qillqa, libres para tus botones',
+    url: 'https://luandaja.github.io/qillqa/',
+    illo: true,
   },
 };
 
 export const ASSETS: Asset[] = [
+  ...DIBUJOS,
   // emoji
   { id: 'feliz', pack: 'emoji', label: 'Cara feliz', tags: ['caras', 'reacción', 'alegría', 'amistad', 'emoji'], file: 'emoji/feliz.svg', w: 32, h: 32, recolor: false },
   { id: 'risa', pack: 'emoji', label: 'Risa con lágrimas', tags: ['caras', 'reacción', 'meme', 'risa', 'emoji'], file: 'emoji/risa.svg', w: 32, h: 32, recolor: false },
@@ -346,7 +359,10 @@ export const ASSETS: Asset[] = [
   { id: 'zombi', pack: 'doodles', label: 'Zombi', tags: ['halloween', 'meme', 'doodle', 'ilustración'], file: 'doodles/zombi.svg', w: 1024, h: 768, recolor: false },
 ];
 
-export const assetUrl = (a: Asset) => ASSET_BASE + a.file;
+/** URL pública de un archivo de assets, con la base del sitio (`/qillqa`). */
+export const assetUrl = (file: string) => `${(import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '')}${ASSET_BASE}${file}`;
+/** Ilustraciones de línea: se separan en trazo, acento y cuerpo para pintarlas por partes. */
+export const isIlloAsset = (a?: Asset) => Boolean(a && PACKS[a.pack].illo);
 
 /* ---------- referencias en las capas ---------- */
 

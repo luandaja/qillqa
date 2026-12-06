@@ -1,7 +1,8 @@
 // Inspector: los controles salen de un esquema por tipo de capa. Para un tipo nuevo, basta agregar su esquema.
 import { FIGURES, FIGURE_PARAMS, FRAMES, FRAME_WIDTH, FRAME_FIXED, FRAME_DENS, FRAME_GAP_SIZE, FRAME_PALETTES, frameInk, onFrame, type FrameGap, type FrameId, MASKS, MODES, PATTERNS, PATTERNS_C, accentOf, mix, type FigureId, type Layer, type LayerType, type PatternId, type TextLayer } from '../../lib/botones/model';
-import { S, bitmaps, commit, ensureFonts, esc, layer, on, say, shape } from './state';
-import { ACTIONS, addLayer, isAsset, nameOf, toggle } from './ops';
+import { S, bitmaps, commit, ensureFonts, esc, isIllo, layer, on, say, shape } from './state';
+import { ILLO_DEFAULT, fillOf, type Background, type Fill } from '../../lib/botones/model';
+import { ACTIONS, addLayer, fillTarget, isAsset, nameOf, toggle } from './ops';
 import { onBand } from '../../lib/botones/templates/kit';
 import { openPanel, startReplace } from './panels';
 import { PACKS, assetOf } from '../../lib/botones/assets';
@@ -270,7 +271,46 @@ const ASSET_TINT: Group = {
     { t: 'color', k: 'tint', label: 'Color', when: (l) => Boolean(l.tint) },
   ],
 };
-const assetGroups = (l: Layer): Group[] => [ASSET_MAIN, ...(assetInfo(l)?.recolor ? [ASSET_TINT] : []), ...IMAGE_STYLE, LAYOUT];
+/* ilustraciones (línea + acento): la línea, el acento y el cuerpo se pintan por separado */
+type Part = 'accent' | 'body';
+const PART_DEF: Record<Part, [Fill['kind'], string]> = { accent: ['solid', ILLO_DEFAULT.accent], body: ['none', '#ffffff'] };
+const partOf = (l: Target, p: Part) => fillOf(l.illo?.[p], ...PART_DEF[p]);
+const putPart = (l: Target, p: Part, patch: Partial<Fill>) => { l.illo ??= {}; l.illo[p] = { ...partOf(l, p), ...patch }; };
+const kindIs = (p: Part, ...k: Fill['kind'][]) => (l: Target) => k.includes(partOf(l, p).kind);
+function fillFields(p: Part, label: string): Field[] {
+  const kinds: Opt[] = [['solid', 'Liso'], ['gradient', 'Degradado'], ['pattern', 'Tejido'], ['photo', 'Foto']];
+  return [
+    {
+      t: 'choice', look: 'segment', k: `illo.${p}.kind`, label, options: p === 'body' ? [['none', 'Nada'], ...kinds] : kinds,
+      get: (l) => partOf(l, p).kind, put: (l, v) => putPart(l, p, { kind: v }),
+    },
+    { t: 'color', k: `illo.${p}.a`, label: p === 'body' ? 'Color del relleno' : 'Color', when: kindIs(p, 'solid', 'gradient', 'pattern'), get: (l) => partOf(l, p).a, put: (l, v) => putPart(l, p, { a: v }) },
+    { t: 'color', k: `illo.${p}.b`, label: 'Color 2', when: kindIs(p, 'gradient', 'pattern'), get: (l) => partOf(l, p).b, put: (l, v) => putPart(l, p, { b: v }) },
+    { t: 'range', k: `illo.${p}.angle`, label: 'Ángulo', min: 0, max: 360, step: 5, unit: '°', when: kindIs(p, 'gradient'), get: (l) => partOf(l, p).angle, put: (l, v) => putPart(l, p, { angle: Number(v) }) },
+    {
+      t: 'choice', look: 'thumbs', k: `illo.${p}.pattern`, label: 'Motivo', cols: 4, when: kindIs(p, 'pattern'), options: Object.entries(PATTERNS),
+      get: (l) => partOf(l, p).pattern, put: (l, v) => putPart(l, p, { pattern: v }),
+      art: (v, l) => backThumb({ ...partOf(l, p), kind: 'pattern', pattern: v as PatternId } as Background, 'round', 44),
+      artKey: (l) => { const f = partOf(l, p); return `${f.a}|${f.b}|${f.tile}`; },
+    },
+    { t: 'range', k: `illo.${p}.tile`, label: 'Tamaño', min: 2, max: 15, step: 0.5, unit: 'mm', when: kindIs(p, 'pattern'), get: (l) => partOf(l, p).tile, put: (l, v) => putPart(l, p, { tile: Number(v) }) },
+    { t: 'actions', items: [[`illo-photo-${p}`, 'Elegir foto…']], when: kindIs(p, 'photo') },
+  ];
+}
+const ILLO_COLORS: Group = {
+  title: 'Colores de la ilustración',
+  fields: [
+    { t: 'color', k: 'illo.line', label: 'Línea', get: (l) => l.illo?.line ?? ILLO_DEFAULT.line, put: (l, v) => { l.illo ??= {}; l.illo.line = v; } },
+    ...fillFields('accent', 'Acento'),
+    { t: 'actions', items: [['illo-reset', 'Colores originales']], when: (l) => Boolean(l.illo) },
+  ],
+};
+const ILLO_BODY: Group = { title: 'Relleno del cuerpo', fields: fillFields('body', 'Relleno') };
+const assetGroups = (l: Layer): Group[] => [
+  ASSET_MAIN,
+  ...(l.type === 'image' && isIllo(l.photo) ? [ILLO_COLORS, ILLO_BODY] : assetInfo(l)?.recolor ? [ASSET_TINT] : []),
+  ...IMAGE_STYLE, LAYOUT,
+];
 
 /* ---------- marco (Design.frame) ---------- */
 
@@ -874,6 +914,13 @@ insp.addEventListener('click', (e) => {
   if (act === 'frame-text') return writeOnFrame();
   if (!act || !l) return;
   if (act === 'change-asset') return startReplace(l.id);
+  if (act === 'illo-reset' && l.type === 'image') { delete l.illo; commit(); say('Colores originales.'); return; }
+  if (act.startsWith('illo-photo-')) {
+    fillTarget.v = { id: l.id, part: act.slice('illo-photo-'.length) as Part };
+    openPanel('fotos');
+    say('Elige o sube una foto en «Fotos»: rellenará esa parte de la ilustración.');
+    return;
+  }
   if (act === 'cutout') return void document.dispatchEvent(new CustomEvent('qillqa:cutout'));
   if (LOCAL[act]) return LOCAL[act](l);
   if (ACTIONS[act]) ACTIONS[act](l);

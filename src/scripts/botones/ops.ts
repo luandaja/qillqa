@@ -2,7 +2,7 @@
 import { print } from '../../lib/botones/config';
 import { assetOf, assetRef, isAssetRef, type Asset } from '../../lib/botones/assets';
 import { CURVE_K, coverWidth, layerBox, newImage, uid, type ImageLayer, type Layer } from '../../lib/botones/model';
-import { S, bitmaps, commit, emit, ensureFonts, ensurePhoto, importPhoto, layer, say, select, shape } from './state';
+import { S, bitmaps, commit, emit, ensureFonts, ensurePhoto, importPhoto, layer, on, say, select, shape } from './state';
 
 /** Nombre visible de una capa. `named` lo pone el inspector cuando la persona la renombra a mano. */
 export const nameOf = (l: Layer) =>
@@ -74,10 +74,25 @@ export function toggle(id: string, key: 'hidden' | 'locked') {
 }
 
 /** Pone una foto: reemplaza la de la imagen elegida (o el hueco) o agrega una capa nueva. */
+/** «Elegir foto…» de una ilustración: el próximo toque en «Fotos» rellena esa parte en vez de poner la foto. */
+export const fillTarget = { v: null as null | { id: string; part: 'accent' | 'body' } };
+on('select', () => { if (fillTarget.v && S.sel !== fillTarget.v.id) fillTarget.v = null; });
+
 export async function placePhoto(id: string, target?: Layer) {
   await ensurePhoto(id);
   const bmp = bitmaps.get(id);
   if (!bmp) return;
+  const want = fillTarget.v;
+  const host = want ? S.d.layers.find((x) => x.id === want.id) : undefined;
+  if (want && host?.type === 'image') {
+    host.illo ??= {};
+    host.illo[want.part] = { ...host.illo[want.part], kind: 'photo', photo: id };
+    fillTarget.v = null;
+    commit();
+    select(host.id);
+    say('Foto puesta dentro de la ilustración.');
+    return;
+  }
   const aspect = bmp.width / bmp.height;
   const t = target ?? layer();
   if (t?.type === 'image') {
