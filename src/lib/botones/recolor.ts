@@ -7,7 +7,7 @@ import type { Design } from './model';
 interface Slot { get: () => string; set: (c: string) => void }
 
 import { isHex, luminance, norm } from './color';
-import { usesInks } from './filters';
+import { PALETTE_INKS, usesInks } from './filters';
 
 export { luminance };
 
@@ -32,6 +32,7 @@ function slots(d: Design): Slot[] {
       if (l.mask.stroke > 0) add(l.mask, 'color');
       if (l.tint) add(l, 'tint');
       if (usesInks(l.filter)) { add(l.filter, 'dark'); add(l.filter, 'light'); if (l.filter.mode === 'tri' && l.filter.mid) add(l.filter, 'mid'); }
+      if (l.filter.mode === 'palette' && l.filter.inks) { const inks = l.filter.inks; inks.forEach((_, i) => add(inks, i)); }
       if (l.illo) {
         add(l.illo, 'line');
         for (const p of [l.illo.accent, l.illo.body]) {
@@ -84,4 +85,18 @@ export function recolor(d: Design, palette: string[], variant = 0) {
 }
 
 /** Los colores del diseño (para mostrar su paleta actual). */
+/**
+ * Los colores del botón para pintar una foto (modo «paleta»): de oscuro a claro, como mucho `max`,
+ * repartidos en luminosidad. Sin contar los que la propia foto ya tenga por su filtro.
+ */
+export function paletteInks(d: Design, layerId: string, max = PALETTE_INKS): string[] {
+  const copy = structuredClone(d);
+  const own = copy.layers.find((l) => l.id === layerId);
+  if (own?.type === 'image') own.filter = { ...own.filter, mode: 'color' };
+  let list = colorsOf(copy);
+  if (list.length > max) list = Array.from({ length: max }, (_, i) => list[Math.round((i * (list.length - 1)) / (max - 1))]);
+  if (list.length < 2) list = ['#18211d', ...list, '#ffffff'].slice(0, Math.max(2, list.length + 1));
+  return list;
+}
+
 export const colorsOf = (d: Design) => [...new Set(slots(d).map((s) => norm(s.get())))].sort((a, b) => luminance(a) - luminance(b));

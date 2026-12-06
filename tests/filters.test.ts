@@ -50,3 +50,20 @@ test('presets: ids únicos, modos conocidos, y se reconocen al aplicarlos', () =
     assert.equal(FILTER_PRESETS.filter((q) => isPreset(f, q)).length, 1, `${p.id} no se confunde con otro`);
   }
 });
+
+test('paleta del botón: la foto toma los colores del diseño, de oscuro a claro', async () => {
+  const { paletteInks } = await import('../src/lib/botones/recolor');
+  const { newDesign, newImage } = await import('../src/lib/botones/model');
+  const d = newDesign();
+  d.bg = { ...d.bg, kind: 'solid', a: '#25594b' };
+  const photo = newImage('', 40, 1);
+  photo.filter = { ...photo.filter, mode: 'duo', dark: '#ff0000', light: '#00ff00' };
+  d.layers.push(photo);
+  const inks = paletteInks(d, photo.id);
+  assert.ok(!inks.includes('#ff0000') && !inks.includes('#00ff00'), 'no cuenta los colores de la propia foto');
+  assert.ok(inks.includes('#25594b'));
+  assert.ok(inks.length >= 2 && inks.length <= 5);
+  const img = run(gray(2, 1, (x) => (x ? 255 : 0)), 2, 1, { mode: 'palette', inks });
+  assert.deepEqual(px(img, 0), hex(inks[0]));
+  assert.deepEqual(px(img, 1), hex(inks[inks.length - 1]));
+});

@@ -52,12 +52,15 @@ export type MaskId = keyof typeof MASKS;
 
 export const MODES = {
   color: 'Color', bn: 'Blanco y negro', sepia: 'Sepia', vintage: 'Vintage', duo: 'Duotono', tri: 'Tritono',
-  stencil: 'Esténcil', halftone: 'Semitono', poster: 'Posterizar',
+  stencil: 'Esténcil', halftone: 'Semitono', poster: 'Posterizar', palette: 'Paleta del botón',
 } as const;
 export type ModeId = keyof typeof MODES;
 
-/** `mid`: tono medio del tritono; `cut`: umbral del esténcil (0–100); `dots`: puntos a lo ancho del semitono. */
-export interface Filter { bright: number; contrast: number; sat: number; mode: ModeId; dark: string; light: string; levels: number; mid?: string; cut?: number; dots?: number }
+/**
+ * `mid`: tono medio del tritono; `cut`: umbral del esténcil (0–100); `dots`: puntos a lo ancho del semitono;
+ * `inks`: colores del modo «paleta» (los del botón, de oscuro a claro, tomados al elegirlo).
+ */
+export interface Filter { bright: number; contrast: number; sat: number; mode: ModeId; dark: string; light: string; levels: number; mid?: string; cut?: number; dots?: number; inks?: string[] }
 /** Recorte de la foto: `size` = ancho; `h` = alto (solo rectángulo); `x`,`y` = centro del recorte (por defecto el centro de la pieza); `rot` = giro en grados (al girar un grupo). */
 export interface Mask { shape: MaskId; size: number; stroke: number; color: string; x?: number; y?: number; h?: number; rot?: number }
 
@@ -203,7 +206,7 @@ export function upgrade(d: Design) {
 
 export { mix };
 
-export const filterKey = (f: Filter) => `${f.bright}|${f.contrast}|${f.sat}|${f.mode}|${f.dark}|${f.light}|${f.levels}|${f.mid}|${f.cut}|${f.dots}`;
+export const filterKey = (f: Filter) => `${f.bright}|${f.contrast}|${f.sat}|${f.mode}|${f.dark}|${f.light}|${f.levels}|${f.mid}|${f.cut}|${f.dots}|${f.inks?.join()}`;
 export const plainFilter = (f: Filter) => f.mode === 'color' && !f.bright && !f.contrast && !f.sat;
 
 /** Aplica el filtro píxel a píxel (igual en la vista y en la impresión). */

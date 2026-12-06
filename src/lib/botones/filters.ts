@@ -4,6 +4,8 @@ import type { Filter } from './model';
 
 /** Modos que pintan con los colores del filtro (sombras, medios, luces) en vez de los de la foto. */
 export const INK_MODES = ['duo', 'tri', 'stencil', 'halftone'] as const;
+/** Cuántos colores del botón usa el modo «paleta» como máximo. */
+export const PALETTE_INKS = 5;
 export const usesInks = (f: Pick<Filter, 'mode'>) => (INK_MODES as readonly string[]).includes(f.mode);
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -31,6 +33,7 @@ export function filterPixels(d: Uint8ClampedArray, w: number, h: number, f: Filt
 
   if (f.mode === 'halftone') return halftone(d, w, h, Y, dark, light, f.dots ?? 60);
   const cut = ((f.cut ?? 50) / 100) * 255;
+  const inks = (f.inks && f.inks.length >= 2 ? f.inks : [f.dark, f.light]).map(hex);
   const steps = Math.max(2, f.levels) - 1;
   for (let p = 0, i = 0; i < d.length; i += 4, p++) {
     const y = Y[p], t = y / 255;
@@ -45,6 +48,12 @@ export function filterPixels(d: Uint8ClampedArray, w: number, h: number, f: Filt
       }
       case 'duo': ramp(i, t, dark, light); break;
       case 'tri': if (t < 0.5) ramp(i, t * 2, dark, mid); else ramp(i, (t - 0.5) * 2, mid, light); break;
+      // la foto pintada con los colores del botón: lo oscuro con el más oscuro, lo claro con el más claro
+      case 'palette': {
+        const seg = t * (inks.length - 1), j = Math.min(inks.length - 2, Math.floor(seg));
+        ramp(i, seg - j, inks[j], inks[j + 1]);
+        break;
+      }
       // dos tintas planas, como una plantilla para cortar
       case 'stencil': ink(i, y >= cut ? light : dark); break;
       case 'poster':

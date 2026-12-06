@@ -3,6 +3,7 @@ import { FIGURES, FIGURE_PARAMS, FRAMES, FRAME_WIDTH, FRAME_FIXED, FRAME_DENS, F
 import { S, bitmaps, commit, ensureFonts, esc, isIllo, layer, on, picked, say, shape } from './state';
 import { ILLO_DEFAULT, fillOf, filterKey, type Background, type Fill, type ImageLayer } from '../../lib/botones/model';
 import { FILTER_PRESETS, isPreset, midOf, usesInks, withPreset } from '../../lib/botones/filters';
+import { paletteInks } from '../../lib/botones/recolor';
 import { ACTIONS, addLayer, boxOf, duplicatePicked, fillTarget, groupPicked, isAsset, nameOf, pickedIsGroup, removePicked, toggle, ungroupPicked } from './ops';
 import { boundsOf, moveLayer } from '../../lib/botones/group';
 import { onBand } from '../../lib/botones/templates/kit';
@@ -105,7 +106,7 @@ const MASK_ICON: Record<string, string> = {
   }).join('')}Z"/>`,
   heart: '<path d="M10 16.5C4.2 12.6 2.6 9.6 3.6 7.1c1-2.5 4.4-3 6.4-.6 2-2.4 5.4-1.9 6.4.6 1 2.5-.6 5.5-6.4 9.4Z"/>',
 };
-const MODE_SHORT: Record<string, string> = { color: 'Color', bn: 'BN', sepia: 'Sepia', vintage: 'Vintage', duo: 'Duotono', tri: 'Tritono', stencil: 'Esténcil', halftone: 'Semitono', poster: 'Póster' };
+const MODE_SHORT: Record<string, string> = { color: 'Color', bn: 'BN', sepia: 'Sepia', vintage: 'Vintage', duo: 'Duotono', tri: 'Tritono', stencil: 'Esténcil', halftone: 'Semitono', poster: 'Póster', palette: 'Paleta' };
 
 function arc(l: Target, where: 'top' | 'bottom') { ACTIONS[where === 'top' ? 'arc-top' : 'arc-bottom'](l as Layer); }
 
@@ -200,9 +201,12 @@ export const SCHEMA: Record<LayerType, Group[]> = {
         {
           t: 'choice', look: 'thumbs', k: 'filter.mode', label: 'Estilo de la foto', hideLabel: true, cols: 5,
           options: Object.keys(MODES).map((m) => [m, MODE_SHORT[m]] as Opt),
-          art: (v, l) => filterThumb(l.photo, { ...l.filter, mode: v }),
-          artKey: (l) => `${l.photo}|${bitmaps.has(l.photo)}|${filterKey({ ...l.filter, mode: 'color' })}`,
+          // «Paleta» toma los colores del botón en el momento de elegirla
+          put: (l, v) => { l.filter.mode = v; if (v === 'palette') l.filter.inks = paletteInks(S.d, l.id); },
+          art: (v, l) => filterThumb(l.photo, { ...l.filter, mode: v, ...(v === 'palette' ? { inks: paletteInks(S.d, l.id) } : {}) }),
+          artKey: (l) => `${l.photo}|${bitmaps.has(l.photo)}|${filterKey({ ...l.filter, mode: 'color' })}|${paletteInks(S.d, l.id).join()}`,
         },
+        { t: 'actions', items: [['palette-refresh', 'Tomar de nuevo los colores del botón']], when: (l) => l.filter.mode === 'palette' },
         { t: 'color', k: 'filter.dark', label: 'Sombras', when: (l) => usesInks(l.filter) },
         { t: 'color', k: 'filter.mid', label: 'Medios', when: (l) => l.filter.mode === 'tri', def: (l) => midOf((l as ImageLayer).filter) },
         { t: 'color', k: 'filter.light', label: 'Luces', when: (l) => usesInks(l.filter) },
@@ -919,6 +923,12 @@ function openFigures(btn: HTMLElement) {
 }
 
 const LOCAL: Record<string, (l: Layer) => void> = {
+  'palette-refresh': (l) => {
+    if (l.type !== 'image') return;
+    l.filter.inks = paletteInks(S.d, l.id);
+    commit();
+    say('La foto tomó los colores actuales del botón.');
+  },
   'center-h': (l) => { l.x = 0; commit(); },
   'center-v': (l) => { l.y = 0; commit(); },
   rot90: (l) => { let r = Math.round(l.rot) + 90; if (r > 180) r -= 360; l.rot = r; commit(); },
