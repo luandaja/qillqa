@@ -91,13 +91,13 @@ const FAMILIA: Template[] = [
     id: 'familia-papa-barrio', name: 'El mejor papá del barrio', style: 'Premios', occasion: 'Día del Padre',
     make: (s) => {
       const { round } = dims(s);
-      const fr = frame('laurel', { a: '#24467A', b: '#E9C46A', width: 8, gap: 'both' });
+      const fr = frame('laurel', { a: '#2A4F86', b: '#E9C46A', width: 8, gap: 'both' });
       const v = inside(s, fr);
       return {
-        bg: bg({ a: '#24467A' }),
+        bg: bg({ a: '#2A4F86' }),
         frame: fr,
         layers: [
-          text('PA\nPÁ', { font: 'Alfa Slab One', size: round ? 14 : 12, color: '#F4EDE1', spacing: 0.4, y: v.y + 0.6, ...drop('#E9C46A', 0.9) }),
+          text('PA\nPÁ', { font: 'Alfa Slab One', size: round ? 14 : 12, color: '#F4EDE1', spacing: 0.4, y: v.y + 0.6, ...drop('#152B4F', 0.9) }),
           onBand(s, fr, 'EL MEJOR', 'top', bandText(8)),
           onBand(s, fr, 'DEL BARRIO', 'bottom', bandText(8)),
         ],
@@ -128,7 +128,7 @@ const FAMILIA: Template[] = [
       const m = F * 0.62;
       const py = round ? -7 : -6.5;
       const p = photo(m + 2, { y: py, filter: look({ mode: 'duo', dark: '#1E3D40', light: '#CDEDE6', contrast: 10 }) });
-      p.mask = { shape: 'circle', size: m, stroke: 1.4, color: '#FFFFFF' };
+      p.mask = { shape: 'circle', size: m, stroke: 1.4, color: '#FFFFFF', x: 0, y: py };
       const top = round ? 8 : 7; // borde de arriba de la banda
       return {
         bg: bg({ kind: 'pattern', pattern: 'lunares', a: '#FFFFFF', b: '#FFE29A', tile: 8, alpha: 0.6 }),

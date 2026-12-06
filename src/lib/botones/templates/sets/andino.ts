@@ -25,7 +25,7 @@ const ANDINO: Template[] = [
       return {
         bg: bg({ kind: 'pattern', pattern: 'ondas', a: '#FFC400', b: '#FFE500', tile: 8 }),
         layers: [
-          shape('rect', side, { h: sq(s) ? 27 : 29, fill: '#C8006E', name: 'Franja' }),
+          shape('rect', side, { h: sq(s) ? 27 : 29, fill: '#B5006A', name: 'Franja' }),
           punch('HABLA', 'Bungee', z, -gap, { color: '#FFE500', shadowX: 0.9, shadowY: 0.9, shadowColor: '#111111' }),
           punch('CAUSA', 'Bungee', z, gap, { color: '#FFFFFF', shadowX: 0.9, shadowY: 0.9, shadowColor: '#111111' }),
         ],
@@ -57,12 +57,12 @@ const ANDINO: Template[] = [
       const inner = mid - (size + 2.8) / 2;
       const z = sq(s) ? 13 : 15;
       return {
-        bg: bg({ kind: 'pattern', pattern: 'lunares', a: '#FFE500', b: '#FF2BD6', tile: 7 }),
+        bg: bg({ kind: 'pattern', pattern: 'lunares', a: '#FFE500', b: '#E4007C', tile: 7 }),
         layers: [
           shape('circle', inner * 2 + 0.4, { fill: '#FFE500', name: 'Centro' }),
-          ...band(s, 'GRAN BAILE', 'SÁB · 9 PM', { inset: 3.5, size, color: '#5A189A', ink: '#FFE500', font: 'Bungee', spacing: 0.5 }),
-          punch('12', 'Bungee', z, -3, { color: '#5A189A', shadowX: 0.9, shadowY: 0.9, shadowColor: '#FF2BD6' }),
-          punch('DIC', 'Bungee', 5, inner * 0.55, { color: '#5A189A', spacing: 0.6 }),
+          ...band(s, 'GRAN BAILE', 'SÁB · 9 PM', { inset: 3.5, size, color: '#662D91', ink: '#FFE500', font: 'Bungee', spacing: 0.5 }),
+          punch('12', 'Bungee', z, -3, { color: '#662D91', shadowX: 0.9, shadowY: 0.9, shadowColor: '#F06EAA' }),
+          punch('DIC', 'Bungee', 5, inner * 0.55, { color: '#662D91', spacing: 0.6 }),
         ],
       };
     },
@@ -74,12 +74,12 @@ const ANDINO: Template[] = [
       const z = sq(s) ? 11 : 12.5;
       const star = { points: 18, inner: 0.85 };
       return {
-        bg: bg({ kind: 'pattern', pattern: 'lunares', a: '#4DEEFF', b: '#00D2EE', tile: 8 }),
+        bg: bg({ kind: 'pattern', pattern: 'lunares', a: '#6DCFF6', b: '#00AEEF', tile: 8 }),
         layers: [
-          shape('estallido', w + 2.6, { ...star, x: 1, y: 1, fill: '#5A189A', name: 'Sombra' }),
+          shape('estallido', w + 2.6, { ...star, x: 1, y: 1, fill: '#662D91', name: 'Sombra' }),
           shape('estallido', w + 2.6, { ...star, fill: '#FFFFFF', name: 'Borde' }),
-          shape('estallido', w, { ...star, fill: '#5A189A', name: 'Sticker' }),
-          punch('¡YA\nFUE!', 'Bungee', z, 0, { color: '#FFE500', shadowX: 0.8, shadowY: 0.8, shadowColor: '#00D2EE' }),
+          shape('estallido', w, { ...star, fill: '#662D91', name: 'Sticker' }),
+          punch('¡YA\nFUE!', 'Bungee', z, 0, { color: '#FFE500', shadowX: 0.8, shadowY: 0.8, shadowColor: '#E4007C' }),
         ],
       };
     },
@@ -147,7 +147,7 @@ const ANDINO: Template[] = [
       return {
         bg: bg({ kind: 'pattern', pattern: 'grada', a: '#2A9D8F', b: '#E9C46A', tile: t }),
         layers: [
-          shape('rect', side, { h: side / 2 - top, y: (top + side / 2) / 2, fill: '#264653', name: 'Franja' }),
+          shape('rect', side, { h: side / 2 - top, y: (top + side / 2) / 2, fill: '#2B5361', name: 'Franja' }),
           text('SUMAQ', { font: 'Anton', size: z, spacing: 0.4, color: '#E9C46A', y: capAt('Anton', z, mid) }),
           text('QUÉ BONITO', { font: 'Anton', size: 4.6, spacing: 0.9, color: '#E9C46A', y: capAt('Anton', 4.6, mid + z * 0.43 + 5) }),
         ],

@@ -72,7 +72,7 @@ const RETRO: Template[] = [
         layers: [
           p,
           shape('rect', side, { h: side / 2 - top, y: (side / 2 + top) / 2, fill: '#8C3B1F', name: 'Banda' }),
-          text('YA FUE', { font: 'Shrikhand', size: 10 * k, color: '#F7E7CE', y: top + 6.5 * k, shadowX: 0.8, shadowY: 0.8, shadowBlur: 0, shadowColor: '#D9822B' }),
+          text('YA FUE', { font: 'Shrikhand', size: 10 * k, color: '#F7E7CE', y: top + 6.5 * k, shadowX: 0.8, shadowY: 0.8, shadowBlur: 0, shadowColor: '#5A2412' }),
         ],
       };
     },
@@ -104,7 +104,7 @@ const RETRO: Template[] = [
         bg: bg({ kind: 'pattern', pattern: 'diagonal', a: '#ffffff', b: '#E84A27', alpha: 0.16, tile: 8 }),
         layers: [
           shape('circle', inner * 2, { fill: '#FFF5E6', name: 'Centro' }),
-          ...band(s, 'EQUIPO', 'CAMPEONES', { inset, size, color: '#1D3557', ink: '#FFF5E6', font: 'Alfa Slab One', spacing: 0.5 }),
+          ...band(s, 'EQUIPO', 'CAMPEONES', { inset, size, color: '#2A4F86', ink: '#FFF5E6', font: 'Alfa Slab One', spacing: 0.5 }),
           shape('star', 3.4, { x: -(R - inset - width / 2), fill: '#E84A27', name: 'Estrella' }),
           shape('star', 3.4, { x: R - inset - width / 2, fill: '#E84A27', name: 'Estrella' }),
           text('07', { font: 'Alfa Slab One', size: inner * 0.95, color: '#1D3557', y: 0.5, shadowX: 0.8, shadowY: 0.8, shadowBlur: 0, shadowColor: '#E84A27' }),
@@ -123,9 +123,9 @@ const RETRO: Template[] = [
         bg: bg({ kind: 'pattern', pattern: 'rayos', a: '#F3E1B6', b: '#FFF8E7', tile: 6 }),
         layers: [
           shape('sello', w, { points: 20, inner: 0.9, fill: '#E9C46A', y: cy, name: 'Sello' }),
-          ring('circle', w * 0.76, 0.6, '#7A0019', { dash: 1, y: cy, name: 'Costura' }),
-          text('1.er', { font: 'Abril Fatface', size: 12 * k, color: '#7A0019', y: cy - 1 * k }),
-          shape('cinta', F * 1.12, { h: F * 0.34, y: 15 * k, fill: '#7A0019', name: 'Cinta' }),
+          ring('circle', w * 0.76, 0.6, '#8E1028', { dash: 1, y: cy, name: 'Costura' }),
+          text('1.er', { font: 'Abril Fatface', size: 12 * k, color: '#8E1028', y: cy - 1 * k }),
+          shape('cinta', F * 1.12, { h: F * 0.34, y: 15 * k, fill: '#8E1028', name: 'Cinta' }),
           text('PUESTO', { font: 'Alfa Slab One', size: 5.4 * k, color: '#FFF8E7', spacing: 0.5, y: 15 * k - F * 0.34 * 0.125 }),
         ],
       };
@@ -141,7 +141,7 @@ const RETRO: Template[] = [
         bg: bg({ kind: 'pattern', pattern: 'estrellas', a: '#FFF8E7', b: '#1E6F66', alpha: 0.14, tile: 9 }),
         layers: [
           shape('laurel', lw, { fill: '#E9C46A', y: ly, name: 'Laurel' }),
-          text('20', { font: 'Abril Fatface', size: round ? 13 : 11.2, color: '#FFF8E7', y: ly - 0.8, shadowX: 0.7, shadowY: 0.7, shadowBlur: 0, shadowColor: '#C9962E' }),
+          text('20', { font: 'Abril Fatface', size: round ? 13 : 11.2, color: '#FFF8E7', y: ly - 0.8, shadowX: 0.7, shadowY: 0.7, shadowBlur: 0, shadowColor: '#0F3F3A' }),
           arc(s, 'MEJOR PROFE', 'top', { font: 'Alfa Slab One', size: 4.8, color: '#FFF8E7', spacing: 0.4 }),
         ],
       };

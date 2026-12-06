@@ -45,7 +45,7 @@ const PERU: Template[] = [
   {
     style: 'Andino', occasion: 'Día del Cusco', id: 'peru-inti-raymi', name: 'Inti Raymi (chakana)',
     make: (s) => {
-      const fr = frame('chakana', { a: '#1D3557', b: '#F2B705', c: '#B3122E' });
+      const fr = frame('chakana', { a: '#2A4F86', b: '#F2B705', c: '#B3122E' });
       const win = inside(s, fr);
       const w = win.w * 0.94; // el inti
       const z = sq(s) ? 11 : 13;
@@ -152,7 +152,7 @@ const PERU: Template[] = [
   {
     style: 'Fiesta', occasion: 'Carnaval', id: 'peru-a-jugar', name: '¡A jugar! Carnaval (serpentinas)',
     make: (s) => {
-      const fr = frame('serpentinas', { gap: 'bottom', b: '#E4007C', c: '#5A189A', d: '#E4007C' });
+      const fr = frame('serpentinas', { gap: 'bottom', b: '#E4007C', c: '#662D91', d: '#E4007C' });
       const win = inside(s, fr);
       const z = sq(s) ? 10.5 : 12.5;
       const z2 = z * 0.7;
@@ -165,8 +165,8 @@ const PERU: Template[] = [
         bg: bg({ kind: 'pattern', pattern: 'lunares', a: '#FFF27A', b: '#FFE500', tile: 7 }),
         frame: fr,
         layers: [
-          cap('¡A', 'Anton', z2, hy + ay, { x: ax, color: '#5A189A', rot, ...crisp(0.8, '#E4007C') }),
-          cap('JUGAR!', 'Anton', z, hy, { color: '#5A189A', spacing: 0.3, rot, ...crisp(0.9, '#E4007C') }),
+          cap('¡A', 'Anton', z2, hy + ay, { x: ax, color: '#662D91', rot, ...crisp(0.8, '#F06EAA') }),
+          cap('JUGAR!', 'Anton', z, hy, { color: '#662D91', spacing: 0.3, rot, ...crisp(0.9, '#F06EAA') }),
           onBand(s, fr, 'CARNAVAL', 'bottom', { font: 'Bebas Neue', size: 5, spacing: 0.8, color: '#E4007C' }),
         ].map((l) => ({ ...l, y: l.y + win.y })),
       };
@@ -192,42 +192,18 @@ const PERU: Template[] = [
     },
   },
 
-  /* ---------- Pascua ---------- */
-  {
-    style: 'Kawaii', occasion: 'Pascua', id: 'peru-felices-pascuas', name: 'Felices Pascuas (huevito)',
-    make: (s) => {
-      const { round } = dims(s);
-      const z = round ? 12 : 10.5;
-      const hy = round ? -5 : -6; // centro de mayúsculas de PASCUAS
-      const k = round ? 1.08 : 1;
-      const top = round ? 6 : 5.5; // donde asoman los huevos
-      // dos huevitos que asoman desde abajo y sangran hasta el corte
-      const egg = (w: number, x: number, dy: number, rot: number, fill: string, name: string) =>
-        shape('circle', w * k, { h: w * k * 1.3, x: x * k, y: top + dy + (w * k * 1.3) / 2, rot, fill, name });
-      return {
-        bg: bg({ kind: 'pattern', pattern: 'lunares', a: '#D7C2E4', b: '#CDB4DB', tile: 8 }),
-        layers: [
-          egg(19, 9.5, 4, 14, '#FFF4E0', 'Huevo crema'),
-          egg(22, -7, 0, -12, '#FF8FAB', 'Huevo rosado'),
-          text('felices', { font: 'Pacifico', size: round ? 7.5 : 7, color: '#3A3042', y: hy - 0.43 * z - 6.4 }),
-          cap('PASCUAS', 'Anton', z, hy, { color: '#3A3042', spacing: 0.3 }),
-        ],
-      };
-    },
-  },
-
   /* ---------- Primavera / Día de la Juventud ---------- */
   {
     style: 'Retro', occasion: 'Primavera', id: 'peru-primavera', name: 'Primavera ¡llegó! (flores)',
     make: (s) => {
-      const fr = frame('flores', { gap: 'both', a: '#F7E7CE', b: '#E07A5F', c: '#3D405B', d: '#F2CC8F' });
+      const fr = frame('flores', { gap: 'both', a: '#F7E7CE', b: '#E07A5F', c: '#474B6C', d: '#F2CC8F' });
       const win = inside(s, fr);
       const z = sq(s) ? 10.5 : 12.5;
       const hy = sq(s) ? 5.5 : 6.5;
       const m = sq(s) ? 13 : 15; // margarita
-      const band = { font: 'Bebas Neue', size: 5, spacing: 0.5, color: '#3D405B' };
+      const band = { font: 'Bebas Neue', size: 5, spacing: 0.5, color: '#474B6C' };
       return {
-        bg: bg({ a: '#3D405B' }),
+        bg: bg({ a: '#474B6C' }),
         frame: fr,
         layers: [
           shape('margarita', m, { points: 16, inner: 0.34, y: hy - 0.43 * z - 0.25 * z - 2 - m / 2, fill: '#F2CC8F', name: 'Margarita' }),

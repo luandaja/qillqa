@@ -25,10 +25,10 @@ const FIESTA: Template[] = [
       const ty = round ? 12.6 : 17.8; // línea media del texto
       const st = round ? 13.5 : 14.5; // centro del estallido
       return {
-        bg: bg({ a: '#E63946' }),
+        bg: bg({ a: '#D62839' }),
         layers: [
           fullPhoto(s, { filter: look({ contrast: 10, sat: 10 }) }),
-          shape('rect', side + 4, { name: 'Banda', h: side / 2 - top + 2, y: (top + side / 2 + 2) / 2, fill: '#E63946' }),
+          shape('rect', side + 4, { name: 'Banda', h: side / 2 - top + 2, y: (top + side / 2 + 2) / 2, fill: '#D62839' }),
           text('¡FELIZ CUMPLE!', { font: 'Anton', size: round ? 6.8 : 7, color: '#FFFFFF', spacing: 0.15, y: ty, shadowX: 0.7, shadowY: 0.7, shadowBlur: 0, shadowColor: '#1D3557' }),
           shape('estallido', 16, { name: 'Estallido', points: 18, inner: 0.8, fill: '#FFD23F', x: st, y: -st, rot: 10 }),
           text('32', { font: 'Bungee', size: 6.6, color: '#1D3557', x: st, y: -st + 0.3, rot: 10 }),
@@ -42,11 +42,11 @@ const FIESTA: Template[] = [
       const { side, round } = dims(s);
       const y = round ? 12 : 13.5;
       return {
-        bg: bg({ a: '#3A0CA3' }),
+        bg: bg({ a: '#662D91' }),
         layers: [
-          fullPhoto(s, { filter: look({ mode: 'duo', dark: '#3A0CA3', light: '#FF9BCB', contrast: 15 }) }),
+          fullPhoto(s, { filter: look({ mode: 'duo', dark: '#662D91', light: '#F49AC1', contrast: 15 }) }),
           shape('rect', side * 1.4, { name: 'Banda', h: 17, y: y + 0.4, rot: -6, fill: '#FFE500' }),
-          text('¡ESA ES\nMI GENTE!', { font: 'Bungee', size: round ? 6.2 : 6.2, color: '#3A0CA3', y, rot: -6, shadowX: 0.6, shadowY: 0.6, shadowBlur: 0, shadowColor: '#F72585' }),
+          text('¡ESA ES\nMI GENTE!', { font: 'Bungee', size: round ? 6.2 : 6.2, color: '#662D91', y, rot: -6, shadowX: 0.6, shadowY: 0.6, shadowBlur: 0, shadowColor: '#F06EAA' }),
         ],
       };
     },
@@ -136,10 +136,10 @@ const FIESTA: Template[] = [
       return {
         bg: bg({ a: '#FFFFFF' }),
         layers: [
-          shape('rect', side + 4, { name: 'Banda', h: side / 2 + bandEnd + 2, y: (bandEnd - side / 2 - 2) / 2, fill: '#E63946' }),
+          shape('rect', side + 4, { name: 'Banda', h: side / 2 + bandEnd + 2, y: (bandEnd - side / 2 - 2) / 2, fill: '#D62839' }),
           text('HOLA, SOY', { font: 'Bungee', size: 6.4, color: '#FFFFFF', y: round ? -17 : -16, shadowX: 0.7, shadowY: 0.7, shadowBlur: 0, shadowColor: '#1D3557' }),
           text('Lucía', { font: 'Permanent Marker', size: 14, color: '#1D3557', y: round ? 5 : 6.5, rot: -3 }),
-          shape('rect', side + 4, { name: 'Franja', h: 14, y: (round ? 19 : 20) + 7, fill: '#E63946' }),
+          shape('rect', side + 4, { name: 'Franja', h: 14, y: (round ? 19 : 20) + 7, fill: '#D62839' }),
         ],
       };
     },
@@ -152,7 +152,7 @@ const FIESTA: Template[] = [
         bg: bg({ kind: 'pattern', pattern: 'diagonal', a: '#FFD100', b: '#FFFFFF', tile: 9 }),
         layers: [
           shape('rect', side + 4, { name: 'Banda', h: 27, fill: '#0057B8' }),
-          text('STAFF', { font: 'Bebas Neue', size: 21, color: '#FFFFFF', spacing: 0.6, y: -2.5, shadowX: 1, shadowY: 1, shadowBlur: 0, shadowColor: '#FFD100' }),
+          text('STAFF', { font: 'Bebas Neue', size: 21, color: '#FFFFFF', spacing: 0.6, y: -2.5, shadowX: 1, shadowY: 1, shadowBlur: 0, shadowColor: '#0B2A5B' }),
           text('ACCESO TOTAL', { font: 'Bebas Neue', size: 5.4, color: '#FFD100', spacing: 1.2, y: 8.5 }),
         ],
       };
@@ -164,10 +164,10 @@ const FIESTA: Template[] = [
     make: (s) => {
       const { F, round } = dims(s);
       return {
-        bg: bg({ kind: 'pattern', pattern: 'estrellas', a: '#FFF4E0', b: '#1E6B45', c: '#F2B705', tile: 10, alpha: 0.22 }),
+        bg: bg({ kind: 'pattern', pattern: 'estrellas', a: '#FFF4E0', b: '#1B6441', c: '#FFD23F', tile: 10, alpha: 0.22 }),
         layers: [
-          shape('star', 11, { name: 'Estrella', fill: '#F2B705', y: round ? -15 : -13.5 }),
-          text('Feliz', { font: 'Shrikhand', size: 8.5, color: '#F2B705', y: round ? -3 : -2.5 }),
+          shape('star', 11, { name: 'Estrella', fill: '#FFD23F', y: round ? -15 : -13.5 }),
+          text('Feliz', { font: 'Shrikhand', size: 8.5, color: '#FFD23F', y: round ? -3 : -2.5 }),
           text('NAVIDAD', { font: 'Bebas Neue', size: round ? 14 : 12.5, color: '#FFF4E0', spacing: 0.6, y: round ? 9 : 9, shadowX: 0.9, shadowY: 0.9, shadowBlur: 0, shadowColor: '#D62828' }),
         ],
       };

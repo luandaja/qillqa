@@ -28,6 +28,7 @@ Editor tipo Canva/Affinity: paneles a la izquierda, lienzo con zoom en el centro
 - **Lienzo**: manijas para escalar y girar, imán a centros, bordes y zona segura (`Alt` lo apaga), zoom con ⌘ + rueda o `+` `−` `0`, espacio + arrastrar para moverse.
 - **Elementos**: círculo, rombo, estrella, corazón, chakana, inti, ola, aro, franja…
 - **Texto**: 9 fuentes, borde, sombra y curva («Arco arriba» / «Arco abajo» siguen el borde).
+- **Paletas**: 40 paletas armoniosas en 9 estilos (andino, fiestas, retro, pastel…) que recolorean todo el botón; tocar la misma otra vez da otra combinación. Se validan con `pnpm tsx tools/check-palettes.ts` (contraste, colores distintos, aptas para impresora de tinta).
 - **Mis botones**: solo se guarda lo que modificas (abrir una plantilla no cuenta); casillas para elegir varios y duplicar o borrar en lote, con «Deshacer». También aparecen en la portada, a escala, para abrirlos o borrarlos (X al pasar el mouse).
 - **Fotos**: biblioteca local; huecos de foto en las plantillas; recorte con forma y marco, filtros y **quitar fondo** (varita, borrador, recuperar).
 - **Capas**: orden, ocultar, bloquear. Atajos: `[` `]`, ⌘D, Supr, ⌘Z.

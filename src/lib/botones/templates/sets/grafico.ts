@@ -92,7 +92,7 @@ const GRAFICO: Template[] = [
     style: 'Consignas', id: 'consigna-el-agua-vale', name: 'El agua vale',
     make: (s) => {
       const { round } = dims(s);
-      const white = '#ffffff', sky = '#9ed8f5';
+      const white = '#ffffff', sky = '#9ed8f5', deep = '#143d73';
       // dos líneas justificadas: mismo ancho, distinto tamaño
       const w1 = round ? 36 : 44, w2 = round ? 42 : 44;
       const s1 = w1 / 2.973, s2 = w2 / 1.743;
@@ -104,8 +104,8 @@ const GRAFICO: Template[] = [
       return {
         bg: bg({ a: '#1f5aa6' }),
         layers: [
-          text('EL AGUA', { font: 'Anton', size: s1, color: white, y: T + 0.578 * s1, ...crisp(0.8, 0.8, sky) }),
-          text('VALE', { font: 'Anton', size: s2, color: white, y: T2 + 0.578 * s2, ...crisp(0.9, 0.9, sky) }),
+          text('EL AGUA', { font: 'Anton', size: s1, color: white, y: T + 0.578 * s1, ...crisp(0.8, 0.8, deep) }),
+          text('VALE', { font: 'Anton', size: s2, color: white, y: T2 + 0.578 * s2, ...crisp(0.9, 0.9, deep) }),
           shape('ola', 80, { w: 80, h: wh, x: 2, y: waveTop + wh / 2, fill: sky, name: 'Olas' }),
           shape('rect', 80, { w: 80, h: cut - waveTop - wh + 1, y: (waveTop + wh - 0.5 + cut) / 2, fill: sky, name: 'Agua' }),
         ],
@@ -136,9 +136,9 @@ const GRAFICO: Template[] = [
       return {
         bg: bg({ kind: 'pattern', pattern: 'cuadros', a: '#111111', b: '#f2f2f2', tile: 14 }),
         layers: [
-          shape('rect', 66, { w: 66, h: 38 * k, rot: -6, y: 1.5, fill: '#f5f500', name: 'Papel' }),
+          shape('rect', 66, { w: 66, h: 38 * k, rot: -6, y: 1.5, fill: '#fff200', name: 'Papel' }),
           text('HAZLO', { font: 'Permanent Marker', size: 11 * k, color: '#111111', rot: -6, x: -3 * k, y: -7.5 * k }),
-          text('TÚ!', { font: 'Permanent Marker', size: 14 * k, color: '#ff2e2e', rot: -6, x: 8 * k, y: 9 * k }),
+          text('TÚ!', { font: 'Permanent Marker', size: 14 * k, color: '#d4001a', rot: -6, x: 8 * k, y: 9 * k }),
           shape('cinta-adhesiva', 20, { w: 20, h: 6, rot: 8, x: round ? 2 : 3, y: round ? -18.5 : -17, fill: '#f2f2f2', opacity: 0.85, name: 'Cinta' }),
         ],
       };
@@ -197,7 +197,7 @@ const GRAFICO: Template[] = [
           p,
           shape('rect', lw, { w: lw, h: 11, rot: -4, y: ly, fill: '#efede6', name: 'Etiqueta' }),
           text('MI GENTE', { font: 'Special Elite', size: 7.6, color: '#161616', spacing: 0.3, rot: -4, y: ly + 0.15 * 7.6 }),
-          shape('cinta-adhesiva', 22, { w: 22, h: 6.6, rot: round ? 4 : -32, x: round ? 0 : -12, y: round ? -23 : -18, fill: '#ff2e2e', opacity: 0.8, name: 'Cinta' }),
+          shape('cinta-adhesiva', 22, { w: 22, h: 6.6, rot: round ? 4 : -32, x: round ? 0 : -12, y: round ? -23 : -18, fill: '#d4001a', opacity: 0.8, name: 'Cinta' }),
         ],
       };
     },

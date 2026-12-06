@@ -2,10 +2,12 @@
 import { SHAPES, type ShapeId } from '../../lib/botones/config';
 import { FIGURES, FRAMES, newFrame, type FrameId, PATTERNS, PATTERNS_C, newDesign, newShape, newText, uid, type Background, type Design, type FigureId, type PatternId, type TextLayer } from '../../lib/botones/model';
 import { TEMPLATES, fromTemplate } from '../../lib/botones/templates';
-import { S, addDesign, bitmaps, buttons, commit, ensurePhoto, ensurePhotos, esc, forgetPhoto, importPhoto, layer, on, open, photoLibrary, removeWithUndo, say, select, shape, templates } from './state';
+import { S, addDesign, bitmaps, buttons, commit, ensurePhoto, ensurePhotos, esc, forgetPhoto, importPhoto, layer, on, open, photoLibrary, removeWithUndo, say, select, shape, templates, toast, undo } from './state';
 import { ACTIONS, addAsset, addLayer, isAsset, nameOf, placePhoto, reorder, swapAsset, toggle } from './ops';
 import { ASSETS, PACKS, type Asset, type AssetPack } from '../../lib/botones/assets';
 import { backThumb, figureThumb, thumb } from './thumbs';
+import { PALETTES as BUTTON_PALETTES, PALETTE_GROUPS, type Palette } from '../../lib/botones/palettes';
+import { VARIANTS, colorsOf, recolor } from '../../lib/botones/recolor';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
 
@@ -473,6 +475,51 @@ function drawFrames() {
   grid.append(item(null), ...ids.map(item));
 }
 
+/* ---------- paletas ---------- */
+
+// Cada toque recolorea desde el diseño de antes de empezar a probar paletas (no encadena recoloreos):
+// así tocar la misma otra vez da otra combinación y cambiar de paleta no va «gastando» los colores.
+let palGroup = ALL;
+let trial: { id: string; base: Design; after: string; palette: string; variant: number } | null = null;
+const strip = (cs: string[]) => {
+  const s = Object.assign(document.createElement('span'), { className: 'paleta-mini' });
+  s.innerHTML = cs.map((c) => `<i style="background:${c}"></i>`).join('');
+  return s;
+};
+const trialBase = () => (trial && trial.id === S.d.id && trial.after === JSON.stringify(S.d) ? trial.base : S.d);
+
+function applyPalette(p: Palette) {
+  const base = trialBase() === S.d ? structuredClone(S.d) : trial!.base;
+  const variant = trial && trial.base === base && trial.palette === p.id ? (trial.variant + 1) % VARIANTS : 0;
+  const next = recolor(structuredClone(base), p.colors, variant);
+  S.d.bg = next.bg;
+  S.d.layers = next.layers;
+  if (next.frame) S.d.frame = next.frame;
+  commit();
+  trial = { id: S.d.id, base, after: JSON.stringify(S.d), palette: p.id, variant };
+  toast(`Paleta «${p.name}»${variant ? ` · combinación ${variant + 1} de ${VARIANTS}` : ''}.`, undo);
+  drawPalettes();
+  $<HTMLElement>(`[data-palettes] [data-pal="${p.id}"]`)?.focus();
+}
+
+function drawPalettes() {
+  const groups = PALETTE_GROUPS.filter((g) => BUTTON_PALETTES.some((p) => p.group === g));
+  $('[data-palette-groups]').replaceChildren(chipRow('Estilo', groups, palGroup, (v) => (palGroup = v), drawPalettes, 'paletas'));
+  const now = $('[data-palette-now]');
+  now.replaceChildren(Object.assign(document.createElement('span'), { textContent: 'Ahora:' }), strip(colorsOf(S.d)));
+  const base = trialBase();
+  const grid = $('[data-palettes]');
+  grid.replaceChildren(...BUTTON_PALETTES.filter((p) => palGroup === ALL || p.group === palGroup).map((p) => {
+    const li = card(recolor(structuredClone(base), p.colors, 0), p.name, () => applyPalette(p));
+    const b = li.querySelector('button')!;
+    b.dataset.pal = p.id;
+    b.setAttribute('aria-label', `Paleta ${p.name}`);
+    b.setAttribute('aria-pressed', String(trial?.palette === p.id && base === trial.base));
+    b.querySelector('span')!.before(strip(p.colors));
+    return li;
+  }));
+}
+
 /* ---------- capas ---------- */
 
 function drawLayers() {
@@ -619,6 +666,7 @@ function draw() {
     if (tab === 'texto') drawTexts();
     if (tab === 'fotos') drawPhotos();
     if (tab === 'fondo') drawBacks();
+    if (tab === 'paletas') drawPalettes();
     if (tab === 'capas') drawLayers();
     if (tab === 'botones') drawLibrary();
   }, 60);

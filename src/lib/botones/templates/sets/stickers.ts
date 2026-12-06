@@ -29,7 +29,7 @@ const STICKERS: Template[] = [
       const fr = frame('luces', { width: 8.5, a: '#1E6B3A', b: '#FFFFFF', c: '#FFD23F', d: '#FF8FAB', gap: 'bottom' });
       const w = inside(s, fr);
       return {
-        bg: bg({ a: '#E63946' }),
+        bg: bg({ a: '#FFF4E0' }),
         layers: [
           asset('arbol-navidad', w.w * 1.18, { x: w.x, y: w.y + w.r * 0.14 }),
           bandText(s, fr, '¡FELIZ NAVI!', 'bottom', { font: 'Anton', size: 5.6, spacing: 0.5, color: '#FFFFFF' }),
@@ -64,10 +64,10 @@ const STICKERS: Template[] = [
       const k = round ? 1.12 : 1;
       const gold = '#FFD23F';
       return {
-        bg: bg({ kind: 'pattern', pattern: 'confeti', a: gold, b: '#5B2A86', c: '#FF5FA2', tile: 10, alpha: 0.35 }),
+        bg: bg({ kind: 'pattern', pattern: 'confeti', a: gold, b: '#6A3696', c: '#FF5FA2', tile: 10, alpha: 0.35 }),
         layers: [
           asset('brindis', 26 * k, { y: -8 * k }),
-          text('¡SALUD!', { font: 'Anton', size: 12 * k, color: '#FFFFFF', spacing: 0.4, y: 11 * k, ...crisp(0.9, '#FF5FA2') }),
+          text('¡SALUD!', { font: 'Anton', size: 12 * k, color: '#FFFFFF', spacing: 0.4, y: 11 * k, ...crisp(0.9, '#E4007C') }),
           text('2027', { font: 'Bungee', size: 4.6 * k, color: gold, spacing: 0.8, y: 20 * k }),
         ],
       };
@@ -95,7 +95,7 @@ const STICKERS: Template[] = [
     // torta gigante dentro de un marco de estrellas; saludo en el tramo liso de arriba
     style: 'Kawaii', occasion: 'Cumpleaños', id: 'stickers-feliz-cumple-torta', name: 'Feliz cumple (torta y estrellas)',
     make: (s) => {
-      const fr = frame('estrellas', { width: 8.5, a: '#E5386D', b: '#FFD23F', c: '#FFFFFF', gap: 'top' });
+      const fr = frame('estrellas', { width: 8.5, a: '#D6245C', b: '#FFD23F', c: '#FFFFFF', gap: 'top' });
       const w = inside(s, fr);
       return {
         bg: bg({ kind: 'pattern', pattern: 'lunares', a: '#FFE3A3', b: '#FFF3D6', tile: 8 }),
@@ -146,7 +146,7 @@ const STICKERS: Template[] = [
     make: (s) => {
       const { round, side } = dims(s);
       const k = round ? 1.12 : 1;
-      const plum = '#6A0F49';
+      const plum = '#7E1D58';
       const base = 10 * k; // donde empieza la falda lisa
       return {
         bg: bg({ a: '#7CCBE3' }),
@@ -184,7 +184,7 @@ const STICKERS: Template[] = [
     style: 'Varsity', occasion: 'Fiestas Patrias', id: 'stickers-contigo-peru', name: 'Contigo, Perú (bandera)',
     make: (s) => {
       const { round } = dims(s);
-      const red = '#D91023';
+      const red = '#C20E1F';
       const fw = round ? 32 : 28, fh = fw / 1.5, fy = round ? -2 : -3.5, rot = -7;
       return {
         bg: bg({ kind: 'pattern', pattern: 'rayos', a: '#FBE3DF', b: '#FFF6EC', tile: 9 }),

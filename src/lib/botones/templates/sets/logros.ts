@@ -67,17 +67,17 @@ const LOGROS: Template[] = [
     // foto en la ventana de serpentinas; «cumpleañera / oficial» en los tramos lisos
     id: 'logros-cumpleanera', name: 'Cumpleañera oficial (foto)', style: 'Fiesta', occasion: 'Cumpleaños',
     make: (s) => {
-      const fr = frame('serpentinas', { width: 7.5, gap: 'both' });
+      const fr = frame('serpentinas', { width: 7.5, gap: 'both', b: '#E4007C', c: '#0072BC' });
       const { round } = dims(s);
       const band: Partial<TextLayer> = { font: 'Anton', size: 5.3, spacing: 0.3 };
       return {
-        bg: bg({ a: '#FF1F8E' }),
+        bg: bg({ a: '#E4007C' }),
         frame: fr,
         layers: [
           fullPhoto(s, { filter: look({ sat: 10 }) }),
           // en el cuadrado la baja 0,6 mm: la tilde de la Ñ queda dentro de la zona segura
           ((t) => (round ? t : { ...t, y: t.y + 0.6 }))(onBand(s, fr, 'CUMPLEAÑERA', 'top', band)),
-          onBand(s, fr, 'OFICIAL', 'bottom', { ...band, color: '#00A6D6' }),
+          onBand(s, fr, 'OFICIAL', 'bottom', { ...band, color: '#0072BC' }),
         ],
       };
     },
@@ -88,9 +88,9 @@ const LOGROS: Template[] = [
     // foto dentro de laureles, el logro en el tramo liso de abajo
     id: 'logros-lo-logre', name: '¡Lo logré! (laurel)', style: 'Premios', occasion: 'Graduación',
     make: (s) => {
-      const fr = frame('laurel', { width: 7.5, gap: 'bottom' });
+      const fr = frame('laurel', { width: 7.5, gap: 'bottom', a: '#2A4F86' });
       return {
-        bg: bg({ a: '#1D3557' }),
+        bg: bg({ a: '#2A4F86' }),
         frame: fr,
         layers: [
           fullPhoto(s, { filter: look({ contrast: 8 }) }),
@@ -108,9 +108,9 @@ const LOGROS: Template[] = [
       return {
         bg: bg({ kind: 'pattern', pattern: 'cuadricula', a: '#9CC3E6', b: '#F5F0E1', tile: 6, alpha: 0.7 }),
         layers: [
-          ...birrete(0, round ? -14 : -13, k * 0.95, '#13294B', '#E84A27'),
+          ...birrete(0, round ? -14 : -13, k * 0.95, '#13294B', '#C23A17'),
           text('INGENIERA', { font: 'Anton', size: round ? 12 : 10.3, color: '#13294B', spacing: 0.1, y: round ? 3 : 2.5, ...drop('#9CC3E6', 0.8) }),
-          text('(casi)', { font: 'Permanent Marker', size: round ? 7.5 : 7, color: '#E84A27', x: round ? 8 : 7, y: round ? 15 : 14, rot: -8 }),
+          text('(casi)', { font: 'Permanent Marker', size: round ? 7.5 : 7, color: '#C23A17', x: round ? 8 : 7, y: round ? 15 : 14, rot: -8 }),
         ],
       };
     },
@@ -183,7 +183,7 @@ const LOGROS: Template[] = [
       const v = inside(s, fr);
       const { round } = dims(s);
       return {
-        bg: bg({ kind: 'pattern', pattern: 'diagonal', a: '#F2B705', b: '#E63946', tile: 8, alpha: 0.25 }),
+        bg: bg({ kind: 'pattern', pattern: 'diagonal', a: '#F2B705', b: '#D62839', tile: 8, alpha: 0.25 }),
         frame: fr,
         layers: [
           text('BARRA\nBRAVA', { font: 'Anton', size: round ? 11 : 10.5, color: '#FFFFFF', spacing: 0.4, y: v.y - 0.6, ...drop('#18211D', 0.9) }),
@@ -198,36 +198,18 @@ const LOGROS: Template[] = [
     // dos cuadros de película: arriba la expectativa, abajo la realidad
     id: 'logros-meme-expectativa', name: 'Expectativa / Realidad', style: 'Fotos', occasion: 'Memes',
     make: (s) => {
-      const fr = frame('pelicula', { width: 6, gap: 'both' });
+      const fr = frame('pelicula', { width: 6, gap: 'both', a: '#3A3A3A' });
       const v = inside(s, fr);
       // dos huecos recortados, separados por la tira oscura del medio (2,6 mm); por fuera entran bajo el marco
       const e = v.r + 1, d = 1.3;
       return {
-        bg: bg({ a: '#2B2B2B' }),
+        bg: bg({ a: '#3A3A3A' }),
         frame: fr,
         layers: [
           slot(-e, -e, e, -d, { name: 'Foto expectativa', filter: look({ sat: 15 }) }),
           slot(-e, d, e, e, { name: 'Foto realidad', filter: look({ mode: 'bn', contrast: 10 }) }),
           onBand(s, fr, 'EXPECTATIVA', 'top', { ...MEME, size: 5, outline: 0 }),
           onBand(s, fr, 'REALIDAD', 'bottom', { ...MEME, size: 5, outline: 0, color: '#FFE500' }),
-        ],
-      };
-    },
-  },
-  {
-    // formato de tuit: «Nadie: / Yo:» arriba y tu foto abajo
-    id: 'logros-meme-nadie-yo', name: 'Nadie: / Yo:', style: 'Fotos', occasion: 'Memes',
-    make: (s) => {
-      const { side, round } = dims(s);
-      const edge = round ? -5 : -6; // borde de abajo del panel
-      const x0 = round ? -16.5 : -18; // margen izquierdo del texto (anchos medidos: 28,7 y 14,1 mm)
-      const t: Partial<TextLayer> = { font: 'Archivo Black', size: 7.5, color: '#111111' };
-      return {
-        bg: bg({ a: '#FFFFFF' }),
-        layers: [
-          slot(-side / 2 - 1, edge, side / 2 + 1, side / 2 + 1),
-          text('NADIE:', { ...t, color: '#6B6B6B', x: x0 + 14.35, y: edge - 11.8 }),
-          text('YO:', { ...t, x: x0 + 7.05, y: edge - 4.4 }),
         ],
       };
     },

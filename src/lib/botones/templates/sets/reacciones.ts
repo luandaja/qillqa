@@ -54,7 +54,7 @@ const REACCIONES: Template[] = [
         layers: [
           asset('mirada-lado', round ? 38 : 34, { y: round ? 14 : 13 }),
           text('ALERTA DE', { font: 'Archivo Black', size: 4.6, color: '#111111', spacing: 0.5, y: round ? -19.5 : -19.5 }),
-          text('CHISME', { font: 'Anton', size: round ? 12 : 11.5, color: '#B0005E', spacing: 0.4, rot: -4, y: round ? -8.5 : -8.5, ...drop('#111111', 0.9) }),
+          text('CHISME', { font: 'Anton', size: round ? 12 : 11.5, color: '#C8006E', spacing: 0.4, rot: -4, y: round ? -8.5 : -8.5, ...drop('#111111', 0.9) }),
         ],
       };
     },
@@ -69,7 +69,7 @@ const REACCIONES: Template[] = [
         layers: [
           asset('cafe', round ? 30 : 32, { x: round ? 15 : 13, y: round ? 19 : 17, rot: -10 }),
           text('ANTES DEL CAFÉ', { font: 'Archivo Black', size: 3.4, color: '#8C3B1F', spacing: 0.3, x: round ? 0 : -3, y: round ? -17.5 : -19.5 }),
-          text('NO ME\nHABLEN', { font: 'Anton', size: 10, color: '#8C3B1F', spacing: 0.3, x: -6, y: round ? -2.5 : -5, ...drop('#D9822B', 0.8) }),
+          text('NO ME\nHABLEN', { font: 'Anton', size: 10, color: '#8C3B1F', spacing: 0.3, x: -6, y: round ? -2.5 : -5, ...drop('#F0B36E', 0.8) }),
         ],
       };
     },
@@ -166,7 +166,7 @@ const REACCIONES: Template[] = [
         bg: bg({ kind: 'pattern', pattern: 'ondas', a: '#BFE6DC', b: '#EAF7F3', tile: 9 }),
         layers: [
           asset('pescado', round ? 34 : 31, { y: round ? -7 : -6.5, rot: -10 }),
-          text('CEVICHE', { font: 'Anton', size: round ? 11.5 : 11, color: '#B5370A', spacing: 0.4, y: round ? 10 : 10, ...drop('#264653', 0.8) }),
+          text('CEVICHE', { font: 'Anton', size: round ? 11.5 : 11, color: '#B5370A', spacing: 0.4, y: round ? 10 : 10, ...drop('#7CC7B8', 0.8) }),
           text('lover', { font: 'Pacifico', size: 6.5, color: '#264653', x: round ? 8 : 8, y: round ? 19 : 18.5, rot: -8 }),
         ],
       };
@@ -197,7 +197,7 @@ const REACCIONES: Template[] = [
     make: (s) => {
       const { round } = dims(s);
       return {
-        bg: bg({ a: '#2463B4' }),
+        bg: bg({ a: '#1E5AA8' }),
         layers: [
           asset('voley', round ? 42 : 40, { x: round ? 16 : 15, y: round ? 18 : 16, rot: 15 }),
           text('VÓLEY', { font: 'Anton', size: 12, color: '#FFFFFF', spacing: 0.4, x: round ? -5 : -7, y: round ? -11 : -12.5, ...drop('#0B2A5B', 0.8) }),

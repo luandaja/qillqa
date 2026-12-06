@@ -129,7 +129,7 @@ const TEMPORADA: Template[] = [
     make: (s) => {
       const { round } = dims(s);
       const k = round ? 1.12 : 1;
-      const purple = '#4A1D7A', lilac = '#E6DAFA', green = '#6BAF3A';
+      const purple = '#5A2D8C', lilac = '#E6DAFA', green = '#6BAF3A';
       return {
         bg: bg({ kind: 'pattern', pattern: 'lunares', a: '#D7C4F5', b: lilac, tile: 9 }),
         layers: [
@@ -168,7 +168,7 @@ const TEMPORADA: Template[] = [
     // calabazas y velas alrededor; «¿DULCE O TRUCO?» en el tramo liso de abajo
     style: 'Fiesta', occasion: 'Halloween', id: 'temporada-modo-bruja', name: 'Modo bruja (calabazas)',
     make: (s) => {
-      const fr = frame('halloween', { width: 7.2, gap: 'bottom' });
+      const fr = frame('halloween', { width: 7.2, gap: 'bottom', a: '#5E3A87' });
       const w = inside(s, fr);
       const k = w.r / 18.5;
       return {
