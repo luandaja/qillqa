@@ -28,20 +28,20 @@ import { SHAPES, print } from '../../lib/botones/config';
 import { PACKS } from '../../lib/botones/assets';
 
 const i = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-// '|' separa lo que se agrega al botón (arriba) de lo que lo organiza (abajo).
-// «Marcos» queda reservado y oculto hasta que exista Design.frame: quitar `hidden` y llenar su panel.
+// '|' separa grupos: lo que se agrega al botón · su base (fondo, marco y colores) · lo que lo organiza.
+// «Mis botones» no va aquí: es de archivos, está en la barra de arriba junto a «Nuevo botón».
 const TABS: (readonly [id: string, label: string, svg: string, hidden?: boolean] | '|')[] = [
   ['plantillas', 'Plantillas', i('<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>')],
   ['texto', 'Texto', i('<path d="M5 6V4.5h14V6M12 4.5v15M9 19.5h6"/>')],
   ['fotos', 'Fotos', i('<rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m3.5 18 5.5-5 4 3.5 3-2.5 4.5 4"/>')],
   ['elementos', 'Elementos', i('<circle cx="8" cy="8" r="4.5"/><path d="m16.5 3.5 4.5 8h-9Z"/><rect x="4" y="14" width="7" height="7" rx="1"/><path d="M17 13.5v7.5M13.25 17.25h7.5"/>')],
-  ['marcos', 'Marcos', i('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.5" stroke-dasharray="2 2"/>')],
+  '|',
+  ['fondo', 'Fondo y marco', i('<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><rect x="7.5" y="7.5" width="9" height="9" rx="1" stroke-dasharray="2 1.6"/><path d="m3.5 9 5.5-5.5M15 20.5l5.5-5.5"/>')],
   ['paletas', 'Paletas', i('<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.3-1.1-1.6-1.1-2.7 0-.9.7-1.6 1.6-1.6h2.1a3.6 3.6 0 0 0 3.6-3.6c0-4.2-3.6-7.4-8-7.4Z"/><circle cx="7.8" cy="11" r="1.1"/><circle cx="10" cy="7.3" r="1.1"/><circle cx="14.4" cy="7.6" r="1.1"/>')],
-  ['fondo', 'Fondos', i('<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="m3.5 13 9.5-9.5M8 20.5 20.5 8M14.5 20.5l6-6"/>')],
   '|',
   ['capas', 'Capas', i('<path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8Z"/><path d="m3.5 12 8.5 4.5 8.5-4.5M3.5 16l8.5 4.5 8.5-4.5"/>')],
-  ['botones', 'Mis botones', i('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.5"/><circle cx="10.5" cy="11" r=".6"/><circle cx="13.5" cy="11" r=".6"/><circle cx="10.5" cy="13.5" r=".6"/><circle cx="13.5" cy="13.5" r=".6"/>')],
 ];
+const MIS_BOTONES = i('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.5"/><circle cx="10.5" cy="11" r=".6"/><circle cx="13.5" cy="11" r=".6"/><circle cx="10.5" cy="13.5" r=".6"/><circle cx="13.5" cy="13.5" r=".6"/>');
 const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg>`;
 ---
 
@@ -49,7 +49,8 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   <div class="editor">
     <header class="arriba">
       <a href={base()} class="volver" aria-label="Volver a qillqa"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>qillqa</a>
-      <button class="boton chico nuevo" type="button" data-new title="Empezar un botón nuevo (el actual queda en Mis botones)"><Fragment set:html={ic('<path d="M10 4v12M4 10h12"/>')} /><span>Nuevo botón</span></button>
+      <button class="boton chico nuevo" type="button" data-new aria-label="Nuevo botón" title="Empezar un botón nuevo (el actual queda en Mis botones)"><Fragment set:html={ic('<path d="M10 4v12M4 10h12"/>')} /><span>Nuevo botón</span></button>
+      <button class="boton chico oscuro mis-botones" type="button" data-tab="botones" aria-pressed="false" aria-label="Mis botones" title="Mis botones"><Fragment set:html={MIS_BOTONES} /><span>Mis botones</span></button>
       <span class="separa" aria-hidden="true"></span>
       <label class="nombre"><span class="visually-hidden">Nombre del botón</span><input type="text" data-name autocomplete="off" spellcheck="false" /></label>
       <fieldset class="forma">
@@ -75,14 +76,17 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         <button class="boton chico oscuro" type="button" data-more aria-haspopup="menu" aria-expanded="false" aria-controls="menu-mas">Más<Fragment set:html={ic('<path d="m6 8 4 4 4-4"/>')} /></button>
         <div class="menu" id="menu-mas" role="menu" aria-label="Más acciones" data-more-menu hidden>
           <button type="button" role="menuitem" tabindex="-1" data-more-act="template">Guardar como plantilla</button>
-          <button type="button" role="menuitem" tabindex="-1" data-more-act="share">Compartir este botón…</button>
-          <button type="button" role="menuitem" tabindex="-1" data-more-act="receive">Abrir un código…</button>
+          <button type="button" role="menuitem" tabindex="-1" data-more-act="receive">Abrir código compartido…</button>
+          <hr role="separator" />
           <button type="button" role="menuitem" tabindex="-1" data-more-act="png">Descargar PNG (300 dpi)</button>
+          <hr role="separator" />
+          <button type="button" role="menuitem" tabindex="-1" data-more-act="keys">Atajos de teclado <kbd>?</kbd></button>
           <button type="button" role="menuitem" tabindex="-1" data-more-act="credits">Créditos de elementos</button>
           <p class="menu-version mono" role="none">qillqa v{VERSION} · © {new Date().getFullYear()} luandaja</p>
         </div>
       </div>
-      <button class="boton chico acento" type="button" data-open-print>Imprimir</button>
+      <button class="boton chico oscuro compartir-boton" type="button" data-share-current title="Compartir este botón (enlace o código)">Compartir</button>
+      <button class="boton chico acento" type="button" data-open-print title="Imprimir (⌘P)">Imprimir</button>
     </header>
 
     <nav class="riel" data-rail aria-label="Paneles">
@@ -136,12 +140,6 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         <ul class="fotos" role="list" data-photos></ul>
       </section>
 
-      <section data-panel="marcos" hidden>
-        <h2>Marcos</h2>
-        <p class="nota">Una banda alrededor de la cara. Con «Espacio para texto» (en el inspector del botón) puedes escribir encima.</p>
-        <div class="filtros desliza" data-frame-tags></div>
-        <ul class="tarjetas" role="list" data-frames></ul>
-      </section>
 
       <section data-panel="paletas" hidden>
         <h2>Paletas</h2>
@@ -152,19 +150,31 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
       </section>
 
       <section data-panel="fondo" hidden>
-        <h2>Fondos</h2>
-        <div class="fondos" data-backs></div>
-        <p class="nota">Para elegir colores exactos, toca el fondo del botón (o «Fondo» en Capas).</p>
+        <h2>Fondo y marco</h2>
+        <fieldset class="forma clara fondo-marco" data-base-part>
+          <legend class="visually-hidden">Qué cambiar</legend>
+          <label><input type="radio" name="base-parte" value="fondo" checked />Fondo</label>
+          <label><input type="radio" name="base-parte" value="marco" />Marco</label>
+        </fieldset>
+        <div data-base="fondo">
+          <div class="fondos" data-backs></div>
+          <p class="nota">Para elegir colores exactos, usa «Fondo» en el panel de la derecha.</p>
+        </div>
+        <div data-base="marco" hidden>
+          <p class="nota">Una banda alrededor de la cara. Con «Espacio para texto» (a la derecha, en «Marco») puedes escribir encima.</p>
+          <div class="filtros desliza" data-frame-tags></div>
+          <ul class="tarjetas" role="list" data-frames></ul>
+        </div>
       </section>
 
       <section data-panel="capas" hidden>
         <h2>Capas</h2>
         <ol class="capas" role="list" data-layers></ol>
-        <p class="nota mono atajos">Mayús+clic elegir varias · ⌘G agrupar · ⇧⌘G desagrupar · ⌘A todas · [ ] subir o bajar · ⌘D duplicar · Supr borrar · Alt mueve sin imán · espacio + arrastrar mueve la vista</p>
+        <p class="nota">Mayús + clic elige varias; ⌘G las agrupa. <button type="button" class="enlace" data-open-keys>Todos los atajos</button> (tecla <kbd>?</kbd>).</p>
       </section>
 
       <section data-panel="botones" hidden>
-        <div class="panel-cabeza"><h2>Mis botones</h2><span class="acciones"><button class="boton chico secundario" type="button" data-receive-open>Pegar código</button><button class="boton chico" type="button" data-new>Nuevo</button></span></div>
+        <div class="panel-cabeza"><h2>Mis botones</h2><span class="acciones"><button class="boton chico secundario" type="button" data-receive-open>Abrir código</button><button class="boton chico" type="button" data-new>Nuevo</button></span></div>
         <p class="lote-pista" data-bulk-hint hidden>Elegir: <button type="button" data-bulk-act="all">todos</button> <button type="button" data-bulk-act="zero">los que tienen 0 copias</button></p>
         <div class="lote" role="toolbar" aria-label="Acciones con los elegidos" data-bulk hidden>
           <span class="lote-cuenta" data-bulk-count></span>
@@ -234,7 +244,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         <div class="descargas">
           <button class="boton acento" type="button" data-pdf>PDF para imprimir</button>
           <button class="boton secundario" type="button" data-svg>Corte para Cricut</button>
-          <button class="boton secundario" type="button" data-png>PNG del botón abierto</button>
+          <button class="boton secundario" type="button" data-png>PNG del botón (300 dpi)</button>
         </div>
         <p class="nota">Imprime al 100 %, sin «ajustar a la página». En Design Space sube el SVG sin cambiarle el tamaño, usa «Adjuntar» y pon la hoja en la esquina de arriba a la izquierda del tapete.</p>
       </div>
@@ -255,6 +265,26 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         ))}
       </ul>
       <p class="nota"><a href={base('botones/assets/LICENSES/README.md')} target="_blank" rel="noopener">Licencias completas y atribuciones</a></p>
+    </div>
+  </dialog>
+
+  <!-- atajos -->
+  <dialog class="dialogo atajos-dialogo" data-keys aria-labelledby="keys-t">
+    <form method="dialog" class="dialogo-cabeza">
+      <h2 id="keys-t">Atajos de teclado</h2>
+      <button class="icono" value="cancel" aria-label="Cerrar" set:html={ic('<path d="m5 5 10 10M15 5 5 15"/>')} />
+    </form>
+    <div class="atajos-cuerpo">
+      {([
+        ['Botón', [['⌘Z', 'Deshacer'], ['⇧⌘Z', 'Rehacer'], ['⌘P', 'Imprimir'], ['T', 'Panel de texto'], ['?', 'Esta lista']]],
+        ['Vista', [['+  −', 'Acercar y alejar'], ['0', 'Centrar el botón'], ['Espacio + arrastrar', 'Mover la vista'], ['⌘ + rueda', 'Zoom con el mouse']]],
+        ['Capas', [['Mayús + clic', 'Elegir varias'], ['Mayús + arrastrar', 'Elegir con un recuadro'], ['⌘A', 'Elegir todas'], ['⌘G  ⇧⌘G', 'Agrupar y desagrupar'], ['⌘D', 'Duplicar'], ['Supr', 'Borrar'], ['[  ]', 'Bajar y subir (con Mayús: al fondo o al frente)'], ['Flechas', 'Mover (con Mayús: más rápido)'], ['Alt', 'Mover sin imán'], ['Esc', 'Soltar la selección'], ['Doble clic', 'Escribir en un texto']]],
+      ] as const).map(([t, rows]) => (
+        <section>
+          <h3>{t}</h3>
+          <dl>{rows.map(([k, v]) => (<><dt><kbd>{k}</kbd></dt><dd>{v}</dd></>))}</dl>
+        </section>
+      ))}
     </div>
   </dialog>
 
@@ -286,7 +316,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   <!-- recibir -->
   <dialog class="dialogo compartir" data-receive aria-labelledby="rec-t">
     <form method="dialog" class="dialogo-cabeza">
-      <h2 id="rec-t" data-receive-title>Abrir un código</h2>
+      <h2 id="rec-t" data-receive-title>Abrir código compartido</h2>
       <button class="icono" value="cancel" aria-label="Cerrar" set:html={ic('<path d="m5 5 10 10M15 5 5 15"/>')} />
     </form>
     <div class="compartir-cuerpo">
@@ -363,6 +393,20 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .separa { width: 1px; height: 22px; background: var(--chrome-line); }
   .boton.nuevo { gap: 6px; padding-inline: 10px 14px; background: var(--paper); border-color: var(--paper); color: var(--ink); }
   .boton.nuevo:hover { background: #fff; }
+  .arriba .boton { white-space: nowrap; flex-shrink: 0; }
+  .boton.mis-botones { gap: 6px; }
+  /* escritorio angosto: «Mis botones» y «Compartir» pasan a lo justo antes que cortar «Imprimir» */
+  @media (max-width: 1360px) { .boton.mis-botones span { display: none; } .boton.mis-botones { padding-inline: 8px; } }
+  .boton.mis-botones svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+  .boton.mis-botones[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+  .fondo-marco { margin-bottom: var(--s3); }
+  .menu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--paper-2); }
+  .menu kbd { margin-left: auto; padding-left: var(--s2); font-size: 0.75rem; color: var(--muted); }
+  .atajos-cuerpo { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--s4); padding: var(--s4); overflow: auto; }
+  .atajos-cuerpo h3 { margin: 0 0 var(--s2); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .atajos-cuerpo dl { display: grid; grid-template-columns: auto 1fr; gap: 6px var(--s3); margin: 0; align-items: baseline; }
+  .atajos-cuerpo dd { margin: 0; font-size: 0.88rem; }
+  .atajos-cuerpo kbd, .panel kbd { font: 600 0.78rem var(--mono, ui-monospace, monospace); padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--paper); white-space: nowrap; }
   .boton.nuevo svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
   .nombre input {
     font: inherit; font-weight: 620; color: inherit; background: transparent; border: 1px solid transparent;
@@ -389,7 +433,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   }
   .menu { display: grid; padding: 4px; }
   .menu-version { margin: 4px 0 0; padding: 8px 10px 4px; border-top: 1px solid var(--paper-2); font-size: 0.72rem; color: var(--muted); }
-  .menu [role='menuitem'] { all: unset; cursor: pointer; padding: 9px 10px; border-radius: 8px; font-size: 0.88rem; font-weight: 560; }
+  .menu [role='menuitem'] { all: unset; display: flex; align-items: center; cursor: pointer; padding: 9px 10px; border-radius: 8px; font-size: 0.88rem; font-weight: 560; }
   .menu [role='menuitem']:hover, .menu [role='menuitem']:focus { background: var(--paper-2); }
   .menu [role='menuitem']:focus-visible { outline: 2px solid var(--cantuta); outline-offset: -2px; }
 
@@ -813,7 +857,8 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .recorte-lienzo canvas { max-width: 100%; max-height: 62dvh; cursor: crosshair; touch-action: none; }
 
   /* la medida cede su lugar antes que los botones */
-  @media (max-width: 1200px) { .medida { display: none; } }
+  @media (max-width: 1600px) { .medida { display: none; } }
+  @media (max-width: 1100px) { .nombre input { width: 8rem; } }
 
   /* pantallas angostas: lienzo arriba, paneles abajo */
   @media (max-width: 900px) {
@@ -821,11 +866,17 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
     .editor {
       height: auto;
       grid-template-columns: 1fr;
-      grid-template-rows: auto 58dvh auto auto auto;
+      grid-template-rows: auto 45dvh auto auto auto;
       grid-template-areas: 'top' 'stage' 'rail' 'panel' 'insp';
     }
+    /* el lienzo queda a la vista mientras se baja a los controles */
+    .escenario { position: sticky; top: 0; z-index: 3; }
     .arriba { flex-wrap: wrap; padding: var(--s2) var(--s3); gap: var(--s2); }
     .medida, .arriba > .separa { display: none; }
+    /* en el teléfono se acerca con los dedos; los textos largos de la barra pasan a ícono */
+    .arriba .zoom { display: none; }
+    .boton.nuevo span, .boton.mis-botones span { display: none; }
+    .boton.nuevo, .boton.mis-botones { padding-inline: 8px; }
     .nombre input { width: 9rem; }
     .riel { flex-direction: row; overflow-x: auto; padding: 4px; border-right: 0; }
     .riel button { min-width: 64px; }

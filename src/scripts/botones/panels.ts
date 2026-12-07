@@ -1,4 +1,4 @@
-// Barra lateral: plantillas, elementos, texto, fotos, fondos, capas y mis botones.
+// Barra lateral: plantillas, texto, fotos, elementos · fondo y marco, paletas · capas. «Mis botones» se abre desde la barra de arriba.
 import { openShare } from './share-ui';
 import { luma } from '../../lib/botones/color';
 import { SHAPES, type ShapeId } from '../../lib/botones/config';
@@ -17,21 +17,46 @@ const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document)
 
 const rail = $('[data-rail]');
 const fly = $('[data-flyout]');
+/** Fondo y marco comparten panel: cuál de los dos se ve. */
+type BasePart = 'fondo' | 'marco';
+let basePart: BasePart = localStorage.getItem('qillqa:botones:base') === 'marco' ? 'marco' : 'fondo';
 let tab = localStorage.getItem('qillqa:botones:panel') ?? 'plantillas';
+// «Marcos» y «Fondos» eran pestañas separadas
+if (tab === 'marcos') { tab = 'fondo'; basePart = 'marco'; }
 
 function show(next: string | null) {
+  if (next === 'marcos') { next = 'fondo'; setBase('marco', false); }
   tab = next ?? '';
   localStorage.setItem('qillqa:botones:panel', tab);
-  rail.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
+  document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
   fly.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== tab));
   fly.hidden = !tab;
   draw();
 }
-rail.addEventListener('click', (e) => {
+document.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-tab]');
   if (b) show(b.dataset.tab === tab ? null : b.dataset.tab!);
 });
 $('[data-flyout-close]').addEventListener('click', () => show(null));
+
+function setBase(part: BasePart, redraw = true) {
+  basePart = part;
+  localStorage.setItem('qillqa:botones:base', part);
+  document.querySelectorAll<HTMLInputElement>('[name="base-parte"]').forEach((r) => (r.checked = r.value === part));
+  document.querySelectorAll<HTMLElement>('[data-base]').forEach((el) => (el.hidden = el.dataset.base !== part));
+  if (redraw) draw();
+}
+$('[data-base-part]').addEventListener('change', (e) => setBase((e.target as HTMLInputElement).value as BasePart));
+setBase(basePart, false);
+
+/** Abre y muestra un grupo del inspector (al elegir un fondo o un marco, se ven sus ajustes). */
+const reveal = (group: string) => document.dispatchEvent(new CustomEvent('qillqa:reveal', { detail: group }));
+
+/* en el teléfono, tocar una capa en el lienzo cierra el panel para que suba el inspector */
+const narrow = matchMedia('(max-width: 900px)');
+on('select', () => {
+  if (narrow.matches && S.sel && tab && tab !== 'capas' && document.activeElement?.matches('[data-canvas]')) show(null);
+});
 
 /* ---------- miniaturas ---------- */
 
@@ -427,7 +452,7 @@ function drawBacks() {
     const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'fondo-boton' });
     btn.setAttribute('aria-label', b.kind === 'pattern' ? `Tejido ${PATTERNS[b.pattern!]}` : b.kind === 'gradient' ? 'Degradado' : `Liso ${b.a}`);
     btn.append(backThumb({ ...S.d.bg, ...b } as Background, S.d.shape, 56));
-    btn.addEventListener('click', () => { S.d.bg = { ...S.d.bg, ...b } as Background; commit(); select(null); });
+    btn.addEventListener('click', () => { S.d.bg = { ...S.d.bg, ...b } as Background; commit(); select(null); reveal('Fondo'); });
     grid.append(btn);
   }
 }
@@ -457,6 +482,7 @@ function drawFrames() {
     else delete S.d.frame;
     commit();
     select(null);
+    if (id) reveal('Marco');
     say(id ? `Marco «${FRAMES[id].label}».` : 'Sin marco.');
   };
   const item = (id: FrameId | null) => {
@@ -673,10 +699,9 @@ function draw() {
     if (!S.d) return;
     if (tab === 'plantillas') { drawStyles(); drawTemplates(); }
     if (tab === 'elementos' && !$('[data-panel="elementos"]').dataset.built) drawElements();
-    if (tab === 'marcos') drawFrames();
     if (tab === 'texto') drawTexts();
     if (tab === 'fotos') drawPhotos();
-    if (tab === 'fondo') drawBacks();
+    if (tab === 'fondo') basePart === 'marco' ? drawFrames() : drawBacks();
     if (tab === 'paletas') drawPalettes();
     if (tab === 'capas') drawLayers();
     if (tab === 'botones') drawLibrary();
@@ -687,9 +712,10 @@ on(['change', 'select'], () => {
   if (tab === 'capas') drawLayers();
   else if (tab === 'fotos') drawPhotos();
   // marcos: solo la marca del elegido; las miniaturas se rehacen al guardar
-  else if (tab === 'marcos') document.querySelectorAll<HTMLElement>('[data-frames] [data-frame]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.frame === (S.d.frame?.id ?? ''))));
+  else if (tab === 'fondo' && basePart === 'marco') document.querySelectorAll<HTMLElement>('[data-frames] [data-frame]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.frame === (S.d.frame?.id ?? ''))));
 });
 on(['library', 'photos', 'open'], draw);
 
 export const startPanels = () => show(tab || null);
 export const openPanel = show;
+export const openBase = (part: BasePart) => { setBase(part, false); show('fondo'); };

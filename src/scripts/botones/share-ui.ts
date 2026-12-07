@@ -61,7 +61,7 @@ export async function openShare(list: Design[]) {
   outgoing = { link, text: shareText(code), count: list.length };
   $('[data-share-title]').textContent = list.length === 1 ? `Compartir «${list[0].name}»` : `Compartir ${list.length} botones`;
   $('[data-share-photos]').hidden = !hasPhotos(list);
-  $('[data-share-size]').textContent = fits ? '' : 'Es muy largo para un enlace: copia el código y que lo pegue en «Mis botones → Pegar código».';
+  $('[data-share-size]').textContent = fits ? '' : 'Es muy largo para un enlace: copia el código y que lo abra en «Mis botones → Abrir código».';
   $<HTMLTextAreaElement>('[data-share-code]').value = outgoing.text;
   $<HTMLButtonElement>('[data-share-copy="link"]').hidden = !fits;
   $<HTMLButtonElement>('[data-share-send]').hidden = !fits || !navigator.canShare?.({ url: link });

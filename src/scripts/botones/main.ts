@@ -55,6 +55,13 @@ guides.addEventListener('click', () => {
   render();
 });
 $('[data-open-print]').addEventListener('click', openPrint);
+$('[data-share-current]').addEventListener('click', () => void shareCurrent());
+
+/* ---------- atajos de teclado ---------- */
+
+const keysDialog = $<HTMLDialogElement>('[data-keys]');
+const openKeys = () => { closePop('done'); keysDialog.showModal(); };
+document.querySelectorAll('[data-open-keys]').forEach((b) => b.addEventListener('click', openKeys));
 
 /* ---------- menú «Más» ---------- */
 
@@ -62,13 +69,13 @@ const more = $<HTMLButtonElement>('[data-more]');
 const moreMenu = $('[data-more-menu]');
 const items = () => [...moreMenu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
 more.addEventListener('click', () => {
-  togglePop({ trigger: more, panel: moreMenu, width: 220 });
+  togglePop({ trigger: more, panel: moreMenu, width: 250 });
   if (!moreMenu.hidden) items()[0].focus();
 });
 more.addEventListener('keydown', (e) => {
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
   e.preventDefault();
-  if (moreMenu.hidden) togglePop({ trigger: more, panel: moreMenu, width: 220 });
+  if (moreMenu.hidden) togglePop({ trigger: more, panel: moreMenu, width: 250 });
   const list = items();
   list[e.key === 'ArrowDown' ? 0 : list.length - 1].focus();
 });
@@ -81,7 +88,7 @@ moreMenu.addEventListener('keydown', (e) => {
   else if (e.key === 'End') { e.preventDefault(); list[list.length - 1].focus(); }
   else if (e.key === 'Tab') closePop('outside');
 });
-const MORE: Record<string, () => unknown> = { template: saveAsTemplate, share: shareCurrent, receive: () => openReceive(), png: downloadPng, credits: openCredits };
+const MORE: Record<string, () => unknown> = { template: saveAsTemplate, share: shareCurrent, receive: () => openReceive(), png: downloadPng, keys: openKeys, credits: openCredits };
 moreMenu.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-more-act]');
   if (!b) return;
@@ -129,6 +136,7 @@ document.addEventListener('keydown', (e) => {
   else if (key === '-' && !mod) zoomBy(0.8);
   else if (key === '0' && !mod) fit();
   else if (key === 't' && !mod) openPanel('texto');
+  else if (e.key === '?') { e.preventDefault(); openKeys(); }
   else if (key === 'p' && mod) { e.preventDefault(); openPrint(); }
 });
 

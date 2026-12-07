@@ -1,13 +1,13 @@
 // Inspector: los controles salen de un esquema por tipo de capa. Para un tipo nuevo, basta agregar su esquema.
 import { FIGURES, FIGURE_PARAMS, FRAMES, FRAME_WIDTH, FRAME_FIXED, FRAME_DENS, FRAME_GAP_SIZE, FRAME_PALETTES, frameInk, onFrame, type FrameGap, type FrameId, MASKS, MODES, PATTERNS, PATTERNS_C, accentOf, mix, type FigureId, type Layer, type LayerType, type PatternId, type TextLayer } from '../../lib/botones/model';
 import { S, bitmaps, commit, ensureFonts, esc, isIllo, layer, on, picked, say, shape } from './state';
-import { ILLO_DEFAULT, fillOf, filterKey, surfaceFill, type Background, type Fill, type ImageLayer, type Surface } from '../../lib/botones/model';
+import { ILLO_DEFAULT, fillOf, filterKey, plainFilter, surfaceFill, type Background, type Fill, type ImageLayer, type Surface } from '../../lib/botones/model';
 import { FILTER_PRESETS, isPreset, midOf, usesInks, withPreset } from '../../lib/botones/filters';
 import { paletteInks } from '../../lib/botones/recolor';
 import { ACTIONS, addLayer, boxOf, duplicatePicked, fillTarget, groupPicked, isAsset, nameOf, pickedIsGroup, removePicked, toggle, ungroupPicked } from './ops';
 import { boundsOf, moveLayer } from '../../lib/botones/group';
 import { onBand } from '../../lib/botones/templates/kit';
-import { openPanel, startReplace } from './panels';
+import { openBase, openPanel, startReplace } from './panels';
 import { PACKS, assetOf } from '../../lib/botones/assets';
 import { corner, setCorner } from '../../lib/botones/config';
 import { arrowStep, clamp, closePop, decimals, fmtNum, parseNum, popOpen, togglePop } from './controls';
@@ -217,45 +217,40 @@ export const SCHEMA: Record<LayerType, Group[]> = {
       ],
     },
     {
-      title: 'Estilos listos',
+      title: 'Efectos',
       fields: [
         {
-          // un toque: modo + colores + ajustes que combinan bien; después se puede afinar en «Estilo»
-          t: 'choice', look: 'thumbs', k: 'filter.preset', label: 'Estilos listos', hideLabel: true, cols: 4,
-          options: FILTER_PRESETS.map((p) => [p.id, p.name] as Opt),
-          get: (l) => FILTER_PRESETS.find((p) => isPreset((l as ImageLayer).filter, p))?.id ?? '',
-          put: (l, v) => { const p = FILTER_PRESETS.find((x) => x.id === v); if (p) (l as ImageLayer).filter = withPreset((l as ImageLayer).filter, p); },
-          art: (v, l) => filterThumb(l.photo, withPreset(l.filter, FILTER_PRESETS.find((p) => p.id === v)!)),
+          // un toque: modo + colores + ajustes que combinan bien; después se afina en «Personalizar»
+          t: 'choice', look: 'thumbs', k: 'filter.preset', label: 'Efectos', hideLabel: true, cols: 4,
+          options: [['original', 'Original'], ...FILTER_PRESETS.map((p) => [p.id, p.name] as Opt)],
+          get: (l) => (plainFilter((l as ImageLayer).filter) ? 'original' : FILTER_PRESETS.find((p) => isPreset((l as ImageLayer).filter, p))?.id ?? ''),
+          put: (l, v) => {
+            const f = (l as ImageLayer).filter;
+            if (v === 'original') { Object.assign(f, { mode: 'color', bright: 0, contrast: 0, sat: 0 }); return; }
+            const p = FILTER_PRESETS.find((x) => x.id === v);
+            if (p) (l as ImageLayer).filter = withPreset(f, p);
+          },
+          art: (v, l) => filterThumb(l.photo, v === 'original' ? { ...l.filter, mode: 'color', bright: 0, contrast: 0, sat: 0 } : withPreset(l.filter, FILTER_PRESETS.find((p) => p.id === v)!)),
           artKey: (l) => `${l.photo}|${bitmaps.has(l.photo)}`,
         },
-      ],
-    },
-    {
-      title: 'Estilo',
-      fields: [
         {
-          t: 'choice', look: 'thumbs', k: 'filter.mode', label: 'Estilo de la foto', hideLabel: true, cols: 5,
+          t: 'choice', look: 'thumbs', k: 'filter.mode', label: 'Modo', cols: 5, in: 'Personalizar',
           options: Object.keys(MODES).map((m) => [m, MODE_SHORT[m]] as Opt),
           // «Paleta» toma los colores del botón en el momento de elegirla
           put: (l, v) => { l.filter.mode = v; if (v === 'palette') l.filter.inks = paletteInks(S.d, l.id); },
           art: (v, l) => filterThumb(l.photo, { ...l.filter, mode: v, ...(v === 'palette' ? { inks: paletteInks(S.d, l.id) } : {}) }),
           artKey: (l) => `${l.photo}|${bitmaps.has(l.photo)}|${filterKey({ ...l.filter, mode: 'color' })}|${paletteInks(S.d, l.id).join()}`,
         },
-        { t: 'actions', items: [['palette-refresh', 'Tomar de nuevo los colores del botón']], when: (l) => l.filter.mode === 'palette' },
-        { t: 'color', k: 'filter.dark', label: 'Sombras', when: (l) => usesInks(l.filter) },
-        { t: 'color', k: 'filter.mid', label: 'Medios', when: (l) => l.filter.mode === 'tri', def: (l) => midOf((l as ImageLayer).filter) },
-        { t: 'color', k: 'filter.light', label: 'Luces', when: (l) => usesInks(l.filter) },
-        { t: 'range', k: 'filter.cut', label: 'Corte', min: 0.05, max: 0.95, step: 0.01, unit: '%', when: (l) => l.filter.mode === 'stencil', def: () => 50, get: (l) => ((l as ImageLayer).filter.cut ?? 50) / 100, put: (l, v) => ((l as ImageLayer).filter.cut = Math.round(Number(v) * 100)) },
-        { t: 'range', k: 'filter.dots', label: 'Puntos', min: 15, max: 150, step: 1, when: (l) => l.filter.mode === 'halftone', def: () => 60 },
-        { t: 'range', k: 'filter.levels', label: 'Tonos', min: 2, max: 8, step: 1, when: (l) => l.filter.mode === 'poster' },
-      ],
-    },
-    {
-      title: 'Ajustes',
-      fields: [
-        { t: 'range', k: 'filter.bright', label: 'Brillo', min: -100, max: 100, step: 1 },
-        { t: 'range', k: 'filter.contrast', label: 'Contraste', min: -100, max: 100, step: 1 },
-        { t: 'range', k: 'filter.sat', label: 'Saturación', min: -100, max: 100, step: 1 },
+        { t: 'actions', items: [['palette-refresh', 'Tomar de nuevo los colores del botón']], when: (l) => l.filter.mode === 'palette', in: 'Personalizar' },
+        { t: 'color', k: 'filter.dark', label: 'Sombras', when: (l) => usesInks(l.filter), in: 'Personalizar' },
+        { t: 'color', k: 'filter.mid', label: 'Medios', when: (l) => l.filter.mode === 'tri', def: (l) => midOf((l as ImageLayer).filter), in: 'Personalizar' },
+        { t: 'color', k: 'filter.light', label: 'Luces', when: (l) => usesInks(l.filter), in: 'Personalizar' },
+        { t: 'range', k: 'filter.cut', label: 'Corte', min: 0.05, max: 0.95, step: 0.01, unit: '%', when: (l) => l.filter.mode === 'stencil', def: () => 50, get: (l) => ((l as ImageLayer).filter.cut ?? 50) / 100, put: (l, v) => ((l as ImageLayer).filter.cut = Math.round(Number(v) * 100)), in: 'Personalizar' },
+        { t: 'range', k: 'filter.dots', label: 'Puntos', min: 15, max: 150, step: 1, when: (l) => l.filter.mode === 'halftone', def: () => 60, in: 'Personalizar' },
+        { t: 'range', k: 'filter.levels', label: 'Tonos', min: 2, max: 8, step: 1, when: (l) => l.filter.mode === 'poster', in: 'Personalizar' },
+        { t: 'range', k: 'filter.bright', label: 'Brillo', min: -100, max: 100, step: 1, in: 'Personalizar' },
+        { t: 'range', k: 'filter.contrast', label: 'Contraste', min: -100, max: 100, step: 1, in: 'Personalizar' },
+        { t: 'range', k: 'filter.sat', label: 'Saturación', min: -100, max: 100, step: 1, in: 'Personalizar' },
       ],
     },
     LAYOUT,
@@ -312,7 +307,7 @@ export const SCHEMA: Record<LayerType, Group[]> = {
 /* ---------- elementos de la biblioteca (capas de imagen con `asset:`) ---------- */
 
 const assetInfo = (l: Target) => assetOf(l.photo);
-const IMAGE_STYLE = SCHEMA.image.filter((g) => g.title === 'Estilo' || g.title === 'Ajustes');
+const IMAGE_STYLE = SCHEMA.image.filter((g) => g.title === 'Efectos');
 const ASSET_MAIN: Group = {
   title: 'Elemento',
   fields: [
@@ -640,13 +635,28 @@ function fieldsHtml(fields: Field[], gi: number) {
 
 const OPEN_KEY = 'qillqa:botones:grupos';
 const openState: Record<string, boolean> = (() => { try { return JSON.parse(localStorage.getItem(OPEN_KEY) ?? '{}'); } catch { return {}; } })();
-const isOpen = (g: Group, gi: number) => openState[`${kind()}:${g.title}`] ?? gi === 0;
+/** Abiertos de entrada: lo que se toca casi siempre. Lo fino (curva, sombra, recorte, disposición…) empieza cerrado. */
+const OPEN_FIRST = new Set(['Texto', 'Imagen', 'Elemento', 'Color', 'Forma', 'Relleno', 'Fondo', 'Marco', 'Efectos', 'Colores de la ilustración', 'Relleno del cuerpo', 'Colores del marco']);
+const isOpen = (g: Group, gi: number) => openState[`${kind()}:${g.title}`] ?? (OPEN_FIRST.has(g.title) || gi === 0);
+
+/** Abre un grupo y lo trae a la vista (al elegir un fondo o un marco en el panel). */
+let revealing = '';
+function revealNow() {
+  if (!revealing) return;
+  const d = [...root.querySelectorAll<HTMLDetailsElement>('details.grupo')].find((x) => x.querySelector(':scope > summary')?.textContent === revealing);
+  if (!d) return;
+  revealing = '';
+  d.open = true;
+  d.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+document.addEventListener('qillqa:reveal', (e) => { revealing = (e as CustomEvent<string>).detail; setTimeout(revealNow, 0); });
 
 /* ---------- cabecera ---------- */
 
 const ICON = {
   opacity: svg('<circle cx="10" cy="10" r="6.5"/><path d="M10 3.5a6.5 6.5 0 0 1 0 13Z" fill="currentColor"/>'),
-  lock: svg('<rect x="4.5" y="9" width="11" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/>'),
+  lock: svg('<rect x="4.5" y="9" width="11" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 0 1 5.8-1.1"/>'),
+  locked: svg('<rect x="4.5" y="9" width="11" height="8" rx="1.5" fill="currentColor"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/>'),
   dup: svg('<rect x="6.5" y="6.5" width="10" height="10" rx="1.8"/><path d="M3.5 13V4.8c0-.7.6-1.3 1.3-1.3H13"/>'),
   del: svg('<path d="M3.5 5.5h13M8 5.5V3.8h4v1.7M5.5 5.5l.7 10.7h7.6l.7-10.7"/>'),
 };
@@ -700,7 +710,12 @@ function build() {
     .map((g, gi) => `<details class="grupo" ${isOpen(g, gi) ? 'open' : ''} data-g="${gi}"><summary>${esc(g.title)}</summary><div class="grupo-cuerpo">${fieldsHtml(g.fields, gi)}</div></details>`)
     .join('');
   title.textContent = l ? `${KIND_NAME[kind()]}: ${nameOf(l)}` : 'Botón';
+  // efectos a mano (no son un estilo listo): «Personalizar» se abre solo
+  if (l?.type === 'image' && !plainFilter(l.filter) && !FILTER_PRESETS.some((p) => isPreset(l.filter, p))) {
+    root.querySelectorAll<HTMLDetailsElement>('details.grupo').forEach((g) => { if (g.querySelector(':scope > summary')?.textContent === 'Efectos') g.querySelector<HTMLDetailsElement>('details.mas')?.setAttribute('open', ''); });
+  }
   sync(true);
+  revealNow();
 }
 
 /**
@@ -806,6 +821,12 @@ function syncHead(full: boolean) {
   const pct = `${Math.round((l.opacity ?? 1) * 100)} %`;
   head.querySelector('[data-opacity-label]')!.textContent = pct;
   head.querySelector('[data-pop-opacity]')!.setAttribute('aria-label', `Opacidad ${pct}`);
+  const lock = head.querySelector<HTMLButtonElement>('[data-act="lock"]')!;
+  const tip = l.locked ? 'Desbloquear (está fija en el lienzo)' : 'Bloquear en el lienzo';
+  lock.setAttribute('aria-pressed', String(Boolean(l.locked)));
+  lock.setAttribute('aria-label', tip);
+  lock.title = tip;
+  lock.innerHTML = l.locked ? ICON.locked : ICON.lock;
   title.textContent = `${KIND_NAME[kind()]}: ${nameOf(l)}`;
 }
 
@@ -1035,7 +1056,7 @@ insp.addEventListener('click', (e) => {
     return;
   }
   const act = btn.dataset.act;
-  if (act === 'frame-change') return openPanel('marcos');
+  if (act === 'frame-change') return openBase('marco');
   if (act === 'frame-swap' && S.d.frame) { const f = S.d.frame; [f.a, f.b] = [f.b, f.a]; commit(); return; }
   if (act === 'frame-remove') { delete S.d.frame; commit(); say('Marco quitado. ⌘Z para recuperarlo.'); return; }
   if (act === 'frame-text') return writeOnFrame();
