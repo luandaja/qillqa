@@ -26,11 +26,11 @@ function slots(d: Design): Slot[] {
       if (l.outline > 0) add(l, 'outlineColor');
       if (l.shadow > 0 || l.shadowX !== undefined || l.shadowY !== undefined) add(l, 'shadowColor');
     } else if (l.type === 'shape') {
-      if (l.filled) { add(l, 'fill'); if (l.gradient) add(l, 'fill2'); }
+      if (l.filled) { add(l, 'fill'); if (l.gradient) add(l, 'fill2'); if (l.surface && l.surface.kind !== 'photo') add(l.surface, 'b'); }
       if (l.stroke > 0) add(l, 'strokeColor');
     } else {
       if (l.mask.stroke > 0) add(l.mask, 'color');
-      if (l.tint) add(l, 'tint');
+      if (l.tint) { add(l, 'tint'); if (l.surface && l.surface.kind !== 'photo') add(l.surface, 'b'); }
       if (usesInks(l.filter)) { add(l.filter, 'dark'); add(l.filter, 'light'); if (l.filter.mode === 'tri' && l.filter.mid) add(l.filter, 'mid'); }
       if (l.filter.mode === 'palette' && l.filter.inks) { const inks = l.filter.inks; inks.forEach((_, i) => add(inks, i)); }
       if (l.illo) {

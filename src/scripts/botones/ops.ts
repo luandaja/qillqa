@@ -141,7 +141,7 @@ export function toggle(id: string, key: 'hidden' | 'locked') {
 
 /** Pone una foto: reemplaza la de la imagen elegida (o el hueco) o agrega una capa nueva. */
 /** «Elegir foto…» de una ilustración: el próximo toque en «Fotos» rellena esa parte en vez de poner la foto. */
-export const fillTarget = { v: null as null | { id: string; part: 'accent' | 'body' } };
+export const fillTarget = { v: null as null | { id: string; part: 'accent' | 'body' | 'surface' } };
 on('select', () => { if (fillTarget.v && S.sel !== fillTarget.v.id) fillTarget.v = null; });
 
 /** `drop`: la foto se soltó sobre el lienzo; no reemplaza la capa elegida, va al hueco de debajo o a una capa nueva en `at`. */
@@ -153,7 +153,18 @@ export async function placePhoto(id: string, target?: Layer, opts: PlaceOpts = {
   if (!bmp) return;
   const want = fillTarget.v;
   const host = want ? S.d.layers.find((x) => x.id === want.id) : undefined;
-  if (want && host?.type === 'image') {
+  if (want?.part === 'surface' && host && host.type !== 'text') {
+    // relleno de un elemento teñido o una figura
+    host.surface = { ...host.surface, kind: 'photo', photo: id };
+    if (host.type === 'image') host.tint ??= '#b3124c';
+    else { host.filled = true; host.gradient = false; }
+    fillTarget.v = null;
+    commit();
+    select(host.id);
+    say(host.type === 'shape' ? 'Foto puesta dentro de la figura.' : 'Foto puesta dentro del elemento.');
+    return;
+  }
+  if (want && want.part !== 'surface' && host?.type === 'image') {
     host.illo ??= {};
     host.illo[want.part] = { ...host.illo[want.part], kind: 'photo', photo: id };
     fillTarget.v = null;

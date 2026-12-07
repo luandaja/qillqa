@@ -2,7 +2,7 @@
 // Los módulos (lienzo, paneles, inspector) escuchan eventos y no se llaman entre sí.
 import { SHAPES } from '../../lib/botones/config';
 import { assetFile, assetOf, assetUrl, isAssetRef, isIlloAsset } from '../../lib/botones/assets';
-import { applyFilter, composeIllo, filterKey, illoParts, newDesign, plainFilter, tinted, uid, upgrade, type IlloParts, type Design, type ImageLayer, type Layer } from '../../lib/botones/model';
+import { applyFilter, composeIllo, fillOf, filterKey, illoParts, newDesign, plainFilter, surfaceFill, surfaced, tinted, uid, upgrade, type IlloParts, type Design, type ImageLayer, type Layer } from '../../lib/botones/model';
 import * as store from '../../lib/botones/store';
 
 export type Ev = 'change' | 'select' | 'open' | 'library' | 'photos' | 'view';
@@ -250,11 +250,14 @@ export const ensurePhoto = (id: string) => {
   return pending.get(id)!;
 };
 
-/** Fotos usadas como relleno de una ilustración. */
-const fillPhotos = (l: ImageLayer) => [l.illo?.accent?.photo, l.illo?.body?.photo].filter((p): p is string => Boolean(p));
+/** Fotos usadas como relleno de una ilustración, un elemento teñido o una figura. */
+const fillPhotos = (l: Layer) => [
+  l.type === 'image' ? l.illo?.accent?.photo : undefined, l.type === 'image' ? l.illo?.body?.photo : undefined,
+  l.type !== 'text' && l.surface?.kind === 'photo' ? l.surface.photo : undefined,
+].filter((p): p is string => Boolean(p));
 
 export const ensurePhotos = (list: Design[]) =>
-  Promise.all(list.flatMap((x) => x.layers.filter((l): l is ImageLayer => l.type === 'image').flatMap((l) => [ensurePhoto(l.photo), ...fillPhotos(l).map(ensurePhoto)])));
+  Promise.all(list.flatMap((x) => x.layers.flatMap((l) => [...(l.type === 'image' ? [ensurePhoto(l.photo)] : []), ...fillPhotos(l).map(ensurePhoto)])));
 
 /* ---------- ilustraciones por partes ---------- */
 
@@ -287,20 +290,38 @@ function illoSource(l: ImageLayer): Picture | undefined {
   return hit.canvas;
 }
 
+/** Una foto guardada si ya cargó (si no, la pide y avisa con 'photos' cuando llega). */
+const photoOf = (id: string) => { const b = bitmaps.get(id); if (!b) void ensurePhoto(id); return b; };
+
+/** Elemento teñido: color parejo o, con `surface`/`grain`, relleno de tejido, foto o textura. */
+const surfaces = new Map<string, { key: string; canvas: HTMLCanvasElement }>();
+function tintOf(l: ImageLayer, raw: Picture): [Picture, string] {
+  const tint = l.tint!;
+  if (!l.surface && !l.grain) return [tinted(raw, tint), tint];
+  const ph = l.surface?.kind === 'photo' ? l.surface.photo : undefined;
+  const key = `${l.photo}|${tint}|${JSON.stringify(l.surface)}|${l.grain ?? 0}|${Math.round(l.w)}|${ph ? Boolean(photoOf(ph)) : ''}|${raw.width}`;
+  let hit = surfaces.get(l.id);
+  if (hit?.key !== key) {
+    const f = l.surface ? surfaceFill(l.surface, tint) : fillOf({}, 'solid', tint);
+    surfaces.set(l.id, (hit = { key, canvas: surfaced(raw, f, l.w, photoOf, l.grain) }));
+  }
+  return [hit.canvas, key];
+}
+
 const filtered = new Map<string, { key: string; canvas: HTMLCanvasElement }>();
 /** La imagen de una capa lista para pintar: teñida (assets de una tinta) y con su filtro. */
 export const sourceOf = (l: ImageLayer): Picture | undefined => {
   let raw = bitmaps.get(l.photo);
   if (!raw) return;
   if (l.illo && isIllo(l.photo)) raw = illoSource(l) ?? raw;
-  const bmp = l.tint ? tinted(raw, l.tint) : raw;
+  const [bmp, tintKey] = l.tint ? tintOf(l, raw) : [raw, ''];
   if (plainFilter(l.filter)) return bmp;
-  const key = `${l.photo}|${l.tint ?? ''}|${filterKey(l.filter)}|${l.illo ? composed.get(l.id)?.key : ''}`;
+  const key = `${l.photo}|${tintKey}|${filterKey(l.filter)}|${l.illo ? composed.get(l.id)?.key : ''}`;
   let hit = filtered.get(l.id);
   if (hit?.key !== key) filtered.set(l.id, (hit = { key, canvas: applyFilter(bmp, l.filter) }));
   return hit.canvas;
 };
-export const sources = { image: sourceOf };
+export const sources = { image: sourceOf, photo: photoOf };
 
 const toBlob = (c: HTMLCanvasElement, type: string, q?: number) =>
   new Promise<Blob>((done, fail) => c.toBlob((b) => (b ? done(b) : fail(new Error('toBlob'))), type, q));

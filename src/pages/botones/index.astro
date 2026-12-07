@@ -673,6 +673,8 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .eleccion.segment label { flex: 1; padding: 6px 4px; border-radius: 7px; text-align: center; white-space: nowrap; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
   .eleccion.segment label:hover { color: var(--ink); }
   .eleccion.segment label:has(:checked) { background: var(--ink); color: var(--paper); }
+  /* cinco opciones o más: cada una toma el ancho de su palabra */
+  .eleccion.segment .eleccion-opciones:has(> :nth-child(5)) label { flex: 1 1 auto; padding-inline: 2px; font-size: 0.76rem; }
   .eleccion.chips label { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 0.78rem; font-weight: 600; color: var(--muted); }
   .eleccion.chips label:hover { border-color: var(--muted); color: var(--ink); }
   .eleccion.chips label:has(:checked) { background: var(--ink); border-color: var(--ink); color: var(--paper); }

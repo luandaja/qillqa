@@ -76,3 +76,16 @@ test('un grupo se elige entero y viaja al compartir', async () => {
   assert.equal(back.layers[1].group, 'g1');
   assert.equal((back.layers[2] as ImageLayer).mask.rot, 12);
 });
+
+test('relleno de tejido: crece con la capa y viaja al compartir (la foto no)', async () => {
+  const heart = Object.assign(newShape('heart'), { surface: { kind: 'pattern' as const, pattern: 'tocapu' as const, tile: 4, b: '#ffffff' }, grain: 0.4 }) as ShapeLayer;
+  const from = structuredClone(heart);
+  scaleLayer(heart, from, 2, [0, 0]);
+  assert.equal(heart.surface?.tile, 8);
+  const icon = Object.assign(newImage('', 20, 1), { tint: '#b3124c', surface: { kind: 'photo' as const, photo: 'abc' } }) as ImageLayer;
+  const d = { ...newDesign(), layers: [heart, icon] as Layer[] };
+  const [s, i] = (await decodeDesigns(await encodeDesigns([d]))).designs[0].layers as [ShapeLayer, ImageLayer];
+  assert.deepEqual(s.surface, { kind: 'pattern', b: '#ffffff', angle: 135, pattern: 'tocapu', tile: 8 });
+  assert.equal(s.grain, 0.4);
+  assert.equal(i.surface, undefined);
+});

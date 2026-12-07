@@ -1,7 +1,7 @@
 // Inspector: los controles salen de un esquema por tipo de capa. Para un tipo nuevo, basta agregar su esquema.
 import { FIGURES, FIGURE_PARAMS, FRAMES, FRAME_WIDTH, FRAME_FIXED, FRAME_DENS, FRAME_GAP_SIZE, FRAME_PALETTES, frameInk, onFrame, type FrameGap, type FrameId, MASKS, MODES, PATTERNS, PATTERNS_C, accentOf, mix, type FigureId, type Layer, type LayerType, type PatternId, type TextLayer } from '../../lib/botones/model';
 import { S, bitmaps, commit, ensureFonts, esc, isIllo, layer, on, picked, say, shape } from './state';
-import { ILLO_DEFAULT, fillOf, filterKey, type Background, type Fill, type ImageLayer } from '../../lib/botones/model';
+import { ILLO_DEFAULT, fillOf, filterKey, surfaceFill, type Background, type Fill, type ImageLayer, type Surface } from '../../lib/botones/model';
 import { FILTER_PRESETS, isPreset, midOf, usesInks, withPreset } from '../../lib/botones/filters';
 import { paletteInks } from '../../lib/botones/recolor';
 import { ACTIONS, addLayer, boxOf, duplicatePicked, fillTarget, groupPicked, isAsset, nameOf, pickedIsGroup, removePicked, toggle, ungroupPicked } from './ops';
@@ -14,6 +14,7 @@ import { arrowStep, clamp, closePop, decimals, fmtNum, parseNum, popOpen, toggle
 import { WEIGHT_NAME, fontInfo } from './fonts';
 import { openFontPicker } from './fontpicker';
 import { backThumb, figureThumb, filterThumb } from './thumbs';
+import { luma } from '../../lib/botones/color';
 
 type Target = Record<string, any>;
 type When = (t: Target) => boolean;
@@ -48,6 +49,40 @@ const isPattern = (d: Target) => d.bg.kind === 'pattern';
 const svg = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg>`;
 
 /* ---------- piezas de esquema ---------- */
+
+/* relleno no liso de un elemento teñido o una figura: el primer color es el de la capa (tint o fill) */
+const baseOf = (l: Target): string => (l.type === 'shape' ? l.fill : l.tint ?? '#b3124c');
+const surfOf = (l: Target) => surfaceFill(l.surface ?? { kind: 'pattern' }, baseOf(l));
+const putSurf = (l: Target, patch: Partial<Fill>) => { const { a: _, ...rest } = { ...surfOf(l), ...l.surface, ...patch }; l.surface = rest as Surface; };
+/** Cambia el tipo de relleno; la primera vez, el segundo color es un tono claro del primero. Elegir «Foto» abre «Fotos». */
+function setSurface(l: Target, kind: Surface['kind'] | undefined) {
+  if (!kind) { delete l.surface; return; }
+  // segundo color: el del botón que más contrasta con el primero (si ninguno contrasta, un tono del primero)
+  const base = baseOf(l), y = luma(base);
+  const pick = usedColors().filter((c) => c.toLowerCase() !== base.toLowerCase()).sort((p, q) => Math.abs(luma(q) - y) - Math.abs(luma(p) - y))[0];
+  const b = pick && Math.abs(luma(pick) - y) > 60 ? pick : y > 170 ? mix(base, '#18211d', 0.75) : mix(base, '#ffffff', 0.72);
+  l.surface = { b, ...l.surface, kind };
+  if (kind === 'photo' && !l.surface.photo) queueMicrotask(() => pickSurfacePhoto(l));
+}
+function pickSurfacePhoto(l: Target) {
+  fillTarget.v = { id: l.id, part: 'surface' };
+  openPanel('fotos');
+  say(`Elige o sube una foto en «Fotos»: rellenará ${l.type === 'shape' ? 'la figura' : 'el elemento'}.`);
+}
+const surfIs = (...k: Surface['kind'][]) => (l: Target) => Boolean(l.surface && k.includes(l.surface.kind) && (l.type !== 'shape' || l.filled));
+const SURFACE_FIELDS: Field[] = [
+  { t: 'color', k: 'surface.b', label: 'Color 2', when: surfIs('gradient', 'pattern'), get: (l) => surfOf(l).b, put: (l, v) => putSurf(l, { b: v }) },
+  { t: 'range', k: 'surface.angle', label: 'Ángulo', min: 0, max: 360, step: 5, unit: '°', when: surfIs('gradient'), get: (l) => surfOf(l).angle, put: (l, v) => putSurf(l, { angle: Number(v) }) },
+  {
+    t: 'choice', look: 'thumbs', k: 'surface.pattern', label: 'Motivo', cols: 4, when: surfIs('pattern'), options: Object.entries(PATTERNS),
+    get: (l) => surfOf(l).pattern, put: (l, v) => putSurf(l, { pattern: v }),
+    art: (v, l) => backThumb({ ...surfOf(l), kind: 'pattern', pattern: v as PatternId } as Background, 'round', 44),
+    artKey: (l) => { const f = surfOf(l); return `${f.a}|${f.b}|${f.tile}`; },
+  },
+  { t: 'range', k: 'surface.tile', label: 'Tamaño', min: 1, max: 15, step: 0.5, unit: 'mm', when: surfIs('pattern'), get: (l) => surfOf(l).tile, put: (l, v) => putSurf(l, { tile: Number(v) }) },
+  { t: 'actions', items: [['surface-photo', 'Elegir foto…']], when: surfIs('photo') },
+];
+const GRAIN: Field = { t: 'range', k: 'grain', label: 'Textura', min: 0, max: 1, step: 0.05, unit: '%', def: () => 0 };
 
 const LAYOUT: Group = {
   title: 'Disposición',
@@ -240,13 +275,20 @@ export const SCHEMA: Record<LayerType, Group[]> = {
       fields: [
         {
           t: 'choice', look: 'segment', k: 'fill-mode', label: 'Relleno', hideLabel: true,
-          options: [['none', 'Ninguno'], ['solid', 'Liso'], ['gradient', 'Degradado']],
-          get: (l) => (!l.filled ? 'none' : l.gradient ? 'gradient' : 'solid'),
-          put: (l, v) => { l.filled = v !== 'none'; l.gradient = v === 'gradient'; if (l.gradient) l.fill2 ??= mix(l.fill, '#000000', 0.4); },
+          options: [['none', 'Ninguno'], ['solid', 'Liso'], ['gradient', 'Degradado'], ['pattern', 'Tejido'], ['photo', 'Foto']],
+          get: (l) => (!l.filled ? 'none' : l.surface?.kind ?? (l.gradient ? 'gradient' : 'solid')),
+          put: (l, v) => {
+            l.filled = v !== 'none';
+            l.gradient = v === 'gradient';
+            if (l.gradient) l.fill2 ??= mix(l.fill, '#000000', 0.4);
+            setSurface(l, v === 'pattern' || v === 'photo' ? v : undefined);
+          },
         },
-        { t: 'color', k: 'fill', label: 'Color', when: (l) => l.filled && !l.gradient },
+        { t: 'color', k: 'fill', label: 'Color', when: (l) => l.filled && !l.gradient && l.surface?.kind !== 'photo' },
         { t: 'color', k: 'fill', label: 'Arriba', when: (l) => l.filled && l.gradient },
         { t: 'color', k: 'fill2', label: 'Abajo', when: (l) => l.filled && l.gradient, def: (l) => mix(l.fill, '#000000', 0.4) },
+        ...SURFACE_FIELDS,
+        { ...GRAIN, when: (l) => l.filled },
       ],
     },
     {
@@ -287,11 +329,17 @@ const ASSET_TINT: Group = {
   fields: [
     {
       t: 'choice', look: 'segment', k: 'tint-mode', label: 'Color del elemento', hideLabel: true,
-      options: [['original', 'Original'], ['tint', 'Teñir']],
-      get: (l) => (l.tint ? 'tint' : 'original'),
-      put: (l, v) => { if (v === 'original') delete l.tint; else l.tint ??= '#b3124c'; },
+      options: [['original', 'Original'], ['solid', 'Liso'], ['gradient', 'Degradado'], ['pattern', 'Tejido'], ['photo', 'Foto']],
+      get: (l) => (!l.tint ? 'original' : l.surface?.kind ?? 'solid'),
+      put: (l, v) => {
+        if (v === 'original') { delete l.tint; delete l.surface; delete l.grain; return; }
+        l.tint ??= '#b3124c';
+        setSurface(l, v === 'solid' ? undefined : v);
+      },
     },
-    { t: 'color', k: 'tint', label: 'Color', when: (l) => Boolean(l.tint) },
+    { t: 'color', k: 'tint', label: 'Color', when: (l) => Boolean(l.tint) && l.surface?.kind !== 'photo' },
+    ...SURFACE_FIELDS,
+    { ...GRAIN, when: (l) => Boolean(l.tint) },
   ],
 };
 /* ilustraciones (línea + acento): la línea, el acento y el cuerpo se pintan por separado */
@@ -491,7 +539,8 @@ const UNIT_NAME: Record<string, string> = { mm: 'milímetros', '°': 'grados', '
 const PALETTE = ['#ffffff', '#18211d', '#b3124c', '#f6dbe3', '#f4cc2e', '#e5762c', '#25594b', '#2e3b7c'];
 
 /** Colores que ya usa el diseño (sin repetir la paleta), para repetirlos con un toque. */
-function docColors(): string[] {
+/** Colores usados en el botón (fondo y capas). */
+function usedColors(): string[] {
   const out = new Set<string>([S.d.bg.a]);
   if (S.d.bg.kind !== 'solid') out.add(S.d.bg.b);
   if (S.d.bg.kind === 'pattern' && S.d.bg.c) out.add(S.d.bg.c);
@@ -501,8 +550,9 @@ function docColors(): string[] {
     if (l.type === 'image' && l.mask.stroke) out.add(l.mask.color);
     if (l.type === 'image' && l.tint) out.add(l.tint);
   }
-  return [...out].map((c) => c.toLowerCase()).filter((c) => !PALETTE.includes(c)).slice(0, 9);
+  return [...out].map((c) => c.toLowerCase());
 }
+const docColors = () => usedColors().filter((c) => !PALETTE.includes(c)).slice(0, 9);
 const swatch = (c: string) => `<button type="button" class="muestra" style="--c:${c}" data-color="${c}" aria-label="${c}" aria-pressed="false" title="${c}"></button>`;
 
 /* ---------- html de cada campo ---------- */
@@ -992,6 +1042,7 @@ insp.addEventListener('click', (e) => {
   if (!act || !l) return;
   if (act === 'change-asset') return startReplace(l.id);
   if (act === 'illo-reset' && l.type === 'image') { delete l.illo; commit(); say('Colores originales.'); return; }
+  if (act === 'surface-photo') return pickSurfacePhoto(l);
   if (act.startsWith('illo-photo-')) {
     fillTarget.v = { id: l.id, part: act.slice('illo-photo-'.length) as Part };
     openPanel('fotos');

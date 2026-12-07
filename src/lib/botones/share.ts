@@ -7,6 +7,7 @@ import { FRAMES, FRAME_GAPS, FRAME_WIDTH } from './frames';
 import {
   FIGURES, FONTS, MASKS, MODES, PATTERNS, newFilter, newImage, newShape, newText, uid, upgrade,
   type Design, type Layer,
+  type Surface,
 } from './model';
 
 export const SHARE_VERSION = 1;
@@ -60,6 +61,7 @@ export function shareable(d: Design) {
   for (const l of c.layers ?? []) {
     delete (l as Partial<Layer>).id;
     delete l.locked;
+    if (l.type !== 'text' && l.surface?.kind === 'photo') delete l.surface;
     if (l.type !== 'image') continue;
     if (!l.photo.startsWith(ASSET_PREFIX)) l.photo = '';
     for (const part of ['accent', 'body'] as const) {
@@ -69,8 +71,8 @@ export function shareable(d: Design) {
   }
   return c;
 }
-export const hasPhotos = (list: Design[]) => list.some((d) => d.layers.some((l) => l.type === 'image' && (
-  (l.photo && !l.photo.startsWith(ASSET_PREFIX)) || l.illo?.accent?.photo || l.illo?.body?.photo)));
+export const hasPhotos = (list: Design[]) => list.some((d) => d.layers.some((l) => (l.type !== 'text' && l.surface?.kind === 'photo') || (l.type === 'image' && (
+  (l.photo && !l.photo.startsWith(ASSET_PREFIX)) || l.illo?.accent?.photo || l.illo?.body?.photo))));
 
 export async function encodeDesigns(list: Design[]) {
   const json = JSON.stringify({ v: SHARE_VERSION, d: list.map(shareable) });
@@ -148,6 +150,16 @@ function cleanFill(f: unknown) {
   };
 }
 
+/** Relleno de tejido o degradado (las fotos no viajan). */
+function cleanSurface(x: Obj): { surface?: Surface; grain?: number } {
+  const s = x.surface, grain = x.grain !== undefined ? { grain: num(x.grain, 0, 0, 1) } : {};
+  if (!isObj(s) || (s.kind !== 'gradient' && s.kind !== 'pattern')) return grain;
+  return {
+    ...grain,
+    surface: { kind: s.kind, b: color(s.b, '#f4cc2e'), angle: num(s.angle, 135, -360, 720), pattern: oneOf(s.pattern, PATTERNS, 'lunares'), tile: num(s.tile, 6, 1, 60) },
+  };
+}
+
 function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
   if (!isObj(x)) return;
   const base = {
@@ -178,6 +190,7 @@ function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
       ...(x.gradient !== undefined ? { gradient: bool(x.gradient, false), fill2: color(x.fill2, s.fill) } : {}),
       ...(x.points !== undefined ? { points: Math.round(num(x.points, 5, 3, 60)) } : {}),
       ...(x.inner !== undefined ? { inner: num(x.inner, 0.5, 0, 1) } : {}),
+      ...cleanSurface(x),
     };
   }
   if (x.type === 'image') {
@@ -204,7 +217,7 @@ function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
         ...(f.mid !== undefined ? { mid: color(f.mid, def.dark) } : {}), ...(f.cut !== undefined ? { cut: num(f.cut, 50, 0, 100) } : {}), ...(f.dots !== undefined ? { dots: num(f.dots, 60, 10, 200) } : {}),
         ...(Array.isArray(f.inks) ? { inks: f.inks.slice(0, 8).map((c: unknown) => color(c, '#000000')) } : {}),
       },
-      ...(x.tint !== undefined ? { tint: color(x.tint, '#18211d') } : {}),
+      ...(x.tint !== undefined ? { tint: color(x.tint, '#18211d'), ...cleanSurface(x) } : {}),
       ...(il ? { illo: { ...(il.line !== undefined ? { line: color(il.line, '#000000') } : {}), ...(accent ? { accent } : {}), ...(body ? { body } : {}) } } : {}),
     };
   }

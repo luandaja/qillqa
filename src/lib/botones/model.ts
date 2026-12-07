@@ -72,6 +72,8 @@ interface Base { id: string; x: number; y: number; rot: number; hidden: boolean;
  */
 export interface ImageLayer extends Base {
   type: 'image'; photo: string; w: number; flip: boolean; filter: Filter; mask: Mask; tint?: string;
+  /** Con `tint`: relleno no liso (degradado, tejido o foto) en vez del color parejo; `grain` = textura (0–1). */
+  surface?: Surface; grain?: number;
   /** Ilustración (línea + acento): colores y rellenos propios. Sin esto se ve como viene. */
   illo?: Illo;
 }
@@ -89,6 +91,12 @@ export const ILLO_DEFAULT = { line: '#000000', accent: '#ff5678' } as const;
 export const fillOf = (f: Partial<Fill> | undefined, fallback: Fill['kind'], color: string): Fill => ({
   kind: fallback, a: color, b: '#f4cc2e', angle: 135, pattern: 'lunares', tile: 6, ...f,
 });
+/**
+ * Relleno de un elemento teñido o de una figura que no es un color parejo. El primer color (`a`) es siempre
+ * el de la capa (`tint` o `fill`), así una paleta lo cambia igual que antes.
+ */
+export type Surface = Partial<Omit<Fill, 'a' | 'kind'>> & { kind: 'gradient' | 'pattern' | 'photo' };
+export const surfaceFill = (s: Surface, a: string): Fill => fillOf({ ...s, a }, s.kind, a);
 export interface TextLayer extends Base {
   type: 'text'; text: string; font: string; weight: number; size: number; color: string;
   spacing: number; curve: number; outline: number; outlineColor: string; shadow: number; shadowColor: string;
@@ -130,6 +138,8 @@ export interface ShapeLayer extends Base {
   points?: number;
   /** Radio interior relativo, 0–1 (profundidad de las puntas, centro de la margarita, grosor del arcoíris). */
   inner?: number;
+  /** Relleno con tejido o foto (el degradado de siempre sigue en `gradient`); `grain` = textura (0–1). */
+  surface?: Surface; grain?: number;
 }
 export type Layer = ImageLayer | TextLayer | ShapeLayer;
 export type LayerType = Layer['type'];
@@ -866,7 +876,7 @@ function figureShade(ctx: CanvasRenderingContext2D, f: FigureId, w: number, h: n
   return true;
 }
 
-function paintShape(ctx: CanvasRenderingContext2D, l: ShapeLayer) {
+function paintShape(ctx: CanvasRenderingContext2D, l: ShapeLayer, photoOf?: PhotoOf) {
   figurePath(ctx, l.figure, l.w, l.h, l);
   if (l.filled) {
     if (l.gradient) {
@@ -875,7 +885,19 @@ function paintShape(ctx: CanvasRenderingContext2D, l: ShapeLayer) {
       g.addColorStop(1, l.fill2 ?? mix(l.fill, '#000000', 0.4));
       ctx.fillStyle = g;
     } else ctx.fillStyle = l.fill;
-    ctx.fill();
+    const s = l.surface;
+    if (s || l.grain) {
+      // tejido, foto o textura: se pinta un cuadrado del lado mayor, recortado por la figura
+      const S = Math.max(l.w, l.h);
+      ctx.save();
+      ctx.clip();
+      if (s?.kind === 'photo') coverPhoto(ctx, s.photo ? photoOf?.(s.photo) : undefined, -l.w / 2, -l.h / 2, l.w, l.h);
+      else if (s) { ctx.translate(-S / 2, -S / 2); paintBackground(ctx, surfaceFill(s, l.fill) as Background, S); ctx.translate(S / 2, S / 2); }
+      else ctx.fillRect(-S / 2, -S / 2, S, S);
+      if (l.grain) { ctx.translate(-S / 2, -S / 2); paintGrain(ctx, S, l.grain); }
+      ctx.restore();
+      figurePath(ctx, l.figure, l.w, l.h, l);
+    } else ctx.fill();
     ctx.save();
     if (figureShade(ctx, l.figure, l.w, l.h)) { ctx.fillStyle = 'rgb(0 0 0 / 0.28)'; ctx.fill(); }
     ctx.restore();
@@ -887,6 +909,14 @@ function paintShape(ctx: CanvasRenderingContext2D, l: ShapeLayer) {
     ctx.stroke();
     ctx.setLineDash([]);
   }
+}
+
+/** Una foto que cubre el rectángulo (recorta lo que sobra); sin foto aún, gris. */
+function coverPhoto(ctx: CanvasRenderingContext2D, p: Pic | undefined, x: number, y: number, w: number, h: number) {
+  if (!p) { ctx.fillStyle = '#c9c4bb'; ctx.fillRect(x, y, w, h); return; }
+  const k = Math.max(w / p.width, h / p.height);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(p, x + (w - p.width * k) / 2, y + (h - p.height * k) / 2, p.width * k, p.height * k);
 }
 
 /** Hueco para una foto en las plantillas: gris con un aviso. */
@@ -1042,7 +1072,11 @@ export function onFrame(d: Design) {
 }
 
 /** De dónde salen las imágenes: devuelve la imagen lista (teñida y filtrada) o nada si aún no está. */
-export interface Sources { image: (l: ImageLayer) => (CanvasImageSource & { width: number; height: number }) | undefined }
+export interface Sources {
+  image: (l: ImageLayer) => (CanvasImageSource & { width: number; height: number }) | undefined;
+  /** Fotos guardadas, para rellenar figuras (undefined si aún no cargan). */
+  photo?: PhotoOf;
+}
 
 /** Pinta el botón completo en mm × scale, con el origen arriba a la izquierda de la pieza. */
 export function paint(ctx: CanvasRenderingContext2D, d: Design, scale: number, src: Sources) {
@@ -1082,7 +1116,7 @@ export function paint(ctx: CanvasRenderingContext2D, d: Design, scale: number, s
       ctx.translate(side / 2 + l.x, side / 2 + l.y);
       ctx.rotate((l.rot * Math.PI) / 180);
       if (l.type === 'text') paintText(ctx, l);
-      else paintShape(ctx, l);
+      else paintShape(ctx, l, src.photo);
     }
     ctx.restore();
   };
@@ -1126,35 +1160,41 @@ export function paintGuides(ctx: CanvasRenderingContext2D, d: Design, scale: num
 /** Las tres máscaras de una ilustración (alfa = parte), del mismo tamaño en px. */
 export interface IlloParts { line: HTMLCanvasElement; accent: HTMLCanvasElement; body: HTMLCanvasElement }
 type Pic = CanvasImageSource & { width: number; height: number };
+type PhotoOf = (id: string) => Pic | undefined;
+
+/** Un lienzo W×H px pintado con el relleno. `mm` = ancho real, para que tejidos, degradados y textura tengan su tamaño en el botón. */
+function fillCanvas(f: Fill, W: number, H: number, mm: number, photoOf: PhotoOf, grain = 0) {
+  const c = Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const x = c.getContext('2d')!;
+  const k = W / mm, side = Math.max(W, H) / k;
+  if (f.kind === 'photo') coverPhoto(x, f.photo ? photoOf(f.photo) : undefined, 0, 0, W, H);
+  x.scale(k, k);
+  if (f.kind !== 'photo') paintBackground(x, f as Background, side);
+  if (grain) paintGrain(x, side, grain);
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  return c;
+}
+
+/** Lo dibujado en `src` (su transparencia) relleno con `f`: un elemento teñido con tejido, foto o textura. */
+export function surfaced(src: Pic, f: Fill, mm: number, photoOf: PhotoOf, grain = 0) {
+  const c = fillCanvas(f, src.width, src.height, mm, photoOf, grain);
+  const x = c.getContext('2d')!;
+  x.globalCompositeOperation = 'destination-in';
+  x.drawImage(src, 0, 0);
+  return c;
+}
 
 /**
  * Arma la ilustración: cuerpo (debajo) → acento → línea (encima), cada parte recortada por su máscara.
  * `mm` = ancho de la capa en mm, para que tejidos y degradados tengan el tamaño real en el botón.
  */
-export function composeIllo(parts: IlloParts, il: Illo, mm: number, photoOf: (id: string) => Pic | undefined) {
+export function composeIllo(parts: IlloParts, il: Illo, mm: number, photoOf: PhotoOf) {
   const { width: W, height: H } = parts.line;
   const out = Object.assign(document.createElement('canvas'), { width: W, height: H });
   const ctx = out.getContext('2d')!;
   const layer = (mask: HTMLCanvasElement, f: Fill) => {
     if (f.kind === 'none') return;
-    const c = Object.assign(document.createElement('canvas'), { width: W, height: H });
-    const x = c.getContext('2d')!;
-    if (f.kind === 'photo') {
-      const p = f.photo ? photoOf(f.photo) : undefined;
-      if (p) {
-        const k = Math.max(W / p.width, H / p.height);
-        x.imageSmoothingQuality = 'high';
-        x.drawImage(p, (W - p.width * k) / 2, (H - p.height * k) / 2, p.width * k, p.height * k);
-      } else { x.fillStyle = '#c9c4bb'; x.fillRect(0, 0, W, H); }
-    } else {
-      const k = W / mm, side = Math.max(W, H) / k;
-      x.scale(k, k);
-      paintBackground(x, { ...f, kind: f.kind } as Background, side);
-    }
-    x.setTransform(1, 0, 0, 1, 0, 0);
-    x.globalCompositeOperation = 'destination-in';
-    x.drawImage(mask, 0, 0);
-    ctx.drawImage(c, 0, 0);
+    ctx.drawImage(surfaced(mask, f, mm, photoOf), 0, 0);
   };
   layer(parts.body, fillOf(il.body, 'none', '#ffffff'));
   layer(parts.accent, fillOf(il.accent, 'solid', ILLO_DEFAULT.accent));

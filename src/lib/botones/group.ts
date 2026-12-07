@@ -78,6 +78,8 @@ export function scaleLayer(l: Layer, from: Layer, k: number, c: Pt) {
     l.stroke = r2(from.stroke * k);
     if (from.dash !== undefined) l.dash = r2(from.dash * k);
   }
+  // el tejido de un relleno crece con la capa
+  if (l.type !== 'text' && from.type !== 'text' && l.surface?.kind === 'pattern' && from.surface) l.surface.tile = r2((from.surface.tile ?? 6) * k);
 }
 
 const turn = ([x, y]: Pt, [cx, cy]: Pt, deg: number): Pt => {
