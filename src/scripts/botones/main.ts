@@ -93,11 +93,16 @@ $('[data-zoom-in]').addEventListener('click', () => zoomBy(1.25));
 $('[data-zoom-out]').addEventListener('click', () => zoomBy(0.8));
 $('[data-zoom-fit]').addEventListener('click', fit);
 $('[data-recenter]').addEventListener('click', () => { fit(); $('[data-stage] canvas').focus(); });
-const guides = $<HTMLButtonElement>('[data-guides]');
-guides.addEventListener('click', () => {
-  S.guides = !S.guides;
-  guides.setAttribute('aria-pressed', String(S.guides));
-  render();
+document.querySelectorAll<HTMLButtonElement>('[data-guides]').forEach((b) => {
+  const k = b.dataset.guides as keyof typeof S.guides;
+  const legend = $(`[data-legend="${k}"]`);
+  const show = () => { b.setAttribute('aria-pressed', String(S.guides[k])); legend.hidden = !S.guides[k]; };
+  show();
+  b.addEventListener('click', () => {
+    S.guides[k] = !S.guides[k];
+    show();
+    render();
+  });
 });
 $('[data-open-print]').addEventListener('click', openPrint);
 $('[data-share-current]').addEventListener('click', () => void shareCurrent());

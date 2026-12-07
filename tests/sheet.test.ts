@@ -39,3 +39,45 @@ test('el corte del corazón deja el mismo papel en todo el borde (también en la
   const dist = ([x, y]: [number, number]) => Math.min(...face.map((p, i) => seg(x, y, p, face[(i + 1) % face.length])));
   for (const p of heartAround(57, 6.5)) assert.ok(Math.abs(dist(p) - 6.5) < 0.15, `a ${dist(p).toFixed(2)} mm en ${p}`);
 });
+
+test('PNG para Cricut: cuántos botones por imagen y que quepa en «Imprimir y cortar»', async () => {
+  const { perCricut, cricutSize } = await import('../src/lib/botones/sheet');
+  const { print } = await import('../src/lib/botones/config');
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(SHAPES).map(([id, s]) => [id, perCricut(s)])),
+    { square: 6, round: 6, round37: 12, round25: 24, heart: 6 },
+  );
+  for (const s of Object.values(SHAPES)) {
+    const [w, h] = cricutSize(s, perCricut(s));
+    assert.ok(w <= print.cricut.width && h <= print.cricut.height, `${s.label} ${w} × ${h}`);
+  }
+  assert.deepEqual(cricutSize(SHAPES.round, 1), [69, 69]);
+  assert.deepEqual(cricutSize(SHAPES.round, 3), [141, 141]);
+});
+
+test('el PNG lleva 300 dpi (pHYs) y un solo pHYs', async () => {
+  const { pngWithDpi } = await import('../src/lib/print/png');
+  const { crc32 } = await import('../src/lib/print/zip');
+  // PNG mínimo de 1 × 1: firma, IHDR, IDAT, IEND
+  const b64 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const png = Uint8Array.from(Buffer.from(b64, 'base64'));
+  const once = pngWithDpi(png, 300);
+  const twice = pngWithDpi(once, 300);
+  assert.equal(twice.length, once.length);
+  const chunks = (b: Uint8Array) => {
+    const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    const out: { type: string; data: Uint8Array; crc: number; body: Uint8Array }[] = [];
+    for (let at = 8; at < b.length;) {
+      const n = v.getUint32(at);
+      out.push({ type: String.fromCharCode(...b.subarray(at + 4, at + 8)), data: b.subarray(at + 8, at + 8 + n), body: b.subarray(at + 4, at + 8 + n), crc: v.getUint32(at + 8 + n) });
+      at += 12 + n;
+    }
+    return out;
+  };
+  const list = chunks(twice);
+  assert.deepEqual(list.map((c) => c.type), ['IHDR', 'pHYs', 'IDAT', 'IEND']);
+  for (const c of list) assert.equal(c.crc, crc32(c.body), c.type);
+  const p = new DataView(list[1].data.buffer, list[1].data.byteOffset, 9);
+  assert.equal(p.getUint32(0), 11811);
+  assert.equal(p.getUint8(8), 1);
+});

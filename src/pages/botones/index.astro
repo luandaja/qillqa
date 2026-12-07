@@ -82,7 +82,8 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         <button class="zoom-valor mono" type="button" data-zoom-fit title="Ajustar a la pantalla (0)" data-zoom>100 %</button>
         <button class="icono" type="button" data-zoom-in aria-label="Acercar (+)" title="Acercar (+)" set:html={ic('<path d="M5 10h10M10 5v10"/>')} />
         <span class="separa" aria-hidden="true"></span>
-        <button class="icono" type="button" data-guides aria-pressed="true" aria-label="Guías de doblez y zona segura" title="Guías de doblez y zona segura" set:html={ic('<rect x="3.5" y="3.5" width="13" height="13" rx="1.5" stroke-dasharray="2.2 2"/><rect x="6.5" y="6.5" width="7" height="7" rx="1" stroke-dasharray="1 1.6"/>')} />
+        <button class="icono" type="button" data-guides="fold" aria-pressed="true" aria-label="Línea de doblez (borde de lo que se ve)" title="Línea de doblez (borde de lo que se ve)" set:html={ic('<rect x="3.5" y="3.5" width="13" height="13" rx="1.5" stroke-dasharray="2.2 2"/>')} />
+        <button class="icono" type="button" data-guides="safe" aria-pressed="false" aria-label="Zona segura" title="Zona segura" set:html={ic('<rect x="3.5" y="3.5" width="13" height="13" rx="1.5" opacity=".35"/><rect x="6.5" y="6.5" width="7" height="7" rx="1" stroke-dasharray="1 1.6"/>')} />
       </div>
       <div class="mas-menu">
         <button class="boton chico oscuro" type="button" data-more aria-haspopup="menu" aria-expanded="false" aria-controls="menu-mas">Más<Fragment set:html={ic('<path d="m6 8 4 4 4-4"/>')} /></button>
@@ -204,7 +205,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
 
     <main id="contenido" class="escenario tapete" data-stage>
       <canvas data-canvas tabindex="0" aria-label="Lienzo del botón. Arrastra para mover; las manijas escalan y giran; flechas para ajustar."></canvas>
-      <p class="leyenda mono"><span class="raya doblez"></span>se dobla <span class="raya segura"></span>zona segura</p>
+      <p class="leyenda mono"><span data-legend="fold"><span class="raya doblez"></span>se dobla</span> <span data-legend="safe" hidden><span class="raya segura"></span>zona segura</span></p>
       <button type="button" class="recentrar" data-recenter title="Centrar el botón (0)" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.2"/><path d="M10 1.5v3.5M10 15v3.5M1.5 10H5M15 10h3.5"/></svg>Centrar</button>
       <p class="visually-hidden" aria-live="polite" data-say></p>
     </main>
@@ -246,6 +247,8 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         <div class="fila"><button class="boton chico secundario" type="button" data-fill>Llenar la hoja</button><span class="nota" data-fill-hint></span></div>
         <label class="check"><input type="checkbox" data-press="cut" /> Líneas de corte</label>
         <label class="check"><input type="checkbox" data-press="tone" /> Aclarar oscuros para papel</label>
+        <label class="check"><input type="checkbox" data-press="fold" /> Línea de doblez</label>
+        <label class="check"><input type="checkbox" data-press="safe" /> Zona segura <span class="nota">(sale en el botón: solo para pruebas)</span></label>
         <div class="corte-corazon" data-heart-cut hidden>
           <p class="nota aviso-fotos">Corazón: el molde no publica la medida del corte. Imprime uno de prueba, ármalo y ajusta cuánto papel queda alrededor de la cara para doblar.</p>
           <label class="campo">Papel para doblar (mm) <input type="number" min={HEART_MARGIN.min} max={HEART_MARGIN.max} step="0.5" data-heart-margin /></label>
@@ -260,10 +263,13 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         </details>
         <div class="descargas">
           <button class="boton acento" type="button" data-pdf>PDF para imprimir</button>
-          <button class="boton secundario" type="button" data-svg>Corte para Cricut</button>
+          <button class="boton secundario" type="button" data-cricut>PNG para Cricut (imprimir y cortar)</button>
+          <button class="boton secundario" type="button" data-svg>Solo el corte (SVG)</button>
           <button class="boton secundario" type="button" data-png>PNG del botón (300 dpi)</button>
         </div>
-        <p class="nota">Imprime al 100 %, sin «ajustar a la página». En Design Space sube el SVG sin cambiarle el tamaño, usa «Adjuntar» y pon la hoja en la esquina de arriba a la izquierda del tapete.</p>
+        <p class="nota" data-cricut-tally></p>
+        <p class="nota"><strong>PDF + SVG:</strong> imprime el PDF al 100 %, sin «ajustar a la página». En Design Space sube el SVG sin cambiarle el tamaño, usa «Adjuntar» y pon la hoja en la esquina de arriba a la izquierda del tapete.</p>
+        <p class="nota"><strong>Imprimir desde Design Space:</strong> sube el PNG para Cricut como imagen de «Imprimir y cortar», pon el ancho que dice el nombre del archivo (con el candado cerrado) y Design Space corta el contorno de cada botón. Si son varias imágenes llegan en un .zip.</p>
       </div>
     </div>
   </dialog>
@@ -674,6 +680,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .raya { display: inline-block; width: 1.3rem; border-top: 2px dashed; }
   .raya.doblez { border-color: #e8ede6; }
   .raya.segura { border-color: #f6a5be; border-top-style: dotted; margin-left: 6px; }
+  .leyenda > span:not([hidden]) { display: inline-flex; align-items: center; gap: 6px; }
 
   /* inspector */
   .inspector { grid-area: insp; background: var(--paper); border-left: 1px solid var(--line); overflow-y: auto; padding: 0 var(--s4) var(--s6); display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }

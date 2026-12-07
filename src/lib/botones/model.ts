@@ -1180,8 +1180,8 @@ export function paint(ctx: CanvasRenderingContext2D, d: Design, scale: number, s
   ctx.restore();
 }
 
-/** Líneas de ayuda: doblez (lo que se ve) y zona segura. Solo en pantalla. */
-export function paintGuides(ctx: CanvasRenderingContext2D, d: Design, scale: number) {
+/** Líneas de ayuda: doblez (lo que se ve) y zona segura, cada una si se pide. Solo en pantalla. */
+export function paintGuides(ctx: CanvasRenderingContext2D, d: Design, scale: number, show = { fold: true, safe: true }) {
   const sh = SHAPES[d.shape];
   const { side, face } = sh;
   const c = (side / 2) * scale;
@@ -1189,22 +1189,29 @@ export function paintGuides(ctx: CanvasRenderingContext2D, d: Design, scale: num
     ctx.beginPath();
     shapePath(ctx, sh, size, c, c, scale);
   };
+  // trazos claros y de color alternados: la línea se ve sobre cualquier fondo
+  const dashed = (size: number, color: string) => {
+    ring(size);
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 4]);
+    ctx.lineDashOffset = 0;
+    ctx.strokeStyle = 'rgb(255 255 255 / 0.95)';
+    ctx.stroke();
+    ctx.lineDashOffset = 4;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  };
   ctx.save();
-  // fuera de la cara: se dobla hacia atrás
-  ctx.beginPath();
-  ctx.rect(0, 0, side * scale, side * scale);
-  shapePath(ctx, sh, face, c, c, scale);
-  ctx.fillStyle = 'rgb(236 238 232 / 0.55)';
-  ctx.fill('evenodd');
-  ctx.setLineDash([4, 4]);
-  ctx.lineWidth = 1.25;
-  ctx.strokeStyle = 'rgb(24 33 29 / 0.8)';
-  ring(face);
-  ctx.stroke();
-  ctx.strokeStyle = 'rgb(179 18 76 / 0.75)';
-  ctx.setLineDash([2, 5]);
-  ring(face - print.safe * 2);
-  ctx.stroke();
+  if (show.fold) {
+    // fuera de la cara: se dobla hacia atrás
+    ctx.beginPath();
+    ctx.rect(0, 0, side * scale, side * scale);
+    shapePath(ctx, sh, face, c, c, scale);
+    ctx.fillStyle = 'rgb(236 238 232 / 0.55)';
+    ctx.fill('evenodd');
+    dashed(face, 'rgb(24 33 29)');
+  }
+  if (show.safe) dashed(face - print.safe * 2, 'rgb(179 18 76)');
   ctx.restore();
 }
 

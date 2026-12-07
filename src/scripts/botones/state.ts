@@ -13,7 +13,8 @@ export const S = {
   sel: null as string | null,
   /** Varias capas elegidas a la vez (2 o más); entonces `sel` es null. */
   many: [] as string[],
-  guides: true,
+  /** Guías en el lienzo: doblez (borde de lo visible) y zona segura, cada una por su lado. */
+  guides: { fold: true, safe: false },
 };
 
 const subs = new Map<Ev, Set<() => void>>();

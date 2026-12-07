@@ -6,12 +6,17 @@ export const print = {
   margin: 5,
   nudge: [2.5, 0] as [number, number],
   gap: 3,
-  jpeg: 0.92,
+  // 1: con menos, Chrome submuestrea el color (4:2:0) y los bordes del texto de color salen corridos ~2 px
+  jpeg: 1,
   sheet: '#ffffff',
   cut: { color: '#9aa0a6', width: 0.15 },
-  fold: { color: '#ffffff', width: 0.2, dash: [1, 1], alpha: 0.55 },
+  // líneas de guía impresas (doblez y zona segura): trazos blancos y de color alternados, se ven sobre cualquier fondo
+  guide: { width: 0.2, dash: [1, 1], fold: ['#ffffff', '#18211d'], safe: ['#ffffff', '#b3124c'] },
   tone: { gamma: 1.45, shadows: 2, luma: [54, 183, 19], strip: 256 },
   reach: 5,
+  // «Imprimir y cortar» de Design Space: 6,75 × 9,25 in entra en cualquier impresora y papel (A4 admite algo más,
+  // pero no a lo ancho y a lo alto a la vez). Cada PNG para Cricut cabe aquí.
+  cricut: { width: 171.45, height: 234.95 },
   safe: 2, // mm hacia adentro de la cara que conviene dejar libre
 } as const;
 

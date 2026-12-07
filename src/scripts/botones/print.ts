@@ -1,7 +1,8 @@
 // Imprimir: copias por botón, vista de las hojas, PDF A4, corte Cricut y PNG.
 import { SHAPES, heartMargin, print, setHeartMargin, shapeClass, shapePath, type ShapeId } from '../../lib/botones/config';
 import { paint, type Design } from '../../lib/botones/model';
-import { cutDownload, drawSheet, perSheet, sheetsOf, sheetsPdf, type Press, type Stamp } from '../../lib/botones/sheet';
+import { cricutDownload, cutDownload, drawSheet, perCricut, perSheet, sheetsOf, sheetsPdf, type Press, type Stamp } from '../../lib/botones/sheet';
+import { pngWithDpi } from '../../lib/print/png';
 import { S, buttons, commit, emit, downloadBlob, ensureFonts, ensurePhotos, esc, on, removeWithUndo, sources, toBlob } from './state';
 import { thumb } from './thumbs';
 import * as store from '../../lib/botones/store';
@@ -12,7 +13,7 @@ let kind: ShapeId = 'square';
 let page = 0;
 
 const PRESS_KEY = 'qillqa:botones:hoja';
-const press: Press = { cut: true, tone: true, shift: [0, 0], ...JSON.parse(localStorage.getItem(PRESS_KEY) ?? '{}') };
+const press: Press = { cut: true, tone: true, fold: true, safe: false, shift: [0, 0], ...JSON.parse(localStorage.getItem(PRESS_KEY) ?? '{}') };
 
 const listOf = () => buttons().filter((x) => x.shape === kind && x.qty > 0);
 const stampsOf = (list: Design[]): Stamp[] =>
@@ -33,7 +34,7 @@ export function openPrint() {
   dlg.querySelectorAll<HTMLInputElement>('[data-press]').forEach((el) => {
     const k = el.dataset.press!;
     if (k === 'x' || k === 'y') el.value = String(press.shift[k === 'x' ? 0 : 1]);
-    else el.checked = press[k as 'cut' | 'tone'];
+    else el.checked = press[k as 'cut' | 'tone' | 'fold' | 'safe'];
   });
   void ensurePhotos(buttons()).then(draw);
   draw();
@@ -95,9 +96,13 @@ function sheet() {
     $('[data-print-page]', dlg).textContent = sheets.length > 1 ? `Hoja ${page + 1} de ${sheets.length}` : '';
     $<HTMLButtonElement>('[data-page="-1"]', dlg).disabled = page === 0;
     $<HTMLButtonElement>('[data-page="1"]', dlg).disabled = page >= sheets.length - 1;
-    dlg.querySelectorAll<HTMLButtonElement>('[data-pdf], [data-svg]').forEach((b) => (b.disabled = !total));
+    dlg.querySelectorAll<HTMLButtonElement>('[data-pdf], [data-svg], [data-cricut]').forEach((b) => (b.disabled = !total));
     const missing = total % per ? per - (total % per) : 0;
     $('[data-fill-hint]', dlg).textContent = missing ? `Caben ${missing} más en la última hoja.` : '';
+    const cricut = Math.ceil(total / perCricut(SHAPES[kind]));
+    $('[data-cricut-tally]', dlg).textContent = total
+      ? `Para Cricut: ${cricut} ${cricut === 1 ? 'imagen' : 'imágenes'} de hasta ${perCricut(SHAPES[kind])} botones.`
+      : '';
     const c = $<HTMLCanvasElement>('[data-sheet]', dlg);
     const dpr = window.devicePixelRatio || 1;
     const w = c.clientWidth || 360;
@@ -122,7 +127,7 @@ dlg.querySelectorAll<HTMLInputElement>('[data-press]').forEach((el) => el.addEve
   if (k === 'x' || k === 'y') {
     const v = Math.max(-print.reach, Math.min(print.reach, Number(el.value) || 0));
     press.shift = k === 'x' ? [v, press.shift[1]] : [press.shift[0], v];
-  } else press[k as 'cut' | 'tone'] = el.checked;
+  } else press[k as 'cut' | 'tone' | 'fold' | 'safe'] = el.checked;
   localStorage.setItem(PRESS_KEY, JSON.stringify(press));
   sheet();
 }));
@@ -165,6 +170,13 @@ $('[data-svg]', dlg).addEventListener('click', () => {
   downloadBlob(blob, name);
 });
 
+$('[data-cricut]', dlg).addEventListener('click', (e) => busy(e.currentTarget as HTMLButtonElement, 'Creando…', async () => {
+  const list = listOf();
+  await ready(list);
+  const { name, blob } = await cricutDownload(stampsOf(list), press, fileBase());
+  downloadBlob(blob, name);
+}));
+
 /** PNG a 300 dpi del botón abierto. */
 export async function downloadPng() {
   await ready([S.d]);
@@ -176,6 +188,7 @@ export async function downloadPng() {
   ctx.beginPath(); shapePath(ctx, sh, side, c.width / 2, c.width / 2, scale); ctx.clip();
   paint(ctx, S.d, scale, sources);
   const slug = S.d.name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'boton';
-  downloadBlob(await toBlob(c, 'image/png'), `${slug}.png`);
+  const png = pngWithDpi(new Uint8Array(await (await toBlob(c, 'image/png')).arrayBuffer()), print.dpi);
+  downloadBlob(new Blob([png as BlobPart], { type: 'image/png' }), `${slug}.png`);
 }
 $('[data-png]', dlg).addEventListener('click', (e) => busy(e.currentTarget as HTMLButtonElement, 'Creando…', downloadPng));

@@ -166,7 +166,7 @@ function draw() {
   ctx.clip();
   ctx.translate(view.ox, view.oy);
   paint(ctx, S.d, z, sources);
-  if (S.guides) paintGuides(ctx, S.d, z);
+  if (S.guides.fold || S.guides.safe) paintGuides(ctx, S.d, z, S.guides);
   ctx.restore();
 
   // contorno de la capa bajo el puntero

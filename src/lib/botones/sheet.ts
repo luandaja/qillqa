@@ -2,6 +2,7 @@
 import { heartD, print, radiusAt, shapePath, type Shape, type Spot } from './config';
 import { pdfBytes, type PdfPage } from '../print/pdf';
 import { zipBytes, type ZipFile } from '../print/zip';
+import { pngWithDpi } from '../print/png';
 
 export interface Stamp {
   readonly shape: Shape;
@@ -32,9 +33,24 @@ const tallOf = (s: Shape) => (s.heart ? s.face * (s.tall ?? 1) + (s.side - s.fac
 const liftOf = (s: Shape) => (s.side - tallOf(s)) / 2;
 const slotsFor = (s: Shape) => slotsOf(s.side, tallOf(s));
 
-const outline = (ctx: CanvasRenderingContext2D, s: Shape, scale: number) => {
+const outline = (ctx: CanvasRenderingContext2D, s: Shape, scale: number, size = s.side) => {
   ctx.beginPath();
-  shapePath(ctx, s, s.side, (s.side * scale) / 2, (s.side * scale) / 2, scale);
+  shapePath(ctx, s, size, (s.side * scale) / 2, (s.side * scale) / 2, scale);
+};
+
+/** Línea de doblez (borde de la cara) o zona segura, impresa. La zona segura queda en la cara: solo para pruebas. */
+const guideLine = (ctx: CanvasRenderingContext2D, s: Shape, scale: number, which: 'fold' | 'safe') => {
+  const { width, dash, [which]: colors } = print.guide;
+  ctx.save();
+  outline(ctx, s, scale, which === 'fold' ? s.face : s.face - print.safe * 2);
+  ctx.lineWidth = width * scale;
+  ctx.setLineDash(dash.map((v) => v * scale));
+  for (const [i, color] of colors.entries()) {
+    ctx.lineDashOffset = i * dash[0] * scale;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+  ctx.restore();
 };
 
 // aclara los tonos oscuros para que en papel se vean como en pantalla
@@ -58,7 +74,7 @@ export const toneForPrint = (ctx: CanvasRenderingContext2D, width: number, heigh
   }
 };
 
-export interface Press { cut: boolean; tone: boolean; shift: Spot }
+export interface Press { cut: boolean; tone: boolean; fold: boolean; safe: boolean; shift: Spot }
 
 const paintSheet = async (ctx: CanvasRenderingContext2D, stamps: readonly Stamp[], scale: number, press: Press) => {
   ctx.fillStyle = print.sheet;
@@ -74,6 +90,8 @@ const paintSheet = async (ctx: CanvasRenderingContext2D, stamps: readonly Stamp[
     ctx.clip();
     await stamp.paint(ctx, scale);
     ctx.restore();
+    if (press.fold) guideLine(ctx, stamp.shape, scale, 'fold');
+    if (press.safe) guideLine(ctx, stamp.shape, scale, 'safe');
     if (press.cut) {
       outline(ctx, stamp.shape, scale);
       Object.assign(ctx, { strokeStyle: print.cut.color, lineWidth: print.cut.width * scale });
@@ -132,4 +150,64 @@ export const cutDownload = (stamps: readonly Stamp[], shift: Spot, name: string)
   return pages.length === 1
     ? { name: pages[0].name, blob: new Blob([pages[0].bytes as BlobPart], { type: 'image/svg+xml' }) }
     : { name: `${name}-corte.zip`, blob: new Blob([zipBytes(pages) as BlobPart], { type: 'application/zip' }) };
+};
+
+// PNG para «Imprimir y cortar» de Design Space (no acepta PDF): las copias en una grilla con fondo transparente,
+// así Design Space corta el contorno de cada botón. Cada imagen cabe en el área de impresión de Cricut.
+const gridOf = (s: Shape) => {
+  const tall = tallOf(s);
+  const cols = Math.max(1, Math.floor((print.cricut.width + gap) / (s.side + gap)));
+  const rows = Math.max(1, Math.floor((print.cricut.height + gap) / (tall + gap)));
+  return { cols, rows, tall };
+};
+
+/** Botones por imagen para Cricut. */
+export const perCricut = (s: Shape) => { const { cols, rows } = gridOf(s); return cols * rows; };
+
+/** Tamaño en mm de la imagen con `count` botones (la grilla se llena por filas, de izquierda a derecha). */
+export const cricutSize = (s: Shape, count: number): Spot => {
+  const { cols, tall } = gridOf(s);
+  const across = Math.min(cols, count), down = Math.ceil(count / cols);
+  return [across * s.side + (across - 1) * gap, down * tall + (down - 1) * gap];
+};
+
+const cm = (mm: number) => String(Math.round(mm) / 10).replace('.', ',');
+
+const cricutPng = async (stamps: readonly Stamp[], { tone, fold, safe }: Pick<Press, 'tone' | 'fold' | 'safe'>): Promise<Uint8Array> => {
+  const s = stamps[0].shape;
+  const { cols, tall } = gridOf(s);
+  const [w, h] = cricutSize(s, stamps.length);
+  const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(w * SCALE), height: Math.round(h * SCALE) });
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  for (const [i, stamp] of stamps.entries()) {
+    ctx.save();
+    ctx.translate((i % cols) * (s.side + gap) * SCALE, (Math.floor(i / cols) * (tall + gap) - liftOf(s)) * SCALE);
+    ctx.save();
+    outline(ctx, s, SCALE);
+    ctx.clip();
+    await stamp.paint(ctx, SCALE);
+    ctx.restore();
+    if (fold) guideLine(ctx, s, SCALE, 'fold');
+    if (safe) guideLine(ctx, s, SCALE, 'safe');
+    ctx.restore();
+  }
+  if (tone) toneForPrint(ctx, canvas.width, canvas.height);
+  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
+  canvas.width = canvas.height = 0;
+  if (!blob) throw new Error('El navegador no pudo crear la imagen.');
+  return pngWithDpi(new Uint8Array(await blob.arrayBuffer()), print.dpi);
+};
+
+/** Un PNG (o un zip con varios) con todas las copias; el nombre de cada archivo dice qué ancho ponerle en Design Space. */
+export const cricutDownload = async (stamps: readonly Stamp[], press: Pick<Press, 'tone' | 'fold' | 'safe'>, name: string): Promise<{ name: string; blob: Blob }> => {
+  const shape = stamps[0].shape;
+  const groups = sheetsOf(stamps, perCricut(shape));
+  const files: ZipFile[] = [];
+  for (const [i, group] of groups.entries()) {
+    const part = groups.length > 1 ? `-${i + 1}-de-${groups.length}` : '';
+    files.push({ name: `${name}-cricut${part}-ancho-${cm(cricutSize(shape, group.length)[0])}cm.png`, bytes: await cricutPng(group, press) });
+  }
+  return files.length === 1
+    ? { name: files[0].name, blob: new Blob([files[0].bytes as BlobPart], { type: 'image/png' }) }
+    : { name: `${name}-cricut.zip`, blob: new Blob([zipBytes(files) as BlobPart], { type: 'application/zip' }) };
 };
