@@ -239,13 +239,19 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
     items().forEach((li, i) => {
       // una pieza nueva aparece arriba a la izquierda, encima de las demás
       const s = (spots![li.dataset.key!] ??= { x: i * 4, y: 0, z: top + 1 + i });
-      li.style.setProperty('--x', String(Math.max(0, s.x)));
+      // si el tapete ahora es más angosto que cuando se acomodó, la pieza se arrima al borde
+      // (sin tocar el lugar guardado: al ensanchar la ventana vuelve a donde estaba)
+      const maxX = Math.max(0, (list.clientWidth - li.offsetWidth) / k);
+      li.style.setProperty('--x', String(Math.min(Math.max(0, s.x), maxX)));
       li.style.setProperty('--y', String(Math.max(0, s.y)));
       li.style.zIndex = String(s.z);
       if (!li.hidden) alto = Math.max(alto, s.y + li.offsetHeight / k);
     });
     list.style.setProperty('--alto', String(Math.ceil(alto + 4)));
   }
+
+  /** Dónde se ve la pieza suelta ahora (en mm), ya arrimada si el tapete es angosto. */
+  const shownX = (li: HTMLLIElement) => Number(li.style.getPropertyValue('--x')) || 0;
 
   /** Anima el cambio de lugar de las piezas (de donde estaban a donde quedaron). */
   function flip(change: () => void) {
@@ -309,7 +315,8 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
         if (Math.hypot(dx, dy) < 5) return;
         // primer arrastre: todas quedan sueltas donde estaban
         if (!spots) { spots = captureFlow(); layout(); }
-        drag.from = { ...spots[drag.li.dataset.key!] };
+        // parte de donde se ve (puede estar arrimada al borde), no de donde se guardó
+        drag.from = { ...spots[drag.li.dataset.key!], x: shownX(drag.li) };
         drag.moved = true;
         drag.li.classList.add('arrastrando');
         raise(drag.li, true);
@@ -380,7 +387,7 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
     if (spots && canFree) {
       const s = spots[li.dataset.key!];
       const step: Record<string, [number, number]> = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] };
-      s.x = Math.max(0, s.x + step[e.key][0]);
+      s.x = Math.max(0, shownX(li) + step[e.key][0]);
       s.y = Math.max(0, s.y + step[e.key][1]);
       layout();
       saveSpots();
