@@ -641,7 +641,10 @@ function drawLibrary() {
   drawBulk();
 }
 
-$('[data-new]').addEventListener('click', () => void addDesign(newDesign(S.d.shape), true, true));
+document.querySelectorAll('[data-new]').forEach((b) => b.addEventListener('click', () => {
+  void addDesign(newDesign(S.d.shape), true, true);
+  say('Botón nuevo. El anterior quedó en «Mis botones».');
+}));
 $('[data-panel="botones"]').addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-bulk-act]');
   if (!b) return;

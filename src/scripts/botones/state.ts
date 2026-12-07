@@ -192,16 +192,17 @@ export async function removeWithUndo(ids: string[], what: string) {
 
 export async function boot(fresh: () => Design) {
   S.designs = (await store.allDesigns().catch(() => [])).map(upgrade);
-  // ?abrir=<id>: desde la portada
+  // ?abrir=<id> o ?nuevo: desde la portada
   const url = new URL(location.href);
   const want = url.searchParams.get('abrir');
-  if (want) { url.searchParams.delete('abrir'); window.history.replaceState(null, '', url); }
+  const blank = url.searchParams.has('nuevo');
+  if (want || blank) { url.searchParams.delete('abrir'); url.searchParams.delete('nuevo'); window.history.replaceState(null, '', url); }
   const lastId = want ?? localStorage.getItem('qillqa:botones:abierto');
-  const pick = saved().find((x) => x.id === lastId) ?? latest();
+  const pick = blank ? undefined : saved().find((x) => x.id === lastId) ?? latest();
   if (pick) open(pick.id);
   else await addDesign(fresh(), true, true);
   // fotos que ya nadie usa y que no están en «Fotos»
-  const used = new Set([...S.designs.flatMap((x) => x.layers.flatMap((l) => (l.type === 'image' ? [l.photo, ...fillPhotos(l)].filter(Boolean) : []))), ...photoLibrary()]);
+  const used = new Set([...S.designs.flatMap((x) => x.layers.flatMap((l) => (l.type === 'image' ? [l.photo, ...fillPhotos(l)].filter(Boolean) : fillPhotos(l)))), ...photoLibrary()]);
   const all = await store.photoIds().catch(() => []);
   all.filter((k) => !used.has(String(k))).forEach((k) => void store.dropPhoto(String(k)));
 }

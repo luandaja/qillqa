@@ -15,7 +15,10 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
   <header class="cabecera">
     <p class="marca">qillqa</p>
     <p class="definicion">quechua: escritura, dibujo</p>
-    <a class="boton acento" href={base('botones/')}>Diseñar botones</a>
+    <span class="cabecera-acciones">
+      <a class="boton secundario" href={base('botones/')}>Seguir diseñando</a>
+      <a class="boton acento" href={base('botones/?nuevo')}>+ Nuevo botón</a>
+    </span>
   </header>
 
   <main id="contenido">
@@ -80,6 +83,7 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
     <p>Cortados en una Cricut Maker 5.</p>
     <a href="https://github.com/luandaja/qillqa">GitHub</a>
     <span class="mono version" title="Versión publicada">v{VERSION}</span>
+    <span class="mono">© {new Date().getFullYear()} luandaja</span>
   </footer>
 </Base>
 
@@ -406,6 +410,7 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
     padding: var(--s5) clamp(1rem, 4vw, 3rem) 0;
   }
   .marca { font-weight: 780; font-size: 1.5rem; letter-spacing: -0.03em; }
+  .cabecera-acciones { display: flex; flex-wrap: wrap; gap: var(--s2); }
   .definicion { color: var(--muted); font-size: 0.95rem; }
 
   .tesis {

@@ -49,6 +49,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   <div class="editor">
     <header class="arriba">
       <a href={base()} class="volver" aria-label="Volver a qillqa"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>qillqa</a>
+      <button class="boton chico nuevo" type="button" data-new title="Empezar un botón nuevo (el actual queda en Mis botones)"><Fragment set:html={ic('<path d="M10 4v12M4 10h12"/>')} /><span>Nuevo botón</span></button>
       <span class="separa" aria-hidden="true"></span>
       <label class="nombre"><span class="visually-hidden">Nombre del botón</span><input type="text" data-name autocomplete="off" spellcheck="false" /></label>
       <fieldset class="forma">
@@ -78,7 +79,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
           <button type="button" role="menuitem" tabindex="-1" data-more-act="receive">Abrir un código…</button>
           <button type="button" role="menuitem" tabindex="-1" data-more-act="png">Descargar PNG (300 dpi)</button>
           <button type="button" role="menuitem" tabindex="-1" data-more-act="credits">Créditos de elementos</button>
-          <p class="menu-version mono" role="none">qillqa v{VERSION}</p>
+          <p class="menu-version mono" role="none">qillqa v{VERSION} · © {new Date().getFullYear()} luandaja</p>
         </div>
       </div>
       <button class="boton chico acento" type="button" data-open-print>Imprimir</button>
@@ -360,6 +361,9 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .volver { display: inline-flex; align-items: center; gap: var(--s1); font-weight: 760; text-decoration: none; letter-spacing: -0.03em; }
   .volver svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
   .separa { width: 1px; height: 22px; background: var(--chrome-line); }
+  .boton.nuevo { gap: 6px; padding-inline: 10px 14px; background: var(--paper); border-color: var(--paper); color: var(--ink); }
+  .boton.nuevo:hover { background: #fff; }
+  .boton.nuevo svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
   .nombre input {
     font: inherit; font-weight: 620; color: inherit; background: transparent; border: 1px solid transparent;
     border-radius: 6px; padding: 4px 8px; width: 13rem; min-width: 6rem;
