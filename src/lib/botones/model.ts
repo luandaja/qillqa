@@ -293,11 +293,20 @@ function drawPattern(ctx: CanvasRenderingContext2D, bg: Background, side: number
   const n = Math.ceil(R / t) + 1;
   const a = bg.a, c = accentOf(bg);
   const thin = (k: number) => Math.max(0.3, t * k);
-  /** Recorre celdas: (x, y) = centro de cada una. */
-  const cells = (fn: (x: number, y: number, i: number, j: number) => void, step = t) => {
+  /**
+   * Recorre celdas: (x, y) = centro de cada una. Con `flush` se pinta cada tanto y se empieza otro trazo:
+   * un solo trazo con miles de figuras que se tocan tarda más que proporcional (flores a 1 mm: ~30 s).
+   * Solo para motivos cuyas figuras de celdas distintas no se pisan (con tinta translúcida se notaría).
+   */
+  const cells = (fn: (x: number, y: number, i: number, j: number) => void, step = t, flush?: () => void) => {
     const m = Math.ceil(R / step) + 1;
-    for (let j = -m; j <= m; j++) for (let i = -m; i <= m; i++) fn(i * step, j * step, i, j);
+    let k = 0;
+    for (let j = -m; j <= m; j++) for (let i = -m; i <= m; i++) {
+      fn(i * step, j * step, i, j);
+      if (flush && ++k % 128 === 0) { flush(); ctx.beginPath(); }
+    }
   };
+  const fill = () => ctx.fill(), stroke = () => ctx.stroke();
   const rows = (fn: (y: number, j: number) => void, step = t) => {
     const m = Math.ceil(R / step) + 1;
     for (let j = -m; j <= m; j++) fn(j * step, j);
@@ -311,14 +320,14 @@ function drawPattern(ctx: CanvasRenderingContext2D, bg: Background, side: number
       cells((cx, cy) => {
         const x = cx - t / 2, y = cy - t / 2, h = t / 2;
         ctx.moveTo(x + h, y + t * 0.12); ctx.lineTo(x + t * 0.88, y + h); ctx.lineTo(x + h, y + t * 0.88); ctx.lineTo(x + t * 0.12, y + h); ctx.closePath();
-      });
+      }, t, fill);
       break;
     case 'chakana':
       cells((cx, cy) => {
         const u = t / 7;
         CHAKANA.forEach(([p, q], i) => (i ? ctx.lineTo(cx + p * u, cy + q * u) : ctx.moveTo(cx + p * u, cy + q * u)));
         ctx.closePath();
-      });
+      }, t, fill);
       break;
     case 'rayas':
       // franja gruesa centrada en cada fila y una fina debajo
@@ -406,7 +415,7 @@ function drawPattern(ctx: CanvasRenderingContext2D, bg: Background, side: number
         if (!centre && rnd(i, j, 5) < 0.18) { dot(ctx, x + jx, y + jy, Math.max(0.25, t * 0.06)); return; }
         if (!centre && rnd(i, j, 6) < 0.35) ink2.push([x + jx, y + jy, r, rot]);
         else starPath(ctx, x + jx, y + jy, r, rot);
-      });
+      }, t, fill);
       ctx.fill();
       ctx.fillStyle = c;
       ctx.beginPath();
@@ -423,7 +432,7 @@ function drawPattern(ctx: CanvasRenderingContext2D, bg: Background, side: number
         cells((x, y, i, j) => {
           if ((rnd(i, j, 7) < 0.5 ? 0 : 1) !== pass || stripe(i, j)) return;
           dot(ctx, x + (rnd(i, j, 1) - 0.5) * s * 0.3, y + (rnd(i, j, 2) - 0.5) * s * 0.3, s * (0.12 + 0.06 * rnd(i, j, 3)));
-        }, s);
+        }, s, fill);
         ctx.fill();
         ctx.beginPath();
         cells((x, y, i, j) => {
@@ -448,11 +457,11 @@ function drawPattern(ctx: CanvasRenderingContext2D, bg: Background, side: number
           ctx.ellipse(px, py, rf * 0.48, rf * 0.34, m, 0, Math.PI * 2);
         }
       };
-      cells((x, y) => { flower(x, y, 0); flower(x + t / 2, y + t / 2, Math.PI / 5); });
+      cells((x, y) => { flower(x, y, 0); flower(x + t / 2, y + t / 2, Math.PI / 5); }, t, fill);
       ctx.fill();
       ctx.fillStyle = c;
       ctx.beginPath();
-      cells((x, y) => { dot(ctx, x, y, rf * 0.24); dot(ctx, x + t / 2, y + t / 2, rf * 0.24); });
+      cells((x, y) => { dot(ctx, x, y, rf * 0.24); dot(ctx, x + t / 2, y + t / 2, rf * 0.24); }, t, fill);
       break;
     }
     case 'cuadricula': {
@@ -532,7 +541,7 @@ function drawPattern(ctx: CanvasRenderingContext2D, bg: Background, side: number
         }
         // cuadro donde se cruzan las diagonales
         ctx.rect(x + t / 2 - q, y - q, 2 * q, 2 * q);
-      });
+      }, t, stroke);
       ctx.stroke();
       ctx.lineWidth = w;
       ctx.lineCap = 'butt';
@@ -540,7 +549,7 @@ function drawPattern(ctx: CanvasRenderingContext2D, bg: Background, side: number
       cells((x, y) => {
         const d = t * 0.36;
         ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath();
-      });
+      }, t, stroke);
       ctx.stroke();
       ctx.beginPath();
       break;
@@ -617,6 +626,50 @@ export function paintBackground(ctx: CanvasRenderingContext2D, bg: Background, s
     drawPattern(ctx, bg, side, Math.max(0, Math.min(1, bg.alpha ?? 1)));
     ctx.restore();
   }
+}
+
+/**
+ * Un motivo menudo son miles de celdas en un solo trazo: rehacerlo en cada cuadro (al mover, pasar el puntero,
+ * acercar) congela el editor. Se pinta una vez en un lienzo aparte, a la escala en px del destino, y se estampa.
+ */
+const tiles = new Map<string, HTMLCanvasElement>();
+const TILE_PX = 4096, TILES_BUDGET = 24e6;
+let tilesPx = 0;
+function patternTile(bg: Background, side: number, k: number, px: number) {
+  const key = `${k}|${side}|${bg.a}|${bg.b}|${bg.c}|${bg.pattern}|${bg.tile}|${bg.rot}|${bg.alpha}`;
+  let c = tiles.get(key);
+  if (c) { tiles.delete(key); tiles.set(key, c); return c; }
+  c = Object.assign(document.createElement('canvas'), { width: px, height: px });
+  const x = c.getContext('2d')!;
+  // la escala exacta del destino (no px/side): si no, el motivo se estira una fracción y se corre en el borde
+  x.scale(k, k);
+  paintBackground(x, bg, side);
+  tiles.set(key, c);
+  tilesPx += px * px;
+  // los menos usados salen primero
+  for (const [id, old] of tiles) {
+    if (tilesPx <= TILES_BUDGET || old === c) break;
+    tiles.delete(id);
+    tilesPx -= old.width * old.height;
+  }
+  return c;
+}
+
+/** Como `paintBackground`, pero los motivos salen de un lienzo ya pintado. */
+function paintBackgroundCached(ctx: CanvasRenderingContext2D, bg: Background, side: number) {
+  if (bg.kind !== 'pattern' || typeof document === 'undefined') return paintBackground(ctx, bg, side);
+  const m = ctx.getTransform();
+  const k = Math.hypot(m.a, m.b);
+  const px = Math.ceil(side * k - 1e-6);
+  if (!(px > 0) || px > TILE_PX || Math.abs(Math.hypot(m.c, m.d) - k) > 1e-6 * k) return paintBackground(ctx, bg, side);
+  const c = patternTile(bg, side, k, px);
+  if (Math.abs(m.b) < 1e-9 && Math.abs(m.c) < 1e-9 && m.a > 0 && m.d > 0) {
+    // sin giro: se estampa en px enteros para que el motivo no se emborrone
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(c, Math.round(m.e), Math.round(m.f));
+    ctx.restore();
+  } else ctx.drawImage(c, 0, 0, px / k, px / k);
 }
 
 /* ---------- formas de recorte ---------- */
@@ -892,7 +945,7 @@ function paintShape(ctx: CanvasRenderingContext2D, l: ShapeLayer, photoOf?: Phot
       ctx.save();
       ctx.clip();
       if (s?.kind === 'photo') coverPhoto(ctx, s.photo ? photoOf?.(s.photo) : undefined, -l.w / 2, -l.h / 2, l.w, l.h);
-      else if (s) { ctx.translate(-S / 2, -S / 2); paintBackground(ctx, surfaceFill(s, l.fill) as Background, S); ctx.translate(S / 2, S / 2); }
+      else if (s) { ctx.translate(-S / 2, -S / 2); paintBackgroundCached(ctx, surfaceFill(s, l.fill) as Background, S); ctx.translate(S / 2, S / 2); }
       else ctx.fillRect(-S / 2, -S / 2, S, S);
       if (l.grain) { ctx.translate(-S / 2, -S / 2); paintGrain(ctx, S, l.grain); }
       ctx.restore();
@@ -1083,7 +1136,7 @@ export function paint(ctx: CanvasRenderingContext2D, d: Design, scale: number, s
   const { side } = SHAPES[d.shape];
   ctx.save();
   ctx.scale(scale, scale);
-  paintBackground(ctx, d.bg, side);
+  paintBackgroundCached(ctx, d.bg, side);
   // con marco, los textos anclados sobre la banda van encima del marco (para escribir en el tramo liso)
   const over = d.frame ? onFrame(d) : () => false;
   const one = (l: Layer) => {

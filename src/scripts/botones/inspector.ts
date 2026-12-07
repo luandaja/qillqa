@@ -47,6 +47,8 @@ interface Group { title: string; fields: Field[] }
 const side = () => shape().side;
 const param = (l: Target) => FIGURE_PARAMS[l.figure as FigureId] ?? {};
 const isPattern = (d: Target) => d.bg.kind === 'pattern';
+/** En una miniatura de ~50 px un motivo de 1–3 mm es solo ruido (y miles de celdas): se muestra a 5 mm como mínimo. */
+const shownTile = (t: number) => Math.max(5, t);
 const svg = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg>`;
 
 /* ---------- piezas de esquema ---------- */
@@ -77,8 +79,8 @@ const SURFACE_FIELDS: Field[] = [
   {
     t: 'choice', look: 'thumbs', k: 'surface.pattern', label: 'Motivo', cols: 4, when: surfIs('pattern'), options: Object.entries(PATTERNS),
     get: (l) => surfOf(l).pattern, put: (l, v) => putSurf(l, { pattern: v }),
-    art: (v, l) => backThumb({ ...surfOf(l), kind: 'pattern', pattern: v as PatternId } as Background, 'round', 44),
-    artKey: (l) => { const f = surfOf(l); return `${f.a}|${f.b}|${f.tile}`; },
+    art: (v, l) => backThumb({ ...surfOf(l), kind: 'pattern', pattern: v as PatternId, tile: shownTile(surfOf(l).tile) } as Background, 'round', 44),
+    artKey: (l) => { const f = surfOf(l); return `${f.a}|${f.b}|${shownTile(f.tile)}`; },
   },
   { t: 'range', k: 'surface.tile', label: 'Tamaño', min: 1, max: 15, step: 0.5, unit: 'mm', when: surfIs('pattern'), get: (l) => surfOf(l).tile, put: (l, v) => putSurf(l, { tile: Number(v) }) },
   { t: 'actions', items: [['surface-photo', 'Elegir foto…']], when: surfIs('photo') },
@@ -357,8 +359,8 @@ function fillFields(p: Part, label: string): Field[] {
     {
       t: 'choice', look: 'thumbs', k: `illo.${p}.pattern`, label: 'Motivo', cols: 4, when: kindIs(p, 'pattern'), options: Object.entries(PATTERNS),
       get: (l) => partOf(l, p).pattern, put: (l, v) => putPart(l, p, { pattern: v }),
-      art: (v, l) => backThumb({ ...partOf(l, p), kind: 'pattern', pattern: v as PatternId } as Background, 'round', 44),
-      artKey: (l) => { const f = partOf(l, p); return `${f.a}|${f.b}|${f.tile}`; },
+      art: (v, l) => backThumb({ ...partOf(l, p), kind: 'pattern', pattern: v as PatternId, tile: shownTile(partOf(l, p).tile) } as Background, 'round', 44),
+      artKey: (l) => { const f = partOf(l, p); return `${f.a}|${f.b}|${shownTile(f.tile)}`; },
     },
     { t: 'range', k: `illo.${p}.tile`, label: 'Tamaño', min: 2, max: 15, step: 0.5, unit: 'mm', when: kindIs(p, 'pattern'), get: (l) => partOf(l, p).tile, put: (l, v) => putPart(l, p, { tile: Number(v) }) },
     { t: 'actions', items: [[`illo-photo-${p}`, 'Elegir foto…']], when: kindIs(p, 'photo') },
@@ -458,8 +460,8 @@ const DESIGN: Group[] = [
       { t: 'range', k: 'bg.angle', label: 'Ángulo', min: 0, max: 360, step: 5, unit: '°', when: (d) => d.bg.kind === 'gradient' },
       {
         t: 'choice', look: 'thumbs', k: 'bg.pattern', label: 'Motivo', cols: 4, when: isPattern, options: Object.entries(PATTERNS),
-        art: (v, d) => backThumb({ ...d.bg, kind: 'pattern', pattern: v as PatternId }, d.shape, 52),
-        artKey: (d) => `${d.shape}|${d.bg.a}|${d.bg.b}|${d.bg.c}|${d.bg.tile}|${d.bg.rot}|${d.bg.alpha}`,
+        art: (v, d) => backThumb({ ...d.bg, kind: 'pattern', pattern: v as PatternId, tile: shownTile(d.bg.tile) }, d.shape, 52),
+        artKey: (d) => `${d.shape}|${d.bg.a}|${d.bg.b}|${d.bg.c}|${shownTile(d.bg.tile)}|${d.bg.rot}|${d.bg.alpha}`,
       },
       { t: 'range', k: 'bg.tile', label: 'Tamaño', min: 3, max: 25, step: 0.5, unit: 'mm', when: isPattern },
       { t: 'color', k: 'bg.c', label: 'Acento', when: (d) => isPattern(d) && PATTERNS_C.includes(d.bg.pattern), def: (d) => accentOf(d.bg) },
