@@ -10,6 +10,7 @@ import { onBand } from '../../lib/botones/templates/kit';
 import { openBase, openPanel, startReplace } from './panels';
 import { PACKS, assetOf } from '../../lib/botones/assets';
 import { corner, setCorner } from '../../lib/botones/config';
+import { frameUnit, framesFit } from '../../lib/botones/frames';
 import { arrowStep, clamp, closePop, decimals, fmtNum, parseNum, popOpen, togglePop } from './controls';
 import { WEIGHT_NAME, fontInfo } from './fonts';
 import { openFontPicker } from './fontpicker';
@@ -26,7 +27,7 @@ interface Base {
   get?: (t: Target) => unknown;
   put?: (t: Target, v: any) => void;
 }
-interface Num extends Base { min: number; max: number | ((t: Target) => number); step: number; unit?: string }
+interface Num extends Base { min: number; max: number | ((t: Target) => number); step: number; unit?: string; /** mm del marco: en 37/25 mm se muestran a escala */ sized?: boolean }
 type Opt = [value: string, label: string];
 type Look = 'segment' | 'chips' | 'icons' | 'thumbs';
 type Field =
@@ -399,7 +400,7 @@ const FRAME_GROUP: Group = {
   fields: [
     { t: 'info', k: 'frame.id', label: 'Marco', get: (d) => frameInfo(d).label },
     { t: 'actions', items: [['frame-change', 'Cambiar…'], ['frame-remove', 'Quitar']] },
-    { t: 'range', k: 'frame.width', label: 'Grosor', min: FRAME_WIDTH.min, max: FRAME_WIDTH.max, step: 0.5, unit: 'mm' },
+    { t: 'range', k: 'frame.width', label: 'Grosor', min: FRAME_WIDTH.min, max: FRAME_WIDTH.max, step: 0.5, unit: 'mm', sized: true },
     { t: 'range', k: 'frame.dens', label: 'Motivos', min: FRAME_DENS.min, max: FRAME_DENS.max, step: 0.1, unit: '%', def: () => 1, when: (d) => !FRAME_FIXED.includes(d.frame.id) },
     { t: 'range', k: 'frame.alpha', label: 'Opacidad', min: 0.3, max: 1, step: 0.05, unit: '%', def: () => 1 },
     {
@@ -505,7 +506,7 @@ const groups = (): Group[] => {
   const l = layer();
   if (isAsset(l)) return assetGroups(l);
   const design = DESIGN.filter((g) => g.title !== 'Esquinas' || S.d.shape === 'square');
-  return l ? SCHEMA[l.type] : S.d.frame ? [design[0], FRAME_GROUP, FRAME_COLORS, FRAME_EXTRA, ...design.slice(1)] : design;
+  return l ? SCHEMA[l.type] : S.d.frame && framesFit(S.d.shape) ? [design[0], FRAME_GROUP, FRAME_COLORS, FRAME_EXTRA, ...design.slice(1)] : design;
 };
 const fieldAt = (g: string, f: string): Field => (g === 'h' ? HEAD : groups()[Number(g)].fields)[Number(f)];
 
@@ -524,7 +525,7 @@ const read = (f: Base, t: Target) => {
   return v ?? f.def?.(t) ?? (isNum(f as Field) ? 0 : undefined);
 };
 const write = (f: Base, t: Target, v: unknown) => (f.put ? f.put(t, v) : set(t, f.k, v));
-const scaleOf = (f: Num) => (f.unit === '%' ? 100 : 1);
+const scaleOf = (f: Num) => (f.unit === '%' ? 100 : f.sized ? frameUnit(S.d.shape) : 1);
 const maxOf = (f: Num, t: Target) => (typeof f.max === 'function' ? f.max(t) : f.max);
 const shown = (f: Num, v: number) => fmtNum(v * scaleOf(f), f.step * scaleOf(f));
 const UNIT_NAME: Record<string, string> = { mm: 'milímetros', '°': 'grados', '%': 'por ciento' };
@@ -1078,7 +1079,7 @@ insp.addEventListener('click', (e) => {
 let showing = '';
 // con o sin marco cambian los grupos del botón
 // un elemento de la biblioteca cambia de esquema (y de grupo «Color») según el asset
-const shownKey = () => { const l = layer(); return `${S.many.join()}|${picked().map((x) => x.group ?? '').join()}|${S.sel}|${l?.type}|${Boolean(S.d.frame)}|${isAsset(l) ? assetInfo(l)?.recolor : '-'}`; };
+const shownKey = () => { const l = layer(); return `${S.many.join()}|${picked().map((x) => x.group ?? '').join()}|${S.sel}|${l?.type}|${Boolean(S.d.frame) && framesFit(S.d.shape)}|${S.d.shape === 'square'}|${isAsset(l) ? assetInfo(l)?.recolor : '-'}`; };
 on(['select', 'open'], () => { showing = shownKey(); build(); });
 on('change', () => {
   const now = shownKey();

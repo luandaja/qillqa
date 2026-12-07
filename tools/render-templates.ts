@@ -1,6 +1,7 @@
 // Dibuja plantillas en PNG (hoja de contactos) con el mismo motor del editor, sin navegador.
-//   pnpm tsx tools/render-templates.ts [archivo-de-set ...] [--out ruta.png] [--shape square|round|both] [--size 260] [--full]
-// Sin archivos: todos los sets de src/lib/botones/templates/sets/. También: --motifs (muestra fondos y figuras),
+//   pnpm tsx tools/render-templates.ts [carpeta-o-archivo ...] [--out ruta.png] [--shape square|round|round37|round25|heart|both|all] [--size 260] [--full]
+// Sin archivos: todas las plantillas de src/lib/botones/templates/<carpeta>/ (cada una en las formas donde funciona
+// que estén en --shape; «both» = cuadrado y 58, «all» = todas). También: --motifs (muestra fondos y figuras),
 // --frames (cada marco en cuadrado y círculo; --gap top|bottom|both para ver el tramo liso; --only id,id),
 // --assets (botones de muestra con emoji, stickers teñidos, banderas e ilustraciones de public/botones/assets).
 // Las capas `asset:<file>` se cargan de public/botones/assets (con su tinte y filtro); las fotos quedan vacías.
@@ -49,7 +50,8 @@ const files = args.filter((a, i) => !a.startsWith('--') && !['--out', '--shape',
 
 type Item = { label: string; design: any };
 const items: Item[] = [];
-const shapes = which === 'both' ? ['square', 'round'] : [which];
+const shapes = which === 'both' ? ['square', 'round'] : which === 'all' ? Object.keys(SHAPES) : [which];
+const mark = (s: string) => ({ square: '□', round: '○58', round37: '○37', round25: '○25', heart: '♡' })[s] ?? s;
 
 if (args.includes('--assets')) {
   // muestras con la API de plantillas: kit.asset(file, size, { tint, x, y, rot… })
@@ -68,7 +70,7 @@ if (args.includes('--assets')) {
     ['icono girado + espejo', (s) => ({ bg: bg({ kind: 'gradient', a: '#f4cc2e', b: '#e5762c', angle: 160 }), layers: [asset('cohete-icono', dims(s).F * 0.5, { tint: '#ffffff', rot: -20, flip: true })] })],
     ['bandera orgullo', (s) => ({ bg: bg({ a: '#18211d' }), layers: [asset('orgullo', dims(s).F * 0.6, { rot: -8 })] })],
   ];
-  for (const [label, make] of samples) for (const s of shapes) items.push({ label: `${label}${shapes.length > 1 ? ` (${s === 'round' ? '○' : '□'})` : ''}`, design: { shape: s, ...make(s) } });
+  for (const [label, make] of samples) for (const s of shapes) items.push({ label: `${label}${shapes.length > 1 ? ` (${mark(s)})` : ''}`, design: { shape: s, ...make(s) } });
 } else if (args.includes('--frames')) {
   // muestra: fondo claro liso y un texto centrado en la ventana, para ver el marco tal cual
   const gap = flag('--gap');
@@ -163,15 +165,11 @@ if (args.includes('--assets')) {
   tx('sombra + borde', { shadowX: 1.2, shadowY: 1.2, shadowBlur: 0, outline: 0.6, outlineColor: '#ffffff', shadowColor: '#18211d' });
   tx('sombra antigua 0.8', { shadow: 0.8, shadowColor: '#000000' });
 } else {
-  const dir = join(root, 'src/lib/botones/templates/sets');
-  const list = files.length ? files.map((f) => resolve(f)) : readdirSync(dir).filter((f) => f.endsWith('.ts')).sort().map((f) => join(dir, f));
-  for (const file of list) {
-    const mod = await import(pathToFileURL(file).href);
-    for (const t of mod.default) {
-      for (const s of shapes) {
-        const made = t.make(s);
-        items.push({ label: `${t.id} · ${t.name}${shapes.length > 1 ? ` (${s === 'round' ? '○' : '□'})` : ''}`, design: { shape: s, ...made } });
-      }
+  const { loadTemplates } = await import(pathToFileURL(join(root, 'tools/load-templates.ts')).href);
+  const { build, fitsOf } = await import(pathToFileURL(join(root, 'src/lib/botones/templates/engine.ts')).href);
+  for (const t of await loadTemplates(files)) {
+    for (const s of shapes.filter((x: string) => fitsOf(t).includes(x))) {
+      items.push({ label: `${t.id} · ${t.name}${shapes.length > 1 ? ` (${mark(s)})` : ''}`, design: { shape: s, ...build(t, s) } });
     }
   }
 }

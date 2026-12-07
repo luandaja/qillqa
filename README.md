@@ -16,11 +16,11 @@ En cada diseño:
 
 ## Botones
 
-**https://luandaja.github.io/qillqa/botones/** · diseñador para la botonera: cuadrados (corte 60 mm, se ven 50) y circulares (corte 69 mm, se ven 58).
+**https://luandaja.github.io/qillqa/botones/** · diseñador para la botonera: circulares de 58, 37 y 25 mm (corte 69, 49 y 35), cuadrados de 50 (corte 60) y corazón de 57 × 52 (corte a 6,5 mm parejos alrededor de la cara, unos 70 × 65; el molde no publica la medida, así que se ajusta en Imprimir tras una prueba). La forma y la medida se eligen arriba, en un menú con las cinco dibujadas a escala; al cambiar, el diseño se ajusta a la medida nueva (con «Deshacer»). El corazón no lleva marco.
 
 Editor tipo Canva/Affinity: paneles a la izquierda, lienzo con zoom en el centro, inspector a la derecha.
 
-- **Plantillas**: 101 de fábrica, filtrables por **ocasión** (Navidad, Año Nuevo, San Valentín, Día de la Madre/Padre, Día del Cusco, Fiestas Patrias, Carnaval, Halloween, Canción Criolla, cumpleaños, graduación, memes…) y por **estilo**; se arman para cuadrado o círculo. Y las tuyas («Más ▾ › Guardar como plantilla»).
+- **Plantillas**: 148 de fábrica, filtrables por **ocasión** (Navidad, Año Nuevo, San Valentín, Día de la Madre/Padre, Día del Cusco, Fiestas Patrias, Carnaval, Halloween, Canción Criolla, cumpleaños, graduación, memes…) y por **estilo**. El panel muestra las que caben en la medida elegida («84 para circular 25 mm») y, con «Ver las que no caben», el resto atenuado: al elegir una, se abre en la medida más cercana donde sí cabe. Tres clases: **adaptables** (cuadrado y 58, y en 37/25 si la letra escalada mide al menos 2,5 mm), **de una medida** y **exclusivas** («Corazón» y «Mini» para 25/37). La marca bajo cada una dice dónde funciona. Y las tuyas («Más ▾ › Guardar como plantilla»).
 - **Esquinas del cuadrado**: redondeadas, 7 mm en la cara y 7 mm en el corte por defecto; cada radio se cambia (0 = recto) en el inspector del botón › Esquinas y vale para pantalla, PDF, PNG y corte Cricut.
 - **Marcos**: 26 bandas decorativas alrededor de la cara (tocapu, escalonado, wiphala, escarapela, acebo, luces, corazones, polaroid, película, laurel, neón…), con grosor, cantidad de motivos, opacidad, combinaciones de color, espacio para escribir (y su largo), filete interior y sombra hacia adentro.
 - **Fuentes**: selector visual con búsqueda, categorías y recientes.
@@ -38,7 +38,7 @@ Editor tipo Canva/Affinity: paneles a la izquierda, lienzo con zoom en el centro
 - **Varias capas y grupos**: Mayús/⌘ + clic (en el lienzo o en Capas) o Mayús + arrastrar en vacío elige varias; se mueven, escalan y giran juntas (tamaños, bordes, sombras y recorte de foto incluidos). ⌘G agrupa y ⇧⌘G desagrupa: un toque elige el grupo entero; para editar una sola capa, elígela en Capas.
 - **Imprimir**: copias por botón, vista de cada hoja, PDF A4 a 300 dpi, SVG de corte para Cricut, PNG.
 
-Código: `src/scripts/botones/` (un módulo por parte; el inspector sale de un esquema por tipo de capa, así un tipo nuevo es su esquema y su `paint`). Medidas en `src/lib/botones/config.ts`, plantillas en `src/lib/botones/templates/sets/*.ts` (un archivo por familia; `kit.ts` trae ayudas como `arc`, `band` y `photo`). Para verlas sin navegador: `pnpm tsx tools/render-templates.ts [set.ts] --out .render/x.png` (`--motifs` muestra fondos, figuras y fuentes).
+Código: `src/scripts/botones/` (un módulo por parte; el inspector sale de un esquema por tipo de capa, así un tipo nuevo es su esquema y su `paint`). Medidas en `src/lib/botones/config.ts`. Plantillas: **una por archivo** en `src/lib/botones/templates/<carpeta>/<id>.ts` (los `_comun.ts` son ayudantes de la carpeta; `kit.ts` trae `arc`, `band`, `photo`…). Cada una exporta `{ id, name, style, order, make, fits?, variants? }`: `make` recibe el tamaño de referencia de la familia (cuadrado, 58 o corazón) y `templates/engine.ts` la escala a 37 y 25; `fits` la limita a ciertas formas y `variants` le da un diseño propio para una medida. Para verlas sin navegador: `pnpm tsx tools/render-templates.ts [carpeta/ o archivo] --shape all --out .render/x.png` (`--full` con guías; `--motifs` muestra fondos, figuras y fuentes).
 
 ## ¿Qué entiende cada programa?
 
@@ -73,7 +73,7 @@ pnpm build
 pnpm check    # chequeo de tipos (astro check)
 # diseños privados: sus ids en src/privados.json; se ven con pnpm dev y no se publican
 # versión: subir "version" en package.json antes de publicar; se ve en el pie y en Más ▾
-pnpm test     # happy paths: compartir, plantillas, paletas, recolor, marcos
+pnpm test     # happy paths: compartir, plantillas y medidas, hoja A4, paletas, recolor, marcos
 ```
 
 Los tests (`tests/*.test.ts`, `node:test` + tsx, sin navegador) corren en CI antes del build. Cada push a `main` publica el sitio en GitHub Pages (`.github/workflows/deploy.yml`).

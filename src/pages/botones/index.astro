@@ -24,7 +24,7 @@ import '@fontsource/press-start-2p/latin-400.css';
 import Base from '../../layouts/Base.astro';
 import { VERSION } from '../../lib/version';
 import { base } from '../../lib/materials';
-import { SHAPES, print } from '../../lib/botones/config';
+import { HEART_MARGIN, SHAPES, print, shapeIcon, type ShapeId } from '../../lib/botones/config';
 import { PACKS } from '../../lib/botones/assets';
 
 const i = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -53,12 +53,24 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
       <button class="boton chico oscuro mis-botones" type="button" data-tab="botones" aria-pressed="false" aria-label="Mis botones" title="Mis botones"><Fragment set:html={MIS_BOTONES} /><span>Mis botones</span></button>
       <span class="separa" aria-hidden="true"></span>
       <label class="nombre"><span class="visually-hidden">Nombre del botón</span><input type="text" data-name autocomplete="off" spellcheck="false" /></label>
-      <fieldset class="forma">
-        <legend class="visually-hidden">Forma</legend>
-        {Object.entries(SHAPES).map(([id, s]) => (
-          <label title={s.size}><input type="radio" name="forma" value={id} />{s.label}</label>
-        ))}
-      </fieldset>
+      <div class="forma-menu">
+        <button class="boton chico oscuro forma-boton" type="button" data-shape-btn aria-haspopup="dialog" aria-expanded="false" aria-controls="menu-forma" title="Forma y medida del botón">
+          <span class="forma-ico" data-shape-ico aria-hidden="true"></span><span><span class="forma-nombre" data-shape-name>Circular</span> <span data-shape-mm>58 mm</span></span><Fragment set:html={ic('<path d="m6 8 4 4 4-4"/>')} />
+        </button>
+        <div class="forma-pop" id="menu-forma" role="dialog" aria-labelledby="forma-t" data-shape-menu hidden>
+          <fieldset class="formas">
+            <legend id="forma-t">Forma y medida</legend>
+            {Object.entries(SHAPES).map(([id, s]) => (
+              <label class="forma-op">
+                <input type="radio" name="forma" value={id} />
+                <span class="forma-dibujo" aria-hidden="true" set:html={shapeIcon(id as ShapeId, 0.8)} />
+                <span class="forma-texto"><b>{s.label} · {s.mm}</b><small>{s.size}</small></span>
+              </label>
+            ))}
+          </fieldset>
+          <p class="nota">Dibujadas a escala. Al cambiar, el diseño se ajusta a la medida nueva.</p>
+        </div>
+      </div>
       <span class="mono medida" data-size></span>
       <span class="crece"></span>
       <div class="grupo-botones">
@@ -101,7 +113,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
 
       <section data-panel="plantillas" hidden>
         <h2>Plantillas</h2>
-        <p class="nota">Cada una abre un botón nuevo con la forma elegida.</p>
+        <p class="nota" data-templates-fit></p>
         <div class="filtros" data-template-styles></div>
         <div class="grupos" data-templates></div>
         <h3>Tus plantillas</h3>
@@ -163,6 +175,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         <div data-base="marco" hidden>
           <p class="nota">Una banda alrededor de la cara. Con «Espacio para texto» (a la derecha, en «Marco») puedes escribir encima.</p>
           <div class="filtros desliza" data-frame-tags></div>
+          <p class="nota aviso-fotos" data-frame-none hidden>El corazón no lleva marco: las bandas siguen un círculo o un cuadrado. Para un borde, usa un aro de «Elementos → Formas» o un fondo con trama.</p>
           <ul class="tarjetas" role="list" data-frames></ul>
         </div>
       </section>
@@ -211,7 +224,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
       <fieldset class="forma clara">
         <legend class="visually-hidden">Forma</legend>
         {Object.entries(SHAPES).map(([id, s]) => (
-          <label><input type="radio" name="hoja-forma" value={id} />{s.round ? 'Circulares' : 'Cuadrados'}</label>
+          <label title={s.size}><input type="radio" name="hoja-forma" value={id} />{s.heart ? s.label : `${s.label} ${s.mm.replace(' mm', '')}`}<span class="hoja-cuenta mono" data-count></span></label>
         ))}
       </fieldset>
       <button class="icono" value="cancel" aria-label="Cerrar" set:html={ic('<path d="m5 5 10 10M15 5 5 15"/>')} />
@@ -233,6 +246,10 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         <div class="fila"><button class="boton chico secundario" type="button" data-fill>Llenar la hoja</button><span class="nota" data-fill-hint></span></div>
         <label class="check"><input type="checkbox" data-press="cut" /> Líneas de corte</label>
         <label class="check"><input type="checkbox" data-press="tone" /> Aclarar oscuros para papel</label>
+        <div class="corte-corazon" data-heart-cut hidden>
+          <p class="nota aviso-fotos">Corazón: el molde no publica la medida del corte. Imprime uno de prueba, ármalo y ajusta cuánto papel queda alrededor de la cara para doblar.</p>
+          <label class="campo">Papel para doblar (mm) <input type="number" min={HEART_MARGIN.min} max={HEART_MARGIN.max} step="0.5" data-heart-margin /></label>
+        </div>
         <details class="calibrar">
           <summary>Mover lo impreso (mm)</summary>
           <p class="nota">Cada impresora deja su propio borde. Imprime una hoja, córtala y pon cuánto se corrió el corte (positivo: a la derecha o más abajo). Mueve el PDF y el SVG juntos.</p>
@@ -437,6 +454,31 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .menu [role='menuitem']:hover, .menu [role='menuitem']:focus { background: var(--paper-2); }
   .menu [role='menuitem']:focus-visible { outline: 2px solid var(--cantuta); outline-offset: -2px; }
 
+
+  /* forma y medida: botón con popover; cada opción dibujada a escala */
+  .forma-boton { gap: 8px; }
+  .forma-ico { display: inline-grid; place-items: center; width: 18px; height: 18px; }
+  .forma-ico svg { width: 100%; height: 100%; fill: currentColor; stroke: none; margin: 0; }
+  .forma-pop { width: 330px; }
+  .hoja-cuenta { margin-left: 6px; font-size: 0.72rem; opacity: 0.7; }
+  .hoja-cuenta:empty { display: none; }
+  .corte-corazon { display: grid; gap: var(--s2); }
+  @media (max-width: 1100px) { .forma-nombre { display: none; } }
+  .formas { border: 0; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .formas legend { padding: 4px 8px 8px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .forma-op { position: relative; display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 10px; padding: 8px; border-radius: 8px; cursor: pointer; }
+  .forma-op:hover { background: var(--paper-2); }
+  .forma-op:has(:checked) { background: var(--ink); color: var(--paper); }
+  .forma-op:has(:checked) small { color: color-mix(in srgb, var(--paper) 75%, transparent); }
+  .forma-op:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: -2px; }
+  .forma-op input { position: absolute; opacity: 0; pointer-events: none; }
+  .forma-dibujo { display: grid; place-items: center; height: 48px; }
+  .forma-dibujo svg { fill: currentColor; opacity: 0.85; }
+  .forma-texto { display: grid; gap: 2px; }
+  .forma-texto b { font-size: 0.9rem; font-weight: 650; }
+  .forma-texto small { font-size: 0.74rem; color: var(--muted); line-height: 1.3; }
+  .forma-pop .nota { margin: 8px 8px 4px; font-size: 0.76rem; }
+
   .forma { border: 0; margin: 0; padding: 2px; display: flex; gap: 2px; background: var(--chrome-2); border-radius: 8px; }
   .forma label { position: relative; padding: 5px 10px; border-radius: 6px; font-size: 0.84rem; font-weight: 600; cursor: pointer; color: var(--chrome-muted); }
   .forma label:has(:checked) { background: var(--chrome-ink); color: var(--chrome); }
@@ -510,6 +552,11 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .tarjeta-boton[aria-pressed='true'] canvas { outline: 3px solid var(--ink); outline-offset: 3px; }
   .tarjeta-boton:focus-visible canvas { outline: 2px solid var(--cantuta); outline-offset: 3px; }
   canvas.redondo { border-radius: 50% !important; }
+  /* el corazón ya viene recortado en el canvas: sombra que sigue su silueta */
+  canvas.corazon { border-radius: 0 !important; box-shadow: none !important; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.22)) drop-shadow(0 5px 7px rgb(0 0 0 / 0.18)); }
+  .tarjeta-marca { font-size: 0.7rem; font-weight: 600; color: var(--muted); margin-top: -3px; }
+  .tarjeta.no-cabe canvas { opacity: 0.45; }
+  .tarjeta.no-cabe .tarjeta-marca { color: var(--cantuta); }
   .tarjeta-quitar {
     all: unset; cursor: pointer; position: absolute; top: -6px; right: -6px; width: 24px; height: 24px; display: grid; place-items: center;
     border-radius: 50%; background: var(--paper); border: 1px solid var(--line); color: var(--muted);
@@ -841,6 +888,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .compartir-vista li { display: grid; gap: 4px; justify-items: center; width: 84px; font-size: 0.74rem; text-align: center; }
   .compartir-vista canvas { width: 72px; height: 72px; border-radius: 50%; box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); }
   .compartir-vista li.cuadrado canvas { border-radius: 6px; }
+  .compartir-vista li.corazon canvas { border-radius: 0; box-shadow: none; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.3)); }
   .compartir-vista span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .compartir-vista .mas { align-self: center; color: var(--muted); }
   .aviso-fotos { color: var(--ink); background: var(--paper-2); padding: 6px 10px; border-radius: 8px; }

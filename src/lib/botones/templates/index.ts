@@ -1,19 +1,13 @@
-// Todas las plantillas de fábrica. Cada archivo de estilo exporta un arreglo; aquí se juntan.
-import type { ShapeId } from '../config';
-import { uid, type Design } from '../model';
+// Todas las plantillas de fábrica: una por archivo en ./<carpeta>/<id>.ts (los _*.ts son ayudantes de la carpeta).
+// Se ordenan por carpeta y por `order`. El escalado y la compatibilidad viven en ./engine.
 import type { Template } from './kit';
 
-const files = import.meta.glob<{ default: Template[] }>('./sets/*.ts', { eager: true });
+const files = import.meta.glob<{ default: Template }>(['./*/*.ts', '!./*/_*.ts'], { eager: true });
 
-export const TEMPLATES: Template[] = Object.keys(files).sort().flatMap((k) => files[k].default);
+const folderOf = (k: string) => k.split('/')[1];
+export const TEMPLATES: Template[] = Object.keys(files)
+  .map((k) => ({ k, t: files[k].default }))
+  .sort((a, b) => folderOf(a.k).localeCompare(folderOf(b.k)) || (a.t.order ?? 0) - (b.t.order ?? 0) || a.k.localeCompare(b.k))
+  .map(({ t }) => t);
 
-/** Diseño nuevo a partir de una plantilla de fábrica o de una guardada. */
-export function fromTemplate(t: Template | Design, shape: ShapeId): Design {
-  const made = 'make' in t
-    ? { ...t.make(shape), shape }
-    : structuredClone({ bg: t.bg, layers: t.layers, shape: t.shape, ...(t.frame ? { frame: t.frame } : {}) });
-  made.layers.forEach((l) => (l.id = uid()));
-  return { id: uid(), name: t.name, qty: 1, updated: Date.now(), ...made };
-}
-
-export type { Template };
+export * from './engine';

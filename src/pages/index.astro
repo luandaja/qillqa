@@ -89,7 +89,7 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
 
 <script>
   // Mis botones (del diseñador, guardados en este navegador): a escala en el tapete, para abrirlos rápido o borrarlos.
-  import { SHAPES, corner } from '../lib/botones/config';
+  import { SHAPES, corner, shapeClass } from '../lib/botones/config';
   import * as store from '../lib/botones/store';
   import type { Design } from '../lib/botones/model';
 
@@ -135,9 +135,9 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
     li.style.setProperty('--h', String(sh.face));
     const src = thumb ? URL.createObjectURL(thumb) : '';
     li.innerHTML = `<a class="mio-enlace" href="${BASE}/botones/?abrir=${encodeURIComponent(d.id)}">
-        <span class="mio-lamina${sh.round ? ' redondo' : ''}" style="--fondo:${esc(d.bg.a)}; --r:${corner.face}">${src ? `<img src="${src}" alt="" />` : ''}</span>
+        <span class="mio-lamina ${shapeClass(d.shape)}" style="--fondo:${esc(d.bg.a)}; --r:${corner.face}">${src ? `<img src="${src}" alt="" />` : ''}</span>
         <span class="mio-nombre">${esc(d.name)}</span>
-        <span class="mio-medida mono">${sh.label} · ${sh.face} mm</span>
+        <span class="mio-medida mono">${sh.label} · ${sh.mm}</span>
       </a>
       <button type="button" class="mio-quitar" aria-label="Borrar ${esc(d.name)}" title="Borrar"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>`;
     li.querySelector('.mio-quitar')!.addEventListener('click', async () => {
@@ -527,6 +527,9 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
     transition: translate 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
   }
   .mio-lamina.redondo { border-radius: 50%; }
+  /* el corazón ya viene recortado en la miniatura: sin fondo de caja, sombra que sigue la silueta */
+  .mio-lamina.corazon { border-radius: 0; background: none; box-shadow: none; overflow: visible; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25)) drop-shadow(0 6px 8px rgb(0 0 0 / 0.3)); }
+  .mio-enlace:hover .mio-lamina.corazon { box-shadow: none; }
   .mio-lamina img { display: block; width: 100%; height: 100%; }
   .mio-enlace:hover .mio-lamina { translate: 0 -3px; box-shadow: 0 2px 2px rgb(0 0 0 / 0.2), 0 18px 30px -10px rgb(0 0 0 / 0.55); }
   .mio-enlace:focus-visible { outline: none; }

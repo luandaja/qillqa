@@ -7,14 +7,30 @@ import {
   type Background, type FigureId, type Frame, type FrameId, type ImageLayer, type Layer, type ShapeLayer, type TextLayer,
 } from '../model';
 
+/** Lo que arma una plantilla: fondo, capas y marco, en mm de la forma que recibe. */
+export type Made = { bg: Background; layers: Layer[]; frame?: Frame };
+export type Maker = (shape: ShapeId) => Made;
+
+/**
+ * Una plantilla por archivo. `make` recibe el tamaño de referencia de la familia (cuadrado, circular de 58 o corazón)
+ * y el motor la escala a los tamaños chicos (37 y 25). Tres clases:
+ * - adaptable: sin `fits`; sale en cuadrado y 58, y en 37/25 si la letra escalada se sigue leyendo;
+ * - de una medida: `fits` con esa sola forma (p. ej. `['round']`);
+ * - exclusiva: `fits` con formas que el resto no usa (`['heart']`, `['round25', 'round37']`).
+ * `variants` = un diseño propio para un tamaño (recibe ese tamaño exacto), en vez de escalar el de referencia.
+ */
 export interface Template {
   id: string;
+  /** Orden dentro de su carpeta (el panel las muestra por carpeta y por este número). */
+  order?: number;
+  fits?: ShapeId[];
+  variants?: Partial<Record<ShapeId, Maker>>;
   name: string;
   /** Para agrupar en el panel: andino, retro, tipográfico, foto, gráfico, divertido, minimal… */
   style: string;
   /** Ocasión para filtrar en el panel: Navidad, Año Nuevo, San Valentín, Cumpleaños, Día del Cusco… (opcional) */
   occasion?: string;
-  make: (shape: ShapeId) => { bg: Background; layers: Layer[]; frame?: Frame };
+  make: Maker;
 }
 
 /** Medidas útiles de la forma: F cara, side corte, R radio de la cara, safe margen interior, round. */

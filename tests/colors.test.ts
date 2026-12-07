@@ -6,6 +6,7 @@ import { VARIANTS, colorsOf, luminance, recolor } from '../src/lib/botones/recol
 import { newDesign, newShape, newText } from '../src/lib/botones/model';
 import { FRAMES, newFrame, frameWindow, frameWidth, type FrameId } from '../src/lib/botones/frames';
 import { SHAPES, type ShapeId } from '../src/lib/botones/config';
+import { framesFit } from '../src/lib/botones/frames';
 
 test('paletas: 5 colores de oscuro a claro, ids únicos y grupo conocido', () => {
   assert.ok(PALETTES.length >= 30);
@@ -51,12 +52,21 @@ test('el degradado y el marco no quedan de un solo color', () => {
   }
 });
 
-test('cada marco deja una ventana dentro de la cara, en ambas formas', () => {
-  for (const id of Object.keys(FRAMES) as FrameId[]) for (const shape of Object.keys(SHAPES) as ShapeId[]) {
+test('cada marco deja una ventana dentro de la cara en cada forma que lo lleva (el corazón no lleva)', () => {
+  for (const id of Object.keys(FRAMES) as FrameId[]) for (const shape of (Object.keys(SHAPES) as ShapeId[]).filter(framesFit)) {
     const fr = newFrame(id);
     const w = frameWidth(shape, fr);
     const win = frameWindow(shape, fr);
     assert.ok(w > 0 && w < SHAPES[shape].face / 2, `${id} ${shape}: ancho ${w}`);
     assert.ok(win.r > 0 && win.r < SHAPES[shape].face / 2, `${id} ${shape}: ventana ${win.r}`);
+  }
+  assert.equal(frameWidth('heart', newFrame('liso')), 0);
+});
+
+test('en 37 y 25 mm el marco es el de 58 a escala', () => {
+  for (const id of Object.keys(FRAMES) as FrameId[]) for (const s of ['round37', 'round25'] as const) {
+    const fr = newFrame(id), k = SHAPES[s].face / SHAPES.round.face;
+    assert.ok(Math.abs(frameWidth(s, fr) - frameWidth('round', fr) * k) < 1e-9, `${id} ${s}`);
+    assert.ok(Math.abs(frameWindow(s, fr).r - frameWindow('round', fr).r * k) < 1e-9, `${id} ${s}: ventana`);
   }
 });

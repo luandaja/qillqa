@@ -1,5 +1,5 @@
 // Hoja A4: dónde cae cada botón, el PDF para imprimir y el SVG de corte (sacado de expediente-32).
-import { print, radiusAt, shapePath, type Shape, type Spot } from './config';
+import { heartD, print, radiusAt, shapePath, type Shape, type Spot } from './config';
 import { pdfBytes, type PdfPage } from '../print/pdf';
 import { zipBytes, type ZipFile } from '../print/zip';
 
@@ -15,9 +15,10 @@ const PAGE = { width: Math.round(paper.width * SCALE), height: Math.round(paper.
 const fitting = (room: number, size: number) => Math.max(1, Math.floor((room - margin * 2 + gap) / (size + gap)));
 const startsOf = (size: number, count: number) => Array.from({ length: count }, (_, i) => margin + i * (size + gap));
 
-export const slotsOf = (side: number): Spot[] => {
-  const xs = startsOf(side, fitting(paper.width, side));
-  const ys = startsOf(side, fitting(paper.height, side));
+/** Lugares en la hoja para piezas de `w` × `h` mm (esquina de arriba a la izquierda). */
+export const slotsOf = (w: number, h = w): Spot[] => {
+  const xs = startsOf(w, fitting(paper.width, w));
+  const ys = startsOf(h, fitting(paper.height, h));
   return ys.flatMap((y) => xs.map((x): Spot => [x, y]));
 };
 
@@ -25,6 +26,11 @@ export const sheetsOf = <T>(items: readonly T[], each: number): T[][] =>
   Array.from({ length: Math.ceil(items.length / each) }, (_, s) => items.slice(s * each, (s + 1) * each));
 
 export const printedAt = ([x, y]: Spot, [right, down]: Spot = [0, 0]): Spot => [x + nudge[0] + right, y + nudge[1] + down];
+
+/** Alto real del corte (el corazón es más ancho que alto) y cuánto sube su caja cuadrada para calzar en él. */
+const tallOf = (s: Shape) => (s.heart ? s.face * (s.tall ?? 1) + (s.side - s.face) : s.side);
+const liftOf = (s: Shape) => (s.side - tallOf(s)) / 2;
+const slotsFor = (s: Shape) => slotsOf(s.side, tallOf(s));
 
 const outline = (ctx: CanvasRenderingContext2D, s: Shape, scale: number) => {
   ctx.beginPath();
@@ -58,11 +64,11 @@ const paintSheet = async (ctx: CanvasRenderingContext2D, stamps: readonly Stamp[
   ctx.fillStyle = print.sheet;
   ctx.fillRect(0, 0, paper.width * scale, paper.height * scale);
   if (!stamps[0]) return;
-  const slots = slotsOf(stamps[0].shape.side).map((s) => printedAt(s, press.shift));
+  const slots = slotsFor(stamps[0].shape).map((s) => printedAt(s, press.shift));
   for (const [i, stamp] of stamps.entries()) {
     const [x, y] = slots[i];
     ctx.save();
-    ctx.translate(x * scale, y * scale);
+    ctx.translate(x * scale, (y - liftOf(stamp.shape)) * scale);
     ctx.save();
     outline(ctx, stamp.shape, scale);
     ctx.clip();
@@ -77,7 +83,7 @@ const paintSheet = async (ctx: CanvasRenderingContext2D, stamps: readonly Stamp[
   }
 };
 
-export const perSheet = (shape: Shape) => slotsOf(shape.side).length;
+export const perSheet = (shape: Shape) => slotsFor(shape).length;
 
 /** Dibuja una hoja a cualquier escala (px por mm): sirve para la vista previa y para el PDF. */
 export const drawSheet = paintSheet;
@@ -102,12 +108,13 @@ export const sheetsPdf = async (stamps: readonly Stamp[], press: Press): Promise
 const n = (v: number) => String(Math.round(v * 1000) / 1000);
 
 export const cutSvg = (stamps: readonly Stamp[], shift: Spot): string => {
-  const slots = stamps[0] ? slotsOf(stamps[0].shape.side).map((s) => printedAt(s, shift)) : [];
+  const slots = stamps[0] ? slotsFor(stamps[0].shape).map((s) => printedAt(s, shift)) : [];
   const shapes = stamps
     .map(({ shape }, i) => {
       const { side, round } = shape;
       const [x, y] = slots[i];
       const r = radiusAt(shape, side);
+      if (shape.heart) return `<path d="${heartD(side, x + side / 2, y + tallOf(shape) / 2, n, shape.face)}"/>`;
       return round
         ? `<circle cx="${n(x + side / 2)}" cy="${n(y + side / 2)}" r="${n(side / 2)}"/>`
         : `<rect x="${n(x)}" y="${n(y)}" width="${n(side)}" height="${n(side)}"${r ? ` rx="${n(r)}" ry="${n(r)}"` : ''}/>`;

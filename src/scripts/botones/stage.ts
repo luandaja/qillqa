@@ -262,15 +262,15 @@ function outline(l: Layer, color: string, dash: number[]) {
 const SNAP_PX = 7;
 function snapMove(l: Layer, x: number, y: number) {
   const tol = SNAP_PX / view.zoom;
-  const F = shape().face / 2;
-  const inner = F - print.safe;
+  const F = shape().face / 2, FY = F * (shape().tall ?? 1);
+  const inner = F - print.safe, innerY = FY - print.safe;
   const { w, h } = boxOf(l);
   const straight = l.rot % 90 === 0;
   const hw = straight ? (l.rot % 180 === 0 ? w : h) / 2 : 0;
   const hh = straight ? (l.rot % 180 === 0 ? h : w) / 2 : 0;
   const others = S.d.layers.filter((o) => o !== l && !o.hidden);
   const lines = [0, -F, F, -inner, inner, ...others.map((o) => o.x)];
-  const linesY = [0, -F, F, -inner, inner, ...others.map((o) => o.y)];
+  const linesY = [0, -FY, FY, -innerY, innerY, ...others.map((o) => o.y)];
   snapLines = {};
   const best = (v: number, half: number, targets: number[]) => {
     let pick: { v: number; line: number } | undefined;
@@ -292,19 +292,19 @@ function snapMove(l: Layer, x: number, y: number) {
 /** Imán para una caja (varias capas): su centro o sus bordes contra el centro, la cara y la zona segura. */
 function snapBox(cx: number, cy: number, hw: number, hh: number): Pt {
   const tol = SNAP_PX / view.zoom;
-  const F = shape().face / 2;
-  const inner = F - print.safe;
-  const lines = [0, -F, F, -inner, inner];
+  const F = shape().face / 2, FY = F * (shape().tall ?? 1);
+  const inner = F - print.safe, innerY = FY - print.safe;
+  const lines = [0, -F, F, -inner, inner], linesY = [0, -FY, FY, -innerY, innerY];
   snapLines = {};
-  const best = (v: number, half: number) => {
+  const best = (v: number, half: number, targets = lines) => {
     let pick: { d: number; v: number; line: number } | undefined;
-    for (const t of lines) for (const off of [0, -half, half]) {
+    for (const t of targets) for (const off of [0, -half, half]) {
       const d = Math.abs(v + off - t);
       if (d < tol && (!pick || d < pick.d)) pick = { d, v: t - off, line: t };
     }
     return pick;
   };
-  const bx = best(cx, hw), by = best(cy, hh);
+  const bx = best(cx, hw), by = best(cy, hh, linesY);
   if (bx) { cx = bx.v; snapLines.x = bx.line; }
   if (by) { cy = by.v; snapLines.y = by.line; }
   return [cx, cy];

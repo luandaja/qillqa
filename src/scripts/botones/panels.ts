@@ -1,9 +1,10 @@
 // Barra lateral: plantillas, texto, fotos, elementos · fondo y marco, paletas · capas. «Mis botones» se abre desde la barra de arriba.
 import { openShare } from './share-ui';
 import { luma } from '../../lib/botones/color';
-import { SHAPES, type ShapeId } from '../../lib/botones/config';
+import { SHAPES, shapeClass, type ShapeId } from '../../lib/botones/config';
 import { FIGURES, FRAMES, newFrame, type FrameId, PATTERNS, PATTERNS_C, newDesign, newShape, newText, uid, type Background, type Design, type FigureId, type PatternId, type TextLayer } from '../../lib/botones/model';
-import { TEMPLATES, fromTemplate } from '../../lib/botones/templates';
+import { framesFit } from '../../lib/botones/frames';
+import { TEMPLATES, fitsIn, fitsLabel, fitsOf, fromTemplate } from '../../lib/botones/templates';
 import { S, addDesign, bitmaps, buttons, commit, ensurePhoto, ensurePhotos, esc, forgetPhoto, importPhoto, layer, on, open, photoLibrary, pickedIds, removeWithUndo, say, select, selectMany, shape, templates, toast, undo } from './state';
 import { ACTIONS, addAsset, addLayer, isAsset, nameOf, placePhoto, reorder, swapAsset, toggle } from './ops';
 import { ASSETS, PACKS, assetUrl, type Asset, type AssetPack } from '../../lib/botones/assets';
@@ -110,34 +111,77 @@ function chipRow(label: string, values: string[], current: string, pick: (v: str
   return row;
 }
 
+/** Solo los filtros que tienen algo para la forma actual (con «Ver las que no caben», todos); el elegido siempre queda. */
 function drawStyles() {
   const box = $('[data-template-styles]');
+  const here = TEMPLATES.filter((t) => showAll || fitsIn(t, S.d.shape));
+  const keep = (all: string[], used: Set<string | undefined>, now: string) => all.filter((v) => used.has(v) || v === now);
+  const occs = keep(OCCASIONS, new Set(here.filter((t) => style === ALL || t.style === style).map(occasionOf)), occasion);
+  const styles = keep(STYLES, new Set(here.filter((t) => occasion === ALL || occasionOf(t) === occasion).map((t) => t.style)), style);
   box.replaceChildren(
-    ...(OCCASIONS.length ? [chipRow('Ocasión', OCCASIONS, occasion, (v) => (occasion = v))] : []),
-    chipRow('Estilo', STYLES, style, (v) => (style = v)),
+    ...(occs.length ? [chipRow('Ocasión', occs, occasion, (v) => (occasion = v))] : []),
+    chipRow('Estilo', styles, style, (v) => (style = v)),
   );
+}
+
+let showAll = false;
+
+/** Dónde abrir una plantilla que no cabe en la forma actual: la de medida más parecida (primero la misma familia). */
+function bestShape(t: (typeof TEMPLATES)[number]): ShapeId {
+  const now = SHAPES[S.d.shape];
+  const cost = (x: ShapeId) => Math.abs(SHAPES[x].face - now.face) + (SHAPES[x].family === now.family ? 0 : 100);
+  return [...fitsOf(t)].sort((a, b) => cost(a) - cost(b))[0];
+}
+
+/** Por qué no sale en la forma actual, en corto (marca) y en largo (aviso al abrirla en otra). */
+function whyNot(t: (typeof TEMPLATES)[number]) {
+  const sh = SHAPES[S.d.shape];
+  if (t.fits) { const where = fitsLabel(t); const tag = where.startsWith('Solo') ? where : `Solo ${where}`; return { tag, long: `es para ${tag.replace(/^Solo /, '').toLowerCase()}` }; }
+  if (sh.heart) return { tag: 'Sin versión corazón', long: 'no tiene versión corazón' };
+  return { tag: `Letra chica en ${sh.mm}`, long: `en ${sh.mm} la letra no se leería` };
 }
 
 function drawTemplates() {
   const groups = $('[data-templates]');
   groups.innerHTML = '';
-  const fits = (t: (typeof TEMPLATES)[number]) => occasion === ALL || occasionOf(t) === occasion;
+  const byOccasion = (t: (typeof TEMPLATES)[number]) => occasion === ALL || occasionOf(t) === occasion;
+  const here = S.d.shape, sh = SHAPES[here];
+  const pool = TEMPLATES.filter(byOccasion);
+  const fitting = pool.filter((t) => fitsIn(t, here));
+  const rest = pool.length - fitting.length;
+  // resumen de la forma: cuántas caben y, si faltan, el interruptor para ver las demás
+  const head = $('[data-templates-fit]');
+  head.innerHTML = '';
+  head.append(Object.assign(document.createElement('span'), { textContent: `${fitting.length} para ${sh.label.toLowerCase()} ${sh.mm}.` }));
+  if (rest) {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'enlace', textContent: showAll ? 'Ocultar las de otras medidas' : `Ver ${rest} de otras medidas` });
+    b.addEventListener('click', () => { showAll = !showAll; drawStyles(); drawTemplates(); $<HTMLButtonElement>('[data-templates-fit] button').focus(); });
+    head.append(' ', b);
+  }
   let shownAny = false;
-  for (const s of style === ALL ? STYLES : [style]) {
-    const list = TEMPLATES.filter((t) => t.style === s && fits(t));
+  for (const st of style === ALL ? STYLES : [style]) {
+    const list = pool.filter((t) => t.style === st && (showAll || fitsIn(t, here)));
     if (!list.length) continue;
     shownAny = true;
-    if (style === ALL) groups.append(Object.assign(document.createElement('h3'), { textContent: s }));
+    if (style === ALL) groups.append(Object.assign(document.createElement('h3'), { textContent: st }));
     const grid = Object.assign(document.createElement('ul'), { className: 'tarjetas' });
     grid.setAttribute('role', 'list');
     for (const t of list) {
-      const d = fromTemplate(t, S.d.shape);
+      const fits = fitsIn(t, here);
+      const at = fits ? here : bestShape(t);
+      const d = fromTemplate(t, at);
       void ensurePhotos([d]);
-      grid.append(card(d, t.name, () => useTemplate(fromTemplate(t, S.d.shape))));
+      const why = fits ? null : whyNot(t);
+      const tag = why ? why.tag : fitsLabel(t);
+      const c = card(d, t.name, () => {
+        void useTemplate(fromTemplate(t, at));
+        if (why) toast(`«${t.name}» ${why.long}: se abrió en ${SHAPES[at].label.toLowerCase()} ${SHAPES[at].mm}.`);
+      }, tag, !fits);
+      grid.append(c);
     }
     groups.append(grid);
   }
-  if (!shownAny) groups.append(Object.assign(document.createElement('p'), { className: 'nota', textContent: 'No hay plantillas con esos filtros.' }));
+  if (!shownAny) groups.append(Object.assign(document.createElement('p'), { className: 'nota', textContent: rest ? `Con esos filtros no hay plantillas para ${sh.mm}.` : 'No hay plantillas con esos filtros.' }));
   const mine = templates();
   const own = $('[data-own-templates]');
   own.innerHTML = '';
@@ -155,14 +199,15 @@ function drawTemplates() {
   }
 }
 
-function card(d: Design, name: string, onPick: () => void) {
+function card(d: Design, name: string, onPick: () => void, tag = '', off = false) {
   const li = document.createElement('li');
-  li.className = 'tarjeta';
+  li.className = off ? 'tarjeta no-cabe' : 'tarjeta';
   const b = Object.assign(document.createElement('button'), { type: 'button', className: 'tarjeta-boton' });
-  b.setAttribute('aria-label', `Usar ${name}`);
+  b.setAttribute('aria-label', `Usar ${name}${tag ? ` (${tag})` : ''}`);
   const pic = thumb(d, 96);
-  pic.className = SHAPES[d.shape].round ? 'redondo' : '';
+  pic.className = shapeClass(d.shape);
   b.append(pic, Object.assign(document.createElement('span'), { textContent: name }));
+  if (tag) b.append(Object.assign(document.createElement('small'), { className: 'tarjeta-marca', textContent: tag }));
   b.addEventListener('click', onPick);
   li.append(b);
   return li;
@@ -474,6 +519,10 @@ function drawFrames() {
   bar.replaceChildren(chipRow('Ocasión', FRAME_TAGS.map(cap), frameTag === ALL ? ALL : cap(frameTag), (v) => (frameTag = v === ALL ? ALL : v.toLowerCase()), drawFrames, 'marcos'));
   const grid = $('[data-frames]');
   grid.innerHTML = '';
+  const fits = framesFit(S.d.shape);
+  bar.hidden = !fits;
+  $('[data-frame-none]').hidden = fits;
+  if (!fits) return;
   const now = S.d.frame?.id;
   const ids = FRAME_IDS.filter((id) => frameTag === ALL || FRAMES[id].tags.includes(frameTag) || FRAMES[id].tags.includes('todo'));
   const pick = (id: FrameId | null) => {
@@ -632,12 +681,12 @@ function drawLibrary() {
     const openBtn = Object.assign(document.createElement('button'), { type: 'button', className: 'boton-abrir' });
     openBtn.setAttribute('aria-label', `Abrir ${x.name}`);
     const pic = thumb(x, 52);
-    if (SHAPES[x.shape].round) pic.className = 'redondo';
+    pic.className = shapeClass(x.shape);
     openBtn.append(pic);
     openBtn.addEventListener('click', () => open(x.id));
     const info = document.createElement('span');
     info.className = 'boton-texto';
-    info.innerHTML = `<span class="boton-nombre">${esc(x.name)}</span><span class="boton-meta mono">${x.draft ? 'sin cambios · no se guarda' : `×${x.qty} · ${SHAPES[x.shape].label}`}</span>`;
+    info.innerHTML = `<span class="boton-nombre">${esc(x.name)}</span><span class="boton-meta mono">${x.draft ? 'sin cambios · no se guarda' : `×${x.qty} · ${SHAPES[x.shape].label} ${SHAPES[x.shape].mm}`}</span>`;
     const pick = document.createElement('label');
     pick.className = 'boton-elegir';
     if (!x.draft) {
@@ -708,7 +757,10 @@ function draw() {
   }, 60);
 }
 
+// al cambiar de forma o medida: plantillas y marcos se rehacen para la nueva
+let shapeShown = S.d?.shape;
 on(['change', 'select'], () => {
+  if (S.d.shape !== shapeShown) { shapeShown = S.d.shape; if (tab === 'plantillas' || tab === 'fondo') { draw(); return; } }
   if (tab === 'capas') drawLayers();
   else if (tab === 'fotos') drawPhotos();
   // marcos: solo la marca del elegido; las miniaturas se rehacen al guardar

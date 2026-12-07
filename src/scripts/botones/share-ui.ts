@@ -1,5 +1,5 @@
 // Compartir y recibir botones: el diálogo que arma el enlace/código y el que lo abre (desde `#c=` o pegado).
-import { SHAPES } from '../../lib/botones/config';
+import { shapeClass } from '../../lib/botones/config';
 import type { Design } from '../../lib/botones/model';
 import {
   LINK_MAX, ShareError, decodeDesigns, encodeDesigns, hasPhotos, shareable, shareLink, shareText, type ShareProblem,
@@ -23,7 +23,7 @@ async function preview(ul: HTMLElement, list: Design[]) {
   await Promise.all([ensureFonts(list), ensurePhotos(list)]).catch(() => {});
   for (const d of list.slice(0, PREVIEW_MAX)) {
     const li = document.createElement('li');
-    if (!SHAPES[d.shape].round) li.className = 'cuadrado';
+    li.className = shapeClass(d.shape);
     li.append(faceThumb(d, 144));
     li.insertAdjacentHTML('beforeend', `<span>${esc(d.name)}</span>`);
     ul.append(li);

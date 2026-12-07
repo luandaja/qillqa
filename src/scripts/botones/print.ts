@@ -1,8 +1,8 @@
 // Imprimir: copias por botón, vista de las hojas, PDF A4, corte Cricut y PNG.
-import { SHAPES, print, shapePath, type ShapeId } from '../../lib/botones/config';
+import { SHAPES, heartMargin, print, setHeartMargin, shapeClass, shapePath, type ShapeId } from '../../lib/botones/config';
 import { paint, type Design } from '../../lib/botones/model';
 import { cutDownload, drawSheet, perSheet, sheetsOf, sheetsPdf, type Press, type Stamp } from '../../lib/botones/sheet';
-import { S, buttons, commit, downloadBlob, ensureFonts, ensurePhotos, esc, on, removeWithUndo, sources, toBlob } from './state';
+import { S, buttons, commit, emit, downloadBlob, ensureFonts, ensurePhotos, esc, on, removeWithUndo, sources, toBlob } from './state';
 import { thumb } from './thumbs';
 import * as store from '../../lib/botones/store';
 
@@ -17,12 +17,19 @@ const press: Press = { cut: true, tone: true, shift: [0, 0], ...JSON.parse(local
 const listOf = () => buttons().filter((x) => x.shape === kind && x.qty > 0);
 const stampsOf = (list: Design[]): Stamp[] =>
   list.flatMap((x) => Array.from({ length: x.qty }, () => ({ shape: SHAPES[x.shape], paint: (ctx: CanvasRenderingContext2D, s: number) => paint(ctx, x, s, sources) })));
-const fileBase = () => `qillqa-botones-${kind === 'round' ? 'circulares' : 'cuadrados'}`;
+const FILE: Record<ShapeId, string> = { square: 'cuadrados', round: 'circulares-58', round37: 'circulares-37', round25: 'circulares-25', heart: 'corazones' };
+const fileBase = () => `qillqa-botones-${FILE[kind]}`;
 
 export function openPrint() {
   kind = S.d.shape;
   page = 0;
-  dlg.querySelectorAll<HTMLInputElement>('[name="hoja-forma"]').forEach((r) => (r.checked = r.value === kind));
+  // una hoja por forma: solo salen las formas que tienen botones (y la del abierto)
+  const used = new Set([kind, ...buttons().map((x) => x.shape)]);
+  dlg.querySelectorAll<HTMLInputElement>('[name="hoja-forma"]').forEach((r) => {
+    r.checked = r.value === kind;
+    r.closest('label')!.hidden = !used.has(r.value as ShapeId);
+  });
+  $<HTMLInputElement>('[data-heart-margin]', dlg).value = String(heartMargin());
   dlg.querySelectorAll<HTMLInputElement>('[data-press]').forEach((el) => {
     const k = el.dataset.press!;
     if (k === 'x' || k === 'y') el.value = String(press.shift[k === 'x' ? 0 : 1]);
@@ -35,6 +42,7 @@ export function openPrint() {
 
 function draw() {
   idsShown = idsNow();
+  $('[data-heart-cut]', dlg).hidden = kind !== 'heart';
   const all = buttons().filter((x) => x.shape === kind);
   const list = $('[data-print-list]', dlg);
   list.innerHTML = '';
@@ -42,7 +50,7 @@ function draw() {
     const li = document.createElement('li');
     li.className = 'copia';
     const pic = thumb(x, 40);
-    if (SHAPES[x.shape].round) pic.className = 'redondo';
+    pic.className = shapeClass(x.shape);
     li.innerHTML = `<span class="copia-nombre">${esc(x.name)}</span>
       <span class="paso"><button type="button" data-step="-1" aria-label="Una copia menos de ${esc(x.name)}">−</button>
       <input type="number" min="0" max="240" value="${x.qty}" inputmode="numeric" aria-label="Copias de ${esc(x.name)}" />
@@ -69,6 +77,12 @@ function draw() {
 let timer = 0;
 function sheet() {
   clearTimeout(timer);
+  // copias por forma en las pestañas: con medidas mezcladas se ve qué falta imprimir
+  dlg.querySelectorAll<HTMLInputElement>('[name="hoja-forma"]').forEach((r) => {
+    const n = buttons().filter((x) => x.shape === r.value).reduce((s, x) => s + x.qty, 0);
+    r.closest('label')!.querySelector('[data-count]')!.textContent = n ? String(n) : '';
+  });
+
   timer = window.setTimeout(async () => {
     const stamps = stampsOf(listOf());
     const per = perSheet(SHAPES[kind]);
@@ -112,6 +126,13 @@ dlg.querySelectorAll<HTMLInputElement>('[data-press]').forEach((el) => el.addEve
   localStorage.setItem(PRESS_KEY, JSON.stringify(press));
   sheet();
 }));
+$<HTMLInputElement>('[data-heart-margin]', dlg).addEventListener('change', (e) => {
+  const el = e.target as HTMLInputElement;
+  setHeartMargin(Number(el.value.replace(',', '.')));
+  el.value = String(heartMargin());
+  sheet();
+  emit('change'); // el lienzo y las miniaturas usan el corte nuevo
+});
 dlg.querySelectorAll<HTMLButtonElement>('[data-page]').forEach((b) => b.addEventListener('click', () => { page += Number(b.dataset.page); sheet(); }));
 
 $('[data-fill]', dlg).addEventListener('click', () => {

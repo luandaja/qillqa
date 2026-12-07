@@ -1,5 +1,5 @@
 // Miniaturas que comparten paneles, inspector e imprimir: botones, fondos, figuras y fotos filtradas.
-import { SHAPES, shapePath } from '../../lib/botones/config';
+import { SHAPES, shapeClass, shapePath } from '../../lib/botones/config';
 import { applyFilter, figurePath, figureSize, newDesign, paint, type Background, type Design, type Filter, type FigureId } from '../../lib/botones/model';
 import { S, bitmaps, ensureFonts, ensurePhotos, hooks, saved, sources, toBlob } from './state';
 import * as store from '../../lib/botones/store';
@@ -56,7 +56,7 @@ export async function backfillThumbs() {
 /** Solo un fondo, con la forma del botón abierto. */
 export function backThumb(bg: Background, shape: Design['shape'], px: number) {
   const c = thumb({ ...newDesign(shape), layers: [], bg }, px);
-  if (SHAPES[shape].round) c.className = 'redondo';
+  c.className = shapeClass(shape);
   return c;
 }
 
