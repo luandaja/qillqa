@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>tomatodo-recto</title>
+<script type="module">
+// Botella delgada y recta, de hombro redondeado y tapa rosca estriada.
+import { vaso } from '../comun/vaso.js';
+
+const glsl = /* glsl */ `
+const vec3 CAJA0 = vec3(-38, -0.5, -38), CAJA1 = vec3(38, 272, 38);
+const vec3 ABSORCION = vec3(0.03);
+
+float mapa(vec3 p, out int id) {
+  vec2 c = vec2(length(p.xz), p.y); float d, e; id = CUERPO;
+  d = esquina(vec2(c.x - 36.5, abs(p.y - 115.0) - 109.4), p.y > 100.0 ? 13.0 : 1.4);
+  d = smin(d, torno(c, 205.0, 230.0, 26.5, 1.0), 9.0);
+  e = torno(c, 0.0, 9.0, 35.0, 1.8); if (e < d) { d = e; id = ACERO; }
+  if (p.y > 200.0) {
+    e = torno(c, 210.0, 234.5, 25.6, 1.0); if (e < d) { d = e; id = ACERO; }
+    e = torno(c, 230.0, 237.0, 24.6, 0.4); if (e < d) { d = e; id = OSCURO; }
+    // tapa rosca: estrías suaves en el costado, disco de acero arriba
+    float a = atan(p.z, p.x), f = smoothstep(238.0, 241.0, p.y) * (1.0 - smoothstep(259.0, 262.0, p.y));
+    e = torno(c, 235.8, 268.0, 28.4 - 0.55 * f * (0.5 + 0.5 * cos(a * 54.0)), 3.0) * 0.8;
+    e = smax(e, -torno(c, 266.6, 290.0, 21.5, 0.5), 0.8); if (e < d) { d = e; id = TAPA; }
+    e = torno(c, 262.0, 267.2, 20.9, 0.5); if (e < d) { d = e; id = ACERO; }
+  }
+  return d;
+}
+#define materialTapa(id, m) { m.dif = vec3(0.90, 0.90, 0.89); m.pasa = 0.3; m.a = vec2(0.07); m.f0 = vec3(0.045); }
+`;
+
+window.escena = vaso({
+  glsl,
+  camara: [0, 450, 1400],
+  cuadro: [-80, -34, 100, 279],
+  zona: [12, 208],
+  malla: { ref: 73, centro: 110, radio: () => 36.5, uMax: 0.78, alto: 196, grid: [33, 21] },
+  prueba: { mm: [58, 130], dv: 0 },
+});
+</script>

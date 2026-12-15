@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>SUV compacta, vista trasera</title>
+<script type="module">
+  import { autoEscena } from '../comun/auto.js';
+  window.escena = autoEscena({
+    geo: 'auto-suv.glsl',
+    ref: 1800,                          // ancho del auto, mm
+    camara: [0, 1180, 8200],
+    encuadre: [-940, -105, 940, 1690],  // mm en el plano z = 0: x0, y0, x1, y1
+    marco: 45,                          // ancho de la serigrafía negra
+    luneta: { y0: 1127, y1: 1485, semi: 576 },   // vidrio visible: bordes al centro y medio ancho abajo
+    parachoques: { y0: 572, domain: [-.36, -.04, .36, .04], zona: { ancho: 1200, alto: 125 } },
+  });
+</script>

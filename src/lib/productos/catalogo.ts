@@ -84,11 +84,12 @@ const cup = (id: string, label: string, scene: string, diameter: number, front: 
   scene: { frente: scene, nombre: scene },
 });
 const GLASS = '#30383c';
-/** `glass` = luneta visible [ancho abajo, alto al centro]. */
+/** `glass` = luneta [ancho abajo, alto al centro siguiendo el vidrio, que en el sedán va muy echado]. */
 const car = (id: string, label: string, scene: string, width: number, glass: [number, number], band: [number, number], corner: number, bumper: [number, number]): Size => ({
   id, label, ref: { main: glass[0], parachoques: width },
   zones: {
-    banda: { w: band[0], h: band[1], x: 0, y: -glass[1] + 45 + band[1] / 2, ground: GLASS },
+    // más abajo del alerón, que le haría sombra
+    banda: { w: band[0], h: band[1], x: 0, y: -glass[1] + 85 + band[1] / 2, ground: GLASS },
     esquina: { w: corner, h: corner, x: glass[0] * 0.3, y: -glass[1] * 0.5, ground: GLASS },
     parachoques: { w: bumper[0], h: bumper[1], x: 0, y: 0, mesh: 'parachoques' },
   },
@@ -138,11 +139,11 @@ export const PRODUCTS: Record<ProductId, Product> = {
     id: 'auto', label: 'Auto', plural: 'Autos', worn: 'En el auto', sizeAlone: true, fresh: 'Nuevo vinil de auto', sizeLabel: 'Modelo', techs: ['exterior'],
     zones: { banda: 'Luneta', esquina: 'Esquina', parachoques: 'Parachoques' },
     sizes: [
-      car('coolray', 'Geely Coolray', 'auto-suv', 1800, [1080, 400], [580, 100], 150, [300, 90]),
-      car('gx3', 'Geely GX3 Pro', 'auto-suv', 1760, [1050, 390], [560, 100], 150, [280, 90]),
-      car('azkarra', 'Geely Azkarra', 'auto-suv', 1831, [1100, 420], [600, 110], 160, [300, 90]),
-      car('okavango', 'Geely Okavango', 'auto-suv', 1900, [1140, 440], [620, 110], 160, [320, 100]),
-      car('emgrand', 'Geely Emgrand', 'auto-sedan', 1820, [1150, 420], [600, 90], 140, [300, 90]),
+      car('coolray', 'Geely Coolray', 'auto-suv', 1800, [1080, 370], [580, 100], 150, [300, 90]),
+      car('gx3', 'Geely GX3 Pro', 'auto-suv', 1760, [1050, 360], [560, 100], 150, [280, 90]),
+      car('azkarra', 'Geely Azkarra', 'auto-suv', 1831, [1100, 375], [600, 110], 160, [300, 90]),
+      car('okavango', 'Geely Okavango', 'auto-suv', 1900, [1140, 390], [620, 110], 160, [320, 100]),
+      car('emgrand', 'Geely Emgrand', 'auto-sedan', 1820, [1150, 535], [600, 90], 140, [300, 90]),
     ],
     colorLabel: 'Color del auto',
     colors: [['#e9eaec', 'Blanco'], ['#a9adb3', 'Plata'], ['#25282d', 'Negro'], ['#8f1d27', 'Rojo'], ['#27446f', 'Azul'], ['#5d6167', 'Gris']],

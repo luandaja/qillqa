@@ -1,0 +1,72 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>tomatodo-asa</title>
+<script type="module">
+// Tomatodo térmico grande: cuerpo cónico, base angosta de portavasos, asa a la derecha, tapa giratoria y sorbete.
+import { vaso } from '../comun/vaso.js';
+
+const glsl = /* glsl */ `
+const vec3 CAJA0 = vec3(-52, -0.5, -52), CAJA1 = vec3(106, 343, 52);
+const vec3 ABSORCION = vec3(0.030, 0.022, 0.020);
+const vec2 ASA_DIR = vec2(0.9613, 0.2756);   // asa girada 16° hacia la cámara
+float radio(float y) { return 45.0 + 4.5 * (y - 85.0) / 170.0; }
+
+float asa(vec3 p, float r, out float goma) {
+  goma = 1e3;
+  vec3 q = vec3(dot(p.xz, ASA_DIR), p.y - 170.0, dot(p.xz, vec2(-ASA_DIR.y, ASA_DIR.x)));
+  if (q.x < 30.0) return 30.0 - q.x + 6.0;
+  float cx = q.x - 0.06 * q.y;                                         // sigue la inclinación del cuerpo
+  float s = caja2(vec2(cx - 58.0, q.y), vec2(34.0, 55.0), 24.0);       // línea media de la correa
+  float boca = 1.0 - smoothstep(48.0, 66.0, cx);                            // se ensancha al llegar al cuerpo
+  float d = esquina(vec2(abs(s) - 5.8 - 1.2 * boca, abs(q.z) - 12.5 - 2.5 * boca), 4.8);
+  // placas que abrazan el cuerpo, al ras de la correa por fuera
+  float m = esquina(vec2(abs(q.z) - 15.5, abs(abs(q.y) - 53.5) - 9.5), 8.0);
+  m = esquina(vec2(r - radio(p.y) - 2.4, m), 1.4);
+  d = smin(d, m, 9.0);
+  float g = s + 5.5 - 1.8 * (1.0 - smoothstep(66.0, 80.0, cx));          // se hunde en la correa hacia las puntas
+  goma = esquina(vec2(esquina(vec2(abs(g) - 1.2, abs(q.z) - 8.6), 1.1), 66.0 - cx), 1.0);   // forro interior del agarre
+  return d * 0.85;
+}
+const vec2 HUECO = vec2(-16.5, -5.5);   // por donde entra el sorbete
+float tapa(vec3 p, vec2 c, out int id) {
+  float d = torno(c, 256.5, 267.0, 47.6, 2.4); id = TAPA;
+  d = smax(d, -torno(c, 263.4, 290.0, 43.4, 0.8), 1.2);                // borde y bandeja
+  float g = torno(c, 260.0, 266.2, 42.2, 1.6);                         // disco giratorio
+  vec2 e = normalize(-HUECO), b = vec2(dot(p.xz, e), dot(p.xz, vec2(-e.y, e.x)));
+  g = smin(g, caja3(vec3(b.x, p.y - 264.0, b.y), vec3(31.0, 6.2, 11.0), 4.2), 3.0);               // puente para girarlo
+  g = smax(g, -caja3(vec3(b.x - 17.0, p.y - 271.0, b.y), vec3(8.0, 3.6, 5.5), 3.0), 1.2);         // boca para beber
+  float h = length(p.xz - HUECO);
+  g = smax(g, 6.6 - h, 1.4);
+  if (g < d) { d = g; id = TAPA2; }
+  g = length(vec2(h - 6.5, p.y - 269.8)) - 1.25; if (g < d) { d = g; id = OSCURO; }               // empaque del sorbete
+  return d;
+}
+float mapa(vec3 p, out int id) {
+  vec2 c = vec2(length(p.xz), p.y); float d, e; id = CUERPO;
+  d = esquina(vec2(c.x - radio(p.y), abs(p.y - 167.5) - 83.0), p.y > 150.0 ? 1.0 : 6.0);
+  d = smin(d, torno(c, 6.2, 110.0, 37.5 - 0.010 * (85.0 - min(p.y, 85.0)), 1.4), 7.0);
+  e = torno(c, 0.0, 9.0, 36.1, 1.8); if (e < d) { d = e; id = ACERO; }
+  e = torno(c, 246.0, 255.2, 48.75, 1.5); if (e < d) { d = e; id = ACERO; }
+  if (p.y > 235.0) {
+    e = torno(c, 250.0, 257.5, 47.0, 0.4); if (e < d) { d = e; id = OSCURO; }
+    int k; e = tapa(p, c, k); if (e < d) { d = e; id = k; }
+    if (!gSinVidrio) { // sorbete: tubo de pared real, apenas inclinado
+      vec3 q = p - vec3(HUECO.x, 262.0, HUECO.y); q.x += 0.055 * q.y; q.z += 0.02 * q.y; float l = length(q.xz);
+      e = esquina(vec2(abs(l - 4.65) - 0.75, abs(q.y - 39.0) - 39.0), 0.5); if (e < d) { d = e; id = VIDRIO; }
+    }
+  }
+  float g; e = asa(p, c.x, g); if (e < d) { d = e; id = ASA; } if (g < d) { d = g; id = GOMA; }
+  return d;
+}
+#define materialTapa(id, m) { m.dif = id == TAPA ? vec3(0.90, 0.90, 0.89) : vec3(0.93, 0.93, 0.92); m.pasa = 0.35; m.a = vec2(0.07); m.f0 = vec3(0.045); }
+`;
+
+window.escena = vaso({
+  glsl,
+  camara: [0, 500, 1450],
+  cuadro: [-96, -34, 132, 351],
+  zona: [91.5, 250],
+  malla: { ref: 94.5, centro: 170, radio: (y) => 45 + 4.5 * (y - 85) / 170, uMax: 0.78, alto: 170, grid: [33, 21] },
+  prueba: { mm: [76, 110], dv: 0 },
+});
+</script>

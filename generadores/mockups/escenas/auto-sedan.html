@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Sedán compacto, vista trasera</title>
+<script type="module">
+  import { autoEscena } from '../comun/auto.js';
+  window.escena = autoEscena({
+    geo: 'auto-sedan.glsl',
+    ref: 1820,
+    camara: [0, 1235, 10000],
+    encuadre: [-950, -105, 950, 1545],
+    marco: 42,
+    luneta: { y0: 1104, y1: 1386, semi: 582 },
+    parachoques: { y0: 562, domain: [-.36, -.042, .36, .042], zona: { ancho: 1200, alto: 130 } },
+  });
+</script>
