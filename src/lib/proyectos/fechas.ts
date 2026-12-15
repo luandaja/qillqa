@@ -28,6 +28,8 @@ const DATES: Partial<Record<Occasion, Rule>> = {
   Carnaval: (y) => fromEaster(y, -49),
   'San Valentín': on(2, 14),
   'Día de la Mujer': on(3, 8),
+  // a mediados de marzo: el día exacto lo fija el ministerio cada año
+  'Vuelta a clases': (y) => { const first = new Date(y, 2, 1).getDay(); return new Date(y, 2, 1 + ((8 - first) % 7) + 14); },
   'Cruz Velacuy': on(5, 3),
   'Día de la Madre': sunday(2, 5),
   // jueves, sesenta días después de Pascua

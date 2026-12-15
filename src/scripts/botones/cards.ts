@@ -3,6 +3,7 @@ import type { Design } from '../../lib/botones/model';
 import { hasScene } from '../../lib/mockups/producto';
 import { slug } from '../../lib/texto';
 import { surfaceClass } from '../../lib/productos/superficies';
+import { loadFonts } from './state';
 import { productThumb, thumb } from './thumbs';
 
 /** El filtro que no filtra. */
@@ -36,10 +37,12 @@ export function card(d: Design, name: string, onPick: () => void, tag = '', off 
   li.className = off ? 'tarjeta no-cabe' : 'tarjeta';
   const b = Object.assign(document.createElement('button'), { type: 'button', className: 'tarjeta-boton' });
   b.setAttribute('aria-label', `Usar ${name}${tag ? ` (${tag})` : ''}`);
-  const pic = thumb(d, 96);
-  pic.className = surfaceClass(d.shape);
+  const draw = () => Object.assign(thumb(d, 96), { className: surfaceClass(d.shape) });
+  const pic = draw();
   b.append(pic, Object.assign(document.createElement('span'), { textContent: name }));
   if (hasScene(d)) void productThumb(d, 132, () => pic.isConnected).then((c) => { c.className = 'puesto'; pic.replaceWith(c); }).catch(() => {});
+  // una letra que recién llega: sin esto la miniatura se quedaría con la de reemplazo
+  else void loadFonts([d]).then((late) => { if (late && pic.isConnected) pic.replaceWith(draw()); });
   if (tag) b.append(Object.assign(document.createElement('small'), { className: 'tarjeta-marca', textContent: tag }));
   b.addEventListener('click', onPick);
   li.append(b);

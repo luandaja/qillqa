@@ -190,7 +190,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
       <section data-panel="capas" hidden>
         <h2>Capas</h2>
         <ol class="capas" role="list" data-layers></ol>
-        <p class="nota">Mayús + clic elige varias; ⌘G las agrupa. <button type="button" class="enlace" data-open-keys>Todos los atajos</button> (tecla <kbd>?</kbd>).</p>
+        <p class="nota con-teclado">Mayús + clic elige varias; ⌘G las agrupa. <button type="button" class="enlace" data-open-keys>Todos los atajos</button> (tecla <kbd>?</kbd>).</p>
       </section>
 
       <section data-panel="botones" hidden>
@@ -559,6 +559,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .riel button:hover, .riel-enlace:hover { color: var(--chrome-ink); background: var(--chrome-2); }
   .riel button[aria-pressed='true'] { color: var(--ink); background: var(--paper); }
   .riel button:focus-visible, .riel-enlace:focus-visible { outline: 2px solid var(--cantuta-soft); outline-offset: -2px; }
+  .riel button[aria-pressed='true']:focus-visible { outline-color: var(--cantuta); }
   /* sobre la barra oscura el rojo no alcanza a verse */
   .arriba :is(a, button, input):focus-visible { outline: 2px solid var(--cantuta-soft); outline-offset: 1px; }
   .editor ::placeholder { color: var(--muted); opacity: 1; }
@@ -1008,16 +1009,24 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
     /* el lienzo y las pestañas quedan fijos; debajo, un panel o los ajustes, no uno tras otro */
     .riel { position: sticky; top: 45dvh; z-index: 3; flex-direction: row; overflow-x: auto; padding: 4px; border-right: 0; scrollbar-width: none; }
     .editor:has(> .panel:not([hidden])) > .inspector { display: none; }
-    .riel button, .riel-enlace { min-width: 64px; padding-inline: 6px; white-space: nowrap; }
+    .riel button, .riel-enlace { flex: none; width: auto; min-width: 64px; padding-inline: 10px; white-space: nowrap; }
+    /* con el dedo la fila se desliza sola: la barra solo estorba, y el resumen va al final para que se vean antes las plantillas */
+    .filtros.desliza .estilos { scrollbar-width: none; padding-bottom: 2px; }
+    [data-panel='plantillas']:not([hidden]) { display: flex; flex-direction: column; }
+    [data-panel='plantillas'] > [data-templates-fit] { order: 1; margin-top: var(--s4); }
+    [data-panel='plantillas'] > [data-templates] ~ * { order: 2; }
     .riel-enlace { margin-top: 0; }
     /* «Ajustes» es la vuelta al inspector: no se va al deslizar las pestañas */
-    .riel [data-tab='ajustes'] { position: sticky; left: 0; z-index: 1; box-shadow: 0 0 0 4px var(--chrome), 5px 0 0 4px var(--chrome-2); }
-    .riel [data-tab='ajustes'][aria-pressed='false'] { background: var(--chrome); }
+    .riel [data-tab='ajustes'] { position: sticky; left: 4px; z-index: 1; isolation: isolate; margin-right: 8px; background: none; }
+    /* tapa de borde recto: las demás pasan por detrás sin que se vean cortadas en curva */
+    .riel [data-tab='ajustes']::before { content: ''; position: absolute; inset: -4px -5px -4px -12px; z-index: -1; background: var(--chrome); border-right: 1px solid rgb(236 240 232 / 0.22); }
+    .riel [data-tab='ajustes'][aria-pressed='true']::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 10px; background: var(--paper); }
     .tarjetas { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
     .fondos { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
     .assets { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
     .riel-separa { width: 1px; height: auto; margin: 8px 2px; }
-    .panel { width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    /* alto parejo: la barra de arriba puede irse aunque las miniaturas no hayan llegado */
+    .panel { min-height: calc(55dvh - 62px); width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
     .inspector { border-left: 0; }
     .imprimir-cuerpo { grid-template-columns: 1fr; }
     /* la cabecera de la capa (duplicar, borrar) acompaña, debajo de las pestañas */
@@ -1143,6 +1152,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
 
   /* con el dedo: nada de menos de 40 px, y aire entre lo que está al lado */
   @media (pointer: coarse) {
+    .con-teclado { display: none; }
     .arriba .icono, .insp-iconos .icono, .icono { min-width: 40px; min-height: 40px; }
     .boton.chico, .pildora, .estilos button, .fp-chips button, .eleccion.chips label, .num-caja, .ver-todo { min-height: 40px; box-sizing: border-box; }
     .estilos button, .fp-chips button { display: inline-flex; align-items: center; padding-inline: 14px; }

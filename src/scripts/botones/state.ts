@@ -451,12 +451,20 @@ export function forgetPhoto(id: string) {
 /* ---------- fuentes ---------- */
 
 const loadedFonts = new Set<string>();
-export async function ensureFonts(list: Design[]) {
+const fontLoads = new Map<string, Promise<unknown>>();
+/** Trae las letras que falten. Dice si faltaba alguna: lo que se dibujó antes hay que volver a dibujarlo. */
+export async function loadFonts(list: Design[]): Promise<boolean> {
   const wanted = list.flatMap((x) => x.layers.flatMap((l) => (l.type === 'text' ? [`${l.weight} 40px "${l.font}"`] : [])));
-  const fresh = [...new Set(wanted)].filter((f) => !loadedFonts.has(f));
-  if (!fresh.length) return;
-  await Promise.all(fresh.map((f) => document.fonts.load(f).catch(() => [])));
-  fresh.forEach((f) => loadedFonts.add(f));
+  const missing = [...new Set(wanted)].filter((f) => !loadedFonts.has(f));
+  await Promise.all(missing.map((f) => {
+    if (!fontLoads.has(f)) fontLoads.set(f, document.fonts.load(f).catch(() => []).then(() => loadedFonts.add(f)));
+    return fontLoads.get(f);
+  }));
+  return missing.length > 0;
+}
+/** Lo mismo, y avisa a la pantalla para que se redibuje. */
+export async function ensureFonts(list: Design[]) {
+  if (!(await loadFonts(list))) return;
   emit('change');
   emit('library');
 }

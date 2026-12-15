@@ -47,7 +47,11 @@ function show(next: string | null) {
 }
 document.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-tab]');
-  if (b) show(b.dataset.tab === tab ? null : b.dataset.tab!);
+  if (!b) return;
+  show(b.dataset.tab === tab ? null : b.dataset.tab!);
+  // en el teléfono la barra de arriba se va y el panel gana ese alto
+  const stage = $('.escenario');
+  if (narrow.matches && stage.getBoundingClientRect().top > 0) scrollTo({ top: $('.arriba').offsetHeight });
 });
 $('[data-flyout-close]').addEventListener('click', () => show(null));
 
