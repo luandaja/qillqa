@@ -13,6 +13,14 @@ test('fechas que cambian cada año', () => {
   // Pascua: 28 de marzo de 2027 y 16 de abril de 2028
   assert.equal(at('Carnaval', 2027, 1, 1), '7 feb');
   assert.equal(at('Carnaval', 2028, 1, 1), '27 feb');
+  // en 2026 Comadres fue el jueves 12 de febrero y el domingo central, el 15
+  assert.equal(at('Carnaval', 2026, 1, 1), '15 feb');
+  assert.equal(at('Compadres y comadres', 2026, 1, 1), '5 feb');
+  assert.equal(at('Compadres y comadres', 2026, 2, 6), '12 feb');
+  assert.equal(at('Corpus Christi', 2026, 1, 1), '4 jun');
+  assert.equal(at('Corpus Christi', 2027, 1, 1), '27 may');
+  assert.equal(at('Programadores', 2027, 1, 1), '13 sep');
+  assert.equal(at('Programadores', 2028, 1, 1), '12 sep');
 });
 
 test('el mismo día cuenta; al siguiente ya es el otro año', () => {
@@ -24,7 +32,7 @@ test('el mismo día cuenta; al siguiente ya es el otro año', () => {
 
 test('se ordenan por la que viene primero y las sin fecha van al final, en su orden', () => {
   const list = byDate(OCCASIONS, (o) => o, new Date(2026, 11, 15));
-  assert.deepEqual(list.slice(0, 5), ['Navidad', 'Año Nuevo', 'Carnaval', 'San Valentín', 'Día de la Mujer']);
+  assert.deepEqual(list.slice(0, 5), ['Navidad', 'Año Nuevo', 'Compadres y comadres', 'Carnaval', 'San Valentín']);
   assert.deepEqual(list.slice(-7), OCCASIONS.slice(-7));
   assert.equal(byDate(OCCASIONS, (o) => o, new Date(2027, 5, 1))[0], 'Día del Padre');
 });

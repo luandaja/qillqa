@@ -99,4 +99,14 @@ export default [
       { template: 'temp-nav-boton-secreto', label: 'Diego', texts: { Nombre: 'DIEGO' } },
     ],
   },
+  {
+    id: 'ami-grupo-octogonos', name: 'Advertencia del grupo', occasion: 'Grupo de amigos', kind: 'familia',
+    about: 'El octógono de los envases, pero con lo que cada uno trae en exceso.',
+    pieces: [
+      { template: 'reacciones-octogono', label: 'Drama' },
+      { template: 'reacciones-octogono', label: 'Chisme', texts: { Qué: 'CHISME' } },
+      { template: 'reacciones-octogono', label: 'Sueño', texts: { Qué: 'SUEÑO' } },
+      { template: 'reacciones-octogono', label: 'Cafeína', texts: { Qué: 'CAFEÍNA' } },
+    ],
+  },
 ] satisfies Project[];

@@ -7,9 +7,9 @@ export default [
     about: 'La espalda de toda la comparsa, con el nombre y el puesto de cada uno.',
     pieces: [
       { template: 'car-polo-comparsa', label: 'Guía' },
-      { template: 'car-polo-comparsa', label: 'Caja', on: 'polo:l:espalda', texts: { Quién: 'Rodrigo, caja' } },
-      { template: 'car-polo-comparsa', label: 'Coplas', on: 'polo:s:espalda', texts: { Quién: 'Milagros, coplas' } },
-      { template: 'car-polo-comparsa', label: 'Guitarra', on: 'polo:xl:espalda', texts: { Quién: 'Don Julio, guitarra' } },
+      { template: 'car-polo-comparsa', label: 'Tambor', on: 'polo:l:espalda', texts: { Quién: 'Rodrigo, tambor' } },
+      { template: 'car-polo-comparsa', label: 'Quena', on: 'polo:s:espalda', texts: { Quién: 'Milagros, quena' } },
+      { template: 'car-polo-comparsa', label: 'Charango', on: 'polo:xl:espalda', texts: { Quién: 'Don Julio, charango' } },
     ],
   },
   {

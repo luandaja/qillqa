@@ -3,8 +3,8 @@ import { asset, bg, dims, shape, text, type Template } from '../kit';
 
 const plantilla: Template = {
   order: 2,
-  // muñeco de nieve en pleno verano limeño: sangra por abajo a la derecha, gotitas de sudor
-  style: 'Gráfico', occasion: 'Navidad', id: 'stickers-me-derrito', name: '¡Me derrito! (Navidad en Lima)',
+  // muñeco de nieve en la Navidad cusqueña, que es de lluvia y no de nieve: sangra por abajo a la derecha, gotitas de sudor
+  style: 'Gráfico', occasion: 'Navidad', id: 'stickers-me-derrito', name: 'Navidad sin nieve',
   make: (s) => {
     const { round } = dims(s);
     const k = round ? 1.12 : 1;

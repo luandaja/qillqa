@@ -1,7 +1,8 @@
-// Calendario del año (Perú): cuándo cae cada ocasión y cuál viene primero.
+// Calendario del año en el Cusco: cuándo cae cada ocasión y cuál viene primero.
 import type { Occasion } from './ocasiones';
 
-type Rule = (year: number) => Date;
+/** Una fiesta puede tener más de un día (compadres y, a la semana, comadres). */
+type Rule = (year: number) => Date | Date[];
 const on = (month: number, day: number): Rule => (y) => new Date(y, month - 1, day);
 /** El `n`-ésimo domingo del mes. */
 const sunday = (n: number, month: number): Rule => (y) => {
@@ -16,21 +17,32 @@ function easter(y: number) {
   return new Date(y, Math.floor(n / 31) - 1, (n % 31) + 1);
 }
 
+/** Días contados desde el Domingo de Pascua de ese año. */
+const fromEaster = (y: number, days: number) => { const p = easter(y); return new Date(y, p.getMonth(), p.getDate() + days); };
+
 const DATES: Partial<Record<Occasion, Rule>> = {
   Navidad: on(12, 25),
   'Año Nuevo': on(1, 1),
-  // domingo de carnaval: 49 días antes de Pascua
-  Carnaval: (y) => { const p = easter(y); return new Date(y, p.getMonth(), p.getDate() - 49); },
+  // los dos jueves antes del domingo de carnaval
+  'Compadres y comadres': (y) => [fromEaster(y, -59), fromEaster(y, -52)],
+  Carnaval: (y) => fromEaster(y, -49),
   'San Valentín': on(2, 14),
   'Día de la Mujer': on(3, 8),
+  'Cruz Velacuy': on(5, 3),
   'Día de la Madre': sunday(2, 5),
+  // jueves, sesenta días después de Pascua
+  'Corpus Christi': (y) => fromEaster(y, 60),
   'Día del Padre': sunday(3, 6),
   'Día del Cusco': on(6, 24),
   'Día del Maestro': on(7, 6),
+  'Virgen del Carmen': on(7, 16),
   'Fiestas Patrias': on(7, 28),
   'Día del Niño': sunday(3, 8),
+  // el día 256 del año: lo que cabe en un byte
+  Programadores: (y) => new Date(y, 0, 256),
   Primavera: on(9, 23),
   'Halloween y Canción Criolla': on(10, 31),
+  'Todos los Santos': on(11, 1),
 };
 
 const DAY = 86_400_000;
@@ -40,7 +52,7 @@ export interface Next { date: Date; days: number }
 export function nextOf(occasion: string, today: Date): Next | undefined {
   const rule = DATES[occasion as Occasion], now = midnight(today);
   if (!rule) return;
-  const date = [rule(now.getFullYear()), rule(now.getFullYear() + 1)].find((d) => d >= now)!;
+  const date = [rule(now.getFullYear()), rule(now.getFullYear() + 1)].flat().find((d) => d >= now)!;
   return { date, days: Math.round((date.getTime() - now.getTime()) / DAY) };
 }
 

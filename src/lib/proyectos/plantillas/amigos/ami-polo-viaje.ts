@@ -6,8 +6,8 @@ export default {
   product: 'polo', zone: 'espalda', base: '#1f3b6e',
   make: () => ({
     layers: [
-      text('Máncora', { name: 'Destino', font: 'Instrument Serif', size: 96, color: '#f8f8f6', y: -112, maxW: 262 }),
-      text('Viernes: manejar.\nSábado: playa.\nDomingo: negar que se acaba.', { name: 'Itinerario', font: 'Space Grotesk Variable', weight: 700, size: 16.5, color: '#f8f8f6', y: -28, maxW: 250 }),
+      text('Ausangate', { name: 'Destino', font: 'Instrument Serif', size: 96, color: '#f8f8f6', y: -112, maxW: 262 }),
+      text('Día 1: subir.\nDía 2: seguir subiendo.\nDía 3: negar que se acaba.', { name: 'Itinerario', font: 'Space Grotesk Variable', weight: 700, size: 16.5, color: '#f8f8f6', y: -28, maxW: 250 }),
       text('LA QUE MANEJA', { name: 'Quién', font: 'Anton', size: 56, color: '#f3d23b', y: 78, maxW: 262 }),
     ],
   }),
