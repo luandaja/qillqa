@@ -4,6 +4,8 @@ import { shapeOf } from '../../lib/productos/superficies';
 import { assetFile, assetOf, assetUrl, isAssetRef, isIlloAsset } from '../../lib/botones/assets';
 import { applyFilter, composeIllo, fillOf, filterKey, illoParts, newDesign, plainFilter, surfaceFill, surfaced, tinted, uid, upgrade, type IlloParts, type Design, type ImageLayer, type Layer } from '../../lib/botones/model';
 import * as store from '../../lib/botones/store';
+import { isLinked, linkPieces, spread } from '../../lib/proyectos/maestro';
+import { projectById } from '../../lib/proyectos';
 
 export type Ev = 'change' | 'select' | 'open' | 'library' | 'photos' | 'view';
 
@@ -58,21 +60,29 @@ export const pickedIds = () => picked().map((l) => l.id);
 
 /* ---------- historial ---------- */
 
-let undoStack: string[] = [];
-let redoStack: string[] = [];
-let last = '';
+/** Un paso guarda el diseño abierto y las otras piezas de su proyecto: un cambio en el máster las toca todas. */
+type Snap = Map<string, string>;
+let undoStack: Snap[] = [];
+let redoStack: Snap[] = [];
+let last: Snap = new Map();
 let lastGroup = '';
 let lastTime = 0;
 
 export const history = () => ({ undo: undoStack.length > 0, redo: redoStack.length > 0 });
 
-/** El diseño como texto, sin la marca de borrador (para comparar y deshacer). */
-const snap = () => JSON.stringify(S.d, (k, v) => (k === 'draft' ? undefined : v));
+/** El diseño abierto con las otras piezas de su proyecto. */
+export const crew = () => mates(S.d);
+/** Como texto, sin la marca de borrador ni la fecha (para comparar y deshacer). */
+const snap = (): Snap => new Map(crew().map((d) => [d.id, JSON.stringify(d, (k, v) => (k === 'draft' || k === 'updated' ? undefined : v))]));
+/** Ids de las piezas que no son iguales en los dos. */
+const changed = (a: Snap, b: Snap) => [...b.keys()].filter((id) => a.get(id) !== b.get(id));
 
 /** Guarda un paso. Los cambios seguidos con el mismo `group` en menos de 1 s cuentan como uno. */
 export function commit(group = '') {
-  const now = snap();
-  if (now !== last) {
+  const list = crew(), was = last.get(S.d.id);
+  if (list.length > 1 && was) spread(JSON.parse(was), S.d, list.filter((d) => d !== S.d), aspectOfPhoto);
+  const now = snap(), ids = changed(last, now);
+  if (ids.length) {
     const merge = group !== '' && group === lastGroup && Date.now() - lastTime < 1000;
     if (!merge) {
       undoStack.push(last);
@@ -80,27 +90,30 @@ export function commit(group = '') {
     }
     redoStack = [];
     last = now;
-    persist();
+    persist(ids);
+    if (ids.length > 1) void ensureFonts([S.d]);
   }
   lastGroup = group;
   lastTime = Date.now();
   emit('change');
 }
+const aspectOfPhoto = (l: Layer) => { const b = l.type === 'image' ? bitmaps.get(l.photo) : undefined; return b ? b.width / b.height : 1; };
 
-function travel(from: string[], to: string[]) {
+function travel(from: Snap[], to: Snap[]) {
   const prev = from.pop();
   if (prev === undefined) return;
   to.push(last);
+  const ids = changed(last, prev);
   last = prev;
   lastGroup = '';
-  S.d = JSON.parse(prev);
-  S.designs = S.designs.map((x) => (x.id === S.d.id ? S.d : x));
+  S.designs = S.designs.map((x) => (ids.includes(x.id) ? { ...JSON.parse(prev.get(x.id)!), updated: x.updated } : x));
+  S.d = S.designs.find((x) => x.id === S.d.id)!;
   if (S.sel && !layer()) S.sel = null;
   S.many = S.many.filter((id) => S.d.layers.some((l) => l.id === id));
   if (S.many.length < 2) S.many = [];
-  persist();
-  void ensurePhotos([S.d]);
-  void ensureFonts([S.d]);
+  persist(ids);
+  void ensurePhotos(crew());
+  void ensureFonts(crew());
   emit('select');
   emit('change');
 }
@@ -122,22 +135,26 @@ const NO_ROOM = 'Este navegador no deja guardar: descarga o comparte el diseño 
 const keep = (d: Design) => store.putDesign(d).then(() => hooks.saved(d), () => toast(NO_ROOM));
 
 let saveTimer = 0;
-/** Guarda el diseño abierto. El primer cambio convierte el borrador (y su proyecto entero) en diseños de «Mis diseños». */
-function persist() {
-  S.d.updated = Date.now();
+const unsaved = new Set<string>();
+/** Guarda las piezas que cambiaron. El primer cambio convierte el borrador (y su proyecto entero) en diseños de «Mis diseños». */
+function persist(ids = [S.d.id]) {
   const wasDraft = Boolean(S.d.draft);
+  for (const x of S.designs) if (ids.includes(x.id)) { x.updated = Date.now(); unsaved.add(x.id); }
   delete S.d.draft;
+  for (const x of mates(S.d)) if (x.draft) { delete x.draft; unsaved.add(x.id); }
   clearTimeout(saveTimer);
-  const snapshot = S.d;
-  for (const x of mates(S.d)) if (x.draft) { delete x.draft; void keep(x); }
-  saveTimer = window.setTimeout(() => { void keep(snapshot); emit('library'); }, 300);
+  saveTimer = window.setTimeout(() => {
+    for (const x of S.designs) if (unsaved.has(x.id)) void keep(x);
+    unsaved.clear();
+    emit('library');
+  }, 300);
   if (wasDraft) emit('library');
 }
 
 /** Cambia un dato de una pieza, esté abierta o no (copias, respaldo), y la guarda. */
 export function tune(d: Design, group: string, change: Partial<Pick<Design, 'qty' | 'back'>>) {
   Object.assign(d, change);
-  if (d.id === S.d.id) return commit(group);
+  if (crew().includes(d)) return commit(group);
   if (d.draft) persist(); // guarda el proyecto entero
   d.updated = Date.now();
   void keep(d);
@@ -156,9 +173,10 @@ export function open(id: string) {
   S.sel = null;
   S.many = [];
   localStorage.setItem('qillqa:botones:abierto', S.d.id);
-  undoStack = [];
-  redoStack = [];
-  last = snap();
+  // entre piezas del mismo proyecto se sigue pudiendo deshacer lo hecho en la otra
+  const now = snap();
+  if (now.size < 2 || [...now.keys()].join() !== [...last.keys()].join() || changed(last, now).length) { undoStack = []; redoStack = []; }
+  last = now;
   lastGroup = '';
   emit('open');
   emit('select');
@@ -175,6 +193,18 @@ export async function addDesign(d: Design, openIt = true, draft = false) {
   if (!draft) await keep(d);
   if (openIt) open(d.id);
   else emit('library');
+}
+
+/** Suma piezas al proyecto abierto, lo guarda y abre la primera. */
+export function addPieces(list: Design[]) {
+  S.designs.push(...list);
+  persist(list.map((d) => d.id));
+  open(list[0].id);
+  toast(list.length === 1 ? 'Pieza agregada.' : `${list.length} piezas agregadas.`, () => {
+    const ids = list.map((d) => d.id), left = mates(S.d).find((d) => !ids.includes(d.id));
+    if (left && ids.includes(S.d.id)) open(left.id);
+    void removeDesigns(ids);
+  });
 }
 
 /** Borra varios (botones o plantillas propias). Devuelve lo borrado, para «Deshacer». */
@@ -225,9 +255,20 @@ export async function receive({ designs }: Arrival) {
   open(designs[0].id);
 }
 
+/** Los proyectos guardados antes de que hubiera máster lo reciben al abrir el editor. */
+function linkSaved() {
+  const sets = new Map(S.designs.flatMap((d) => (d.project && !d.template ? [[d.project.id, d.project.from]] : [])));
+  for (const [id, from] of sets) {
+    const pieces = S.designs.filter((d) => d.project?.id === id && !d.template), p = from ? projectById(from) : undefined;
+    if (!p || pieces.length < 2 || isLinked(pieces)) continue;
+    linkPieces(pieces, p.kind).forEach((d) => void store.putDesign(d).catch(() => {}));
+  }
+}
+
 /** Abre lo que trae el enlace o, si no trae nada, lo último. `true`: ya tenía ese proyecto y se abrió el suyo. */
 export async function boot(fresh: () => Design, arrival?: Arrival) {
   S.designs = (await store.allDesigns().catch(() => [])).map(upgrade);
+  linkSaved();
   // ?abrir=<id> o ?nuevo: desde la portada
   const url = new URL(location.href);
   const want = url.searchParams.get('abrir');

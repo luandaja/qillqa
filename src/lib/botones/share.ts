@@ -61,7 +61,7 @@ export function shareable(d: Design) {
   delete c.id; delete c.updated; delete c.draft; delete c.template; delete c.qty; delete c.project; delete c.button;
   for (const l of c.layers ?? []) {
     delete (l as Partial<Layer>).id;
-    delete l.locked;
+    delete l.locked; delete l.link; delete l.own;
     if (l.type !== 'text' && l.surface?.kind === 'photo') delete l.surface;
     if (l.type !== 'image') continue;
     if (!l.photo.startsWith(ASSET_PREFIX)) l.photo = '';

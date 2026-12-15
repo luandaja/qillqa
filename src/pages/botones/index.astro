@@ -177,6 +177,14 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
       <canvas data-canvas tabindex="0" aria-label="Lienzo del diseño. Arrastra para mover; las manijas escalan y giran; flechas para ajustar."></canvas>
       <div class="sobre-lienzo" data-over>
       <div class="piezas-proyecto" role="toolbar" aria-label="Piezas del proyecto" data-pieces hidden></div>
+      <div class="personas" role="dialog" aria-label="Personas del proyecto" data-people hidden>
+        <form>
+          <label for="personas-nombres">Agregar personas, un nombre por línea</label>
+          <textarea id="personas-nombres" rows="4" placeholder={'Karla\nRodrigo\nMilagros'} autocomplete="off"></textarea>
+          <p class="nota">Cada una sale como esta pieza, con su nombre. La talla se cambia arriba.</p>
+          <div class="acciones"><button class="boton chico" type="submit">Agregar</button><button class="boton chico secundario" type="button" data-people-drop hidden></button></div>
+        </form>
+      </div>
       <fieldset class="vistas" data-views hidden>
         <legend class="visually-hidden">Vista</legend>
         <label><input type="radio" name="vista" value="diseno" checked />Diseño</label>
@@ -194,6 +202,15 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
     <aside class="inspector" aria-labelledby="insp-t">
       <h2 id="insp-t" class="visually-hidden" data-inspector-title>Botón</h2>
       <div class="insp-cabeza" data-inspector-head></div>
+      <div class="alcance" data-scope hidden>
+        <fieldset class="alcance-opciones">
+          <legend class="visually-hidden">Dónde está esta capa</legend>
+          <label><input type="radio" name="alcance" value="master" />En todas</label>
+          <label><input type="radio" name="alcance" value="own" />Solo esta</label>
+        </fieldset>
+        <p data-scope-note></p>
+        <button type="button" class="enlace" data-scope-match hidden></button>
+      </div>
       <div class="insp-cuerpo" data-inspector></div>
     </aside>
   </div>

@@ -4,7 +4,9 @@ import { assetOf, assetRef, isAssetRef, type Asset } from '../../lib/botones/ass
 import { CURVE_K, coverWidth, layerBox, newImage, uid, type ImageLayer, type Layer } from '../../lib/botones/model';
 import { moveLayer } from '../../lib/botones/group';
 import { faceBox, isButton } from '../../lib/productos/superficies';
-import { S, bitmaps, commit, emit, ensureFonts, ensurePhoto, importPhoto, layer, on, picked, say, select, selectMany, shape } from './state';
+import { isLinked, scopeOf, setScope } from '../../lib/proyectos/maestro';
+import { tellAdded } from './master';
+import { S, bitmaps, commit, crew, emit, ensureFonts, ensurePhoto, importPhoto, layer, on, picked, say, select, selectMany, shape, toast, undo } from './state';
 
 /** Nombre visible de una capa. `named` lo pone el inspector cuando la persona la renombra a mano. */
 export const nameOf = (l: Layer) =>
@@ -31,9 +33,12 @@ export function addLayer(l: Layer, below = false) {
     const firstText = S.d.layers.findIndex((x) => x.type === 'text');
     S.d.layers.splice(firstText < 0 ? S.d.layers.length : firstText, 0, l);
   } else S.d.layers.push(l);
+  // en un proyecto entra al máster; la foto de una persona es solo de su pieza
+  if (isLinked(crew()) && !(l.type === 'image' && l.photo && !isAssetRef(l.photo))) setScope(l, 'master');
   S.sel = l.id;
   S.many = [];
   commit();
+  tellAdded(l);
   emit('select');
   void ensureFonts([S.d]);
 }
@@ -45,7 +50,8 @@ export function removeLayer(id = S.sel) {
   if (S.sel === id) S.sel = null;
   commit();
   emit('select');
-  say(`${nameOf(gone)} borrado. ⌘Z para recuperarlo.`);
+  if (scopeOf(gone) === 'master') toast(`${nameOf(gone)}: borrado en todas las piezas.`, undo);
+  else say(`${nameOf(gone)} borrado. ⌘Z para recuperarlo.`);
 }
 
 export function duplicateLayer(id = S.sel) {
@@ -65,11 +71,13 @@ export function duplicateLayer(id = S.sel) {
 export function removePicked() {
   const gone = new Set(picked().map((l) => l.id));
   if (!gone.size) return;
+  const shared = picked().some((l) => scopeOf(l) === 'master');
   S.d.layers = S.d.layers.filter((l) => !gone.has(l.id));
   S.sel = null;
   S.many = [];
   commit();
   emit('select');
+  if (shared) return toast('Borrado: lo del máster, en todas las piezas.', undo);
   say(`${gone.size === 1 ? '1 capa borrada' : `${gone.size} capas borradas`}. ⌘Z para recuperar.`);
 }
 
@@ -119,6 +127,17 @@ export const pickedIsGroup = () => {
   const g = list[0]?.group;
   return list.length > 1 && Boolean(g) && list.every((l) => l.group === g) && S.d.layers.filter((l) => l.group === g).length === list.length;
 };
+
+/** Un paso dentro de su lista (máster o propias): pasa a la vecina de la misma lista o, si no hay, a la de al lado. */
+export function step(id: string, dir: 1 | -1) {
+  const list = S.d.layers, i = list.findIndex((l) => l.id === id);
+  if (i < 0) return;
+  let j = i + dir;
+  while (list[j] && scopeOf(list[j]) !== scopeOf(list[i])) j += dir;
+  if (!list[j]) j = Math.max(0, Math.min(list.length - 1, i + dir));
+  list.splice(j, 0, list.splice(i, 1)[0]);
+  commit();
+}
 
 /** Mueve una capa en el orden: +1 sube, -1 baja, 'top' / 'bottom' al extremo. */
 export function reorder(id: string, to: 1 | -1 | 'top' | 'bottom') {

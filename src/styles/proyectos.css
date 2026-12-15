@@ -11,11 +11,15 @@
 .proy-filtro input { position: absolute; opacity: 0; pointer-events: none; }
 .proy-ocasiones { position: sticky; top: 0; z-index: 2; display: flex; gap: var(--s4); margin: var(--s4) calc(-1 * clamp(1rem, 4vw, 3rem)) 0; padding: 10px clamp(1rem, 4vw, 3rem); overflow-x: auto; background: var(--paper); border-bottom: 1px solid var(--line); font-size: 0.92rem; }
 .proy-ocasiones a { white-space: nowrap; text-decoration: none; color: var(--muted); padding: 4px 0; }
-.proy-ocasiones a:hover { color: var(--ink); text-decoration: underline; }
+.proy-ocasiones a { display: grid; line-height: 1.25; }
+.proy-ocasiones b { font-weight: 620; color: var(--ink); }
+.proy-ocasiones small { font-size: 0.78rem; }
+.proy-ocasiones a:hover b { text-decoration: underline; text-decoration-color: var(--cantuta); text-underline-offset: 0.2em; }
 .proy [hidden] { display: none; }
 
 .proy section { padding-top: var(--s7); scroll-margin-top: 20px; }
-.proy h2 { font-size: 1.6rem; margin-bottom: var(--s4); }
+.proy h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; font-size: 1.6rem; margin-bottom: var(--s4); }
+.proy h2 span { font-size: 0.95rem; font-weight: 500; letter-spacing: 0; color: var(--muted); }
 .proy ul { list-style: none; margin: 0; padding: 0; display: grid; }
 .sets { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--s4); }
 .sets + .sueltas { margin-top: var(--s5); }

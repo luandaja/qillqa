@@ -4,6 +4,7 @@ import { mapColors } from '../botones/recolor';
 import { uid, type Design } from '../botones/model';
 import { fitsOf, fromTemplate, isAreaTemplate, type AnyTemplate } from '../botones/templates/engine';
 import { areaIn, type SurfaceId } from '../productos/superficies';
+import { linkPieces } from './maestro';
 import type { Occasion } from './ocasiones';
 
 export interface Piece {
@@ -33,13 +34,13 @@ export interface Project {
 export const homeOf = (t: AnyTemplate): SurfaceId =>
   isAreaTemplate(t) ? areaIn(t.product, undefined, t.zone) : fitsOf(t).find((s) => s === 'round') ?? fitsOf(t)[0];
 
-/** Un diseño por pieza, unidos por `project`. */
+/** Un diseño por pieza, unidos por `project` y por las capas que tienen en común (el máster). */
 export function openProject(p: Project, find: (id: string) => AnyTemplate | undefined): Design[] {
   const id = uid();
-  return p.pieces.flatMap((piece, at) => {
+  return linkPieces(p.pieces.flatMap((piece, at) => {
     const t = find(piece.template);
     return t ? [{ ...openPiece(t, piece), project: { id, name: p.name, at, from: p.id } }] : [];
-  });
+  }), p.kind);
 }
 
 export function openPiece(t: AnyTemplate, { on, base, texts = {}, colors = {}, label, qty = 1 }: Omit<Piece, 'template'>): Design {

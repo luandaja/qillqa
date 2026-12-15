@@ -11,7 +11,7 @@ export const templateById = (id: string) => byId.get(id);
 export const projectById = (id: string) => PROJECTS.find((p) => p.id === id);
 
 /** Las plantillas de botón nombran algunas ocasiones más corto. */
-const SAME: Record<string, Occasion> = { Halloween: 'Halloween y Canción Criolla', 'Canción Criolla': 'Halloween y Canción Criolla', Aniversario: 'San Valentín' };
+const SAME: Record<string, Occasion> = { Halloween: 'Halloween y Canción Criolla', 'Canción Criolla': 'Halloween y Canción Criolla', Aniversario: 'San Valentín', Amistad: 'Grupo de amigos' };
 const isOccasion = (o: string): o is Occasion => (OCCASIONS as readonly string[]).includes(o);
 export const EVERYDAY = 'Cualquier día';
 /** Ocasión de la galería: una de la lista, o «Cualquier día» para las demás (memes, deportes, minimal…). */

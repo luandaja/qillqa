@@ -2,12 +2,14 @@
 import { openShare } from './share-ui';
 import { plain } from '../../lib/texto';
 import { faceBox, isButton, shapeOf, surfaceClass } from '../../lib/productos/superficies';
-import { FIGURES, FRAMES, newFrame, type FrameId, PATTERNS, PATTERNS_C, groundOf, inkOn, newDesign, newShape, newText, uid, type Background, type Design, type FigureId, type PatternId, type TextLayer } from '../../lib/botones/model';
+import { FIGURES, FRAMES, newFrame, type FrameId, PATTERNS, PATTERNS_C, groundOf, inkOn, newDesign, newShape, newText, uid, type Background, type Design, type FigureId, type Layer, type PatternId, type TextLayer } from '../../lib/botones/model';
 import { framesFit } from '../../lib/botones/frames';
 import { ALL, card, chipRow } from './cards';
 import { drawTemplates } from './templates-panel';
 import { S, addDesign, bitmaps, buttons, commit, ensurePhoto, esc, forgetPhoto, importPhoto, layer, on, open, photoLibrary, pickedIds, removeWithUndo, say, select, selectMany, shape, toast, undo } from './state';
-import { ACTIONS, addAsset, addLayer, isAsset, nameOf, placePhoto, reorder, swapAsset, toggle } from './ops';
+import { scopeOf } from '../../lib/proyectos/maestro';
+import { here, inProject } from './master';
+import { ACTIONS, addAsset, addLayer, isAsset, nameOf, placePhoto, step, swapAsset, toggle } from './ops';
 import { ASSETS, PACKS, assetUrl, type Asset, type AssetPack } from '../../lib/botones/assets';
 import { backThumb, figureThumb, thumb } from './thumbs';
 import { PALETTES as BUTTON_PALETTES, PALETTE_GROUPS, type Palette } from '../../lib/botones/palettes';
@@ -461,16 +463,13 @@ function drawPalettes() {
 /** Un tono estable por grupo, para distinguir dos grupos en la lista. */
 const groupHue = (id: string) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 
-function drawLayers() {
-  const list = $('[data-layers]');
-  const n = S.d.layers.length;
-  list.innerHTML = [...S.d.layers].reverse().map((l, ri) => {
-    const i = n - 1 - ri;
-    const name = esc(nameOf(l));
-    const kind = KIND_ICON[l.type];
-    // las capas de un mismo grupo llevan una marca del mismo color
-    const g = l.group ? `<span class="capa-grupo" style="--g:${groupHue(l.group)}" title="En un grupo" aria-label="(en grupo)"></span>` : '';
-    return `<li class="capa${l.hidden ? ' oculta' : ''}" aria-current="${l.id === S.sel || S.many.includes(l.id)}" data-id="${l.id}">
+function layerRow(l: Layer) {
+  const i = S.d.layers.indexOf(l), n = S.d.layers.length;
+  const name = esc(nameOf(l));
+  const kind = KIND_ICON[l.type];
+  // las capas de un mismo grupo llevan una marca del mismo color
+  const g = l.group ? `<span class="capa-grupo" style="--g:${groupHue(l.group)}" title="En un grupo" aria-label="(en grupo)"></span>` : '';
+  return `<li class="capa${l.hidden ? ' oculta' : ''}" aria-current="${l.id === S.sel || S.many.includes(l.id)}" data-id="${l.id}">
       <button type="button" class="capa-nombre" data-act="select"><span class="capa-tipo" aria-hidden="true">${kind}</span>${name}${g}</button>
       <span class="capa-botones">
         <button type="button" data-act="up" aria-label="Subir ${name}" ${i === n - 1 ? 'disabled' : ''}>${ICON.up}</button>
@@ -479,7 +478,17 @@ function drawLayers() {
         <button type="button" data-act="hide" aria-pressed="${l.hidden}" aria-label="${l.hidden ? 'Mostrar' : 'Ocultar'} ${name}">${l.hidden ? ICON.off : ICON.eye}</button>
       </span>
     </li>`;
-  }).join('') + `<li class="capa capa-fondo" aria-current="${S.sel === null && !S.many.length}"><button type="button" class="capa-nombre" data-act="background"><span class="capa-tipo" aria-hidden="true">${icon('<rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="m2.5 9 6.5-6.5M6 13.5l7.5-7.5"/>')}</span>Fondo</button></li>`;
+}
+const BACKGROUND = icon('<rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="m2.5 9 6.5-6.5M6 13.5l7.5-7.5"/>');
+function drawLayers() {
+  const top = [...S.d.layers].reverse(), rows = (list: Layer[]) => list.map(layerRow).join('');
+  const head = (title: string, about: string) => `<li class="capas-titulo"><b>${esc(title)}</b><span>${about}</span></li>`;
+  const ground = `<li class="capa capa-fondo" aria-current="${S.sel === null && !S.many.length}"><button type="button" class="capa-nombre" data-act="background"><span class="capa-tipo" aria-hidden="true">${BACKGROUND}</span>Fondo</button></li>`;
+  const own = top.filter((l) => scopeOf(l) === 'own'), common = top.filter((l) => scopeOf(l) === 'master');
+  // en un proyecto, primero lo de esta pieza y después lo que comparte con las otras
+  $('[data-layers]').innerHTML = inProject()
+    ? head(here(), 'Solo en esta pieza') + (rows(own) || '<li class="nota">Nada propio: todo es igual en las demás.</li>') + head('Máster', 'Cambia en todas las piezas') + (rows(common) || '<li class="nota">Elige una capa y márcala «En todas» para compartirla.</li>') + ground
+    : rows(top) + ground;
 }
 
 $('[data-layers]').addEventListener('click', (e) => {
@@ -494,8 +503,8 @@ $('[data-layers]').addEventListener('click', (e) => {
     return selectMany(now.includes(id) ? now.filter((x) => x !== id) : [...now, id]);
   }
   if (act === 'select') return select(id);
-  if (act === 'up') reorder(id, 1);
-  if (act === 'down') reorder(id, -1);
+  if (act === 'up') step(id, 1);
+  if (act === 'down') step(id, -1);
   if (act === 'hide') toggle(id, 'hidden');
   if (act === 'lock') toggle(id, 'locked');
   document.querySelector<HTMLButtonElement>(`[data-layers] [data-id="${id}"] [data-act="${act}"]`)?.focus();

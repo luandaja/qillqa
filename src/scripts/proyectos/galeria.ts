@@ -2,11 +2,24 @@
 import type { Design } from '../../lib/botones/model';
 import { hasScene } from '../../lib/mockups/producto';
 import { surfaceClass } from '../../lib/productos/superficies';
+import { byDate, dayLabel, nextOf, waitLabel } from '../../lib/proyectos/fechas';
 import { homeOf, openPiece, openProject, projectById, templateById } from '../../lib/proyectos';
 import { ensureFonts, ensurePhotos, rasterAssets } from '../botones/state';
 import { faceThumb, productThumb } from '../botones/thumbs';
 
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll<T>(s)];
+
+/* ---------- calendario ---------- */
+
+const today = new Date();
+for (const el of $$('[data-when]')) el.textContent = dayLabel(nextOf(el.dataset.when!, today)!.date);
+for (const el of $$('[data-wait]')) { const n = nextOf(el.dataset.wait!, today)!; el.textContent = `${dayLabel(n.date)}, ${waitLabel(n.days)}`; }
+// si pasó una fecha desde que se publicó, su estante baja: se reordena solo entonces, para no mover la página
+const shelves = $$('[data-shelf]'), sorted = byDate(shelves, (x) => x.dataset.shelf!, today);
+if (sorted.some((x, i) => x !== shelves[i])) {
+  const nav = document.querySelector('.proy-ocasiones')!, end = document.querySelector('[data-empty]')!;
+  for (const x of sorted) { end.before(x); nav.append(document.querySelector(`[data-jump="${x.id}"]`)!); }
+}
 
 /* ---------- miniaturas ---------- */
 

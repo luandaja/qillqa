@@ -1,6 +1,7 @@
-/** Ocasiones de «Proyectos», en el orden en que se muestran. */
+/** Ocasiones de «Proyectos». Las que tienen fecha se ordenan por cuál viene primero (`fechas`); las demás, así. */
 export const OCCASIONS = [
-  'San Valentín', 'Cumpleaños', 'Navidad', 'Año Nuevo', 'Día del Cusco', 'Día de la Madre', 'Día del Padre',
-  'Fiestas Patrias', 'Halloween y Canción Criolla', 'Graduación', 'Boda', 'Baby shower', 'Mascotas', 'Para el auto',
+  'Navidad', 'Año Nuevo', 'Carnaval', 'San Valentín', 'Día de la Mujer', 'Día de la Madre', 'Día del Padre', 'Día del Cusco',
+  'Día del Maestro', 'Fiestas Patrias', 'Día del Niño', 'Primavera', 'Halloween y Canción Criolla',
+  'Grupo de amigos', 'Cumpleaños', 'Graduación', 'Boda', 'Baby shower', 'Mascotas', 'Para el auto',
 ] as const;
 export type Occasion = (typeof OCCASIONS)[number];

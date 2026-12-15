@@ -70,7 +70,9 @@ export interface Filter { bright: number; contrast: number; sat: number; mode: M
 export interface Mask { shape: MaskId; size: number; stroke: number; color: string; x?: number; y?: number; h?: number; rot?: number }
 
 /** `group`: las capas con el mismo valor se eligen, mueven y escalan juntas. */
-interface Base { id: string; x: number; y: number; rot: number; hidden: boolean; name: string; opacity: number; locked?: boolean; group?: string }
+interface Base { id: string; x: number; y: number; rot: number; hidden: boolean; name: string; opacity: number; locked?: boolean; group?: string;
+  /** En un proyecto: la misma capa en sus otras piezas. Con `own`, cada pieza tiene la suya; sin él, es del máster (`proyectos/maestro`). */
+  link?: string; own?: boolean }
 /**
  * Foto o elemento de la biblioteca. `photo` = id de la foto guardada, `asset:<file>` para un asset de /botones/assets
  * o '' para un hueco. `tint` tiñe todo el dibujo de un color (solo assets de una tinta, `recolor`).

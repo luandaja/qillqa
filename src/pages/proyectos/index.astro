@@ -8,10 +8,14 @@ import { fitsLabel, isAreaTemplate, type AnyTemplate } from '../../lib/botones/t
 import { PRODUCTS } from '../../lib/productos/catalogo';
 import { slug } from '../../lib/texto';
 import { SHELVES } from '../../lib/proyectos';
+import { byDate, dayLabel, nextOf, waitLabel } from '../../lib/proyectos/fechas';
 
 const KIND = { pareja: 'Pareja', familia: 'Grupo', set: 'Set' };
 const kindOf = (t: AnyTemplate) => (isAreaTemplate(t) ? t.product : 'boton');
 const whereOf = (t: AnyTemplate) => (isAreaTemplate(t) ? `${PRODUCTS[t.product].label}, ${fitsLabel(t).toLowerCase()}` : 'Botón o imán');
+const today = new Date();
+// el orden y los días se ajustan al abrir la página (scripts/proyectos/galeria): lo publicado puede tener semanas
+const shelves = byDate(SHELVES, (s) => s.occasion, today).map((s) => ({ ...s, next: nextOf(s.occasion, today) }));
 const products = [['', 'Todo'], ['proyecto', 'Sets y parejas'], ['boton', 'Botones e imanes'], ...Object.values(PRODUCTS).map((p) => [p.id, p.plural])];
 ---
 
@@ -26,13 +30,15 @@ const products = [['', 'Todo'], ['proyecto', 'Sets y parejas'], ['boton', 'Boton
       <legend class="visually-hidden">Qué mostrar</legend>
       {products.map(([id, label]) => <label><input type="radio" name="que" value={id} checked={!id} />{label}</label>)}
     </fieldset>
-    <nav class="proy-ocasiones" aria-label="Ocasiones">
-      {SHELVES.map((s) => <a href={`#${slug(s.occasion)}`} data-jump={slug(s.occasion)}>{s.occasion}</a>)}
+    <nav class="proy-ocasiones" aria-label="Ocasiones, de la fecha más próxima a la más lejana">
+      {shelves.map(({ occasion, next }) => (
+        <a href={`#${slug(occasion)}`} data-jump={slug(occasion)}><b>{occasion}</b>{next && <small data-when={occasion}>{dayLabel(next.date)}</small>}</a>
+      ))}
     </nav>
 
-    {SHELVES.map(({ occasion, projects, templates }) => (
-      <section id={slug(occasion)} data-shelf aria-labelledby={`${slug(occasion)}-t`}>
-        <h2 id={`${slug(occasion)}-t`}>{occasion}</h2>
+    {shelves.map(({ occasion, next, projects, templates }) => (
+      <section id={slug(occasion)} data-shelf={occasion} aria-labelledby={`${slug(occasion)}-t`}>
+        <h2 id={`${slug(occasion)}-t`}>{occasion}{next && <span data-wait={occasion}>{dayLabel(next.date)}, {waitLabel(next.days)}</span>}</h2>
         {projects.length > 0 && (
           <ul class="sets" role="list">
             {projects.map((p) => (
