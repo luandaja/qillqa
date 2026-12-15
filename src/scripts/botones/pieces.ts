@@ -20,10 +20,18 @@ function draw() {
   strip.hidden = list.length < 2 && !serieOf(S.d);
   if (key !== shown) { shown = key; build(list); }
   strip.querySelectorAll<HTMLElement>('[data-piece]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.piece === S.d.id)));
-  // en una colección larga, la abierta queda a la vista
-  const now = strip.querySelector<HTMLElement>('[aria-current="true"]');
-  if (now) { const a = now.getBoundingClientRect(), b = strip.getBoundingClientRect(); if (a.right > b.right || a.left < b.left + 120) strip.scrollLeft += a.left - b.left - b.width / 2; }
+  reveal();
 }
+/** En una colección larga, la pieza abierta queda a la vista: sin cortar, ni debajo del botón fijo de agregar. */
+function reveal() {
+  const now = strip.querySelector<HTMLElement>('[aria-current="true"]');
+  if (!now || !strip.clientWidth) return;
+  const a = now.getBoundingClientRect(), b = strip.getBoundingClientRect();
+  const from = b.left + (strip.querySelector<HTMLElement>('.sumar')?.offsetWidth ?? 0) + 6, room = b.right - from;
+  if (a.left < from || a.right > b.right) strip.scrollLeft += a.left - from - Math.max(0, (room - a.width) / 2);
+}
+// la tira puede dibujarse antes de tener su ancho final, y cambia al girar el teléfono
+new ResizeObserver(reveal).observe(strip);
 /** La colección a la que pertenece una pieza, si es de una. */
 function serieOf(d: Design): SerieProject | undefined {
   const p = projectById(d.project?.from ?? '');
