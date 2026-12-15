@@ -1,7 +1,8 @@
 // Lienzo: zoom, paneo, seleccionar, mover con imán, escalar y girar con manijas.
-import { print, shapePath } from '../../lib/botones/config';
+import { print } from '../../lib/botones/config';
 import { extent } from '../../lib/productos/superficies';
-import { paintGuides, paintPiece, type Layer } from '../../lib/botones/model';
+import { paintGuides, type Layer } from '../../lib/botones/model';
+import { isSticker, paintPiece, tracePiece } from '../../lib/botones/pieza';
 import { S, commit, emit, layer, on, picked, pickedIds, say, select, selectMany, shape, sources } from './state';
 import { boundsOf, groupIds, moveLayer, rotateLayer, scaleLayer } from '../../lib/botones/group';
 import { assetOf, isAssetRef } from '../../lib/botones/assets';
@@ -161,7 +162,7 @@ function draw() {
   const z = view.zoom;
   const piece = () => {
     ctx.beginPath();
-    shapePath(ctx, sh, side, view.ox + (side * z) / 2, view.oy + (side * z) / 2, z);
+    tracePiece(ctx, S.d, sources, view.ox + (side * z) / 2, view.oy + (side * z) / 2, z);
   };
   // sombra de la pieza sobre el tapete
   ctx.save();
@@ -175,8 +176,20 @@ function draw() {
   ctx.clip();
   ctx.translate(view.ox, view.oy);
   paintPiece(ctx, S.d, z, sources);
-  if (S.guides.fold || S.guides.safe) paintGuides(ctx, S.d, z, S.guides);
+  const loose = isSticker(S.d.shape);
+  if (!loose && (S.guides.fold || S.guides.safe)) paintGuides(ctx, S.d, z, S.guides);
   ctx.restore();
+  // por dónde pasa la cuchilla: justo el borde, así que va encima y sin recortar
+  if (loose && S.guides.fold) {
+    ctx.save();
+    piece();
+    for (const [color, at] of [['rgb(255 255 255 / 0.95)', 0], ['rgb(24 33 29)', 4]] as const) {
+      Object.assign(ctx, { strokeStyle: color, lineWidth: 1.5, lineDashOffset: at });
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 
   // contorno de la capa bajo el puntero
   const hl = hover && hover !== S.sel && !S.many.includes(hover) ? S.d.layers.find((l) => l.id === hover) : undefined;

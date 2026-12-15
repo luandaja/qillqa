@@ -2,7 +2,8 @@
 import { shapePath } from '../../lib/botones/config';
 import { extent, isButton, shapeOf, surfaceClass } from '../../lib/productos/superficies';
 import { onProduct, type Crop } from '../../lib/mockups/producto';
-import { applyFilter, figurePath, figureSize, newDesign, paintPiece, type Background, type Design, type Filter, type FigureId } from '../../lib/botones/model';
+import { applyFilter, figurePath, figureSize, newDesign, type Background, type Design, type Filter, type FigureId } from '../../lib/botones/model';
+import { cutSize, isSticker, paintPiece, stickerCanvas } from '../../lib/botones/pieza';
 import { S, bitmaps, ensureFonts, ensurePhotos, hooks, saved, sources, toBlob } from './state';
 import * as store from '../../lib/botones/store';
 
@@ -15,6 +16,7 @@ export function thumb(d: Design, px: number) {
 
 /** El diseño recortado a su forma, mostrando `span` mm; `px` = lado largo. Una zona de producto conserva su proporción. */
 function picture(d: Design, px: number, span: number) {
+  if (isSticker(d.shape)) return stickerCanvas(d, px / Math.max(...cutSize(d, sources)), sources);
   const sh = shapeOf(d.shape), area = !isButton(d.shape), [w, h] = area ? extent(sh) : [span, span], k = px / Math.max(w, h);
   const c = Object.assign(document.createElement('canvas'), { width: Math.round(w * k), height: Math.round(h * k) });
   const ctx = c.getContext('2d')!;

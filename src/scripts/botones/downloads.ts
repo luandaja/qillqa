@@ -1,6 +1,7 @@
 // Lo común de toda descarga del editor: esperar fotos y fuentes, nombre de archivo, botón ocupado y PNG a 300 dpi.
 import { print, shapePath } from '../../lib/botones/config';
 import { paint, type Design } from '../../lib/botones/model';
+import { isSticker, stickerCanvas } from '../../lib/botones/pieza';
 import { flat } from '../../lib/mockups/producto';
 import { pngWithDpi } from '../../lib/print/png';
 import { slug } from '../../lib/texto';
@@ -21,11 +22,11 @@ export async function busy(btn: HTMLButtonElement, label: string, job: () => Pro
   btn.disabled = false;
 }
 
-/** PNG a 300 dpi del diseño abierto: el botón con su corte; el producto, solo el diseño y sin fondo. */
+/** PNG a 300 dpi del diseño abierto: el botón con su corte; el sticker, con su borde; el producto, solo el diseño y sin fondo. */
 export async function downloadPng() {
   await ready([S.d]);
   const scale = print.dpi / print.inch;
-  const c = isButton(S.d.shape) ? buttonPng(S.d, scale) : flat(S.d, Math.round(Math.max(...extent(shapeOf(S.d.shape))) * scale), sources);
+  const c = isSticker(S.d.shape) ? stickerCanvas(S.d, scale, sources, 'fine') : isButton(S.d.shape) ? buttonPng(S.d, scale) : flat(S.d, Math.round(Math.max(...extent(shapeOf(S.d.shape))) * scale), sources);
   const png = pngWithDpi(new Uint8Array(await (await toBlob(c, 'image/png')).arrayBuffer()), print.dpi);
   downloadBlob(new Blob([png as BlobPart], { type: 'image/png' }), `${fileName(S.d.name, 'boton')}.png`);
 }

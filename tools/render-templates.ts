@@ -11,6 +11,7 @@ import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import { model, root, surfaces, SHAPES, shapePath, loadPictures, sourcesFrom } from './engine-node';
+import { paintPiece } from '../src/lib/botones/pieza';
 
 const args = process.argv.slice(2);
 const flag = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
@@ -170,7 +171,7 @@ items.forEach(({ label, design }, i) => {
   shapePath(ctx, sh, span, size / 2, size / 2, k);
   ctx.clip();
   ctx.translate((-(side - span) / 2) * k, (-(side - span) / 2) * k);
-  model.paintPiece(ctx, design, k, sources);
+  paintPiece(ctx, design, k, sources);
   if (full) model.paintGuides(ctx, design, k);
   ctx.restore();
   ctx.fillStyle = '#e8ede6';

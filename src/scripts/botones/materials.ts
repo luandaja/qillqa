@@ -2,6 +2,7 @@
 import { extent, isButton, shapeOf, areaOf, surfaceClass } from '../../lib/productos/superficies';
 import { techOf, type Design } from '../../lib/botones/model';
 import { flat } from '../../lib/mockups/producto';
+import { cutSize, isSticker } from '../../lib/botones/pieza';
 import { TECHS } from '../../lib/productos/catalogo';
 import { ROLLS, isMagnet, messageOf, needsOf, type Box, type Group, type Line, type Measured, type Roll } from '../../lib/productos/materiales';
 import { S, buttons, esc, mates, sources, toast, tune } from './state';
@@ -46,6 +47,7 @@ async function measure(d: Design): Promise<Measured> {
   const key = `${d.id}:${d.updated}`, old = measured.get(key);
   if (old) return { ...(await old), design: d };
   const job = ready([d]).then((): Measured => {
+    if (isSticker(d.shape)) return { design: d, inks: [], art: cutSize(d, sources) };
     if (!TECHS[techOf(d)].flat) return { design: d, inks: [], art: printedBox(d) };
     const inks = inksOf(d, 4);
     return { design: d, inks: inks.map((i) => ({ name: i.name, box: boxOf(i.paths.flat()) })), art: boxOf(inks.flatMap((i) => i.paths.flat())) };

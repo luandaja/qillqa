@@ -51,6 +51,8 @@ export interface AreaTemplate {
   zone: string;
   /** Color del producto con que se pensó (uno del catálogo). */
   base: string;
+  /** Borde del sticker (mm), si no es el de siempre. */
+  edge?: number;
   /** Si no es la técnica de siempre del producto (p. ej. `impreso` para un polo con foto). */
   tech?: TechId;
   make: (board: Board) => { bg?: Background; layers: Layer[] };

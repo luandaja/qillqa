@@ -1,10 +1,15 @@
-// Imprimir: copias por botón, vista de las hojas, PDF A4, corte Cricut y PNG.
-import { SHAPES, heartMargin, print, setHeartMargin, shapeClass, type ShapeId } from '../../lib/botones/config';
-import { shapeOf, isButton } from '../../lib/productos/superficies';
-import { paint, type Design } from '../../lib/botones/model';
+// Imprimir: copias, vista de las hojas, PDF A4, corte Cricut y PNG. Botones de una misma medida, o stickers de todo tamaño.
+import { SHAPES, heartMargin, print, setHeartMargin, type ShapeId } from '../../lib/botones/config';
+import { areaOf, shapeOf, isButton, surfaceClass } from '../../lib/productos/superficies';
+import { guideFor } from '../../lib/productos/guia';
+import { review } from '../../lib/productos/revision';
+import { fitted, paint, type Design } from '../../lib/botones/model';
+import { isSticker, outlineOf } from '../../lib/botones/pieza';
+import { cutouts, drawStickers, imagesFor, sheetsFor, stickersCut, stickersPdf, stickersPng } from '../../lib/botones/plancha';
 import { cricutDownload, cutDownload, drawSheet, perCricut, perSheet, sheetsOf, sheetsPdf, type Press, type Stamp } from '../../lib/botones/sheet';
 import { S, buttons, commit, emit, downloadBlob, ensurePhotos, esc, on, removeWithUndo, sources, tune } from './state';
 import { busy, downloadPng, ready } from './downloads';
+import { aspectOf } from './ops';
 import { thumb } from './thumbs';
 import { cricutMatrix, cutMatrix, sheetMatrix } from '../../lib/calibracion/ajuste';
 import { calibration } from '../../lib/calibracion/guardado';
@@ -12,26 +17,31 @@ import { showCalibration } from './calibracion';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
 const dlg = $<HTMLDialogElement>('[data-print]');
-let kind: ShapeId = 'square';
+/** Los stickers van todos juntos: cada uno tiene su forma y entran mezclados en la hoja. */
+type Kind = ShapeId | 'sticker';
+const kindOf = (d: Design): Kind | undefined => (isButton(d.shape) ? d.shape : isSticker(d.shape) ? 'sticker' : undefined);
+const nameOf = (n: number) => (kind === 'sticker' ? (n === 1 ? 'sticker' : 'stickers') : n === 1 ? 'botón' : 'botones');
+let kind: Kind = 'square';
 let page = 0;
 
 const PRESS_KEY = 'qillqa:botones:hoja';
 const press: Press = { cut: true, tone: true, fold: true, safe: false, ...JSON.parse(localStorage.getItem(PRESS_KEY) ?? '{}') };
 
-const listOf = () => buttons().filter((x) => x.shape === kind && x.qty > 0);
+const ofKind = () => buttons().filter((x) => kindOf(x) === kind);
+const listOf = () => ofKind().filter((x) => x.qty > 0);
 const stampsOf = (list: Design[]): Stamp[] =>
   list.flatMap((x) => Array.from({ length: x.qty }, () => ({ shape: shapeOf(x.shape), paint: (ctx: CanvasRenderingContext2D, s: number) => paint(ctx, x, s, sources) })));
 const FILE: Record<ShapeId, string> = { square: 'cuadrados', round: 'circulares-58', round37: 'circulares-37', round25: 'circulares-25', heart: 'corazones' };
-const fileBase = () => `qillqa-botones-${FILE[kind]}`;
+const fileBase = () => (kind === 'sticker' ? 'qillqa-stickers' : `qillqa-botones-${FILE[kind]}`);
 
 export function openPrint() {
-  if (isButton(S.d.shape)) kind = S.d.shape;
+  kind = kindOf(S.d) ?? kind;
   page = 0;
   // una hoja por forma: solo salen las formas que tienen botones (y la del abierto)
-  const used = new Set([kind, ...buttons().map((x) => x.shape)]);
+  const used = new Set([kind, ...buttons().map(kindOf)]);
   dlg.querySelectorAll<HTMLInputElement>('[name="hoja-forma"]').forEach((r) => {
     r.checked = r.value === kind;
-    r.closest('label')!.hidden = !used.has(r.value as ShapeId);
+    r.closest('label')!.hidden = !used.has(r.value as Kind);
   });
   $<HTMLInputElement>('[data-heart-margin]', dlg).value = String(heartMargin());
   dlg.querySelectorAll<HTMLInputElement>('[data-press]').forEach((el) => {
@@ -47,19 +57,20 @@ export function openPrint() {
 function draw() {
   idsShown = idsNow();
   $('[data-heart-cut]', dlg).hidden = kind !== 'heart';
-  const all = buttons().filter((x) => x.shape === kind);
+  dlg.querySelectorAll<HTMLElement>('[data-for]').forEach((el) => (el.hidden = (el.dataset.for === 'sticker') !== (kind === 'sticker')));
+  const all = ofKind();
   const list = $('[data-print-list]', dlg);
   list.innerHTML = '';
   for (const x of all.sort((a, b) => b.updated - a.updated)) {
     const li = document.createElement('li');
     li.className = 'copia';
     const pic = thumb(x, 40);
-    pic.className = shapeClass(kind);
+    pic.className = surfaceClass(x.shape);
     li.innerHTML = `<span class="copia-nombre">${esc(x.name)}</span>
       <span class="paso"><button type="button" data-step="-1" aria-label="Una copia menos de ${esc(x.name)}">−</button>
       <input type="number" min="0" max="240" value="${x.qty}" inputmode="numeric" aria-label="Copias de ${esc(x.name)}" />
       <button type="button" data-step="1" aria-label="Una copia más de ${esc(x.name)}">+</button></span>
-      <button type="button" class="copia-quitar" data-remove aria-label="Borrar ${esc(x.name)}" title="Borrar este botón"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg></button>`;
+      <button type="button" class="copia-quitar" data-remove aria-label="Borrar ${esc(x.name)}" title="Borrar"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg></button>`;
     li.querySelector('[data-remove]')!.addEventListener('click', () => void removeWithUndo([x.id], `«${x.name}»`));
     li.prepend(pic);
     const input = li.querySelector('input')!;
@@ -74,7 +85,22 @@ function draw() {
     list.append(li);
   }
   $('[data-print-empty]', dlg).hidden = all.length > 0;
+  if (kind === 'sticker') drawStickerHelp(all);
   sheet();
+}
+
+/** Lo que conviene arreglar antes de gastar papel, y los pasos. */
+function drawStickerHelp(list: Design[]) {
+  const said = list.filter((x) => x.qty > 0).flatMap((d) => {
+    const parts = outlineOf(d, sources).loops.length, name = `«${d.name}»`;
+    return [
+      ...(parts > 1 ? [`${name} sale en ${parts} partes sueltas. Con un borde más ancho quedan unidas.`] : []),
+      ...review(d, fitted, aspectOf).map((i) => `${name}: ${i.text}`),
+    ];
+  });
+  $('[data-sticker-issues]', dlg).innerHTML = said.map((t) => `<li><span>${esc(t)}</span></li>`).join('');
+  const area = areaOf(list[0]?.shape ?? S.d.shape);
+  if (area) $('[data-sticker-steps]', dlg).innerHTML = guideFor(area, 'adhesivo').steps.map((s) => `<li>${esc(s)}</li>`).join('');
 }
 
 let timer = 0;
@@ -82,36 +108,45 @@ function sheet() {
   clearTimeout(timer);
   // copias por forma en las pestañas: con medidas mezcladas se ve qué falta imprimir
   dlg.querySelectorAll<HTMLInputElement>('[name="hoja-forma"]').forEach((r) => {
-    const n = buttons().filter((x) => x.shape === r.value).reduce((s, x) => s + x.qty, 0);
+    const n = buttons().filter((x) => kindOf(x) === r.value).reduce((s, x) => s + x.qty, 0);
     r.closest('label')!.querySelector('[data-count]')!.textContent = n ? String(n) : '';
   });
 
   timer = window.setTimeout(async () => {
-    const stamps = stampsOf(listOf());
-    const per = perSheet(SHAPES[kind]);
-    const sheets = sheetsOf(stamps, per);
-    page = Math.min(page, Math.max(0, sheets.length - 1));
-    const total = stamps.length;
+    const now = kind === 'sticker' ? stickerSheets() : buttonSheets(kind), { total, sheets, per } = now;
+    page = Math.min(page, Math.max(0, sheets - 1));
     $('[data-print-tally]', dlg).textContent = total
-      ? `${total} ${total === 1 ? 'botón' : 'botones'} · ${sheets.length} ${sheets.length === 1 ? 'hoja' : 'hojas'} de ${per}`
-      : 'Pon copias en algún botón.';
-    $('[data-print-page]', dlg).textContent = sheets.length > 1 ? `Hoja ${page + 1} de ${sheets.length}` : '';
+      ? `${total} ${nameOf(total)} · ${sheets} ${sheets === 1 ? 'hoja' : 'hojas'}${per ? ` de ${per}` : ''}`
+      : `Pon copias en algún ${nameOf(1)}.`;
+    $('[data-print-page]', dlg).textContent = sheets > 1 ? `Hoja ${page + 1} de ${sheets}` : '';
     $<HTMLButtonElement>('[data-page="-1"]', dlg).disabled = page === 0;
-    $<HTMLButtonElement>('[data-page="1"]', dlg).disabled = page >= sheets.length - 1;
+    $<HTMLButtonElement>('[data-page="1"]', dlg).disabled = page >= sheets - 1;
     dlg.querySelectorAll<HTMLButtonElement>('[data-pdf], [data-svg], [data-cricut]').forEach((b) => (b.disabled = !total));
-    const missing = total % per ? per - (total % per) : 0;
+    const missing = per && total % per ? per - (total % per) : 0;
     $('[data-fill-hint]', dlg).textContent = missing ? `Caben ${missing} más en la última hoja.` : '';
-    const cricut = Math.ceil(total / perCricut(SHAPES[kind]));
     $('[data-cricut-tally]', dlg).textContent = total
-      ? `Para Cricut: ${cricut} ${cricut === 1 ? 'imagen' : 'imágenes'} de hasta ${perCricut(SHAPES[kind])} botones.`
+      ? `Para Cricut: ${now.images} ${now.images === 1 ? 'imagen' : 'imágenes'}${now.each ? ` de hasta ${now.each} botones` : ''}.`
       : '';
     const c = $<HTMLCanvasElement>('[data-sheet]', dlg);
     const dpr = window.devicePixelRatio || 1;
     const w = c.clientWidth || 360;
     c.width = Math.round(w * dpr);
     c.height = Math.round(((w * print.paper.height) / print.paper.width) * dpr);
-    await drawSheet(c.getContext('2d')!, sheets[page] ?? [], c.width / print.paper.width, { ...press, tone: false });
+    await now.draw(c.getContext('2d')!, c.width / print.paper.width);
   }, 80);
+}
+
+interface Sheets { total: number; sheets: number; images: number; /** Cuántos entran, si todos miden lo mismo. */ per?: number; each?: number; draw(ctx: CanvasRenderingContext2D, k: number): unknown }
+function buttonSheets(shape: ShapeId): Sheets {
+  const stamps = stampsOf(listOf()), per = perSheet(SHAPES[shape]), each = perCricut(SHAPES[shape]), sheets = sheetsOf(stamps, per);
+  return {
+    total: stamps.length, sheets: sheets.length, per, each, images: Math.ceil(stamps.length / each),
+    draw: (ctx, k) => drawSheet(ctx, sheets[page] ?? [], k, { ...press, tone: false }),
+  };
+}
+function stickerSheets(): Sheets {
+  const list = cutouts(listOf(), sources), sheets = sheetsFor(list);
+  return { total: list.length, sheets: sheets.length, images: imagesFor(list).length, draw: (ctx, k) => drawStickers(ctx, list, sheets[page] ?? [], k, press, sources) };
 }
 
 // al borrar o recuperar un botón con el diálogo abierto
@@ -122,7 +157,7 @@ on('library', () => { if (dlg.open && idsNow() !== idsShown) draw(); });
 
 dlg.addEventListener('change', (e) => {
   const el = e.target as HTMLInputElement;
-  if (el.name === 'hoja-forma') { kind = el.value as ShapeId; page = 0; draw(); }
+  if (el.name === 'hoja-forma') { kind = el.value as Kind; page = 0; draw(); }
 });
 dlg.querySelectorAll<HTMLInputElement>('[data-press]').forEach((el) => el.addEventListener('input', () => {
   const k = el.dataset.press!;
@@ -140,29 +175,44 @@ $<HTMLInputElement>('[data-heart-margin]', dlg).addEventListener('change', (e) =
 dlg.querySelectorAll<HTMLButtonElement>('[data-page]').forEach((b) => b.addEventListener('click', () => { page += Number(b.dataset.page); sheet(); }));
 
 $('[data-fill]', dlg).addEventListener('click', () => {
-  const per = perSheet(SHAPES[kind]);
-  const total = listOf().reduce((s, x) => s + x.qty, 0);
-  const target = S.d.shape === kind ? S.d : buttons().find((x) => x.shape === kind);
+  const target = kindOf(S.d) === kind ? S.d : ofKind()[0];
   if (!target) return;
-  target.qty += (per - (total % per)) % per || per;
+  if (kind === 'sticker') target.qty += roomFor(target);
+  else {
+    const per = perSheet(SHAPES[kind]), total = listOf().reduce((s, x) => s + x.qty, 0);
+    target.qty += (per - (total % per)) % per || per;
+  }
   if (target === S.d) commit();
   draw();
 });
 
+/** Cuántas copias más entran sin pasar a otra hoja; si la última está llena, las de una hoja nueva. */
+function roomFor(d: Design) {
+  const pages = (more: number) => sheetsFor(cutouts([...listOf().filter((x) => x !== d), { ...d, qty: d.qty + more }], sources)).length;
+  const now = Math.max(1, pages(0)), limit = pages(1) > now ? now + 1 : now;
+  let more = 1;
+  while (d.qty + more < 240 && pages(more + 1) <= limit) more++;
+  return more;
+}
+
 $('[data-pdf]', dlg).addEventListener('click', (e) => busy(e.currentTarget as HTMLButtonElement, 'Armando hojas…', async () => {
   const list = listOf();
   await ready(list);
-  downloadBlob(await sheetsPdf(stampsOf(list), press, sheetMatrix(calibration())), `${fileBase()}.pdf`);
+  const fix = sheetMatrix(calibration());
+  downloadBlob(await (kind === 'sticker' ? stickersPdf(cutouts(list, sources, 'fine'), press, sources, fix) : sheetsPdf(stampsOf(list), press, fix)), `${fileBase()}.pdf`);
 }));
-$('[data-svg]', dlg).addEventListener('click', () => {
-  const { name, blob } = cutDownload(stampsOf(listOf()), fileBase(), cutMatrix(calibration().cut));
+$('[data-svg]', dlg).addEventListener('click', (e) => busy(e.currentTarget as HTMLButtonElement, 'Trazando…', async () => {
+  const list = listOf(), fix = cutMatrix(calibration().cut);
+  await ready(list);
+  const { name, blob } = kind === 'sticker' ? stickersCut(cutouts(list, sources, 'fine'), fileBase(), fix) : cutDownload(stampsOf(list), fileBase(), fix);
   downloadBlob(blob, name);
-});
+}));
 
 $('[data-cricut]', dlg).addEventListener('click', (e) => busy(e.currentTarget as HTMLButtonElement, 'Creando…', async () => {
   const list = listOf();
   await ready(list);
-  const { name, blob } = await cricutDownload(stampsOf(list), press, fileBase(), cricutMatrix(calibration()));
+  const fix = cricutMatrix(calibration());
+  const { name, blob } = await (kind === 'sticker' ? stickersPng(cutouts(list, sources, 'fine'), press, fileBase(), sources, fix) : cricutDownload(stampsOf(list), press, fileBase(), fix));
   downloadBlob(blob, name);
 }));
 

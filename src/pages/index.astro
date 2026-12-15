@@ -548,7 +548,9 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
   .mio-lamina.redondo { border-radius: 50%; }
   /* el corazón ya viene recortado en la miniatura: sin fondo de caja, sombra que sigue la silueta */
   .mio-lamina.corazon { border-radius: 0; background: none; box-shadow: none; overflow: visible; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25)) drop-shadow(0 6px 8px rgb(0 0 0 / 0.3)); }
-  .mio-enlace:hover .mio-lamina.corazon { box-shadow: none; }
+  .mio-lamina.suelto { border-radius: 0; background: none; box-shadow: none; overflow: visible; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.25)) drop-shadow(0 6px 8px rgb(0 0 0 / 0.35)); }
+  .mio-lamina.suelto img { object-fit: contain; }
+  .mio-enlace:hover .mio-lamina.corazon, .mio-enlace:hover .mio-lamina.suelto { box-shadow: none; }
   .mio-lamina img { display: block; width: 100%; height: 100%; }
   .mio-enlace:hover .mio-lamina { translate: 0 -3px; box-shadow: 0 2px 2px rgb(0 0 0 / 0.2), 0 18px 30px -10px rgb(0 0 0 / 0.55); }
   .mio-enlace:focus-visible { outline: none; }

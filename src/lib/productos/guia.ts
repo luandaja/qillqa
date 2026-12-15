@@ -10,6 +10,7 @@ const CRICUT: Record<TechId, string> = {
   impreso: 'No se corta: manda el PNG a imprimir (DTF) o a sublimar.',
   vinil: '«Premium Vinyl – Permanent», sin espejo.',
   exterior: '«Premium Vinyl – Permanent», sin espejo. Más de 29 cm: tapete de 12 × 24 in. Más de 59 cm: vinil para cortar sin tapete, o en dos partes.',
+  adhesivo: '«Imprimir y cortar», con el material que diga tu papel adhesivo.',
 };
 
 type Where = Record<string, string>;
@@ -32,6 +33,7 @@ const PLACE: Record<ProductId, Where> = {
     lado: 'En la parte lisa y pintada, a la izquierda de la placa, no sobre plástico texturado.',
     parachoques: 'En la parte lisa y pintada, no sobre plástico texturado.',
   },
+  sticker: { contorno: 'En algo liso, limpio y seco: laptop, cuaderno, caja, vidrio.' },
 };
 
 /** Prepararlo y plancharlo con vinil textil. Los tiempos son de las guías de Cricut y Siser; manda la ficha del vinil. */
@@ -57,6 +59,12 @@ const STEPS: Record<TechId, (p: ProductId) => string[]> = {
     WASH,
   ],
   vinil: () => ['Limpia con alcohol isopropílico y deja secar.', 'Retira el vinil que sobra y pasa la cinta de transferencia con la espátula.', 'Levanta la cinta con el diseño, separando el papel a 45°.', 'Pega desde el centro hacia los lados, lejos del borde donde se toma. En la curva, haz cortes pequeños en la cinta.', 'Quita la cinta casi plana y espera 72 horas antes de lavarlo, siempre a mano.'],
+  adhesivo: () => [
+    'Imprime en papel o vinil adhesivo imprimible, según tu impresora (tinta o láser), y deja secar unos minutos.',
+    'Si va a mojarse o a rozarse, pega encima un laminado transparente antes de cortar.',
+    'Corta uno de prueba: la cuchilla debe pasar el sticker y no el papel de atrás. Si lo pasa, baja la presión.',
+    'Dobla un poco el papel de atrás para despegarlo.',
+  ],
   exterior: () => ['Limpia con alcohol. Pega desde los 10 °C, sin sol directo.', 'Retira el vinil que sobra y cubre el diseño con cinta de transferencia.', 'Fija el centro con cinta de pintor, levanta una mitad, pela y pega. Después la otra.', 'Pasa la espátula del centro hacia afuera.', 'Quita la cinta casi plana y no laves el auto por 48 horas.'],
 };
 

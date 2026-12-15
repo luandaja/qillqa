@@ -1,5 +1,6 @@
 // «Lo que necesitas»: de las piezas de un proyecto a la lista de materiales, con cantidades. Cálculo puro, sin interfaz.
 // Se compra un rectángulo de vinil, no el área pintada: cada color ocupa la caja de lo que se corta, más el margen.
+import { A4, pack } from '../botones/plancha';
 import { perCricut, perSheet } from '../botones/sheet';
 import type { ShapeId } from '../botones/config';
 import { techOf, type Design } from '../botones/model';
@@ -59,6 +60,7 @@ const TOOLS: Record<TechId, string[]> = {
   impreso: ['Teflón o papel mantequilla'],
   vinil: [CRICUT, 'Gancho para retirar vinil', 'Espátula', 'Paño sin pelusa', 'Wincha'],
   exterior: [CRICUT, 'Gancho para retirar vinil', 'Espátula', 'Paño sin pelusa', 'Wincha'],
+  adhesivo: [CRICUT, 'Impresora'],
 };
 const HEAT: Partial<Record<ProductId, string[]>> = {
   polo: ['Plancha transfer, EasyPress o plancha sin vapor', 'Base firme y plana'],
@@ -79,7 +81,7 @@ export function needsOf(all: readonly Measured[], roll: Roll): Needs {
   const things = adder();
   for (const { design: d } of list) {
     const area = areaOf(d.shape);
-    if (!area || area.product.id === 'auto') continue;
+    if (!area || area.product.id === 'auto' || area.product.contour) continue;
     const { product: p, size } = area, tone = p.colors.find(([hex]) => hex === (d.base ?? p.colors[0][0]))?.[1];
     const about = [size.label.charAt(0).toLowerCase() === size.label.charAt(0) || size.label.length > 3 ? size.label.toLowerCase() : `talla ${size.label}`, tone?.toLowerCase()].filter(Boolean).join(', ');
     things.add([p.id, size.id, d.base ?? '', p.label.toLowerCase(), p.plural.toLowerCase(), about].join('|'), d.qty);
@@ -104,6 +106,10 @@ export function needsOf(all: readonly Measured[], roll: Roll): Needs {
   const prints = adder();
   for (const { design: d, art } of list) if (areaOf(d.shape) && techOf(d) === 'impreso') prints.add(`${cm(art[0])} × ${cm(art[1])} cm`, d.qty);
   group('Para mandar a imprimir', prints.list().map(([size, n]) => ({ key: `impreso:${size}`, text: `${count(n, 'impresión DTF', 'impresiones DTF')} de ${size}` })), 'Encárgalas con días de anticipación. Si la tela es poliéster claro, también puede ser sublimación.');
+
+  // stickers: todos juntos en las mismas hojas
+  const loose = list.filter(({ design: d }) => areaOf(d.shape)?.product.contour).flatMap(({ design: d, art: [w, h] }) => Array.from({ length: d.qty }, () => ({ w, h })));
+  group('Stickers', loose.length ? [{ key: 'adhesivo', text: `Papel o vinil adhesivo imprimible, A4: ${count(pack(loose, A4).length, 'hoja', 'hojas')}` }] : [], 'Compra el que diga tu impresora: de tinta o láser. Lleva una hoja de más para el corte de prueba.');
 
   // botones e imanes
   const kits = adder(), sheets = adder();

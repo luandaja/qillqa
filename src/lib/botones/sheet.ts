@@ -11,8 +11,8 @@ export interface Stamp {
 }
 
 const { paper, margin, gap, nudge } = print;
-const SCALE = print.dpi / print.inch;
-const PAGE = { width: Math.round(paper.width * SCALE), height: Math.round(paper.height * SCALE) };
+export const SCALE = print.dpi / print.inch;
+export const PAGE = { width: Math.round(paper.width * SCALE), height: Math.round(paper.height * SCALE) };
 
 const fitting = (room: number, size: number) => Math.max(1, Math.floor((room - margin * 2 + gap) / (size + gap)));
 const startsOf = (size: number, count: number) => Array.from({ length: count }, (_, i) => margin + i * (size + gap));
@@ -78,7 +78,7 @@ export const toneForPrint = (ctx: CanvasRenderingContext2D, width: number, heigh
 export interface Press { cut: boolean; tone: boolean; fold: boolean; safe: boolean }
 
 /** Corre, gira o estira lo que se dibuje desde aquí (mm). Sin calibración no toca nada. */
-const adjust = (ctx: CanvasRenderingContext2D, [a, b, c, d, e, f]: Matrix, scale: number) => ctx.transform(a, b, c, d, e * scale, f * scale);
+export const adjust = (ctx: CanvasRenderingContext2D, [a, b, c, d, e, f]: Matrix, scale: number) => ctx.transform(a, b, c, d, e * scale, f * scale);
 
 const paintSheet = async (ctx: CanvasRenderingContext2D, stamps: readonly Stamp[], scale: number, press: Press, fix = IDENTITY) => {
   ctx.fillStyle = print.sheet;
@@ -122,14 +122,14 @@ const pageOf = async (stamps: readonly Stamp[], press: Press, fix: Matrix): Prom
 };
 
 /** Una hoja A4 ya dibujada, lista para el PDF. Suelta la memoria del canvas. */
-const jpegPage = async (canvas: HTMLCanvasElement): Promise<PdfPage> => {
+export const jpegPage = async (canvas: HTMLCanvasElement): Promise<PdfPage> => {
   const { width, height } = canvas;
   const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', print.jpeg));
   canvas.width = canvas.height = 0;
   if (!blob) throw new Error('El navegador no pudo crear la hoja.');
   return { jpeg: new Uint8Array(await blob.arrayBuffer()), width, height };
 };
-const a4Pdf = (pages: readonly PdfPage[]) => new Blob([pdfBytes(pages, [paper.width, paper.height]) as BlobPart], { type: 'application/pdf' });
+export const a4Pdf = (pages: readonly PdfPage[]) => new Blob([pdfBytes(pages, [paper.width, paper.height]) as BlobPart], { type: 'application/pdf' });
 
 /** Un PDF A4 de una hoja dibujada en mm (la hoja de prueba de la calibración). */
 export const pagePdf = async (draw: (ctx: CanvasRenderingContext2D) => void): Promise<Blob> => {

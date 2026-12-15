@@ -25,9 +25,9 @@ const softShadow = (l: Layer) => l.type === 'text' && Boolean(l.shadowBlur || (l
 /** `measure` = proporción ancho/alto de una imagen y caja real del texto las sabe quien pinta. */
 export function review(d: Design, fit: (l: TextLayer) => TextLayer, aspect: (l: Layer) => number): Issue[] {
   if (!areaOf(d.shape)) return [];
-  const t = TECHS[techOf(d)], layers = visible(d);
+  const t = TECHS[techOf(d)], layers = visible(d), against = areaOf(d.shape)!.product.contour ? 'borde' : 'producto';
   if (!layers.some((l) => l.type !== 'text' || l.text.trim())) return [{ level: 'stop', text: 'No hay nada que cortar: agrega un texto o un dibujo.' }];
-  return [...(t.flat ? flatIssues(d, layers, t) : photoIssues(layers)), ...sizeIssues(layers, t, fit), ...edgeIssues(d, layers, aspect), ...contrastIssues(d)];
+  return [...(t.flat ? flatIssues(d, layers, t) : photoIssues(layers)), ...sizeIssues(layers, t, fit), ...edgeIssues(d, layers, aspect), ...contrastIssues(d, against)];
 }
 
 function flatIssues(d: Design, layers: Layer[], t: Tech): Issue[] {
@@ -86,13 +86,14 @@ function edgeIssues(d: Design, layers: Layer[], aspect: (l: Layer) => number): I
 }
 
 /** Cada tinta contra el color del producto, salvo las que van encima de otra más grande. */
-function contrastIssues(d: Design): Issue[] {
+function contrastIssues(d: Design, against: string): Issue[] {
   const ground = groundOf(d);
   if (d.bg.kind !== 'none' || !isHex(ground)) return [];
   const inks = inksOf(d);
   const lost = inks.filter((c) => contrast(c, norm(ground)) < 1.6);
-  if (!lost.length) return [];
+  // en un sticker es normal repetir el color del borde dentro del dibujo
+  if (!lost.length || (against === 'borde' && lost.length < inks.length)) return [];
   return lost.length === inks.length
-    ? [{ level: 'stop', text: 'El diseño es casi del mismo color que el producto: no se va a ver.' }]
-    : [{ level: 'warn', text: 'Un color es casi igual al del producto: se nota solo si va encima de otro.' }];
+    ? [{ level: 'stop', text: `El diseño es casi del mismo color que el ${against}: no se va a ver.` }]
+    : [{ level: 'warn', text: `Un color es casi igual al del ${against}: se nota solo si va encima de otro.` }];
 }

@@ -110,6 +110,7 @@
 .proy canvas.redondo { border-radius: 50%; }
 .proy canvas.corazon { border-radius: 0; box-shadow: none; filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.3)); }
 .proy canvas.zona { border-radius: 4px; width: auto; }
+.proy canvas.suelto { border-radius: 0; width: auto; box-shadow: none; filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.3)); }
 
 .proy-vacio { padding: var(--s6) 0; }
 .proy-vacio p { max-width: 52ch; margin-bottom: var(--s4); }

@@ -224,6 +224,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         {Object.entries(SHAPES).map(([id, s]) => (
           <label title={s.size}><input type="radio" name="hoja-forma" value={id} />{s.heart ? s.label : `${s.label} ${s.mm.replace(' mm', '')}`}<span class="hoja-cuenta mono" data-count></span></label>
         ))}
+        <label title="Al contorno, de cualquier tamaño"><input type="radio" name="hoja-forma" value="sticker" />Stickers<span class="hoja-cuenta mono" data-count></span></label>
       </fieldset>
       <button class="icono" value="cancel" aria-label="Cerrar" set:html={ic('<path d="m5 5 10 10M15 5 5 15"/>')} />
     </form>
@@ -240,27 +241,29 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         <p class="cuenta" data-print-tally></p>
         <button class="enlace" type="button" data-needs>Lo que necesitas</button>
         <h3>Copias</h3>
-        <p class="nota" data-print-empty>No hay botones con esta forma.</p>
+        <p class="nota" data-print-empty>No hay nada con esta forma.</p>
         <ul class="copias" role="list" data-print-list></ul>
         <div class="fila"><button class="boton chico secundario" type="button" data-fill>Llenar la hoja</button><span class="nota" data-fill-hint></span></div>
         <label class="check"><input type="checkbox" data-press="cut" /> Líneas de corte</label>
         <label class="check"><input type="checkbox" data-press="tone" /> Aclarar oscuros para papel</label>
-        <label class="check"><input type="checkbox" data-press="fold" /> Línea de doblez</label>
-        <label class="check"><input type="checkbox" data-press="safe" /> Zona segura <span class="nota">(sale en el botón: solo para pruebas)</span></label>
+        <label class="check" data-for="boton"><input type="checkbox" data-press="fold" /> Línea de doblez</label>
+        <label class="check" data-for="boton"><input type="checkbox" data-press="safe" /> Zona segura <span class="nota">(sale en el botón: solo para pruebas)</span></label>
         <div class="corte-corazon" data-heart-cut hidden>
           <p class="nota aviso-fotos">Corazón: el molde no publica la medida del corte. Imprime uno de prueba, ármalo y ajusta cuánto papel queda alrededor de la cara para doblar.</p>
           <label class="campo">Papel para doblar (mm) <input type="number" min={HEART_MARGIN.min} max={HEART_MARGIN.max} step="0.5" data-heart-margin /></label>
         </div>
+        <ul class="revision" role="list" aria-label="Por revisar" data-for="sticker" data-sticker-issues hidden></ul>
         <Calibracion />
         <div class="descargas">
           <button class="boton acento" type="button" data-pdf>PDF para imprimir</button>
           <button class="boton secundario" type="button" data-cricut>PNG para Cricut (imprimir y cortar)</button>
           <button class="boton secundario" type="button" data-svg>Solo el corte (SVG)</button>
-          <button class="boton secundario" type="button" data-png>PNG del botón (300 dpi)</button>
+          <button class="boton secundario" type="button" data-png>PNG de este diseño (300 dpi)</button>
         </div>
         <p class="nota" data-cricut-tally></p>
         <p class="nota"><strong>PDF + SVG:</strong> imprime el PDF al 100 %, sin «ajustar a la página» (o con las mismas opciones con que calibraste). En Design Space sube el SVG sin cambiarle el tamaño, usa «Adjuntar» y pon la hoja en la esquina de arriba a la izquierda del tapete.</p>
-        <p class="nota"><strong>Imprimir desde Design Space:</strong> sube el PNG para Cricut como imagen de «Imprimir y cortar», pon el ancho que dice el nombre del archivo (con el candado cerrado) y Design Space corta el contorno de cada botón. Si son varias imágenes llegan en un .zip.</p>
+        <p class="nota"><strong>Imprimir desde Design Space:</strong> sube el PNG para Cricut como imagen de «Imprimir y cortar», pon el ancho que dice el nombre del archivo (con el candado cerrado) y Design Space corta el contorno de cada pieza. Si son varias imágenes llegan en un .zip.</p>
+        <details class="mas" data-for="sticker" hidden><summary>Cómo se hace un sticker</summary><ol class="mas-cuerpo" data-sticker-steps></ol></details>
       </div>
     </div>
   </dialog>

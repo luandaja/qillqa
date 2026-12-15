@@ -30,6 +30,7 @@ function tell(from: SurfaceId, to: SurfaceId, { frameHidden, moved }: Reshaped) 
     const why = area ? `${area.product.label}: aquí no hay marco` : 'El corazón no lleva marco';
     return `${why} (queda guardado por si vuelves a otra forma)${moved ? '; sus textos quedaron rectos, adentro' : ''}.`;
   }
+  if (area?.product.contour && areaOf(from)?.product !== area.product) return 'Sticker: se corta siguiendo el dibujo. El borde se cambia a la derecha.';
   if (area) return areaOf(from)?.product === area.product ? `Ahora ${sh.size.toLowerCase()}.` : `Ahora es ${area.product.label.toLowerCase()}: se ve sin fondo, sobre su color.`;
   if (sh.heart) return 'Corazón: el centro de arriba y la punta recortan más que un círculo. Mira las guías.';
   return `Ahora ${sh.label.toLowerCase()} de ${sh.mm}.${sh.round && sh.face < 58 ? ' Revisa que los textos se lean.' : ''}`;

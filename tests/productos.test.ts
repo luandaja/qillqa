@@ -32,7 +32,7 @@ test('cada medida de cada producto es una superficie con área, escena, malla y 
   for (const id of AREA_IDS) {
     const a = areaOf(id)!, [w, h] = extent(shapeOf(id));
     assert.deepEqual([w, Math.round(h)], [a.zone.w, a.zone.h], id);
-    assert.ok(a.size.scene[a.zoneId], `${id}: sin escena`);
+    assert.ok(a.product.contour || a.size.scene[a.zoneId], `${id}: sin escena`);
     assert.ok(a.size.ref[a.zone.mesh ?? 'main'] > 0, `${id}: sin ancho de referencia`);
     for (const tech of a.product.techs) assert.ok(guideFor(a, tech).facts.every(([, v]) => v), `${id}: guía incompleta`);
   }

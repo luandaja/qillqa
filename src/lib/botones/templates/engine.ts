@@ -1,7 +1,7 @@
 // Motor de plantillas (sin Vite, para que lo usen también los tests y las herramientas): escala, compatibilidad y etiquetas.
 import { SHAPES, refOf, type ShapeId } from '../config';
 import { scaleLayer } from '../group';
-import { SCRIPT_FONTS, uid, type Design, type Layer } from '../model';
+import { SCRIPT_FONTS, edgeOf, scaleEdge, uid, type Design, type Layer } from '../model';
 import { bg, type AnyTemplate, type AreaTemplate, type Made, type Template } from './kit';
 import { AREA_IDS, areaIn, areaOf, fitScale, shapeOf, type SurfaceId } from '../../productos/superficies';
 import { PRODUCTS } from '../../productos/catalogo';
@@ -89,12 +89,13 @@ export function fitsLabel(t: AnyTemplate): string {
 
 /** Diseño nuevo a partir de una plantilla de fábrica o de una guardada. */
 export function fromTemplate(t: AnyTemplate | Design, shape: SurfaceId): Design {
-  const made = 'make' in t ? { ...build(t, shape), shape, ...(isAreaTemplate(t) ? { base: t.base, ...(t.tech ? { tech: t.tech } : {}) } : {}) } : copyOf(t);
+  const made = 'make' in t ? { ...build(t, shape), shape, ...(isAreaTemplate(t) ? { base: t.base, ...(t.tech ? { tech: t.tech } : {}), ...(isAreaTemplate(t) && PRODUCTS[t.product].contour ? { edge: edgeFor(t, shape) } : {}) } : {}) } : copyOf(t);
   made.layers.forEach((l) => (l.id = uid()));
   return { id: uid(), name: t.name, qty: 1, updated: Date.now(), ...made };
 }
+const edgeFor = (t: AreaTemplate, on: SurfaceId) => scaleEdge(edgeOf(t), shapeOf(on).side / shapeOf(areaIn(t.product, undefined, t.zone)).side);
 /** Lo que se ve de un diseño guardado, sin su identidad. */
-const copyOf = ({ bg, layers, shape, frame, base, tech }: Design) =>
-  structuredClone({ bg, layers, shape, ...(frame ? { frame } : {}), ...(base ? { base } : {}), ...(tech ? { tech } : {}) });
+const copyOf = ({ bg, layers, shape, frame, base, tech, edge }: Design) =>
+  structuredClone({ bg, layers, shape, ...(frame ? { frame } : {}), ...(base ? { base } : {}), ...(tech ? { tech } : {}), ...(edge !== undefined ? { edge } : {}) });
 
 export type { AnyTemplate, AreaTemplate, Template };

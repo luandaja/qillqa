@@ -2,8 +2,8 @@
 // (y su escena en `lib/mockups`). El botón y el imán viven en `botones/config` (formas con corte y doblez propios).
 // Medidas aproximadas (mm): la guía pide confirmarlas con wincha antes de cortar.
 
-export type ProductId = 'polo' | 'gorro' | 'tomatodo' | 'auto';
-export type TechId = 'textil' | 'impreso' | 'vinil' | 'exterior';
+export type ProductId = 'polo' | 'gorro' | 'tomatodo' | 'auto' | 'sticker';
+export type TechId = 'textil' | 'impreso' | 'vinil' | 'exterior' | 'adhesivo';
 
 /** Dónde va el diseño: tamaño y centro en mm desde el origen de la escena (ver generadores/mockups/README.md). */
 export interface Zone {
@@ -29,6 +29,8 @@ export interface Product {
   worn: string;
   /** «Nuevo polo», «Nueva pegatina»… */
   fresh: string;
+  /** Pieza suelta que se corta por el contorno de su dibujo: el área es solo hasta dónde llega. `colors` son los de su borde. */
+  contour?: true;
   sizeLabel: string;
   /** La medida ya dice qué producto es («Trucker», «Geely Coolray»): arriba se muestra sola. */
   sizeAlone?: boolean;
@@ -55,6 +57,7 @@ export const TECHS: Record<TechId, Tech> = {
   impreso: { label: 'Impreso (DTF o sublimación)', short: 'Impreso', cap: 3, line: 0.4, inks: 99, flat: false, mirror: false },
   vinil: { label: 'Vinil permanente', short: 'Vinil', cap: 6, line: 0.8, inks: 2, flat: true, mirror: false },
   exterior: { label: 'Vinil para exterior', short: 'Vinil exterior', cap: 20, line: 2.5, inks: 2, flat: true, mirror: false },
+  adhesivo: { label: 'Papel o vinil adhesivo imprimible', short: 'Sticker', cap: 2, line: 0.3, inks: 99, flat: false, mirror: false },
 };
 
 /** Viniles de color parejo que se consiguen siempre. */
@@ -82,6 +85,9 @@ const cup = (id: string, label: string, scene: string, diameter: number, front: 
   id, label, ref: { main: diameter },
   zones: { frente: { w: front[0], h: front[1], x: 0, y: 0 }, nombre: { w: name[0], h: name[1], x: 0, y: 0, rot: -90 } },
   scene: { frente: scene, nombre: scene },
+});
+const sticker = (id: string, label: string, mm: number): Size => ({
+  id, label, ref: { main: mm }, zones: { contorno: { w: mm, h: mm, x: 0, y: 0 } }, scene: {},
 });
 const GLASS = '#30383c';
 /** `glass` = luneta [ancho abajo, alto al centro siguiendo el vidrio, que en el sedán va muy echado]. */
@@ -152,6 +158,13 @@ export const PRODUCTS: Record<ProductId, Product> = {
     ],
     colorLabel: 'Color del auto',
     colors: [['#e9eaec', 'Blanco'], ['#a9adb3', 'Plata'], ['#25282d', 'Negro'], ['#8f1d27', 'Rojo'], ['#27446f', 'Azul'], ['#5d6167', 'Gris']],
+  },
+  sticker: {
+    id: 'sticker', label: 'Sticker', plural: 'Stickers', worn: '', defaultSize: 'm', fresh: 'Nuevo sticker', contour: true, sizeLabel: 'Tamaño', techs: ['adhesivo'],
+    zones: { contorno: 'Al contorno' },
+    sizes: [sticker('s', '4 cm', 40), sticker('m', '6 cm', 60), sticker('l', '9 cm', 90), sticker('xl', '14 cm', 140)],
+    colorLabel: 'Color del borde',
+    colors: [['#ffffff', 'Blanco'], ['#161616', 'Negro'], ['#f3d23b', 'Amarillo'], ['#ef8fb1', 'Rosado'], ['#9ed8c3', 'Menta'], ['#2763b3', 'Azul'], ['#1f2b4d', 'Azul noche'], ['#c3242f', 'Rojo'], ['#f3efe6', 'Crema']],
   },
 };
 export const PRODUCT_IDS = Object.keys(PRODUCTS) as ProductId[];

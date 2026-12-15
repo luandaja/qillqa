@@ -2,7 +2,7 @@
 import { framesFit } from './frames';
 import { boundsOf, scaleLayer } from './group';
 import { contrast, isHex, norm } from './color';
-import { groundOf, inkOn, layerBox, onFrame, type ButtonSelf, type Design, type Layer, type TextLayer } from './model';
+import { edgeOf, groundOf, inkOn, layerBox, onFrame, scaleEdge, type ButtonSelf, type Design, type Layer, type TextLayer } from './model';
 import { onBand } from './templates/kit';
 import { areaOf, faceBox, fitScale, isButton, shapeOf, type SurfaceId } from '../productos/superficies';
 
@@ -31,6 +31,7 @@ export function reshape(d: Design, to: SurfaceId, aspect: (l: Layer) => number =
     const k = keepFill(d.layers, from, to, aspect);
     scaleAll(d, k);
     if (d.button) d.button.k *= k;
+    if (areaOf(to)?.product.contour && areaOf(from)?.product.contour) d.edge = scaleEdge(edgeOf(d), shapeOf(to).side / shapeOf(from).side);
   }
   if (framesFit(to)) for (const l of onTheBand) {
     if (l.type !== 'text' || !d.frame) continue;
@@ -58,7 +59,7 @@ function backToButton(d: Design, self: ButtonSelf) {
   });
   d.bg = d.bg.kind === 'none' ? structuredClone(self.bg) : d.bg;
   d.shape = self.shape;
-  delete d.button; delete d.tech; delete d.base;
+  delete d.button; delete d.tech; delete d.base; delete d.edge;
   keepReadable(d, (l) => !was.has(l.id) || l.color !== (was.get(l.id) as TextLayer).color);
 }
 
@@ -68,7 +69,7 @@ function settleGround(d: Design, from: SurfaceId) {
   if (now && !before) d.bg = { ...d.bg, kind: 'none' };
   if (!now && before && d.bg.kind === 'none') d.bg = { ...d.bg, kind: 'solid', a: groundOf({ ...d, shape: from }) };
   if (now !== before) {
-    delete d.tech;
+    delete d.tech; delete d.edge;
     if (now) d.base = now.colors[0][0]; else delete d.base;
   }
   keepReadable(d);

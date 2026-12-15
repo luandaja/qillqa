@@ -6,7 +6,7 @@ import { areaOf, isSurface } from '../productos/superficies';
 import { TECHS } from '../productos/catalogo';
 import { FRAMES, FRAME_GAPS, FRAME_WIDTH } from './frames';
 import {
-  FIGURES, FONTS, MASKS, MODES, PATTERNS, newFilter, newImage, newShape, newText, uid, upgrade,
+  EDGE, FIGURES, FONTS, MASKS, MODES, PATTERNS, newFilter, newImage, newShape, newText, uid, upgrade,
   type Design, type Drawing, type Layer,
   type Surface,
 } from './model';
@@ -257,6 +257,7 @@ function cleanDesign(x: unknown, notes: Set<string>): Design | undefined {
     id: uid(), name: str(x.name, 'Botón compartido', 80) || 'Botón compartido', shape,
     qty: 1, bg: cleanBg(x.bg), layers, updated: Date.now(), ...(frame ? { frame } : {}),
     ...(areaOf(shape) && x.base !== undefined ? { base: color(x.base, '#ffffff') } : {}),
+    ...(areaOf(shape)?.product.contour && x.edge !== undefined ? { edge: num(x.edge, EDGE.def, 0, EDGE.max) } : {}),
     ...(areaOf(shape) && x.tech !== undefined ? { tech: oneOf(x.tech, TECHS, 'impreso') } : {}),
   });
 }

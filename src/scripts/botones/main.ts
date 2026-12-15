@@ -15,6 +15,7 @@ import './preview';
 import './pieces';
 import './materials';
 import { arrival, forgetArrival } from './arrive';
+import { isSticker } from '../../lib/botones/pieza';
 import { isButton } from '../../lib/productos/superficies';
 import { backfillThumbs } from './thumbs';
 import { openReceive, receiveFromHash, shareCurrent } from './share-ui';
@@ -44,9 +45,10 @@ document.querySelectorAll<HTMLButtonElement>('[data-guides]').forEach((b) => {
 /** Un botón se imprime; un producto se corta. */
 const OUTPUT = {
   button: { label: 'Imprimir', title: 'Imprimir (⌘P)', edge: 'se dobla', open: openPrint },
+  sticker: { label: 'Imprimir', title: 'Imprimir y cortar (⌘P)', edge: 'se corta', open: openPrint },
   product: { label: 'Cortar', title: 'Archivos y pasos para hacerlo (⌘P)', edge: 'borde del área', open: openMake },
 };
-const output = () => OUTPUT[isButton(S.d.shape) ? 'button' : 'product'];
+const output = () => OUTPUT[isButton(S.d.shape) ? 'button' : isSticker(S.d.shape) ? 'sticker' : 'product'];
 $('[data-open-print]').addEventListener('click', () => output().open());
 $('[data-share-current]').addEventListener('click', () => void shareCurrent());
 

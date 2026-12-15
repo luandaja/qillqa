@@ -185,6 +185,8 @@ export interface Design {
   frame?: Frame;
   /** Color del producto (polo, vaso, auto…) donde va el diseño. Los botones no lo usan. */
   base?: string;
+  /** Borde alrededor del dibujo en un sticker, en mm. */
+  edge?: number;
   /** Con qué se hace, si no es la técnica de siempre del producto. */
   tech?: TechId;
   /** Con qué se arma un botón. Si no está, lo dice su nombre. */
@@ -221,6 +223,11 @@ export function newDesign(shape: SurfaceId = 'square'): Design {
 export const inkOn = (ground: string) => (luma(ground) > 150 ? '#18211d' : '#ffffff');
 /** Color del producto donde va el diseño. */
 export const baseOf = (d: Pick<Design, 'shape' | 'base'>) => d.base ?? areaOf(d.shape)?.product.colors[0][0] ?? '#ffffff';
+/** Borde de un sticker si no se eligió otro, y hasta cuánto se puede (mm). */
+export const EDGE = { def: 2, max: 8 };
+export const edgeOf = (d: Pick<Design, 'edge'>) => d.edge ?? EDGE.def;
+/** El borde crece con el dibujo, para que la silueta sea la misma en todo tamaño; nunca tan fino que no se pueda cortar. */
+export const scaleEdge = (edge: number, k: number) => Math.round(Math.min(EDGE.max, Math.max(edge * k, Math.min(edge, 1))) * 100) / 100;
 /** Lo que se ve detrás de las capas: el fondo del botón o el color del producto. */
 export const groundOf = (d: Pick<Design, 'shape' | 'base' | 'bg'>) => (d.bg.kind !== 'none' ? d.bg.a : areaOf(d.shape)?.zone.ground ?? baseOf(d));
 export const techOf = (d: Pick<Design, 'shape' | 'tech'>): TechId => {
@@ -1243,16 +1250,6 @@ export interface Sources {
   image: (l: ImageLayer) => (CanvasImageSource & { width: number; height: number }) | undefined;
   /** Fotos guardadas, para rellenar figuras (undefined si aún no cargan). */
   photo?: PhotoOf;
-}
-
-/** La pieza como se ve en el lienzo: el color del producto debajo (si no tiene fondo propio) y el diseño. */
-export function paintPiece(ctx: CanvasRenderingContext2D, d: Design, scale: number, src: Sources) {
-  if (d.bg.kind === 'none') {
-    const { side } = shapeOf(d.shape);
-    ctx.fillStyle = groundOf(d);
-    ctx.fillRect(0, 0, side * scale, side * scale);
-  }
-  paint(ctx, d, scale, src);
 }
 
 /** Pinta el botón completo en mm × scale, con el origen arriba a la izquierda de la pieza. */

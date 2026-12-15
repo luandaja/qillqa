@@ -16,7 +16,7 @@ for (const pid of PRODUCT_IDS) for (const size of PRODUCTS[pid].sizes) for (cons
   const product = PRODUCTS[pid], id = areaId(pid, size.id, zoneId);
   areas.set(id, { id, product, size, zoneId, zone });
   shapes.set(id, {
-    label: `${product.label} ${size.label}`, family: 'area', mm: cmBox(zone), size: `${product.zones[zoneId]} de ${cmBox(zone)}`,
+    label: `${product.label} ${size.label}`, family: 'area', mm: cmBox(zone), size: product.contour ? `Hasta ${cmBox(zone)}, más el borde` : `${product.zones[zoneId]} de ${cmBox(zone)}`,
     side: Math.max(zone.w, zone.h), face: zone.w, tall: zone.h / zone.w, round: false,
   });
 }
@@ -33,7 +33,7 @@ export function shapeOf(id: SurfaceId): Shape {
   if (!s) throw new Error(`superficie desconocida: ${id}`);
   return s;
 }
-export const surfaceClass = (id: SurfaceId) => (isButton(id) ? shapeClass(id) : 'zona');
+export const surfaceClass = (id: SurfaceId) => (isButton(id) ? shapeClass(id) : areaOf(id)?.product.contour ? 'suelto' : 'zona');
 /** Ancho y alto de lo que se ve, en mm. */
 export const faceBox = ({ face, tall = 1 }: Shape): [w: number, h: number] => [face, face * tall];
 /** Ancho y alto de la pieza entera (en un botón, con lo que se dobla), en mm. */

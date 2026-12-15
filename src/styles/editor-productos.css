@@ -138,3 +138,12 @@
   .necesitas-pie p { flex-basis: 100%; }
   .necesitas-pie .boton { flex: 1; }
 }
+
+/* stickers: cada uno con su forma, sin marco alrededor */
+canvas.suelto { object-fit: contain; border-radius: 0; box-shadow: none; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35)); }
+.tarjeta-boton canvas.suelto { aspect-ratio: 1; width: auto; max-width: 100%; max-height: 120px; padding: 6px; box-sizing: border-box; }
+.tarjeta-boton:hover canvas.suelto { box-shadow: none; }
+.boton-abrir canvas.suelto, .copia canvas.suelto, .compartir-vista canvas.suelto { max-width: 100%; }
+.imprimir [data-for][hidden] { display: none; }
+.imprimir .revision:empty { display: none; }
+.imprimir ol.mas-cuerpo { margin: 0; padding-left: 1.3rem; }

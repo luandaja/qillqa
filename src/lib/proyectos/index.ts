@@ -22,7 +22,7 @@ export function occasionOf(t: AnyTemplate): Occasion | typeof EVERYDAY {
 
 /** Una de cada producto por vuelta: así las primeras de cada ocasión muestran de todo. */
 function mixed(list: AnyTemplate[]): AnyTemplate[] {
-  const kinds = (['polo', 'boton', 'tomatodo', 'gorro', 'auto'] as const).map((k) => list.filter((t) => (isAreaTemplate(t) ? t.product : 'boton') === k));
+  const kinds = (['polo', 'boton', 'sticker', 'tomatodo', 'gorro', 'auto'] as const).map((k) => list.filter((t) => (isAreaTemplate(t) ? t.product : 'boton') === k));
   return Array.from({ length: Math.max(...kinds.map((k) => k.length)) }, (_, i) => kinds.flatMap((k) => k[i] ?? [])).flat();
 }
 

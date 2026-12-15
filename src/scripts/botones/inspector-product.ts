@@ -1,8 +1,9 @@
 // Grupos del inspector cuando no hay nada elegido: el producto (zona, medida, color, técnica) y los textos del diseño.
-import { baseOf, techOf, type Design, type TextLayer } from '../../lib/botones/model';
+import { EDGE, baseOf, edgeOf, techOf, type Design, type TextLayer } from '../../lib/botones/model';
 import { TECHS } from '../../lib/productos/catalogo';
 import { areaIn, areaOf } from '../../lib/productos/superficies';
-import { S } from './state';
+import { cutSize, outlineOf } from '../../lib/botones/pieza';
+import { S, sources } from './state';
 import { nameOf } from './ops';
 import { setSurface } from './surface-menu';
 import type { Field, Group } from './inspector';
@@ -24,6 +25,7 @@ export function productGroup(): Group | undefined {
       t: 'choice', look: 'chips', k: 'size', label: product.sizeLabel, options: product.sizes.map((s) => [s.id, s.label]),
       get: () => size.id, put: (_d, v) => setSurface(areaIn(product.id, v, zoneId)),
     },
+    { t: 'range', k: 'edge', label: 'Ancho del borde', min: 0, max: () => EDGE.max, step: 0.1, unit: 'mm', when: () => Boolean(product.contour), get: (d) => edgeOf(asDesign(d)) },
     {
       t: 'choice', look: 'thumbs', k: 'base', label: product.colorLabel, cols: 4, options: product.colors.map(([hex, label]) => [hex, label]),
       art: swatch, get: (d) => baseOf(asDesign(d)),
@@ -34,7 +36,16 @@ export function productGroup(): Group | undefined {
       when: () => product.techs.length > 1, get: (d) => techOf(asDesign(d)),
     },
   ];
-  return { title: 'Producto', fields };
+  if (product.contour) fields.push({ t: 'info', k: 'corte', label: 'Queda de', get: cutLabel });
+  return { title: product.contour ? 'Corte' : 'Producto', fields };
+}
+
+/** «6,4 × 5,1 cm», y si sale en pedazos, cómo unirlos. */
+function cutLabel() {
+  const parts = outlineOf(S.d, sources).loops.length;
+  if (!parts) return 'nada todavía';
+  const size = cutSize(S.d, sources).map((v) => (Math.round(v) / 10).toFixed(1).replace('.', ',')).join(' × ');
+  return parts > 1 ? `${size} cm, en ${parts} partes sueltas (un borde más ancho las une)` : `${size} cm`;
 }
 
 const texts = () => S.d.layers.filter((l): l is TextLayer => l.type === 'text' && !l.hidden);

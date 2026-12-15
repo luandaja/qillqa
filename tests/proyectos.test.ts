@@ -43,7 +43,7 @@ test('una foto solo va donde se puede imprimir, y mientras falte la revisión la
   for (const t of products) {
     const d = fromTemplate(t, homeOf(t));
     if (!d.layers.some((l) => l.type === 'image' && !l.photo)) continue;
-    assert.equal(techOf(d), 'impreso', t.id);
+    assert.ok(['impreso', 'adhesivo'].includes(techOf(d)), t.id);
     assert.ok(review(d, fitted, () => 1).some((i) => i.level === 'stop' && i.text.includes('foto')), t.id);
   }
 });
@@ -58,6 +58,8 @@ test('cada plantilla de producto usa un color del catálogo y vinilos que existe
   const vinyls = new Set<string>(Object.values(VINYLS));
   for (const t of products) {
     assert.ok(PRODUCTS[t.product].colors.some(([hex]) => hex === t.base), `${t.id}: ${t.base}`);
+    // un sticker se imprime: puede llevar cualquier color
+    if (t.product === 'sticker') continue;
     for (const c of colorsOf(fromTemplate(t, homeOf(t)))) assert.ok(vinyls.has(c), `${t.id}: ${c} no es un vinil`);
   }
 });
