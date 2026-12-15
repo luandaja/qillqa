@@ -35,8 +35,8 @@ export default [
     pieces: [
       { template: 'peru-fp-tomatodo-escarapela', label: 'Papá', texts: { Nombre: 'Papá' } },
       { template: 'peru-fp-tomatodo-escarapela', label: 'Mamá', on: 'tomatodo:q30:frente', texts: { Nombre: 'Mamá' } },
-      { template: 'peru-fp-tomatodo-escarapela', label: 'Mateo', on: 'tomatodo:ice:frente', texts: { Nombre: 'Mateo' }, colors: { '#161616': '#1f2b4d' } },
-      { template: 'peru-fp-tomatodo-escarapela', label: 'Lucía', on: 'tomatodo:recto:frente', texts: { Nombre: 'Lucía' } },
+      { template: 'peru-fp-tomatodo-escarapela', label: 'Mateo', on: 'tomatodo:ice:frente', texts: { Nombre: 'Mateo' } },
+      { template: 'peru-fp-tomatodo-escarapela', label: 'Lucía', on: 'tomatodo:ice:frente', texts: { Nombre: 'Lucía' } },
     ],
   },
   {

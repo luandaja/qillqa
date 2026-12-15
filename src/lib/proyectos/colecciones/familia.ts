@@ -21,10 +21,10 @@ export default [
   },
   {
     id: 'fam-pareja-tayta', name: 'Tayta y wawa', occasion: 'Día del Padre', kind: 'pareja',
-    about: 'El mismo Inti bigotón en el pecho: «tayta» para papá y «wawa» para su pequeño.',
+    about: 'El mismo Inti en el pecho: con bigote para el tayta, con chupón y rulito para su wawa.',
     pieces: [
       { template: 'fam-polo-tayta', label: 'Tayta' },
-      { template: 'fam-polo-tayta', label: 'Wawa', on: 'polo:n8:pecho', texts: { Palabra: 'WAWA' } },
+      { template: 'fam-polo-wawa', label: 'Wawa', on: 'polo:n8:pecho' },
       { template: 'fam-boton-tayta', label: 'Botón para el día' },
     ],
   },
@@ -40,20 +40,20 @@ export default [
   },
   {
     id: 'fam-grupo-manada', name: 'La manada', occasion: 'Mascotas', kind: 'familia',
-    about: 'Un polo para cada uno de la casa con la misma huella, y un botón para el collar del perro.',
+    about: 'Un polo para cada uno de la casa con la misma huella, y un llavero con su cara para el perro.',
     pieces: [
       { template: 'fam-polo-manada', label: 'Papá', on: 'polo:l:pecho' },
       { template: 'fam-polo-manada', label: 'Mamá', on: 'polo:s:pecho', texts: { Quién: 'MAMÁ' } },
       { template: 'fam-polo-manada', label: 'Hijo', on: 'polo:n12:pecho', texts: { Quién: 'CACHORRO' } },
-      { template: 'fam-boton-perro', label: 'Para el collar', on: 'round37' },
+      { template: 'fam-boton-perro', label: 'Llavero o parche de pañoleta', on: 'round37' },
     ],
   },
   {
     id: 'fam-pareja-humano', name: 'Mi humano y yo', occasion: 'Mascotas', kind: 'pareja',
-    about: 'El dueño lleva «papá de Toby» y Toby lleva su propia cara en el collar o la pañoleta.',
+    about: 'El dueño lleva «papá de Toby» y Toby lleva su propia cara de llavero en la correa o de parche en la pañoleta.',
     pieces: [
       { template: 'fam-boton-papade', label: 'Para el dueño', texts: { Nombre: 'Toby' } },
-      { template: 'fam-boton-perro', label: 'Para Toby', on: 'round37' },
+      { template: 'fam-boton-perro', label: 'Llavero o parche de Toby', on: 'round37' },
     ],
   },
 ] satisfies Project[];

@@ -16,7 +16,7 @@ export default {
       layers: [
         round ? shape('circle', 51.6, { name: 'Centro', fill: '#f8c9d6' }) : drawing(...CENTRO, { name: 'Centro', fill: '#f8c9d6' }),
         round ? ring('circle', 49, 0.45, '#b8285e', { name: 'Costura', dash: 0.95 }) : drawing(COSTURA, [49.4, 49.4], { name: 'Costura', filled: false, stroke: 0.45, strokeColor: '#b8285e', dash: 0.95 }),
-        text('TEAM', { name: 'Palabra chica', font: 'Fredoka Variable', size: 5.51, weight: 700, color: '#b8285e', x: 0.87, y: -12.84, spacing: 1.74, maxW: 32.5 }),
+        text('TEAM', { name: 'Palabra chica', font: 'Fredoka Variable', size: 5.51, weight: 700, color: '#b8285e', x: 0.87, y: -14.5, spacing: 1.74, maxW: 32.5 }),
         text('NIÑA', { name: 'Equipo', font: 'Alfa Slab One', size: 12.31, color: '#b8285e', y: -0.84, maxW: 38.3 }),
         drawing(TETINA, [2.74, 3.31], { name: 'Tetina', x: -2.31, y: 7.53, fill: '#ffffff', group: 'biberon' }),
         drawing(...BIBERON, { name: 'Biberón', x: 0.62, y: 12.98, fill: '#b8285e', group: 'biberon' }),

@@ -11,7 +11,7 @@ export default {
   make: (s) => enCara(s, {
     bg: bg({ a: '#fdf3e7' }),
     layers: [
-      drawing(...PIXELES, { name: 'Píxeles', x: 1.5, y: 1.5, fill: '#f6c2cf', opacity: 0.7 }),
+      drawing(...PIXELES, { name: 'Píxeles', x: 1.5, y: 1.5, fill: '#f6c2cf', opacity: 0.3 }),
       text('BEBÉ', { name: 'Título', font: 'Titan One', size: 11.6, color: '#2c2f6b', y: -10.99, maxW: 34.8 }),
       drawing(BATERIA, [34.8, 13.92], { name: 'Batería', y: 3.49, fill: '#2c2f6b', group: 'bateria' }),
       drawing(CARGA, [19.22, 6.65], { name: 'Carga', x: -4.15, y: 3.48, fill: '#7fd1b9', group: 'bateria' }),

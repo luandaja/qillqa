@@ -9,7 +9,7 @@ export default {
   product: 'polo', zone: 'pecho', base: '#f4f2ec',
   make: () => ({
     layers: [
-      text('TEAM', { name: 'Palabra chica', font: 'Fredoka Variable', size: 12.5, weight: 700, color: '#1f2b4d', x: 1.8, y: -28.03, spacing: 3.6, maxW: 54 }),
+      text('TEAM', { name: 'Palabra chica', font: 'Fredoka Variable', size: 12.5, weight: 700, color: '#1f2b4d', x: 1.8, y: -31, spacing: 3.6, maxW: 54 }),
       text('NIÑA', { name: 'Equipo', font: 'Alfa Slab One', size: 26.62, color: '#ef8fb1', y: -3.85, maxW: 82.8 }),
       drawing(...BIBERON, { name: 'Biberón', w: 19.22, h: 23.33, x: 1.25, y: 23.01, fill: '#ef8fb1', group: 'biberon' }),
       drawing(TETINA_MEDIDAS, [11.69, 21.24], { name: 'Tetina y medidas', x: -1.61, y: 19.25, fill: '#1f2b4d', group: 'biberon' }),

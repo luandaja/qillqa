@@ -35,7 +35,7 @@ export default [
     about: 'La misma barra, dos colores: los dos se están cargando para lo que viene.',
     pieces: [
       { template: 'fiesta-polo-cargando', label: 'Mamá', on: 'polo:s:frente' },
-      { template: 'fiesta-polo-cargando', label: 'Papá', on: 'polo:l:frente', texts: { Quién: 'PAPÁ', Estado: 'CARGANDO 60%' }, colors: { '#ef8fb1': '#9ed8c3' } },
+      { template: 'fiesta-polo-cargando', label: 'Papá', on: 'polo:l:frente', texts: { Quién: 'PAPÁ', Estado: 'CARGANDO 80%' }, colors: { '#ef8fb1': '#ea7b2e' } },
     ],
   },
   {
@@ -59,7 +59,7 @@ export default [
   },
   {
     id: 'fiesta-grupo-promo', name: 'La promo completa', occasion: 'Graduación', kind: 'familia',
-    about: 'La polera de promoción: misma espalda para todos, cada uno con su nombre y su número.',
+    about: 'El polo de promoción: misma espalda para todos, cada uno con su nombre y su número.',
     pieces: [
       { template: 'fiesta-polo-promo', label: 'Andrea', on: 'polo:s:espalda' },
       { template: 'fiesta-polo-promo', label: 'Diego', on: 'polo:l:espalda', texts: { Nombre: 'DIEGO', Número: '10' } },

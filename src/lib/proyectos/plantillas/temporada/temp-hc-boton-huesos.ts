@@ -18,7 +18,6 @@ export default {
         text('HASTA LOS HUESOS', { name: 'Frase', font: 'Anton', color: '#1a1420', ...(round ? { size: 4.8, y: 23.52, curve: -85.04, spacing: 0.29, maxW: 62.2 } : { size: 6.09, y: 22.92, spacing: 0.35, maxW: 49.9, x: 0.17 }) }),
         drawing('M-4.64 5.16A8 8 0 1 1 4.64 5.16L4.64 7.76Q4.64 9.36 3.04 9.36L-3.04 9.36Q-4.64 9.36-4.64 7.76Z', [16, 18.72], { name: 'Calavera', y: 2.64, fill: '#f6efe0', stroke: 0.48, strokeColor: '#1a1420', group: 'calavera' }),
         drawing(OJOS_DIENTES, [11.04, 10.96], { name: 'Ojos y dientes', y: 5.4, fill: '#1a1420', group: 'calavera' }),
-        drawing('M-0.72-1.76Q0.56 0.48 0.72 1.76', [1.44, 3.52], { name: 'Pómulo', x: -5.36, y: 7.2, filled: false, stroke: 0.64, strokeColor: '#d9ccb4', group: 'calavera' }),
         drawing(BRILLO_OJOS, [7.52, 1.12], { name: 'Brillo de los ojos', x: 0.48, y: 1.6, fill: '#f6efe0', group: 'calavera' }),
         drawing('M-12.7 1.56A12.8 2.08-7 1 0 12.7-1.56A12.8 2.08-7 1 0-12.7 1.56Z', [25.41, 5.18], { name: 'Ala del sombrero', y: -4.48, fill: '#e2c27a', stroke: 0.48, strokeColor: '#1a1420', group: 'calavera' }),
         drawing('M-5.72 4.24L-5.62-2.86Q-3.4-4.43-0.82-3.13Q1.37-5.01 3.91-4.03L5.72 2.84Q0.15 4.81-5.72 4.24Z', [11.43, 8.74], { name: 'Copa del sombrero', x: 0.04, y: -7.7, fill: '#e2c27a', stroke: 0.48, strokeColor: '#1a1420', group: 'calavera' }),

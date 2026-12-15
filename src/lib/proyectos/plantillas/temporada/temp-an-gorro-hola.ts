@@ -8,9 +8,9 @@ export default {
   product: 'gorro', zone: 'frente', base: '#24272b',
   make: () => ({
     layers: [
-      text('hola', { name: 'Saludo', font: 'Pacifico', size: 19.8, color: '#cfa449', y: -1.44, maxW: 38.1 }),
-      text('2027', { name: 'Año', font: 'Alfa Slab One', size: 22.03, color: '#cfa449', x: 0.5, y: 17.4, spacing: 1, maxW: 62 }),
-      drawing(DESTELLOS, [89.89, 23.98], { name: 'Destellos', x: -0.1, y: 3.79, fill: '#cfa449' }),
+      text('hola', { name: 'Saludo', font: 'Pacifico', size: 19.8, color: '#cfa449', y: -5.44, maxW: 38.1 }),
+      text('2027', { name: 'Año', font: 'Alfa Slab One', size: 22.03, color: '#cfa449', x: 0.5, y: 13.4, spacing: 1, maxW: 62 }),
+      drawing(DESTELLOS, [89.89, 23.98], { name: 'Destellos', x: -0.1, y: -0.21, fill: '#cfa449' }),
     ],
   }),
 } satisfies AreaTemplate;

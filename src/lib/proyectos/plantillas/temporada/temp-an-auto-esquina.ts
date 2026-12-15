@@ -9,7 +9,7 @@ export default {
   product: 'auto', zone: 'esquina', base: '#25282d',
   make: () => ({
     layers: [
-      drawing(FUEGO_ARTIFICIAL, [46.97, 40.68], { name: 'Fuego artificial', y: -49.98, filled: false, stroke: 4.32, strokeColor: '#f8f8f6' }),
+      drawing(FUEGO_ARTIFICIAL, [46.97, 40.68], { name: 'Fuego artificial', w: 38, h: 32.9, y: -53, filled: false, stroke: 3.6, strokeColor: '#f8f8f6' }),
       text('FELIZ', { name: 'Saludo', font: 'Anton', size: 38.88, color: '#f8f8f6', x: 2.16, y: -4.34, spacing: 4.32, maxW: 100.8 }),
       text('2027', { name: 'Año', font: 'Anton', size: 57.6, color: '#f8f8f6', y: 45.7, maxW: 129.6 }),
       drawing(DESTELLOS, [121.68, 22.69], { name: 'Destellos', x: -1.08, y: -48.7, fill: '#f8f8f6' }),

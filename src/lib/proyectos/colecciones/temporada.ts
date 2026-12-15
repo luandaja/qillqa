@@ -46,7 +46,7 @@ export default [
       { template: 'temp-hc-boton-huesos', label: 'Botón' },
       { template: 'temp-hc-boton-huesos', label: 'Imán', on: 'square' },
       { template: 'temp-hc-polo-huesos', label: 'Polo' },
-      { template: 'temp-hc-tomatodo-huesos', label: 'Tomatodo' },
+      { template: 'temp-hc-tomatodo-huesos', label: 'Tomatodo', texts: { Título: 'CRIOLLO' } },
     ],
   },
   {

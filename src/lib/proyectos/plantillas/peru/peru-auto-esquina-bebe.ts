@@ -8,7 +8,7 @@ export default {
   product: 'auto', zone: 'esquina', base: '#25282d',
   make: () => ({
     layers: [
-      drawing(COCHE_BEBE, [53.36, 45.6], { name: 'Coche de bebé', x: 1.46, y: -49.72, fill: '#f8f8f6' }),
+      drawing(COCHE_BEBE, [53.36, 45.62], { name: 'Coche de bebé', w: 49.09, h: 41.97, x: 1.46, y: -46.4, fill: '#f8f8f6' }),
       text('BEBÉ', { name: 'Título', font: 'Anton', size: 41.44, color: '#f8f8f6', x: 0.74, y: 12.12, spacing: 1.48, maxW: 139.03 }),
       text('A BORDO', { name: 'Frase', font: 'Anton', size: 41.44, color: '#f8f8f6', x: 0.74, y: 54.42, spacing: 1.48, maxW: 139.12 }),
     ],

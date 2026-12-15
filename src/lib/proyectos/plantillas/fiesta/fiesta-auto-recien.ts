@@ -9,8 +9,8 @@ export default {
   make: () => ({
     layers: [
       drawing(BIRRETE_2, [81.4, 54.66], { name: 'Birrete', x: -83.54, y: -1.24, fill: '#f8f8f6' }),
-      text('RECIÉN', { name: 'Frase', font: 'Anton', size: 37.27, color: '#f8f8f6', x: 52.03, y: -12.12, maxW: 191.07 }),
-      text('GRADUADA', { name: 'Palabra', font: 'Anton', size: 37.27, color: '#f8f8f6', x: 52.03, y: 26.68, maxW: 191.07 }),
+      text('RECIÉN', { name: 'Frase', font: 'Anton', size: 35.5, color: '#f8f8f6', x: 52.03, y: -10.2, maxW: 191.07 }),
+      text('GRADUADA', { name: 'Palabra', font: 'Anton', size: 35.5, color: '#f8f8f6', x: 52.03, y: 27, maxW: 191.07 }),
     ],
   }),
 } satisfies AreaTemplate;

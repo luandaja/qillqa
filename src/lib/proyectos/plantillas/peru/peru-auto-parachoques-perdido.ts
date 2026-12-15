@@ -6,8 +6,8 @@ export default {
   product: 'auto', zone: 'parachoques', base: '#e9eaec',
   make: () => ({
     layers: [
-      text('NO ME SIGAS,', { name: 'Frase', font: 'Anton', size: 35.06, color: '#161616', x: 0.86, y: -23.71, spacing: 1.72, maxW: 270.16 }),
-      text('ESTOY PERDIDO', { name: 'Remate', font: 'Anton', size: 47.28, color: '#161616', x: 0.43, y: 21.27, spacing: 0.86, maxW: 270.16 }),
+      text('NO ME SIGAS,', { name: 'Frase', font: 'Anton', size: 33.4, color: '#161616', x: 0.86, y: -19.2, spacing: 1.72, maxW: 270.16 }),
+      text('ESTOY PERDIDO', { name: 'Remate', font: 'Anton', size: 44.5, color: '#161616', x: 0.43, y: 22.6, spacing: 0.86, maxW: 270.16 }),
     ],
   }),
 } satisfies AreaTemplate;

@@ -1,16 +1,17 @@
 import { drawing, text, type AreaTemplate } from '../../../botones/templates/kit';
 
-const ESTRELLAS = 'M-40.8-6.34L-38.95-1.89L-34.14-1.5L-37.8 1.64L-36.69 6.33L-40.8 3.81L-44.91 6.33L-43.8 1.64L-47.46-1.5L-42.65-1.89ZM40.8-6.34L42.65-1.89L47.46-1.5L43.8 1.64L44.91 6.33L40.8 3.81L36.69 6.33L37.8 1.64L34.14-1.5L38.95-1.89Z';
+const GALONES = 'M0-22.2L2.12-17.11L7.61-16.67L3.42-13.09L4.7-7.73L0-10.6L-4.7-7.73L-3.42-13.09L-7.61-16.67L-2.12-17.11ZM0-4.2L13 2.8L13 7.2L0 0.2L-13 7.2L-13 2.8ZM0 3.3L13 10.3L13 14.7L0 7.7L-13 14.7L-13 10.3ZM0 10.8L13 17.8L13 22.2L0 15.2L-13 22.2L-13 17.8Z';
 
 export default {
-  order: 9,
-  id: 'fam-gorro-papa', name: 'Papá desde', style: 'Varsity', occasion: 'Día del Padre',
+  order: 10,
+  id: 'fam-gorro-papa', name: 'Rango: papá', style: 'Varsity', occasion: 'Día del Padre',
   product: 'gorro', zone: 'frente', base: '#c9b48a',
   make: () => ({
     layers: [
-      text('PAPÁ', { name: 'Título', font: 'Alfa Slab One', size: 20.5, color: '#1f2b4d', y: -1.3, maxW: 65.8 }),
-      drawing(ESTRELLAS, [94.92, 12.67], { name: 'Estrellas', y: -4.9, fill: '#1f2b4d' }),
-      text('DESDE 2015', { name: 'Desde', font: 'Bebas Neue', size: 10.21, color: '#1f2b4d', x: 1.25, y: 12.96, spacing: 2.5, maxW: 60 }),
+      drawing(GALONES, [26, 44.4], { name: 'Estrella y galones', x: -33, y: -0.3, fill: '#1f2b4d' }),
+      text('PAPÁ', { name: 'Título', font: 'Alfa Slab One', size: 20.5, color: '#1f2b4d', x: 14.5, y: -5.2, maxW: 64 }),
+      text('EN SERVICIO', { name: 'Frase', font: 'Bebas Neue', size: 10.4, color: '#1f2b4d', x: 14.9, y: 9, spacing: 1.4, maxW: 64 }),
+      text('DESDE 2015', { name: 'Desde', font: 'Bebas Neue', size: 10.4, color: '#1f2b4d', x: 14.9, y: 19, spacing: 2.1, maxW: 64 }),
     ],
   }),
 } satisfies AreaTemplate;

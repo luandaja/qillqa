@@ -8,7 +8,7 @@ export default {
   product: 'polo', zone: 'pecho', base: '#24272b',
   make: () => ({
     layers: [
-      drawing(LUNA_CHAKANA, [61.9, 62.24], { name: 'Luna y chakana', x: -2.87, y: -11.51, fill: '#b9bcc1' }),
+      drawing(LUNA_CHAKANA, [61.9, 62.24], { name: 'Luna y chakana', x: -0.3, y: -11.51, fill: '#b9bcc1' }),
       text('KILLA', { name: 'Palabra', font: 'Alfa Slab One', size: 17.1, color: '#f8f8f6', y: 37.57, maxW: 75.6 }),
     ],
   }),

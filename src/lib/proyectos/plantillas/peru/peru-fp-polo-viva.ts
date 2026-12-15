@@ -10,7 +10,7 @@ export default {
     layers: [
       drawing(ESTRELLAS, [176.42, 21.71], { name: 'Estrellas', y: -118.59, fill: '#ef8fb1' }),
       text('¡VIVA EL', { name: 'Frase', font: 'Anton', size: 60, color: '#f3d23b', y: -60.23, maxW: 235 }),
-      text('PERÚ', { name: 'Palabra', font: 'Bungee', size: 83.19, color: '#ef8fb1', y: 25.17, maxW: 235.1 }),
+      text('PERÚ,', { name: 'Palabra', font: 'Bungee', size: 83.19, color: '#ef8fb1', y: 25.17, maxW: 235.1 }),
       text('CAUSA!', { name: 'Remate', font: 'Anton', size: 60, color: '#f3d23b', y: 93.07, maxW: 235 }),
       drawing('M-117.5-4.75L117.5-4.75L117.5-0.7L-117.5-0.7ZM-117.5 1.55L117.5 1.55L117.5 4.75L-117.5 4.75Z', [235, 9.5], { name: 'Líneas', y: 125.2, fill: '#ef8fb1' }),
     ],

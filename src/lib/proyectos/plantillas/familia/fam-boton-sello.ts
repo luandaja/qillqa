@@ -10,7 +10,6 @@ export default {
     bg: bg({ a: '#f4ead5', kind: 'pattern', pattern: 'rayos', b: '#1f2b4d', alpha: 0.06, tile: 5.24 }),
     layers: [
       ring('circle', 49.88, 0.75, '#f4ead5'),
-      ring('circle', 46.98, 0.35, '#f4ead5', { name: 'Costura', dash: 0.35 }),
       text('PAPÁ', { name: 'Título', font: 'Alfa Slab One', size: 10.04, color: '#e8a838', y: 1.34, maxW: 38.1 }),
       drawing('M-14.5-8.17L14.5-8.17L14.5-7.53L-14.5-7.53ZM-14.5 7.52L14.5 7.52L14.5 8.16L-14.5 8.16Z', [29, 16.33], { name: 'Líneas', y: -0.7, fill: '#f4ead5' }),
       drawing(ESTRELLAS, [47.26, 3.57], { name: 'Estrellas', y: -0.19, fill: '#e8a838' }),

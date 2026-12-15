@@ -1,17 +1,17 @@
 import { drawing, text, type AreaTemplate } from '../../../botones/templates/kit';
 
-const ESTRELLA_BELEN = 'M0-26.79L4.54-4.54L26.79 0L4.54 4.54L0 26.79L-4.54 4.54L-26.79 0L-4.54-4.54ZM10.99-10.99L5.36 0L10.99 10.99L0 5.36L-10.99 10.99L-5.36 0L-10.99-10.99L0-5.36Z';
-const ESTRELLAS = 'M-45.98-7.8L-43.88-2.08L-37.78-1.84L-42.56 1.94L-40.92 7.8L-45.98 4.42L-51.05 7.8L-49.4 1.94L-54.18-1.84L-48.09-2.08ZM45.98-7.8L48.09-2.08L54.18-1.84L49.4 1.94L51.05 7.8L45.98 4.42L40.92 7.8L42.56 1.94L37.78-1.84L43.88-2.08Z';
+const ESTRELLA = 'M0-25L3.44-8.31L11.67-11.67L8.31-3.44L25 0L8.31 3.44L11.67 11.67L3.44 8.31L0 25L-3.44 8.31L-11.67 11.67L-8.31 3.44L-25 0L-8.31-3.44L-11.67-11.67L-3.44-8.31Z';
+const COLA = 'M-39.5-10.34Q-0.5-8.84 38.5-21.84Q-0.5-1.84-39.5-3.34ZM-34.5-0.84Q2.5 7.16 39.5-2.84Q2.5 15.16-34.5 7.16ZM-39.5 9.66Q-4.5 21.16 30.5 14.16Q-4.5 28.16-39.5 16.66Z';
 
 export default {
   order: 8,
-  id: 'temp-nav-auto-estrella', name: 'Estrella de Navidad', style: 'Retro', occasion: 'Navidad',
+  id: 'temp-nav-auto-estrella', name: 'Estrella de Belén', style: 'Retro', occasion: 'Navidad',
   product: 'auto', zone: 'esquina', base: '#25282d',
   make: () => ({
     layers: [
-      drawing(ESTRELLA_BELEN, [53.57, 53.57], { name: 'Estrella de Belén', y: -45.66, fill: '#f8f8f6' }),
-      drawing(ESTRELLAS, [108.37, 15.6], { name: 'Estrellas', y: -41.13, fill: '#f8f8f6' }),
-      text('FELIZ', { name: 'Saludo', font: 'Bebas Neue', size: 38.8, color: '#f8f8f6', x: 3.59, y: 5.89, spacing: 7.19, maxW: 100.59 }),
+      drawing(ESTRELLA, [50, 50], { name: 'Estrella de Belén', x: -38, y: -42, fill: '#f8f8f6', group: 'estrella' }),
+      drawing(COLA, [79, 43.69], { name: 'Cola de la estrella', x: 29.5, y: -45.16, fill: '#f8f8f6', group: 'estrella' }),
+      text('FELIZ', { name: 'Saludo', font: 'Bebas Neue', size: 38.8, color: '#f8f8f6', x: 3.59, y: 8.5, spacing: 7.19, maxW: 100.59 }),
       text('NAVIDAD', { name: 'Título', font: 'Bebas Neue', size: 48.86, color: '#f8f8f6', x: 0.72, y: 50.41, spacing: 1.44, maxW: 139.39 }),
     ],
   }),

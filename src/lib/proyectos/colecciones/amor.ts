@@ -12,10 +12,10 @@ export default [
   },
   {
     id: 'amor-sv-par-media', name: 'Mi media naranja', occasion: 'San Valentín', kind: 'pareja',
-    about: 'Cada uno lleva media naranja: juntos, la naranja completa y la frase entera.',
+    about: 'Dos imanes cuadrados con media naranja cortada al ras: pegados en la refri, se completan la naranja y la frase.',
     pieces: [
-      { template: 'amor-sv-boton-media-izq', label: 'Para ti' },
-      { template: 'amor-sv-boton-media-der', label: 'Para mí' },
+      { template: 'amor-sv-boton-media-izq', label: 'Imán izquierdo' },
+      { template: 'amor-sv-boton-media-der', label: 'Imán derecho' },
     ],
   },
   {
@@ -28,18 +28,18 @@ export default [
   },
   {
     id: 'amor-sv-par-mas', name: 'Te quiero más', occasion: 'San Valentín', kind: 'pareja',
-    about: 'La discusión eterna en dos polos: «te quiero más» / «yo te quiero mucho más».',
+    about: 'La discusión eterna en dos polos: «te quiero más» / «y yo mucho más».',
     pieces: [
       { template: 'amor-sv-polo-mas', label: 'Él' },
-      { template: 'amor-sv-polo-mas', label: 'Ella', on: 'polo:s:frente', texts: { Frase: 'YO TE QUIERO', Palabra: 'mucho más' } },
+      { template: 'amor-sv-polo-mas', label: 'Ella', on: 'polo:s:frente', texts: { Frase: 'Y YO MUCHO' } },
     ],
   },
   {
-    id: 'amor-sv-par-juntos', name: 'Juntos', occasion: 'San Valentín', kind: 'pareja',
-    about: 'Medio corazón y media palabra en cada polo: parados lado a lado dicen JUNTOS.',
+    id: 'amor-sv-par-juntos', name: 'Encajamos', occasion: 'San Valentín', kind: 'pareja',
+    about: 'Dos piezas de rompecabezas: el corazón de una tiene la forma del hueco de la otra. Cada polo se entiende solo y, lado a lado, se ve que encajan.',
     pieces: [
-      { template: 'amor-sv-polo-mitad-izq', label: 'Izquierda' },
-      { template: 'amor-sv-polo-mitad-der', label: 'Derecha', on: 'polo:s:frente' },
+      { template: 'amor-sv-polo-mitad-izq', label: 'Va a la izquierda' },
+      { template: 'amor-sv-polo-mitad-der', label: 'Va a la derecha' },
     ],
   },
   {
@@ -64,7 +64,7 @@ export default [
     about: 'Dos tomatodos con los mismos aros: uno dice esposa y el otro esposo.',
     pieces: [
       { template: 'amor-boda-tomatodo-esposa', label: 'Ella' },
-      { template: 'amor-boda-tomatodo-esposa', label: 'Él', texts: { Palabra: 'Esposo' }, colors: { '#161616': '#1f2b4d' } },
+      { template: 'amor-boda-tomatodo-esposa', label: 'Él', texts: { Palabra: 'Esposo' } },
     ],
   },
   {

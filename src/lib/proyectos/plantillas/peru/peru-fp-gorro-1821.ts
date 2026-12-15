@@ -8,7 +8,7 @@ export default {
   product: 'gorro', zone: 'frente', base: '#b3202a',
   make: () => ({
     layers: [
-      text('PERÚ', { name: 'Palabra', font: 'Alfa Slab One', size: 23.68, color: '#f8f8f6', y: -1.7, curve: 18.01, spacing: 1, maxW: 88 }),
+      text('PERÚ', { name: 'Palabra', font: 'Alfa Slab One', size: 23.68, color: '#f8f8f6', y: -4.2, curve: 18.01, spacing: 1, maxW: 88 }),
       text('1821', { name: 'Año', font: 'Archivo Black', size: 12.1, color: '#cfa449', x: 1, y: 14.87, spacing: 2, maxW: 40 }),
       drawing(ESTRELLAS, [68, 9.78], { name: 'Estrellas', y: 13.72, fill: '#cfa449' }),
     ],
