@@ -1,5 +1,5 @@
 // Separa un diseño plano en sus colores: cada tinta se pinta sola (blanca sobre negro) con el mismo motor del lienzo.
-import { assetOf } from '../botones/assets';
+import { INK, assetOf } from '../botones/assets';
 import { hex, luma } from '../botones/color';
 import { paint, type Design, type Sources } from '../botones/model';
 import { colorsOf, mapColors } from '../botones/recolor';
@@ -10,8 +10,6 @@ import type { Field } from './trazo';
 
 type Canvas = { width: number; height: number; getContext(k: '2d', o?: object): CanvasRenderingContext2D | null };
 const MAX_PX = 4200;
-/** Color con que vienen los stickers de una tinta sin teñir. */
-const ASSET_INK = '#18211d';
 
 /** El vinil más parecido, para llamar al color por su nombre. */
 export function vinylName(color: string) {
@@ -20,27 +18,31 @@ export function vinylName(color: string) {
 }
 
 /** Sin lo que el vinil no puede hacer: fondo, transparencias, degradados, texturas, sombras difusas e imágenes a color. */
-function flatten(d: Design): Design {
+export function flatten(d: Design): Design {
   const c = structuredClone(d);
   c.bg = { ...c.bg, kind: 'none', grain: 0 };
-  for (const l of c.layers) if (l.type === 'image' && !l.tint && assetOf(l.photo)?.recolor) l.tint = ASSET_INK;
+  // un marco de botón queda guardado al pasar a un producto, pero no se ve
+  delete c.frame;
+  for (const l of c.layers) if (l.type === 'image' && !l.tint && assetOf(l.photo)?.recolor) l.tint = INK;
   c.layers = c.layers.filter((l) => !l.hidden && l.opacity > 0 && (l.type !== 'image' || l.tint));
   for (const l of c.layers) {
     l.opacity = 1;
     if (l.type !== 'text') { delete l.surface; delete l.grain; }
     if (l.type === 'shape') delete l.gradient;
-    if (l.type === 'text' && l.shadowBlur) l.shadowBlur = 0;
+    // la sombra queda nítida, también la de una sola medida (que siempre es difusa)
+    if (l.type === 'text' && (l.shadow || l.shadowBlur)) Object.assign(l, { shadowX: l.shadowX ?? 0, shadowY: l.shadowY ?? l.shadow, shadowBlur: 0 });
   }
   return c;
 }
 
 /**
  * Las tintas de `d` como contornos en mm (origen: esquina de arriba a la izquierda del área).
+ * `detail` = píxeles por mm con que se traza (pocos bastan para saber qué colores hay).
  * `src` debe teñir cada imagen con el `tint` de la capa que recibe (aquí, blanco o negro).
  */
-export function separate(d: Design, canvas: (w: number, h: number) => Canvas, src: Sources): Ink[] {
+export function separate(d: Design, canvas: (w: number, h: number) => Canvas, src: Sources, detail = 14): Ink[] {
   const flat = flatten(d), sh = shapeOf(d.shape), [w, h] = extent(sh);
-  const ppmm = Math.min(14, MAX_PX / Math.max(w, h)), W = Math.ceil(w * ppmm), H = Math.ceil(h * ppmm);
+  const ppmm = Math.min(detail, MAX_PX / Math.max(w, h)), W = Math.ceil(w * ppmm), H = Math.ceil(h * ppmm);
   const names = new Map<string, number>();
   return colorsOf(flat).sort((a, b) => luma(b) - luma(a)).map((color) => {
     const c = canvas(W, H), ctx = c.getContext('2d', { willReadFrequently: true })!;

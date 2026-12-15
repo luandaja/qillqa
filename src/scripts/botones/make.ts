@@ -8,7 +8,7 @@ import { review } from '../../lib/productos/revision';
 import { areaOf, extent, shapeOf, type Area } from '../../lib/productos/superficies';
 import { S, downloadBlob, esc, select, flatSources } from './state';
 import { aspectOf } from './ops';
-import { busy, downloadPng, ready, slugOf } from './downloads';
+import { busy, downloadPng, ready, fileName } from './downloads';
 
 const dlg = document.querySelector<HTMLDialogElement>('[data-make]')!;
 const $ = <T extends Element = HTMLElement>(s: string) => dlg.querySelector<T>(s)!;
@@ -48,17 +48,17 @@ dlg.addEventListener('click', (e) => {
 });
 
 const canvas = (width: number, height: number) => Object.assign(document.createElement('canvas'), { width, height });
-const inksOf = (d: Design) => separate(d, canvas, flatSources);
+const inksOf = (d: Design, detail?: number) => separate(d, canvas, flatSources, detail);
 
-/** Cuántas pasadas de corte son y de qué color. */
+/** Cuántas pasadas de corte son y de qué color (con pocos píxeles: aquí no importa el trazo). */
 function drawInks() {
   if (!TECHS[techOf(S.d)].flat) return;
-  $('[data-make-inks]').innerHTML = inksOf(S.d).map((i) => `<li><span class="color-producto" style="--c:${i.color}"></span>${esc(i.name)}</li>`).join('');
+  $('[data-make-inks]').innerHTML = inksOf(S.d, 3).map((i) => `<li><span class="color-producto" style="--c:${i.color}"></span>${esc(i.name)}</li>`).join('');
 }
 
 $('[data-make-cut]').addEventListener('click', (e) => busy(e.currentTarget as HTMLButtonElement, 'Trazando…', async () => {
   await ready([S.d]);
   const svg = cutSvg(inksOf(S.d), extent(shapeOf(S.d.shape)), { title: S.d.name, mirror: TECHS[techOf(S.d)].mirror });
-  downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), `${slugOf(S.d.name)}-corte.svg`);
+  downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), `${fileName(S.d.name)}-corte.svg`);
 }));
 $('[data-make-png]').addEventListener('click', (e) => busy(e.currentTarget as HTMLButtonElement, 'Creando…', downloadPng));

@@ -6,6 +6,7 @@ import { areaIn, areaOf, isButton, isSurface, shapeOf, type SurfaceId } from '..
 import { closePop, togglePop } from './controls';
 import { S, commit, on, shape, toast, undo } from './state';
 import { fit } from './stage';
+import { aspectOf } from './ops';
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const trigger = $<HTMLButtonElement>('[data-shape-btn]');
@@ -17,7 +18,7 @@ const menu = $('[data-shape-menu]');
 export function setSurface(id: SurfaceId) {
   if (id === S.d.shape) return;
   const from = S.d.shape;
-  const done = reshape(S.d, id);
+  const done = reshape(S.d, id, aspectOf);
   commit();
   fit();
   toast(tell(from, id, done), undo);
@@ -89,7 +90,7 @@ function sync() {
   mark(id);
   showKind(kindOf(id));
   // «Polo M», pero «Trucker» o «Geely Coolray»: el dibujo ya dice qué producto es
-  const name = area ? (area.product.sizeLabel === 'Talla' ? area.product.label : '') : sh.label, size = area ? area.size.label : sh.mm;
+  const name = area ? (area.product.sizeAlone ? '' : area.product.label) : sh.label, size = area ? area.size.label : sh.mm;
   $('[data-size]').textContent = sh.size;
   $('[data-shape-name]').textContent = name;
   $('[data-shape-mm]').textContent = size;

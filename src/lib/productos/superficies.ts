@@ -34,13 +34,15 @@ export function shapeOf(id: SurfaceId): Shape {
   return s;
 }
 export const surfaceClass = (id: SurfaceId) => (isButton(id) ? shapeClass(id) : 'zona');
-/** Alto y ancho de la pieza entera, en mm. */
-export const extent = (s: Shape): [w: number, h: number] => (s.family === 'area' ? [s.face, s.face * (s.tall ?? 1)] : [s.side, s.side]);
+/** Ancho y alto de lo que se ve, en mm. */
+export const faceBox = ({ face, tall = 1 }: Shape): [w: number, h: number] => [face, face * tall];
+/** Ancho y alto de la pieza entera (en un botón, con lo que se dobla), en mm. */
+export const extent = (s: Shape): [w: number, h: number] => (s.family === 'area' ? faceBox(s) : [s.side, s.side]);
 
 /** Cuánto crece un diseño al pasar de una superficie a otra sin salirse. */
 export function fitScale(from: SurfaceId, to: SurfaceId) {
-  const a = shapeOf(from), b = shapeOf(to);
-  return Math.min(b.face / a.face, (b.face * (b.tall ?? 1)) / (a.face * (a.tall ?? 1)));
+  const [W, H] = faceBox(shapeOf(from)), [w, h] = faceBox(shapeOf(to));
+  return Math.min(w / W, h / H);
 }
 
 /** La zona de otra medida del mismo producto; si esa medida no la tiene, la primera que tenga. */
@@ -48,5 +50,4 @@ export function areaIn(product: ProductId, sizeId?: string, zoneId?: string): Ar
   const p = PRODUCTS[product], size = p.sizes.find((s) => s.id === sizeId) ?? defaultSize(p);
   return areaId(product, size.id, zoneId && size.zones[zoneId] ? zoneId : Object.keys(size.zones)[0]);
 }
-const DEFAULT_SIZE: Partial<Record<ProductId, string>> = { polo: 'm' };
-const defaultSize = (p: Product) => p.sizes.find((s) => s.id === DEFAULT_SIZE[p.id]) ?? p.sizes[0];
+const defaultSize = (p: Product) => p.sizes.find((s) => s.id === p.defaultSize) ?? p.sizes[0];

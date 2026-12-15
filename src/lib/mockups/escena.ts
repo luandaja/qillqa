@@ -24,9 +24,11 @@ export interface Shot {
 const canvas = (w: number, h: number) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 const ctxOf = (c: HTMLCanvasElement) => { const x = c.getContext('2d')!; x.imageSmoothingQuality = 'high'; return x; };
 
+export const sceneSize = (scene: Scene, width: number) => [Math.round(width), Math.round((width * scene.size[1]) / scene.size[0])] as const;
+
 /** Compone la escena a `width` px de ancho. */
 export function compose({ scene, layers, base, zone, ref, design }: Shot, width: number): HTMLCanvasElement {
-  const w = Math.round(width), h = Math.round((width * scene.size[1]) / scene.size[0]);
+  const [w, h] = sceneSize(scene, width);
   const put = (c: CanvasRenderingContext2D, name: string, mode: GlobalCompositeOperation = 'source-over') => {
     if (!layers[name]) return;
     c.globalCompositeOperation = mode;

@@ -38,6 +38,9 @@ export const FONTS = [
   { family: 'Press Start 2P', label: 'Pixel', weights: [400], pkg: '@fontsource/press-start-2p' },
 ] as const;
 
+/** Manuscritas: a igual cuerpo, letra más chica y fina. */
+export const SCRIPT_FONTS = new Set<string>(['Pacifico', 'Caveat Variable', 'Permanent Marker', 'Shrikhand']);
+
 export const PATTERNS = {
   rombos: 'Rombos', grada: 'Grada', zigzag: 'Zigzag', chakana: 'Chakana', rayas: 'Rayas',
   tocapu: 'Tocapu', kene: 'Kené', lunares: 'Lunares', cuadros: 'Cuadros', diagonal: 'Diagonales',
@@ -155,6 +158,8 @@ export type LayerType = Layer['type'];
 export interface Background {
   /** `none`: sin fondo (vinil, estampado suelto): se ve el color del producto. */
   kind: 'none' | 'solid' | 'gradient' | 'pattern'; a: string; b: string; angle: number; pattern: PatternId; tile: number;
+  /** El fondo que tenía como botón, para devolvérselo si vuelve de un producto. */
+  kept?: Background['kind'];
   /** Tercer color (acento) de algunos motivos (`PATTERNS_C`); sin él se deriva de a y b. */
   c?: string;
   /** Giro del motivo en grados, alrededor del centro de la pieza. */
@@ -174,7 +179,7 @@ export interface Design {
   /** Con qué se hace, si no es la técnica de siempre del producto. */
   tech?: TechId;
   /** Piezas de un mismo proyecto (set, pareja): se abren juntas. */
-  project?: { id: string; name: string; /** Orden en el proyecto. */ at: number };
+  project?: { id: string; name: string; /** Orden en el proyecto. */ at: number; /** El proyecto de fábrica de donde salió. */ from?: string };
   /** Recién abierto y sin cambios: vive solo en memoria hasta el primer cambio. */
   draft?: boolean;
 }

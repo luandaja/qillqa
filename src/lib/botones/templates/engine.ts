@@ -1,7 +1,7 @@
 // Motor de plantillas (sin Vite, para que lo usen también los tests y las herramientas): escala, compatibilidad y etiquetas.
 import { SHAPES, refOf, type ShapeId } from '../config';
 import { scaleLayer } from '../group';
-import { uid, type Design, type Layer } from '../model';
+import { SCRIPT_FONTS, uid, type Design, type Layer } from '../model';
 import { bg, type AnyTemplate, type AreaTemplate, type Made, type Template } from './kit';
 import { AREA_IDS, areaIn, areaOf, fitScale, shapeOf, type SurfaceId } from '../../productos/superficies';
 import { PRODUCTS } from '../../productos/catalogo';
@@ -41,7 +41,6 @@ function buildArea(t: AreaTemplate, s: SurfaceId): Made {
 
 /** Las manuscritas necesitan más cuerpo para leerse. */
 export const MIN_SCRIPT = 3.2;
-const SCRIPTS = new Set(['Pacifico', 'Caveat Variable', 'Permanent Marker', 'Shrikhand']);
 /** Hueco de foto más chico donde aún se reconoce una cara, en mm. */
 export const MIN_PHOTO = 12;
 
@@ -49,7 +48,7 @@ export const MIN_PHOTO = 12;
 export function legible(m: Made) {
   return m.layers.every((l) => {
     if (l.hidden) return true;
-    if (l.type === 'text') return !l.text.trim() || l.size >= (SCRIPTS.has(l.font) ? MIN_SCRIPT : MIN_TEXT);
+    if (l.type === 'text') return !l.text.trim() || l.size >= (SCRIPT_FONTS.has(l.font) ? MIN_SCRIPT : MIN_TEXT);
     if (l.type === 'image' && !l.photo) return Math.min(l.mask.shape !== 'none' ? Math.min(l.mask.size, l.mask.h ?? l.mask.size) : l.w) >= MIN_PHOTO;
     return true;
   });

@@ -108,7 +108,7 @@ test('lo que llega se limpia: colores, rangos, fuentes y fotos inventadas', asyn
   assert.equal(d.layers.length, 2);
   const [t, img] = d.layers;
   assert.ok(t.type === 'text' && t.font !== 'Comic Sans' && /^#/.test(t.color) && t.size >= 0.5);
-  assert.ok(img.type === 'image' && img.photo === '' && img.w <= 500);
+  assert.ok(img.type === 'image' && img.photo === '' && img.w <= 1000);
   assert.equal(d.frame, undefined);
   assert.ok(notes.some((n) => /Comic Sans/.test(n)));
 });

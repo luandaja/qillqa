@@ -38,7 +38,7 @@ export function openProject(p: Project, find: (id: string) => AnyTemplate | unde
   const id = uid();
   return p.pieces.flatMap((piece, at) => {
     const t = find(piece.template);
-    return t ? [{ ...openPiece(t, piece), project: { id, name: p.name, at } }] : [];
+    return t ? [{ ...openPiece(t, piece), project: { id, name: p.name, at, from: p.id } }] : [];
   });
 }
 

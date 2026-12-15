@@ -5,13 +5,13 @@ import Fonts from '../../components/editor/Fonts.astro';
 import { base } from '../../lib/materials';
 import { fitsLabel, isAreaTemplate, type AnyTemplate } from '../../lib/botones/templates';
 import { PRODUCTS } from '../../lib/productos/catalogo';
+import { slug } from '../../lib/texto';
 import { SHELVES } from '../../lib/proyectos';
 
 const KIND = { pareja: 'Pareja', familia: 'Grupo', set: 'Set' };
 const kindOf = (t: AnyTemplate) => (isAreaTemplate(t) ? t.product : 'boton');
 const whereOf = (t: AnyTemplate) => (isAreaTemplate(t) ? `${PRODUCTS[t.product].label}, ${fitsLabel(t).toLowerCase()}` : 'Botón o imán');
-const anchor = (o: string) => o.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-const products = [['', 'Todo'], ['proyecto', 'Sets y parejas'], ['boton', 'Botones e imanes'], ['polo', 'Polos'], ['gorro', 'Gorros'], ['tomatodo', 'Tomatodos'], ['auto', 'Auto']];
+const products = [['', 'Todo'], ['proyecto', 'Sets y parejas'], ['boton', 'Botones e imanes'], ...Object.values(PRODUCTS).map((p) => [p.id, p.plural])];
 ---
 
 <Base title="Proyectos" description="Plantillas, sets y parejas por ocasión: botones, imanes, polos, gorros, tomatodos y vinil para auto. Todo se abre en el editor.">
@@ -32,12 +32,12 @@ const products = [['', 'Todo'], ['proyecto', 'Sets y parejas'], ['boton', 'Boton
       {products.map(([id, label]) => <label><input type="radio" name="que" value={id} checked={!id} />{label}</label>)}
     </fieldset>
     <nav class="proy-ocasiones" aria-label="Ocasiones">
-      {SHELVES.map((s) => <a href={`#${anchor(s.occasion)}`} data-jump={anchor(s.occasion)}>{s.occasion}</a>)}
+      {SHELVES.map((s) => <a href={`#${slug(s.occasion)}`} data-jump={slug(s.occasion)}>{s.occasion}</a>)}
     </nav>
 
     {SHELVES.map(({ occasion, projects, templates }) => (
-      <section id={anchor(occasion)} data-shelf aria-labelledby={`${anchor(occasion)}-t`}>
-        <h2 id={`${anchor(occasion)}-t`}>{occasion}</h2>
+      <section id={slug(occasion)} data-shelf aria-labelledby={`${slug(occasion)}-t`}>
+        <h2 id={`${slug(occasion)}-t`}>{occasion}</h2>
         {projects.length > 0 && (
           <ul class="sets" role="list">
             {projects.map((p) => (

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createCanvas } from '@napi-rs/canvas';
 import { SHAPES, type ShapeId } from '../src/lib/botones/config';
 import { framesFit } from '../src/lib/botones/frames';
-import { newDesign, newShape, newText, type Design, type Sources, type TextLayer } from '../src/lib/botones/model';
+import { layerBox, newDesign, newImage, newShape, newText, type Design, type Sources, type TextLayer } from '../src/lib/botones/model';
 import { reshape } from '../src/lib/botones/reshape';
 import { decodeDesigns, encodeDesigns } from '../src/lib/botones/share';
 import { drawing } from '../src/lib/botones/templates/kit';
@@ -40,17 +40,18 @@ test('cada medida de cada producto es una superficie con área, escena, malla y 
 test('pasar de botón a producto y volver: cabe, cambia el fondo y no pierde capas', () => {
   const d = on('round', { ...newText('HOLA'), x: 10, y: -12, size: 9, maxW: 40 }, newShape('circle', 58));
   d.frame = { id: 'liso', width: 5, a: '#000000', b: '#ffffff' } as Design['frame'];
+  const reach = () => Math.max(...d.layers.map((l) => { const b = layerBox(l); return Math.max(2 * Math.abs(l.x) + b.w, 2 * Math.abs(l.y) + b.h); }));
+  const { size } = d.layers[0] as TextLayer;
   reshape(d, 'polo:m:frente');
-  const k = 250 / 58;
   assert.equal(d.bg.kind, 'none');
   assert.equal(d.base, PRODUCTS.polo.colors[0][0]);
-  assert.ok(Math.abs(d.layers[0].x - 10 * k) < 0.1 && Math.abs((d.layers[0] as TextLayer).maxW! - 40 * k) < 0.1);
+  assert.ok(reach() > 240 && reach() < 251, `llenaba el botón y llena el polo: ${reach()}`);
   assert.ok(d.frame && !framesFit(d.shape), 'el marco queda guardado');
-  reshape(d, 'round');
+  // ida y vuelta por varios productos: queda como estaba
+  for (const to of ['gorro:gorra:frente', 'auto:gx3:banda', 'tomatodo:q40:frente', 'polo:n8:pecho', 'round'] as SurfaceId[]) reshape(d, to);
   assert.equal(d.bg.kind, 'solid');
   assert.equal(d.base, undefined);
-  // al volver entra entero: el área era más alta que ancha, así que queda algo más chico, nunca cortado
-  assert.ok(d.layers[0].x > 7 && d.layers[0].x <= 10);
+  assert.ok(Math.abs((d.layers[0] as TextLayer).size / size - 1) < 0.06, `quedó de ${(d.layers[0] as TextLayer).size}`);
   assert.equal(d.layers.length, 2);
 });
 
@@ -92,6 +93,28 @@ test('la revisión avisa lo que la técnica no aguanta', () => {
   assert.ok(says(on('polo:m:frente', text({ opacity: 0.5 })), /transparencia/));
   assert.ok(!says({ ...on('polo:m:frente', text({ opacity: 0.5 })), tech: 'impreso' }, /transparencia/), 'impreso aguanta transparencias');
   assert.deepEqual(check(on('round', text({ size: 1 }))), [], 'los botones no pasan por aquí');
+});
+
+test('la revisión cuenta los colores que de verdad se cortan', () => {
+  const colors = (d: Design) => check(d).map((i) => i.text).filter((t) => /colores/.test(t));
+  const word = { ...newText('HOLA'), size: 60, color: '#f8f8f6' };
+  const framed = { ...on('polo:m:frente', word), base: '#24272b', frame: { id: 'liso', width: 5, a: '#c3242f', b: '#2763b3' } as Design['frame'] };
+  assert.deepEqual(colors(framed), [], 'el marco guardado del botón no cuenta');
+  const faded = { ...newShape('circle', 90, '#c3242f'), gradient: true, fill2: '#2763b3' };
+  assert.deepEqual(colors({ ...framed, layers: [faded, word] }), [], 'un degradado sale de un solo color');
+  const star = { ...newImage('asset:x', 50, 1), tint: '#24272b' };
+  assert.ok(check({ ...framed, layers: [star] }).some((i) => i.level === 'stop' && /casi del mismo color/.test(i.text)));
+  assert.ok(check({ ...framed, layers: [{ ...word, outline: 0.3, outlineColor: '#c3242f' }] }).some((i) => /línea de 0,3 mm/.test(i.text)));
+  assert.equal(check({ ...framed, layers: [{ ...word, text: '  ' }] })[0].level, 'stop');
+});
+
+test('un botón con trama vuelve del polo con su trama, y el texto siempre se lee', () => {
+  const d = on('round', { ...newText('HOLA'), color: '#ffffff' });
+  Object.assign(d.bg, { kind: 'pattern', a: '#b3124c', pattern: 'rombos' });
+  reshape(d, 'polo:m:frente');
+  assert.notEqual((d.layers[0] as TextLayer).color, '#ffffff', 'blanco sobre polo blanco no se ve');
+  reshape(d, 'round');
+  assert.deepEqual([d.bg.kind, d.bg.a, d.bg.kept], ['pattern', '#b3124c', undefined]);
 });
 
 test('el contorno sigue un círculo con precisión de corte y respeta los huecos', () => {

@@ -1,6 +1,6 @@
 // Miniaturas que comparten paneles, inspector e imprimir: botones, fondos, figuras y fotos filtradas.
 import { shapePath } from '../../lib/botones/config';
-import { extent, shapeOf, surfaceClass } from '../../lib/productos/superficies';
+import { extent, isButton, shapeOf, surfaceClass } from '../../lib/productos/superficies';
 import { onProduct } from '../../lib/mockups/producto';
 import { applyFilter, figurePath, figureSize, newDesign, paintPiece, type Background, type Design, type Filter, type FigureId } from '../../lib/botones/model';
 import { S, bitmaps, ensureFonts, ensurePhotos, hooks, saved, sources, toBlob } from './state';
@@ -15,11 +15,11 @@ export function thumb(d: Design, px: number) {
 
 /** El diseño recortado a su forma, mostrando `span` mm; `px` = lado largo. Una zona de producto conserva su proporción. */
 function picture(d: Design, px: number, span: number) {
-  const sh = shapeOf(d.shape), [w, h] = sh.family === 'area' ? extent(sh) : [span, span], k = px / Math.max(w, h);
+  const sh = shapeOf(d.shape), area = !isButton(d.shape), [w, h] = area ? extent(sh) : [span, span], k = px / Math.max(w, h);
   const c = Object.assign(document.createElement('canvas'), { width: Math.round(w * k), height: Math.round(h * k) });
   const ctx = c.getContext('2d')!;
   ctx.beginPath();
-  shapePath(ctx, sh, sh.family === 'area' ? sh.face : span, c.width / 2, c.height / 2, k);
+  shapePath(ctx, sh, area ? sh.face : span, c.width / 2, c.height / 2, k);
   ctx.clip();
   ctx.translate(((w - sh.side) / 2) * k, ((h - sh.side) / 2) * k);
   paintPiece(ctx, d, k, sources);
@@ -28,13 +28,31 @@ function picture(d: Design, px: number, span: number) {
 
 /** Puestos en su producto, de a uno: son varias capas grandes y la pantalla no debe trabarse. */
 let queue: Promise<unknown> = Promise.resolve();
-export function productThumb(d: Design, px: number): Promise<HTMLCanvasElement> {
+/** Las últimas, por contenido: los paneles se rearman a cada rato con las mismas. */
+const made = new Map<string, HTMLCanvasElement>();
+const KEEP = 80;
+const look = (d: Design, px: number) => JSON.stringify([px, d.shape, d.base, d.bg, d.layers], (k, v) => (k === 'id' ? undefined : v));
+
+/** `wanted` se pregunta al llegar su turno: si el panel ya cambió, no se pinta. */
+export function productThumb(d: Design, px: number, wanted = () => true): Promise<HTMLCanvasElement> {
+  const key = look(d, px);
   const job = queue.then(async () => {
+    const hit = made.get(key);
+    if (hit) return hit.isConnected ? copy(hit) : hit;
+    if (!wanted()) throw new Error('miniatura que ya no hace falta');
     await Promise.all([ensurePhotos([d]), ensureFonts([d])]);
-    return onProduct(d, Math.round(px * dpr()), sources);
+    const c = await onProduct(d, Math.round(px * dpr()), sources);
+    made.set(key, c);
+    if (made.size > KEEP) made.delete(made.keys().next().value!);
+    return c;
   });
   queue = job.catch(() => {});
   return job;
+}
+function copy(from: HTMLCanvasElement) {
+  const c = Object.assign(document.createElement('canvas'), { width: from.width, height: from.height });
+  c.getContext('2d')!.drawImage(from, 0, 0);
+  return c;
 }
 
 /* ---------- miniaturas para la portada ---------- */
@@ -44,6 +62,7 @@ export const faceThumb = (d: Design, px = 240) => picture(d, px, shapeOf(d.shape
 
 const saveThumb = async (d: Design) => {
   if (d.template || d.draft) return;
+  await Promise.all([ensurePhotos([d]), ensureFonts([d])]);
   await store.putThumb(d.id, await toBlob(faceThumb(d), 'image/png')).catch(() => {});
 };
 hooks.saved = (d) => void saveThumb(d);

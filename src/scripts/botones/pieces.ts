@@ -2,7 +2,7 @@
 import { areaOf, shapeOf, surfaceClass } from '../../lib/productos/superficies';
 import { hasScene } from '../../lib/mockups/producto';
 import type { Design } from '../../lib/botones/model';
-import { S, esc, on, open } from './state';
+import { S, ensureFonts, ensurePhotos, esc, on, open } from './state';
 import { productThumb, thumb } from './thumbs';
 
 const strip = document.querySelector<HTMLElement>('[data-pieces]')!;
@@ -33,7 +33,9 @@ function button(d: Design) {
   const pic = thumb(d, 40);
   pic.className = surfaceClass(d.shape);
   b.append(pic);
-  if (hasScene(d)) void productThumb(d, 48).then((c) => pic.replaceWith(c)).catch(() => {});
+  if (hasScene(d)) void productThumb(d, 48, () => pic.isConnected).then((c) => pic.replaceWith(c)).catch(() => {});
+  // un botón se vuelve a pintar cuando ya están sus dibujos y letras
+  else void Promise.all([ensurePhotos([d]), ensureFonts([d])]).then(() => { const c = thumb(d, 40); c.className = pic.className; pic.replaceWith(c); });
   b.addEventListener('click', () => open(b.dataset.piece!));
   return b;
 }

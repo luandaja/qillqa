@@ -453,39 +453,37 @@ function writeOnFrame() {
 
 const BG_KINDS: Opt[] = [['solid', 'Liso'], ['gradient', 'Degradado'], ['pattern', 'Tejido']];
 /** Sin selección: la pieza y su fondo. El nombre está arriba y las copias, en Imprimir. */
-const DESIGN: Group[] = [
-  {
-    title: 'Fondo',
-    fields: [
-      { t: 'choice', look: 'segment', k: 'bg.kind', label: 'Tipo de fondo', hideLabel: true, options: BG_KINDS, when: (d) => isButton(d.shape) },
-      { t: 'choice', look: 'segment', k: 'bg.kind', label: 'Tipo de fondo', hideLabel: true, options: [['none', 'Ninguno'], ...BG_KINDS], when: (d) => !isButton(d.shape) },
-      { t: 'color', k: 'bg.a', label: 'Color', when: (d) => d.bg.kind !== 'none' },
-      { t: 'color', k: 'bg.b', label: 'Color 2', when: (d) => d.bg.kind === 'gradient' || isPattern(d) },
-      { t: 'range', k: 'bg.angle', label: 'Ángulo', min: 0, max: 360, step: 5, unit: '°', when: (d) => d.bg.kind === 'gradient' },
-      {
-        t: 'choice', look: 'thumbs', k: 'bg.pattern', label: 'Motivo', cols: 4, when: isPattern, options: Object.entries(PATTERNS),
-        art: (v, d) => backThumb({ ...d.bg, kind: 'pattern', pattern: v as PatternId, tile: shownTile(d.bg.tile) }, d.shape, 52),
-        artKey: (d) => `${d.shape}|${d.bg.a}|${d.bg.b}|${d.bg.c}|${shownTile(d.bg.tile)}|${d.bg.rot}|${d.bg.alpha}`,
-      },
-      { t: 'range', k: 'bg.tile', label: 'Tamaño', min: 3, max: 25, step: 0.5, unit: 'mm', when: isPattern },
-      { t: 'color', k: 'bg.c', label: 'Acento', when: (d) => isPattern(d) && PATTERNS_C.includes(d.bg.pattern), def: (d) => accentOf(d.bg) },
-      { t: 'range', k: 'bg.rot', label: 'Giro', min: -180, max: 180, step: 5, unit: '°', when: isPattern },
-      { t: 'range', k: 'bg.alpha', label: 'Intensidad', min: 0, max: 1, step: 0.05, unit: '%', when: isPattern, def: () => 1 },
-    ],
-  },
-  {
-    title: 'Esquinas',
-    // es de la botonera, no del diseño: vale para todos los cuadrados y se guarda en este navegador
-    fields: [
-      { t: 'range', k: 'corner.face', label: 'Cara', min: 0, max: 15, step: 0.5, unit: 'mm', get: () => corner.face, put: (_d, v) => setCorner('face', Number(v)) },
-      { t: 'range', k: 'corner.cut', label: 'Corte', min: 0, max: 20, step: 0.5, unit: 'mm', get: () => corner.cut, put: (_d, v) => setCorner('cut', Number(v)) },
-    ],
-  },
-  {
-    title: 'Textura',
-    fields: [{ t: 'range', k: 'bg.grain', label: 'Grano de impresión', min: 0, max: 1, step: 0.05, unit: '%' }],
-  },
-];
+const BACK_GROUP: Group = {
+  title: 'Fondo',
+  fields: [
+    { t: 'choice', look: 'segment', k: 'bg.kind', label: 'Tipo de fondo', hideLabel: true, options: BG_KINDS, when: (d) => isButton(d.shape) },
+    { t: 'choice', look: 'segment', k: 'bg.kind', label: 'Tipo de fondo', hideLabel: true, options: [['none', 'Ninguno'], ...BG_KINDS], when: (d) => !isButton(d.shape) },
+    { t: 'color', k: 'bg.a', label: 'Color', when: (d) => d.bg.kind !== 'none' },
+    { t: 'color', k: 'bg.b', label: 'Color 2', when: (d) => d.bg.kind === 'gradient' || isPattern(d) },
+    { t: 'range', k: 'bg.angle', label: 'Ángulo', min: 0, max: 360, step: 5, unit: '°', when: (d) => d.bg.kind === 'gradient' },
+    {
+      t: 'choice', look: 'thumbs', k: 'bg.pattern', label: 'Motivo', cols: 4, when: isPattern, options: Object.entries(PATTERNS),
+      art: (v, d) => backThumb({ ...d.bg, kind: 'pattern', pattern: v as PatternId, tile: shownTile(d.bg.tile) }, d.shape, 52),
+      artKey: (d) => `${d.shape}|${d.bg.a}|${d.bg.b}|${d.bg.c}|${shownTile(d.bg.tile)}|${d.bg.rot}|${d.bg.alpha}`,
+    },
+    { t: 'range', k: 'bg.tile', label: 'Tamaño', min: 3, max: 25, step: 0.5, unit: 'mm', when: isPattern },
+    { t: 'color', k: 'bg.c', label: 'Acento', when: (d) => isPattern(d) && PATTERNS_C.includes(d.bg.pattern), def: (d) => accentOf(d.bg) },
+    { t: 'range', k: 'bg.rot', label: 'Giro', min: -180, max: 180, step: 5, unit: '°', when: isPattern },
+    { t: 'range', k: 'bg.alpha', label: 'Intensidad', min: 0, max: 1, step: 0.05, unit: '%', when: isPattern, def: () => 1 },
+  ],
+};
+const CORNERS_GROUP: Group = {
+  title: 'Esquinas',
+  // es de la botonera, no del diseño: vale para todos los cuadrados y se guarda en este navegador
+  fields: [
+    { t: 'range', k: 'corner.face', label: 'Cara', min: 0, max: 15, step: 0.5, unit: 'mm', get: () => corner.face, put: (_d, v) => setCorner('face', Number(v)) },
+    { t: 'range', k: 'corner.cut', label: 'Corte', min: 0, max: 20, step: 0.5, unit: 'mm', get: () => corner.cut, put: (_d, v) => setCorner('cut', Number(v)) },
+  ],
+};
+const TEXTURE_GROUP: Group = {
+  title: 'Textura',
+  fields: [{ t: 'range', k: 'bg.grain', label: 'Grano de impresión', min: 0, max: 1, step: 0.05, unit: '%' }],
+};
 
 /** Cabecera de una capa: la opacidad vive en un popover. */
 const HEAD: Field[] = [{ t: 'range', k: 'opacity', label: 'Opacidad', min: 0, max: 1, step: 0.05, unit: '%' }];
@@ -512,14 +510,13 @@ const groups = (): Group[] => {
   const l = layer();
   if (isAsset(l)) return assetGroups(l);
   if (l) return SCHEMA[l.type];
-  const [back, corners, texture] = DESIGN, button = isButton(S.d.shape);
   return [
     productGroup(),
     textsGroup(),
-    back,
+    BACK_GROUP,
     ...(S.d.frame && framesFit(S.d.shape) ? [FRAME_GROUP, FRAME_COLORS, FRAME_EXTRA] : []),
-    ...(S.d.shape === 'square' ? [corners] : []),
-    ...(button ? [texture] : []),
+    ...(S.d.shape === 'square' ? [CORNERS_GROUP] : []),
+    ...(isButton(S.d.shape) ? [TEXTURE_GROUP] : []),
   ].filter((g): g is Group => Boolean(g));
 };
 const fieldAt = (g: string, f: string): Field => (g === 'h' ? HEAD : groups()[Number(g)].fields)[Number(f)];
@@ -540,7 +537,11 @@ const read = (f: Base, t: Target) => {
 };
 const write = (f: Base, t: Target, v: unknown) => (f.put ? f.put(t, v) : set(t, f.k, v));
 const scaleOf = (f: Num) => (f.unit === '%' ? 100 : f.sized ? frameUnit(S.d.shape) : 1);
-const maxOf = (f: Num, t: Target) => (typeof f.max === 'function' ? f.max(t) : f.max);
+/** Los límites en mm se pensaron para un botón de 60: en un polo o una luneta crecen con el área. */
+const room = (f: Num) => (f.unit === 'mm' && !isButton(S.d.shape) ? Math.max(1, side() / 60) : 1);
+const maxOf = (f: Num, t: Target) => (typeof f.max === 'function' ? f.max(t) : Math.round(f.max * room(f) * 10) / 10);
+/** Un mínimo negativo es un rango a los dos lados del centro: crece igual que el máximo. */
+const minOf = (f: Num) => (f.min < 0 ? Math.round(f.min * room(f) * 10) / 10 : f.min);
 const shown = (f: Num, v: number) => fmtNum(v * scaleOf(f), f.step * scaleOf(f));
 const UNIT_NAME: Record<string, string> = { mm: 'milímetros', '°': 'grados', '%': 'por ciento' };
 
@@ -549,7 +550,6 @@ const UNIT_NAME: Record<string, string> = { mm: 'milímetros', '°': 'grados', '
 const PALETTE = ['#ffffff', '#18211d', '#b3124c', '#f6dbe3', '#f4cc2e', '#e5762c', '#25594b', '#2e3b7c'];
 
 /** Colores que ya usa el diseño (sin repetir la paleta), para repetirlos con un toque. */
-/** Colores usados en el botón (fondo y capas). */
 function usedColors(): string[] {
   const out = new Set<string>(S.d.bg.kind === 'none' ? [] : [S.d.bg.a]);
   if (S.d.bg.kind === 'gradient' || S.d.bg.kind === 'pattern') out.add(S.d.bg.b);
@@ -587,7 +587,7 @@ function fieldHtml(f: Field, gi: number | 'h', fi: number): string {
         : `<button type="button" class="boton chico secundario" data-act="${act}">${label}</button>`).join('')}</div>`;
     }
     case 'range':
-      return `<div class="campo rango" ${ref}><label for="${id}">${f.label}</label><input id="${id}" type="range" min="${f.min}" step="${f.step}" data-k="${f.k}" />${numBox(f, `${id}n`)}</div>`;
+      return `<div class="campo rango" ${ref}><label for="${id}">${f.label}</label><input id="${id}" type="range" min="${minOf(f)}" step="${f.step}" data-k="${f.k}" />${numBox(f, `${id}n`)}</div>`;
     case 'num':
       return `<div class="par" ${ref}><label class="num-campo" for="${id}"><span>${f.label}</span>${numBox(f, id, '', false)}</label>${f.btn ? `<button type="button" class="boton chico secundario" data-act="${f.btn[0]}" aria-label="${f.btn[2]}">${f.btn[1]}</button>` : ''}</div>`;
     case 'pair': {
@@ -773,7 +773,7 @@ function sync(full = false) {
       case 'range': {
         const v = Number(read(f, t));
         const range = el.querySelector<HTMLInputElement>('input[type="range"]')!;
-        range.min = String(f.min);
+        range.min = String(minOf(f));
         range.max = String(maxOf(f, t));
         range.value = String(v);
         syncNum(el.querySelector<HTMLInputElement>('[data-num]')!, f, v, full);
@@ -889,7 +889,7 @@ function apply(el: HTMLElement, v: unknown) {
     // con la cadena puesta, la otra medida acompaña
     const other = sub === 'a' ? pair.b : pair.a;
     const before = Number(read(f as Num, t));
-    if (before > 0) set(t, other.k, clamp(Number(read(other, t)) * (Number(v) / before), other.min, maxOf(other, t)));
+    if (before > 0) set(t, other.k, clamp(Number(read(other, t)) * (Number(v) / before), minOf(other), maxOf(other, t)));
   }
   write(f as Base, t, v);
   commit(`${(f as Base).k}:${S.sel ?? 'd'}`);
@@ -901,9 +901,9 @@ function applyNum(input: HTMLInputElement, raw: number, strict: boolean) {
   if (!f) return;
   const t = target();
   let v = raw / scaleOf(f);
-  const max = maxOf(f, t);
-  if (strict && (v < f.min || v > max)) return;
-  v = Number(clamp(v, f.min, max).toFixed(decimals(f.step) + 1));
+  const min = minOf(f), max = maxOf(f, t);
+  if (strict && (v < min || v > max)) return;
+  v = Number(clamp(v, min, max).toFixed(decimals(f.step) + 1));
   apply(input, v);
 }
 

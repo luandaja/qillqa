@@ -1,8 +1,9 @@
 // Revisión antes de cortar: compara el diseño con lo que la técnica aguanta. Solo datos: ni lienzo ni interfaz.
 import { isAssetRef, assetOf } from '../botones/assets';
 import { contrast, isHex, norm } from '../botones/color';
-import { groundOf, layerBox, techOf, type Design, type Layer, type ShapeLayer, type TextLayer } from '../botones/model';
+import { SCRIPT_FONTS, groundOf, layerBox, techOf, type Design, type Layer, type TextLayer } from '../botones/model';
 import { colorsOf } from '../botones/recolor';
+import { flatten } from '../corte/tintas';
 import { TECHS, type Tech } from './catalogo';
 import { areaOf, extent, shapeOf } from './superficies';
 
@@ -10,8 +11,8 @@ import { areaOf, extent, shapeOf } from './superficies';
 export interface Issue { level: 'stop' | 'warn'; text: string; layer?: string }
 
 /** Alto de mayúscula y trazo más fino, como parte del cuerpo de la letra (medidos en las fuentes del editor). */
-const SCRIPTS = new Set(['Pacifico', 'Caveat Variable', 'Permanent Marker', 'Shrikhand', 'Instrument Serif']);
-const capOf = (l: TextLayer) => l.size * (SCRIPTS.has(l.font) ? 0.55 : 0.7);
+const SMALL_CAPS = new Set([...SCRIPT_FONTS, 'Instrument Serif']);
+const capOf = (l: TextLayer) => l.size * (SMALL_CAPS.has(l.font) ? 0.55 : 0.7);
 
 const mm = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
 const visible = (d: Design) => d.layers.filter((l) => !l.hidden && l.opacity > 0);
@@ -25,22 +26,23 @@ const softShadow = (l: Layer) => l.type === 'text' && Boolean(l.shadowBlur || (l
 export function review(d: Design, fit: (l: TextLayer) => TextLayer, aspect: (l: Layer) => number): Issue[] {
   if (!areaOf(d.shape)) return [];
   const t = TECHS[techOf(d)], layers = visible(d);
-  if (!layers.length) return [{ level: 'stop', text: 'No hay nada que cortar: agrega un texto o un dibujo.' }];
-  return [...(t.flat ? flatIssues(d, layers, t) : photoIssues(layers)), ...sizeIssues(layers, t, fit), ...edgeIssues(d, layers, aspect), ...contrastIssues(d, layers)];
+  if (!layers.some((l) => l.type !== 'text' || l.text.trim())) return [{ level: 'stop', text: 'No hay nada que cortar: agrega un texto o un dibujo.' }];
+  return [...(t.flat ? flatIssues(d, layers, t) : photoIssues(layers)), ...sizeIssues(layers, t, fit), ...edgeIssues(d, layers, aspect), ...contrastIssues(d)];
 }
 
 function flatIssues(d: Design, layers: Layer[], t: Tech): Issue[] {
+  const other = areaOf(d.shape)!.product.techs.includes('impreso') ? ', o pasa a «Impreso»' : '';
   const out: Issue[] = d.bg.kind === 'none' ? [] : [{ level: 'warn', text: 'El fondo no se corta en vinil: solo salen las capas. Elige fondo «Ninguno».' }];
   for (const l of layers) {
-    if (!isFlatImage(l)) out.push({ level: 'stop', layer: l.id, text: `«${l.name}» tiene muchos colores y no se puede cortar en vinil. Cámbialo por un sticker de un color, o pasa a «Impreso».` });
+    if (!isFlatImage(l)) out.push({ level: 'stop', layer: l.id, text: `«${l.name}» tiene muchos colores y no se puede cortar en vinil. Cámbialo por un sticker de un color${other}.` });
     else if (hasTexture(l) || softShadow(l)) out.push({ level: 'warn', layer: l.id, text: `«${l.name}» tiene degradado, textura, sombra difusa o transparencia: en vinil sale de un color liso.` });
   }
-  const inks = inksOf(d, layers).length;
+  const inks = inksOf(d).length;
   if (inks > t.inks) out.push({ level: 'warn', text: `Son ${inks} colores y para ${t.short.toLowerCase()} conviene un máximo de ${t.inks}: cada uno se corta y se pega aparte.` });
   return out;
 }
-/** Los colores de las capas, sin el fondo. */
-const inksOf = (d: Design, layers: Layer[]) => colorsOf({ ...d, layers, bg: { ...d.bg, kind: 'none' } });
+/** Los colores que salen: en vinil, los que de verdad se cortan (un degradado es uno solo). Sin el fondo. */
+const inksOf = (d: Design) => colorsOf(TECHS[techOf(d)].flat ? flatten(d) : { ...d, frame: undefined, layers: visible(d), bg: { ...d.bg, kind: 'none' } });
 const photoIssues = (layers: Layer[]): Issue[] =>
   layers.filter((l) => l.type === 'image' && !l.photo).map((l) => ({ level: 'stop', layer: l.id, text: 'Falta poner tu foto en el hueco.' }));
 
@@ -50,15 +52,27 @@ function sizeIssues(layers: Layer[], t: Tech, fit: (l: TextLayer) => TextLayer):
     if (l.type === 'text') {
       const cap = capOf(fit(l));
       if (cap < t.cap * 0.97) out.push({ level: 'warn', layer: l.id, text: `«${l.text.split('\n')[0]}» mide ≈ ${mm(cap)} mm de alto. Para ${t.short.toLowerCase()}, mínimo ${t.cap} mm.` });
-    } else if (l.type === 'shape') {
-      const line = thinnest(l);
-      if (line < t.line * 0.97) out.push({ level: 'warn', layer: l.id, text: `«${l.name}» tiene una línea de ${mm(line)} mm. Para ${t.short.toLowerCase()}, mínimo ${mm(t.line)} mm.` });
     }
+    const line = thinnest(l);
+    if (line < t.line * 0.97) out.push({ level: 'warn', layer: l.id, text: `«${l.type === 'text' ? l.text.split('\n')[0] : l.name}» tiene una línea de ${mm(line)} mm. Para ${t.short.toLowerCase()}, mínimo ${mm(t.line)} mm.` });
   }
   return out;
 }
-/** El trazo suelto más fino de una figura (el borde de una figura rellena del mismo color no cuenta). */
-const thinnest = (l: ShapeLayer) => Math.min(l.stroke && !l.filled ? l.stroke : Infinity, l.filled && !l.drawing ? Math.min(l.w, l.h) : Infinity);
+/** La tira más fina que deja una capa: el borde de otro color, la sombra corrida o la figura misma. */
+function thinnest(l: Layer): number {
+  const strips: number[] = [];
+  if (l.type === 'text') {
+    if (l.outline && norm(l.outlineColor) !== norm(l.color)) strips.push(l.outline);
+    const off = Math.max(Math.abs(l.shadowX ?? 0), Math.abs(l.shadowY ?? l.shadow));
+    if (off && norm(l.shadowColor) !== norm(l.outline ? l.outlineColor : l.color)) strips.push(off);
+  } else if (l.type === 'image') {
+    if (l.mask.shape !== 'none' && l.mask.stroke) strips.push(l.mask.stroke);
+  } else {
+    if (l.stroke && (!l.filled || norm(l.strokeColor) !== norm(l.fill))) strips.push(l.stroke);
+    if (l.filled && !l.drawing) strips.push(Math.min(l.w, l.h));
+  }
+  return Math.min(Infinity, ...strips);
+}
 
 function edgeIssues(d: Design, layers: Layer[], aspect: (l: Layer) => number): Issue[] {
   const [W, H] = extent(shapeOf(d.shape));
@@ -72,10 +86,10 @@ function edgeIssues(d: Design, layers: Layer[], aspect: (l: Layer) => number): I
 }
 
 /** Cada tinta contra el color del producto, salvo las que van encima de otra más grande. */
-function contrastIssues(d: Design, layers: Layer[]): Issue[] {
+function contrastIssues(d: Design): Issue[] {
   const ground = groundOf(d);
   if (d.bg.kind !== 'none' || !isHex(ground)) return [];
-  const inks = inksOf(d, layers);
+  const inks = inksOf(d);
   const lost = inks.filter((c) => contrast(c, norm(ground)) < 1.6);
   if (!lost.length) return [];
   return lost.length === inks.length

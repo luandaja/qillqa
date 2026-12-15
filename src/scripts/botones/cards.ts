@@ -1,6 +1,7 @@
 // Piezas que repiten los paneles: la tarjeta con miniatura y la fila de filtros.
 import type { Design } from '../../lib/botones/model';
 import { hasScene } from '../../lib/mockups/producto';
+import { slug } from '../../lib/texto';
 import { surfaceClass } from '../../lib/productos/superficies';
 import { productThumb, thumb } from './thumbs';
 
@@ -11,7 +12,7 @@ interface Chips { label: string; values: string[]; current: string; pick: (v: st
 /** Fila de filtros de una sola elección; al elegir, quien la usa la redibuja y el foco vuelve al elegido. */
 export function chipRow({ label, values, current, pick, scope }: Chips) {
   const row = Object.assign(document.createElement('div'), { className: 'filtro-fila' });
-  const id = `filtro-${label.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '')}-${scope}`;
+  const id = `filtro-${slug(label)}-${scope}`;
   row.innerHTML = `<span class="filtro-eti" id="${id}">${label}</span>`;
   const bar = Object.assign(document.createElement('div'), { className: 'estilos' });
   bar.setAttribute('role', 'group');
@@ -38,7 +39,7 @@ export function card(d: Design, name: string, onPick: () => void, tag = '', off 
   const pic = thumb(d, 96);
   pic.className = surfaceClass(d.shape);
   b.append(pic, Object.assign(document.createElement('span'), { textContent: name }));
-  if (hasScene(d)) void productThumb(d, 132).then((c) => { c.className = 'puesto'; pic.replaceWith(c); }).catch(() => {});
+  if (hasScene(d)) void productThumb(d, 132, () => pic.isConnected).then((c) => { c.className = 'puesto'; pic.replaceWith(c); }).catch(() => {});
   if (tag) b.append(Object.assign(document.createElement('small'), { className: 'tarjeta-marca', textContent: tag }));
   b.addEventListener('click', onPick);
   li.append(b);

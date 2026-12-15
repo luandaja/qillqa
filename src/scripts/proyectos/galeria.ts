@@ -3,12 +3,14 @@ import type { Design } from '../../lib/botones/model';
 import { hasScene } from '../../lib/mockups/producto';
 import { surfaceClass } from '../../lib/productos/superficies';
 import { homeOf, openPiece, openProject, projectById, templateById } from '../../lib/proyectos';
-import { ensureFonts, ensurePhotos } from '../botones/state';
+import { ensureFonts, ensurePhotos, rasterAssets } from '../botones/state';
 import { faceThumb, productThumb } from '../botones/thumbs';
 
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll<T>(s)];
 
 /* ---------- miniaturas ---------- */
+
+rasterAssets(420);
 
 async function picture(d: Design, px: number): Promise<HTMLCanvasElement> {
   await Promise.all([ensurePhotos([d]), ensureFonts([d])]);

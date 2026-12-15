@@ -25,7 +25,7 @@ async function draw() {
   mini.hidden = !there || open;
   big.hidden = !open;
   if (!there) return;
-  $('[data-views-name]').textContent = `En el ${areaOf(S.d.shape)!.product.label.toLowerCase()}`;
+  $('[data-views-name]').textContent = areaOf(S.d.shape)!.product.worn;
   const box = open ? big : mini, dpr = Math.min(2, window.devicePixelRatio || 1);
   try {
     await Promise.all([ensurePhotos([S.d]), ensureFonts([S.d])]);

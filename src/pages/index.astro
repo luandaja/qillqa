@@ -91,9 +91,9 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
 <script>
   // Mis botones (del diseñador, guardados en este navegador): a escala en el tapete, para abrirlos rápido o borrarlos.
   import { corner } from '../lib/botones/config';
-  import { extent, shapeOf, surfaceClass } from '../lib/productos/superficies';
+  import { extent, isButton, shapeOf, surfaceClass } from '../lib/productos/superficies';
   import * as store from '../lib/botones/store';
-  import type { Design } from '../lib/botones/model';
+  import { groundOf, type Design } from '../lib/botones/model';
 
   const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
   // mis botones van en el mismo tapete que los diseños de corte (primero, salvo que se reordene)
@@ -131,7 +131,7 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
   const onMat = ([w, h]: [number, number], max = 110): [number, number] => { const k = Math.min(1, max / Math.max(w, h)); return [w * k, h * k]; };
 
   function item(d: Design, thumb: Blob | undefined) {
-    const sh = shapeOf(d.shape), [w, h] = sh.family === 'area' ? onMat(extent(sh)) : [sh.face, sh.face];
+    const sh = shapeOf(d.shape), [w, h] = isButton(d.shape) ? [sh.face, sh.face] : onMat(extent(sh));
     const li = document.createElement('li');
     li.className = 'pieza mio';
     li.dataset.material = 'botones';
@@ -140,7 +140,7 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
     li.style.setProperty('--h', String(h));
     const src = thumb ? URL.createObjectURL(thumb) : '';
     li.innerHTML = `<a class="mio-enlace" href="${BASE}/botones/?abrir=${encodeURIComponent(d.id)}">
-        <span class="mio-lamina ${surfaceClass(d.shape)}" style="--fondo:${esc(d.bg.a)}; --r:${corner.face}">${src ? `<img src="${src}" alt="" />` : ''}</span>
+        <span class="mio-lamina ${surfaceClass(d.shape)}" style="--fondo:${esc(groundOf(d))}; --r:${corner.face}">${src ? `<img src="${src}" alt="" />` : ''}</span>
         <span class="mio-nombre">${esc(d.name)}</span>
         <span class="mio-medida mono">${sh.label} · ${sh.mm}</span>
       </a>

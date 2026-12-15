@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Gorra trucker</title>
+<script type="module">
+import { armarGorra, mallaDiseno, MAT } from '../comun/gorro-geo.js';
+import { camara, escenaGorro, estudio } from '../comun/gorro-traza.js';
+
+// Frente alto de espuma, paños de malla con agujeros de verdad, visera de sarga.
+escenaGorro((ancho) => {
+  const gorra = armarGorra({
+    a: 96, b: 101, tope: [0, 157, -14], alza: 41, arco: 0.0044, caida: 0.1, atras: 4,
+    nFrente: 3.2, nAtras: 2.35, inclina: 0.04, panzaLado: 0.07, panzaFrente: 0.02, cresta: 7, crestaEn: 0.85,
+    s1: 48.6, s1Abre: 10, pespunte: 3.2, margen: 0.3, frunce: 0.22, movFrente: 0.6, movLado: 1.0,
+    matFrente: MAT.espuma, matLado: MAT.malla, cinta: 5.6, espumaMm: 2.6, matRibete: MAT.sarga,
+    visera: 70, nVisera: 2.35, vuelo: 5, filas: 8, fila0: 4.5, filaPaso: 6.6,
+    hilo: { r: 0.3 }, ojales: false, relleno: true, ojalAl: -0.34, ojalAlto: 78, ref: 170, altoUtil: 84, centroUtil: 56,
+  });
+  const size = [ancho, Math.round(ancho * 0.82)], cam = camara({ centro: [4, 68, 30], giro: 14, alza: 18, dist: 1100, anchoMm: 274, size });
+  const malla = { size, domain: [-0.46, -0.31, 0.46, 0.31], grid: [25, 16] };
+  return { malla: gorra.g, cam, estudio: estudio(0), datos: { ...malla, points: mallaDiseno(gorra, cam.proyecta, malla), ref: gorra.ref, alto: gorra.alto } };
+});
+</script>

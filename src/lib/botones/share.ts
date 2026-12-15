@@ -119,6 +119,8 @@ type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const HEX = /^#[0-9a-fA-F]{6}$|^#[0-9a-fA-F]{3}$/;
 const color = (v: unknown, def: string) => (typeof v === 'string' && HEX.test(v) ? v : def);
+/** Lo más grande que puede medir algo: la banda de una luneta pasa de 600. */
+const MAX_MM = 1000;
 const num = (v: unknown, def: number, min = -500, max = 500) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : def);
 const bool = (v: unknown, def: boolean) => (typeof v === 'boolean' ? v : def);
 const str = (v: unknown, def: string, max = 300) => (typeof v === 'string' ? v.slice(0, max) : def);
@@ -162,7 +164,7 @@ function cleanSurface(x: Obj): { surface?: Surface; grain?: number } {
 }
 
 /** Solo datos de trazo SVG (letras de comando y números): nada que se pueda ejecutar ni cargar. */
-const PATH = /^[MmLlHhVvCcSsQqTtAaZz\d\s.,eE+-]{1,20000}$/;
+const PATH = /^[MmLlHhVvCcSsQqTtAaZz\d\s.,eE+-]{1,60000}$/;
 function cleanDrawing(v: unknown): { drawing?: Drawing } {
   if (!isObj(v) || typeof v.d !== 'string' || !PATH.test(v.d) || !Array.isArray(v.box)) return {};
   return { drawing: { d: v.d, box: [num(v.box[0], 100, 0.1, 2000), num(v.box[1], 100, 0.1, 2000)], ...(v.holes === true ? { holes: true } : {}) } };
@@ -193,7 +195,7 @@ function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
   if (x.type === 'shape') {
     const s = newShape(oneOf(x.figure, FIGURES, 'circle'));
     return {
-      ...s, ...base, w: num(x.w, s.w, 0.1, 500), h: num(x.h, s.h, 0.1, 500), filled: bool(x.filled, true),
+      ...s, ...base, w: num(x.w, s.w, 0.1, MAX_MM), h: num(x.h, s.h, 0.1, MAX_MM), filled: bool(x.filled, true),
       fill: color(x.fill, s.fill), stroke: num(x.stroke, 0, 0, 50), strokeColor: color(x.strokeColor, s.strokeColor),
       ...(x.dash !== undefined ? { dash: num(x.dash, 0, 0, 50) } : {}),
       ...(x.gradient !== undefined ? { gradient: bool(x.gradient, false), fill2: color(x.fill2, s.fill) } : {}),
@@ -216,10 +218,10 @@ function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
     const il = isObj(x.illo) ? x.illo : undefined;
     const accent = cleanFill(il?.accent), body = cleanFill(il?.body);
     return {
-      ...i, ...base, w: num(x.w, 40, 0.5, 500), flip: bool(x.flip, false),
+      ...i, ...base, w: num(x.w, 40, 0.5, MAX_MM), flip: bool(x.flip, false),
       mask: {
-        shape: oneOf(m.shape, MASKS, 'none'), size: num(m.size, 40, 0.5, 500), stroke: num(m.stroke, 0, 0, 20), color: color(m.color, '#ffffff'),
-        ...(m.x !== undefined ? { x: num(m.x, 0) } : {}), ...(m.y !== undefined ? { y: num(m.y, 0) } : {}), ...(m.h !== undefined ? { h: num(m.h, 40, 0.5, 500) } : {}), ...(m.rot !== undefined ? { rot: num(m.rot, 0, -360, 360) } : {}),
+        shape: oneOf(m.shape, MASKS, 'none'), size: num(m.size, 40, 0.5, MAX_MM), stroke: num(m.stroke, 0, 0, 20), color: color(m.color, '#ffffff'),
+        ...(m.x !== undefined ? { x: num(m.x, 0) } : {}), ...(m.y !== undefined ? { y: num(m.y, 0) } : {}), ...(m.h !== undefined ? { h: num(m.h, 40, 0.5, MAX_MM) } : {}), ...(m.rot !== undefined ? { rot: num(m.rot, 0, -360, 360) } : {}),
       },
       filter: {
         bright: num(f.bright, 0, -100, 100), contrast: num(f.contrast, 0, -100, 100), sat: num(f.sat, 0, -100, 100), mode: oneOf(f.mode, MODES, 'color'),

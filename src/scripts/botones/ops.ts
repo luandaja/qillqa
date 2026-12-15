@@ -3,7 +3,7 @@ import { print } from '../../lib/botones/config';
 import { assetOf, assetRef, isAssetRef, type Asset } from '../../lib/botones/assets';
 import { CURVE_K, coverWidth, layerBox, newImage, uid, type ImageLayer, type Layer } from '../../lib/botones/model';
 import { moveLayer } from '../../lib/botones/group';
-import { isButton } from '../../lib/productos/superficies';
+import { faceBox, isButton } from '../../lib/productos/superficies';
 import { S, bitmaps, commit, emit, ensureFonts, ensurePhoto, importPhoto, layer, on, picked, say, select, selectMany, shape } from './state';
 
 /** Nombre visible de una capa. `named` lo pone el inspector cuando la persona la renombra a mano. */
@@ -187,7 +187,7 @@ export async function placePhoto(id: string, target?: Layer, opts: PlaceOpts = {
     say('Foto puesta. Ajústala en el panel de la derecha.');
     return;
   }
-  const l = newImage(id, shape().face, aspect);
+  const l = newImage(id, Math.min(...faceBox(shape())), aspect);
   if (opts.at) [l.x, l.y] = opts.at.map((v) => Math.round(v * 2) / 2);
   addLayer(l, !opts.drop);
   say('Imagen agregada. Ajústala en el panel de la derecha.');
@@ -195,7 +195,7 @@ export async function placePhoto(id: string, target?: Layer, opts: PlaceOpts = {
 
 /** Agrega un elemento de la biblioteca: lado largo ≈ 45 % de la cara, centrado (o donde se soltó). Un paso de deshacer. */
 export function addAsset(a: Asset, at: [number, number] = [0, 0]) {
-  const long = shape().face * 0.45;
+  const long = Math.min(...faceBox(shape())) * 0.45;
   const aspect = a.w / a.h;
   const l: ImageLayer = { ...newImage(assetRef(a), long, aspect), name: a.label, w: aspect >= 1 ? long : long * aspect, x: at[0], y: at[1] };
   void ensurePhoto(l.photo);

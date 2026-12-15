@@ -2,6 +2,7 @@
 // F = cara visible (50 cuadrado / 58 círculo), side = corte (60 / 69). Lo que pase de la cara se dobla hacia atrás.
 import { SHAPES, print, type ShapeId } from '../config';
 import type { ProductId, TechId } from '../../productos/catalogo';
+import type { Occasion } from '../../proyectos/ocasiones';
 import { assetOf, assetRef } from '../assets';
 import {
   CURVE_K, frameInk, frameWidth, frameWindow, newFrame, newImage, newShape, newText,
@@ -45,7 +46,7 @@ export interface AreaTemplate {
   order?: number;
   name: string;
   style: string;
-  occasion?: string;
+  occasion?: Occasion;
   product: ProductId;
   zone: string;
   /** Color del producto con que se pensó (uno del catálogo). */

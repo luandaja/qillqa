@@ -1,6 +1,7 @@
 // Selector visual de fuentes: buscador, categorías, recientes y filas escritas en cada fuente.
 // Recorrer la lista previsualiza en el lienzo sin tocar el historial; Enter o clic deja un solo paso de deshacer; Esc vuelve atrás.
 import type { TextLayer } from '../../lib/botones/model';
+import { plain } from '../../lib/texto';
 import { S, commit, emit, ensureFonts, esc } from './state';
 import { closePop, openPop, popOpen, type CloseHow } from './controls';
 import { CATS, CAT_OF, ORDERED, fontInfo, pushRecent, recentFonts, weightFor, type Cat } from './fonts';
@@ -16,7 +17,6 @@ let cat: Cat | 'todas' = 'todas';
 let active = -1;
 let previewing = '';
 
-const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 function ensurePanel() {
   if (panel) return;
@@ -99,13 +99,13 @@ function row(family: string, id: string) {
 }
 
 function draw() {
-  const q = norm(search.value.trim());
+  const q = plain(search.value.trim());
   chips.querySelectorAll<HTMLButtonElement>('[data-cat]').forEach((b) => {
     const on = b.dataset.cat === cat;
     b.setAttribute('aria-checked', String(on));
     b.tabIndex = on ? 0 : -1;
   });
-  const fonts = ORDERED.filter((f) => (cat === 'todas' || CAT_OF[f.family] === cat) && (!q || norm(f.label).includes(q) || norm(f.family).includes(q)));
+  const fonts = ORDERED.filter((f) => (cat === 'todas' || CAT_OF[f.family] === cat) && (!q || plain(f.label).includes(q) || plain(f.family).includes(q)));
   const recent = !q && cat === 'todas' ? recentFonts() : [];
   let n = 0;
   list.innerHTML =

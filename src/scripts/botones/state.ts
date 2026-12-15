@@ -150,7 +150,7 @@ export function open(id: string) {
 export async function addDesign(d: Design, openIt = true, draft = false) {
   if (draft) d.draft = true;
   S.designs.push(d);
-  if (!draft) { await store.putDesign(d); hooks.saved(d); }
+  if (!draft) await store.putDesign(d).then(() => hooks.saved(d), () => toast('Este navegador no deja guardar: descarga o comparte el diseño antes de cerrar.'));
   if (openIt) open(d.id);
   else emit('library');
 }
@@ -191,8 +191,22 @@ export async function removeWithUndo(ids: string[], what: string) {
   toast(`${what} ${gone.length === 1 ? 'borrado' : 'borrados'}.`, () => void restoreDesigns(gone));
 }
 
-/** `arrival`: diseños que trae el enlace (una plantilla, un proyecto); si no hay, se abre lo último. */
-export async function boot(fresh: () => Design, arrival?: { designs: Design[]; draft: boolean }) {
+/** Lo que trae el enlace: una plantilla, un producto en blanco o las piezas de un proyecto. */
+export interface Arrival {
+  designs: Design[];
+  /** Un diseño suelto se abre como borrador; las piezas de un proyecto se guardan de una vez. */
+  draft: boolean;
+  /** El proyecto de fábrica. */
+  project?: string;
+}
+/** Agrega lo que trajo el enlace y abre lo primero. */
+export async function receive({ designs, draft }: Arrival) {
+  for (const d of designs) await addDesign(d, false, draft);
+  open(designs[0].id);
+}
+
+/** Abre lo que trae el enlace o, si no trae nada, lo último. `true`: ya tenía ese proyecto y se abrió el suyo. */
+export async function boot(fresh: () => Design, arrival?: Arrival) {
   S.designs = (await store.allDesigns().catch(() => [])).map(upgrade);
   // ?abrir=<id> o ?nuevo: desde la portada
   const url = new URL(location.href);
@@ -201,15 +215,16 @@ export async function boot(fresh: () => Design, arrival?: { designs: Design[]; d
   if (want || blank) { url.searchParams.delete('abrir'); url.searchParams.delete('nuevo'); window.history.replaceState(null, '', url); }
   const lastId = want ?? localStorage.getItem('qillqa:botones:abierto');
   const pick = blank ? undefined : saved().find((x) => x.id === lastId) ?? latest();
-  if (arrival?.designs.length) {
-    for (const d of arrival.designs) await addDesign(d, false, arrival.draft);
-    open(arrival.designs[0].id);
-  } else if (pick) open(pick.id);
+  const mine = arrival?.project ? saved().filter((x) => x.project?.from === arrival.project).sort((a, b) => b.updated - a.updated)[0] : undefined;
+  if (mine) open(mine.id);
+  else if (arrival?.designs.length) await receive(arrival);
+  else if (pick) open(pick.id);
   else await addDesign(fresh(), true, true);
   // fotos que ya nadie usa y que no están en «Fotos»
   const used = new Set([...S.designs.flatMap((x) => x.layers.flatMap((l) => (l.type === 'image' ? [l.photo, ...fillPhotos(l)].filter(Boolean) : fillPhotos(l)))), ...photoLibrary()]);
   const all = await store.photoIds().catch(() => []);
   all.filter((k) => !used.has(String(k))).forEach((k) => void store.dropPhoto(String(k)));
+  return Boolean(mine);
 }
 
 /* ---------- fotos ---------- */
@@ -220,7 +235,9 @@ export const bitmaps = new Map<string, Picture>();
 const pending = new Map<string, Promise<void>>();
 
 /** Lado largo con que se rasteriza un asset: 1200 px ≈ 600 dpi a 50 mm, sobra para imprimir. */
-const ASSET_PX = 1200;
+let assetPx = 1200;
+/** La galería solo muestra miniaturas: con menos le alcanza y no llena la memoria del teléfono. */
+export const rasterAssets = (px: number) => { assetPx = px; };
 
 /** Un asset de la biblioteca: el SVG público pasado a canvas. No va a IndexedDB ni a «Fotos». */
 async function loadAsset(id: string) {
@@ -228,13 +245,13 @@ async function loadAsset(id: string) {
   if (!file) return;
   const img = new Image();
   img.decoding = 'async';
-  img.src = assetUrl(file);
-  await img.decode();
+  // y no decode(): en una pestaña de fondo no termina
+  await new Promise((done, fail) => { Object.assign(img, { onload: done, onerror: fail, src: assetUrl(file) }); });
   const a = assetOf(id);
   const aspect = a ? a.w / a.h : (img.naturalWidth || 1) / (img.naturalHeight || 1);
   const c = Object.assign(document.createElement('canvas'), {
-    width: Math.round(aspect >= 1 ? ASSET_PX : ASSET_PX * aspect),
-    height: Math.round(aspect >= 1 ? ASSET_PX / aspect : ASSET_PX),
+    width: Math.round(aspect >= 1 ? assetPx : assetPx * aspect),
+    height: Math.round(aspect >= 1 ? assetPx / aspect : assetPx),
   });
   const ctx = c.getContext('2d')!;
   ctx.imageSmoothingQuality = 'high';
@@ -276,7 +293,7 @@ export function ensureParts(id: string) {
   if (!partsJobs.has(id)) {
     const a = assetOf(id)!;
     const aspect = a.w / a.h;
-    const W = Math.round(aspect >= 1 ? ASSET_PX : ASSET_PX * aspect), H = Math.round(aspect >= 1 ? ASSET_PX / aspect : ASSET_PX);
+    const W = Math.round(aspect >= 1 ? assetPx : assetPx * aspect), H = Math.round(aspect >= 1 ? assetPx / aspect : assetPx);
     const job = fetch(assetUrl(a.file))
       .then((r) => r.text())
       .then((svg) => illoParts(svg, W, H))
@@ -386,8 +403,8 @@ export async function ensureFonts(list: Design[]) {
 /* ---------- utilidades ---------- */
 
 let toastTimer = 0;
-/** Aviso abajo, con un botón opcional («Deshacer»). Va en la capa de arriba: se ve también sobre los diálogos. */
-export function toast(text: string, undo?: () => void) {
+/** Aviso abajo, con un botón opcional («Deshacer», si no se dice otra cosa). Va en la capa de arriba: se ve también sobre los diálogos. */
+export function toast(text: string, undo?: () => void, label = 'Deshacer') {
   say(text);
   const el = document.querySelector<HTMLElement>('[data-toast]');
   if (!el) return;
@@ -395,7 +412,8 @@ export function toast(text: string, undo?: () => void) {
   el.querySelector('[data-toast-text]')!.textContent = text;
   const b = el.querySelector<HTMLButtonElement>('[data-toast-undo]')!;
   b.hidden = !undo;
-  b.onclick = () => { hide(); undo?.(); say('Recuperado.'); };
+  b.textContent = label;
+  b.onclick = () => { hide(); undo?.(); if (label === 'Deshacer') say('Recuperado.'); };
   hide();
   el.showPopover();
   toastTimer = window.setTimeout(hide, 8000);

@@ -1,0 +1,40 @@
+# Escenas de producto
+
+Renders propios (no fotos ni marcas) sobre los que el editor pone el diseño. Cada escena se calcula una vez con la GPU
+y deja cuatro capas y una malla; el navegador solo las compone.
+
+```bash
+node generadores/mockups/render.mjs polo-frente --vista /tmp/polo.png   # prueba rápida
+node generadores/mockups/render.mjs polo-frente                         # escribe las capas
+```
+
+## Contrato de `escenas/<id>.html`
+
+```js
+window.escena = {
+  capas: ['fondo', 'tinte', 'sombra', 'brillo', 'fijo'],   // las que produce (ver abajo)
+  async preparar({ ancho, muestras }) {},   // calcula todo
+  capa(nombre) {},                          // dataURL image/webp
+  datos() {},                               // { size:[w,h], domain:[u0,v0,u1,v1], grid:[nx,ny], points:[x,y,…] }
+  async prueba() {},                        // dataURL image/png: composición de muestra, con el mismo orden de abajo
+}
+```
+
+Todas las capas miden lo mismo (`size`, en px). Se componen así:
+
+1. `fondo` (RGBA, opcional): lo que queda **debajo** del diseño y no cambia de color (vidrio, sombra en el piso, interior
+   del cuello). Puede haber variantes `fondo-<variante>` (p. ej. `fondo-polarizado`), completas.
+2. El **grupo**, armado aparte y luego puesto sobre `fondo`:
+   - `tinte` (alfa, obligatoria): lo que toma el color elegido del producto; se rellena con ese color.
+   - el **diseño**, deformado con la malla y recortado por `zona` (alfa, opcional; sin ella, por `tinte`).
+   - `sombra` (gris, blanco = sin cambio): **multiplica** el grupo. Volumen, tela, costuras.
+   - `brillo` (negro = sin cambio): se suma con **screen**. Reflejos y pliegues: es lo que se ve en los colores oscuros.
+3. `fijo` (RGBA, opcional): lo que va **encima** y no cambia de color (tapa, sorbete, faros, placa, limpiaparabrisas).
+
+El fondo general es transparente: el editor pone el suyo.
+
+**Malla:** de coordenadas del producto a píxeles. `domain` va en unidades del producto (1 = su ancho de referencia) y la
+grilla es de `nx × ny` puntos, por filas. Orígenes: polo, base del cuello al centro (unidad: ancho de pecho); tomatodo,
+centro del cuerpo mirando a la cámara (unidad: diámetro; u es **arco**, no proyección); gorro, centro del panel frontal
+(unidad: ancho del panel); auto, centro del borde inferior de la luneta (unidad: ancho de la luneta).
+`v` crece hacia abajo.

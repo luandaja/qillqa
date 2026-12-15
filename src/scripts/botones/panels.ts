@@ -1,8 +1,8 @@
 // Barra lateral: plantillas, texto, fotos, elementos · fondo y marco, paletas · capas. «Mis diseños» se abre desde la barra de arriba.
 import { openShare } from './share-ui';
-import { luma } from '../../lib/botones/color';
-import { isButton, shapeOf, surfaceClass } from '../../lib/productos/superficies';
-import { FIGURES, FRAMES, newFrame, type FrameId, PATTERNS, PATTERNS_C, newDesign, newShape, newText, uid, type Background, type Design, type FigureId, type PatternId, type TextLayer } from '../../lib/botones/model';
+import { plain } from '../../lib/texto';
+import { faceBox, isButton, shapeOf, surfaceClass } from '../../lib/productos/superficies';
+import { FIGURES, FRAMES, newFrame, type FrameId, PATTERNS, PATTERNS_C, groundOf, inkOn, newDesign, newShape, newText, uid, type Background, type Design, type FigureId, type PatternId, type TextLayer } from '../../lib/botones/model';
 import { framesFit } from '../../lib/botones/frames';
 import { ALL, card, chipRow } from './cards';
 import { drawTemplates } from './templates-panel';
@@ -105,8 +105,7 @@ const ASSET_OCCASIONS = ([
   ['Deportes', ['deportes']], ['Viajes', ['viajes']], ['Música', ['música']],
 ] as [string, string[]][]).filter(([, tags]) => ASSETS.some((a) => a.tags.some((t) => tags.includes(t))));
 
-const fold = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
-const HAY = new Map(ASSETS.map((a) => [a, fold([a.label, a.id.replace(/-/g, ' '), ...a.tags, PACKS[a.pack].label].join(' '))]));
+const HAY = new Map(ASSETS.map((a) => [a, plain([a.label, a.id.replace(/-/g, ' '), ...a.tags, PACKS[a.pack].label].join(' '))]));
 const PREVIEW = { formas: 6, assets: 10 };
 let assetQuery = '';
 let assetOccasion = ALL;
@@ -127,10 +126,10 @@ function figureButton([label, fig, extra]: FigItem) {
   b.title = label;
   b.append(figureThumb(fig, 48, extra.filled === false, Boolean(extra.h)), Object.assign(document.createElement('span'), { textContent: label }));
   b.addEventListener('click', () => {
-    const F = shape().face;
+    const [W, H] = faceBox(shape()), F = Math.min(W, H);
     const l = { ...newShape(fig, F * 0.4, contrastColor()), name: label, ...extra };
     if (label === 'Aro') Object.assign(l, { w: F - 6, h: F - 6 });
-    if (label === 'Franja') Object.assign(l, { w: shape().side, h: F * 0.25 });
+    if (label === 'Franja') Object.assign(l, { w: isButton(S.d.shape) ? shape().side : W, h: F * 0.25 });
     addLayer(l);
   });
   return b;
@@ -176,7 +175,7 @@ function drawElements() {
 
 function drawAssetSections() {
   const box = $('[data-asset-sections]');
-  const words = fold(assetQuery).split(/\s+/).filter(Boolean);
+  const words = plain(assetQuery).split(/\s+/).filter(Boolean);
   const occ = assetOccasion === ALL ? undefined : ASSET_OCCASIONS.find(([o]) => o === assetOccasion)?.[1];
   const filtering = words.length > 0 || Boolean(occ);
   const replaceNote = $('[data-asset-replace]');
@@ -185,7 +184,7 @@ function drawAssetSections() {
   let total = 0;
   for (const sec of SECTIONS) {
     // con una ocasión elegida las formas no aplican; al buscar, se buscan por nombre
-    const figs = sec.id === 'formas' ? (occ || replacing ? [] : FIG_ITEMS.filter(([label]) => words.every((w) => fold(label).includes(w)))) : [];
+    const figs = sec.id === 'formas' ? (occ || replacing ? [] : FIG_ITEMS.filter(([label]) => words.every((w) => plain(label).includes(w)))) : [];
     const assets = sec.id === 'formas' ? [] : ASSETS.filter((a) => a.pack === sec.id && matches(a, words, occ));
     const n = figs.length + assets.length;
     if (!n) continue;
@@ -244,17 +243,19 @@ const credits = document.querySelector<HTMLDialogElement>('[data-credits-dialog]
 export const openCredits = () => credits?.showModal();
 document.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-open-credits]')) openCredits(); });
 
-const contrastColor = () => (luma(S.d.bg.a) > 150 ? '#18211d' : '#ffffff');
+const contrastColor = () => inkOn(groundOf(S.d));
 
 /* ---------- texto ---------- */
 
+/** Lado corto de lo que se ve: un título entra igual en un polo que en la banda de la luneta. */
+const short = () => Math.min(...faceBox(shape()));
 const TEXTS: { label: string; make: () => Partial<TextLayer>; arc?: 'arc-top' | 'arc-bottom' }[] = [
-  { label: 'Título', make: () => ({ text: 'Título', font: 'Anton', size: shape().face * 0.22 }) },
-  { label: 'Subtítulo', make: () => ({ text: 'Subtítulo', font: 'Archivo Black', size: shape().face * 0.11 }) },
-  { label: 'Texto chico', make: () => ({ text: 'texto chico', font: 'Bricolage Grotesque Variable', weight: 700, size: shape().face * 0.07 }) },
-  { label: 'A mano', make: () => ({ text: 'a mano', font: 'Pacifico', size: shape().face * 0.15 }) },
-  { label: 'Arco arriba', make: () => ({ text: 'ARCO ARRIBA', font: 'Archivo Black', size: 5, spacing: 0.3 }), arc: 'arc-top' },
-  { label: 'Arco abajo', make: () => ({ text: 'arco abajo', font: 'Rubik Mono One', size: 4 }), arc: 'arc-bottom' },
+  { label: 'Título', make: () => ({ text: 'Título', font: 'Anton', size: short() * 0.22 }) },
+  { label: 'Subtítulo', make: () => ({ text: 'Subtítulo', font: 'Archivo Black', size: short() * 0.11 }) },
+  { label: 'Texto chico', make: () => ({ text: 'texto chico', font: 'Bricolage Grotesque Variable', weight: 700, size: short() * 0.07 }) },
+  { label: 'A mano', make: () => ({ text: 'a mano', font: 'Pacifico', size: short() * 0.15 }) },
+  { label: 'Arco arriba', make: () => ({ text: 'ARCO ARRIBA', font: 'Archivo Black', size: isButton(S.d.shape) ? 5 : short() * 0.1, spacing: 0.3 }), arc: 'arc-top' },
+  { label: 'Arco abajo', make: () => ({ text: 'arco abajo', font: 'Rubik Mono One', size: isButton(S.d.shape) ? 4 : short() * 0.08 }), arc: 'arc-bottom' },
 ];
 
 function drawTexts() {

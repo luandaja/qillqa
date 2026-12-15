@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Gorra clásica de 5 paños</title>
+<script type="module">
+import { armarGorra, mallaDiseno, MAT } from '../comun/gorro-geo.js';
+import { camara, escenaGorro, estudio } from '../comun/gorro-traza.js';
+
+// Copa estructurada de algodón en sarga, panel frontal liso, visera curva con 8 pespuntes.
+escenaGorro((ancho) => {
+  const gorra = armarGorra({
+    a: 96, b: 101, tope: [0, 142, -10], alza: 41, arco: 0.0044, caida: 0.1, atras: 4,
+    nFrente: 2.8, nAtras: 2.35, inclina: 0.06, panzaLado: 0.07, panzaFrente: 0.02, cresta: 4, crestaEn: 0.95,
+    s1: 48.4, s1Abre: 12, pespunte: 3.2, margen: 0.45, frunce: 0.14, movFrente: 0.45, movLado: 1.0,
+    matFrente: MAT.sarga, matLado: MAT.sarga, matRibete: MAT.sarga,
+    visera: 70, nVisera: 2.35, vuelo: 5, filas: 8, fila0: 4.5, filaPaso: 6.6,
+    hilo: { r: 0.3 }, ojales: true, ojalAl: -0.34, ojalAlto: 78, ref: 170, altoUtil: 74, centroUtil: 50,
+  });
+  const size = [ancho, Math.round(ancho * 0.79)], cam = camara({ centro: [0, 61, 30], giro: 5, alza: 20, dist: 1100, anchoMm: 268, size });
+  const malla = { size, domain: [-0.46, -0.28, 0.46, 0.28], grid: [25, 16] };
+  return { malla: gorra.g, cam, estudio: estudio(0), datos: { ...malla, points: mallaDiseno(gorra, cam.proyecta, malla), ref: gorra.ref, alto: gorra.alto } };
+});
+</script>

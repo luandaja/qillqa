@@ -1,9 +1,10 @@
 // Pasar un diseño a otra superficie: lo que llenaba la pieza la sigue llenando, sea otro tamaño de botón u otro producto.
 import { framesFit } from './frames';
-import { scaleLayer } from './group';
-import { baseOf, onFrame, type Design, type Layer } from './model';
+import { boundsOf, scaleLayer } from './group';
+import { contrast, isHex, norm } from './color';
+import { groundOf, inkOn, layerBox, onFrame, type Design, type Layer } from './model';
 import { onBand } from './templates/kit';
-import { areaOf, fitScale, isButton, shapeOf, type SurfaceId } from '../productos/superficies';
+import { areaOf, faceBox, fitScale, isButton, shapeOf, type SurfaceId } from '../productos/superficies';
 
 export interface Reshaped {
   /** Textos que iban sobre la banda del marco y cambiaron de sitio. */
@@ -12,14 +13,14 @@ export interface Reshaped {
   frameHidden: boolean;
 }
 
-/** Cambia `d` en el lugar. */
-export function reshape(d: Design, to: SurfaceId): Reshaped {
+/** Cambia `d` en el lugar. `aspect` = ancho/alto de cada imagen. */
+export function reshape(d: Design, to: SurfaceId, aspect: (l: Layer) => number = () => 1): Reshaped {
   const from = d.shape, hadFrame = Boolean(d.frame) && framesFit(from);
   const over = d.frame ? onFrame(d) : () => false;
   const onTheBand = d.layers.filter(over);
   d.shape = to;
   if (isButton(from) && isButton(to)) scaleButton(d, shapeOf(to).face / shapeOf(from).face);
-  else scaleAll(d, fitScale(from, to));
+  else scaleAll(d, keepFill(d.layers, from, to, aspect));
   if (framesFit(to)) for (const l of onTheBand) {
     if (l.type !== 'text' || !d.frame) continue;
     const at = onBand(to, d.frame, l.text, l.y < 0 ? 'top' : 'bottom', { size: l.size });
@@ -33,17 +34,43 @@ export function reshape(d: Design, to: SurfaceId): Reshaped {
   return { moved: onTheBand.length, frameHidden: hadFrame && !framesFit(to) };
 }
 
-/** El botón tiene fondo propio; en un producto se ve su color. Al cambiar de uno a otro, el fondo se adapta. */
+/** El botón tiene fondo propio; en un producto se ve su color. Al volver a botón recupera el que tenía. */
 function settleGround(d: Design, from: SurfaceId) {
   const now = areaOf(d.shape)?.product, before = areaOf(from)?.product;
-  if (now) {
-    if (!before) d.bg.kind = 'none';
-    if (now !== before) { d.base = now.colors[0][0]; delete d.tech; }
-    return;
+  if (now && !before) d.bg = { ...d.bg, kind: 'none', kept: d.bg.kind };
+  if (!now && before) {
+    const { kept, ...bg } = d.bg;
+    d.bg = bg.kind !== 'none' ? bg : kept && kept !== 'none' ? { ...bg, kind: kept } : { ...bg, kind: 'solid', a: groundOf({ ...d, shape: from }) };
   }
-  if (before && d.bg.kind === 'none') Object.assign(d.bg, { kind: 'solid', a: baseOf({ shape: from, base: d.base }) });
-  delete d.base;
-  delete d.tech;
+  if (now !== before) {
+    delete d.tech;
+    if (now) d.base = now.colors[0][0]; else delete d.base;
+  }
+  keepReadable(d);
+}
+/** Un texto que cae directo sobre el fondo nuevo y casi no se distingue pasa a la tinta que sí se lee. */
+function keepReadable(d: Design) {
+  const ground = norm(groundOf(d));
+  if (d.bg.kind === 'pattern' || d.bg.kind === 'gradient' || !isHex(ground)) return;
+  d.layers.forEach((l, i) => {
+    if (l.type !== 'text' || contrast(norm(l.color), ground) >= 1.6) return;
+    const bare = !d.layers.slice(0, i).some((x) => !x.hidden && x.type !== 'text' && Math.abs(x.x - l.x) < x.w / 2 && Math.abs(x.y - l.y) < (x.type === 'shape' ? x.h : x.w) / 2);
+    if (bare) l.color = inkOn(ground);
+  });
+}
+
+/**
+ * Cuánto escalar para que el diseño ocupe del área nueva la misma parte que ocupaba de la anterior. Se mide lo que hay
+ * en las capas y no el área: así, pasar de un producto a otro y volver lo deja como estaba.
+ */
+function keepFill(layers: Layer[], from: SurfaceId, to: SurfaceId, aspect: (l: Layer) => number) {
+  const seen = layers.filter((l) => !l.hidden);
+  if (!seen.length) return fitScale(from, to);
+  const b = boundsOf(seen, (l) => layerBox(l, aspect(l))), [W, H] = faceBox(shapeOf(from)), [w, h] = faceBox(shapeOf(to));
+  const reach = [2 * Math.max(-b.x0, b.x1), 2 * Math.max(-b.y0, b.y1)].map((v) => Math.max(v, 1));
+  const fill = Math.max(reach[0] / W, reach[1] / H);
+  // lo que en el botón sangra hasta el corte, en un producto llega justo al borde
+  return (isButton(to) ? fill : Math.min(1, fill)) / Math.max(reach[0] / w, reach[1] / h);
 }
 
 function scaleAll(d: Design, k: number) {

@@ -1,6 +1,6 @@
 // Arranque del editor y barra de arriba: nombre, deshacer, zoom, guías, imprimir y atajos.
 import { newDesign } from '../../lib/botones/model';
-import { S, boot, commit, history, layer, on, redo, say, select, selectMany, undo } from './state';
+import { S, boot, commit, history, layer, on, receive, redo, say, select, selectMany, toast, undo } from './state';
 import { duplicateLayer, duplicatePicked, groupPicked, removeLayer, removePicked, reorder, ungroupPicked } from './ops';
 import { fit, render, view, zoomBy } from './stage';
 import './surface-menu';
@@ -40,8 +40,13 @@ document.querySelectorAll<HTMLButtonElement>('[data-guides]').forEach((b) => {
     render();
   });
 });
-const openOutput = () => (isButton(S.d.shape) ? openPrint() : openMake());
-$('[data-open-print]').addEventListener('click', openOutput);
+/** Un botón se imprime; un producto se corta. */
+const OUTPUT = {
+  button: { label: 'Imprimir', title: 'Imprimir (⌘P)', edge: 'se dobla', open: openPrint },
+  product: { label: 'Cortar', title: 'Archivos y pasos para hacerlo (⌘P)', edge: 'borde del área', open: openMake },
+};
+const output = () => OUTPUT[isButton(S.d.shape) ? 'button' : 'product'];
+$('[data-open-print]').addEventListener('click', () => output().open());
 $('[data-share-current]').addEventListener('click', () => void shareCurrent());
 
 /* ---------- atajos de teclado ---------- */
@@ -85,12 +90,12 @@ moreMenu.addEventListener('click', (e) => {
 
 function syncTop() {
   if (document.activeElement !== nameInput) nameInput.value = S.d.name;
-  const out = $('[data-open-print]');
-  out.textContent = isButton(S.d.shape) ? 'Imprimir' : 'Cortar';
-  out.title = isButton(S.d.shape) ? 'Imprimir (⌘P)' : 'Archivos y pasos para hacerlo (⌘P)';
-  $('[data-guides="safe"]').hidden = !isButton(S.d.shape);
-  $('[data-legend="safe"]').hidden = !S.guides.safe || !isButton(S.d.shape);
-  $('[data-legend-fold]').textContent = isButton(S.d.shape) ? 'se dobla' : 'borde del área';
+  const { label, title, edge } = output(), safe = isButton(S.d.shape);
+  Object.assign($('[data-open-print]'), { textContent: label, title });
+  $('[data-legend-fold]').textContent = edge;
+  // la zona segura es del doblez del botón
+  $('[data-guides="safe"]').hidden = !safe;
+  $('[data-legend="safe"]').hidden = !S.guides.safe || !safe;
   const h = history();
   $<HTMLButtonElement>('[data-undo]').disabled = !h.undo;
   $<HTMLButtonElement>('[data-redo]').disabled = !h.redo;
@@ -128,12 +133,16 @@ document.addEventListener('keydown', (e) => {
   else if (key === '0' && !mod) fit();
   else if (key === 't' && !mod) openPanel('texto');
   else if (e.key === '?') { e.preventDefault(); openKeys(); }
-  else if (key === 'p' && mod) { e.preventDefault(); openOutput(); }
+  else if (key === 'p' && mod) { e.preventDefault(); output().open(); }
 });
 
 startPanels();
-void boot(() => newDesign(), arrival()).then(() => {
-  on(['change', 'open'], forgetArrival);
+const came = arrival();
+void boot(() => newDesign(), came).then((again) => {
+  // un proyecto ya quedó guardado; un borrador conserva su dirección hasta el primer cambio, así recargar no lo pierde
+  if (came?.project) forgetArrival();
+  else on(['change', 'open'], forgetArrival);
+  if (again) toast('Ya tenías este proyecto: se abrió el tuyo.', () => void receive(came!), 'Crear otro');
   say('Listo.');
   receiveFromHash();
   // miniaturas para la portada de los botones guardados antes de que existieran

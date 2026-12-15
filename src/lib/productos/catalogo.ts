@@ -22,13 +22,18 @@ export interface Size {
   zones: Record<string, Zone>;
   /** Escena por zona si no es la del producto. */
   scene: Record<string, string>;
-  kid?: boolean;
 }
 export interface Product {
-  id: ProductId; label: string;
+  id: ProductId; label: string; plural: string;
+  /** Nombre de la vista puesta: «En el polo». */
+  worn: string;
   /** «Nuevo polo», «Nueva pegatina»… */
   fresh: string;
   sizeLabel: string;
+  /** La medida ya dice qué producto es («Trucker», «Geely Coolray»): arriba se muestra sola. */
+  sizeAlone?: boolean;
+  /** La de referencia, si no es la primera. */
+  defaultSize?: string;
   zones: Record<string, string>;
   sizes: Size[];
   /** Técnicas posibles; la primera es la de siempre. */
@@ -61,7 +66,7 @@ export const VINYLS = {
 
 const centered = (w: number, h: number, top: number): Zone => ({ w, h, x: 0, y: top + h / 2 });
 const shirt = (id: string, label: string, chest: number, front: [number, number], badge: number, back: [number, number], kid = false): Size => ({
-  id, label, kid, ref: { main: chest },
+  id, label, ref: { main: chest },
   zones: {
     frente: centered(...front, kid ? 50 : 75),
     // pecho izquierdo de quien lo usa: a la derecha en la vista de frente
@@ -70,8 +75,8 @@ const shirt = (id: string, label: string, chest: number, front: [number, number]
   },
   scene: { frente: 'polo-frente', pecho: 'polo-frente', espalda: 'polo-espalda' },
 });
-const cap = (id: string, label: string, scene: string, panel: number, w: number, h: number, kid = false): Size => ({
-  id, label, kid, ref: { main: panel }, zones: { frente: { w, h, x: 0, y: 0 } }, scene: { frente: scene },
+const cap = (id: string, label: string, scene: string, panel: number, w: number, h: number): Size => ({
+  id, label, ref: { main: panel }, zones: { frente: { w, h, x: 0, y: 0 } }, scene: { frente: scene },
 });
 const cup = (id: string, label: string, scene: string, diameter: number, front: [number, number], name: [number, number]): Size => ({
   id, label, ref: { main: diameter },
@@ -92,7 +97,7 @@ const car = (id: string, label: string, scene: string, width: number, glass: [nu
 
 export const PRODUCTS: Record<ProductId, Product> = {
   polo: {
-    id: 'polo', label: 'Polo', fresh: 'Nuevo polo', sizeLabel: 'Talla', techs: ['textil', 'impreso'],
+    id: 'polo', label: 'Polo', plural: 'Polos', worn: 'En el polo', defaultSize: 'm', fresh: 'Nuevo polo', sizeLabel: 'Talla', techs: ['textil', 'impreso'],
     zones: { frente: 'Frente', pecho: 'Pecho', espalda: 'Espalda' },
     sizes: [
       shirt('s', 'S', 470, [230, 280], 90, [260, 330]),
@@ -106,19 +111,19 @@ export const PRODUCTS: Record<ProductId, Product> = {
     colors: [['#f4f2ec', 'Blanco'], ['#24272b', 'Negro'], ['#8e9399', 'Gris'], ['#1f3b6e', 'Azul'], ['#b3202a', 'Rojo'], ['#e9b9c4', 'Rosado'], ['#2f5d4a', 'Verde'], ['#d9c7a3', 'Arena']],
   },
   gorro: {
-    id: 'gorro', label: 'Gorro', fresh: 'Nuevo gorro', sizeLabel: 'Tipo', techs: ['textil', 'impreso'],
+    id: 'gorro', label: 'Gorro', plural: 'Gorros', worn: 'En el gorro', sizeAlone: true, fresh: 'Nuevo gorro', sizeLabel: 'Tipo', techs: ['textil', 'impreso'],
     zones: { frente: 'Frente' },
     sizes: [
       cap('gorra', 'Gorra', 'gorro-gorra', 170, 100, 55),
-      cap('trucker', 'Trucker', 'gorro-trucker', 175, 110, 60),
-      cap('nino', 'Gorra de niño', 'gorro-gorra', 150, 85, 45, true),
-      cap('bucket', 'Pescador', 'gorro-bucket', 180, 90, 40),
+      cap('trucker', 'Trucker', 'gorro-trucker', 170, 110, 60),
+      cap('nino', 'Gorra de niño', 'gorro-gorra', 150, 85, 45),
+      cap('bucket', 'Pescador', 'gorro-bucket', 170, 90, 40),
     ],
     colorLabel: 'Color del gorro',
     colors: [['#24272b', 'Negro'], ['#f4f2ec', 'Blanco'], ['#1f3b6e', 'Azul'], ['#c9b48a', 'Beige'], ['#b3202a', 'Rojo'], ['#2f5d4a', 'Verde']],
   },
   tomatodo: {
-    id: 'tomatodo', label: 'Tomatodo', fresh: 'Nuevo tomatodo', sizeLabel: 'Modelo', techs: ['vinil'],
+    id: 'tomatodo', label: 'Tomatodo', plural: 'Tomatodos', worn: 'En el tomatodo', sizeAlone: true, fresh: 'Nuevo tomatodo', sizeLabel: 'Modelo', techs: ['vinil'],
     zones: { frente: 'Frente', nombre: 'Nombre' },
     sizes: [
       cup('q40', 'Con asa, 40 oz', 'tomatodo-asa', 94.5, [76, 110], [130, 30]),
@@ -130,7 +135,7 @@ export const PRODUCTS: Record<ProductId, Product> = {
     colors: [['#9ec7c0', 'Menta'], ['#e8a3b5', 'Rosado'], ['#f3efe6', 'Crema'], ['#2a2c30', 'Negro'], ['#3d5a80', 'Azul'], ['#b9a5cf', 'Lila'], ['#c9ccd1', 'Acero']],
   },
   auto: {
-    id: 'auto', label: 'Auto', fresh: 'Nuevo vinil de auto', sizeLabel: 'Modelo', techs: ['exterior'],
+    id: 'auto', label: 'Auto', plural: 'Autos', worn: 'En el auto', sizeAlone: true, fresh: 'Nuevo vinil de auto', sizeLabel: 'Modelo', techs: ['exterior'],
     zones: { banda: 'Luneta', esquina: 'Esquina', parachoques: 'Parachoques' },
     sizes: [
       car('coolray', 'Geely Coolray', 'auto-suv', 1800, [1080, 400], [580, 100], 150, [300, 90]),

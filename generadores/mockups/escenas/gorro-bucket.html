@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Gorro de pescador</title>
+<script type="module">
+import { mallaDiseno } from '../comun/gorro-geo.js';
+import { armarBucket } from '../comun/gorro-pescador.js';
+import { camara, escenaGorro, estudio } from '../comun/gorro-traza.js';
+
+// Lona de algodón blanda: pared con caída, tapa cosida y ala con anillos de pespunte.
+escenaGorro((ancho) => {
+  const gorro = armarBucket({
+    a: 90, b: 98, a2: 79, b2: 87, alto: 84, domo: 5, centroTapa: 0, caida: 2.1,
+    ala: { y: 46, ancho: 58, angulo: 47 }, filas: 8, fila0: 4, filaPaso: 6.5, ojales: [60, 74],
+    ref: 170, altoUtil: 66, centroUtil: 42,
+  });
+  const size = [ancho, Math.round(ancho * 0.75)], cam = camara({ centro: [0, 52, 20], giro: 6, alza: 20, dist: 1200, anchoMm: 304, size });
+  const malla = { size, domain: [-0.46, -0.23, 0.46, 0.23], grid: [25, 16] };
+  return { malla: gorro.g, cam, estudio: estudio(gorro.piso), datos: { ...malla, points: mallaDiseno(gorro, cam.proyecta, malla), ref: gorro.ref, alto: gorro.alto } };
+});
+</script>
