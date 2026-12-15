@@ -25,7 +25,7 @@ export function arrival(): Arrival | undefined {
 
   const p = project ? projectById(project) : undefined;
   // una colección empieza con su primera pieza; las demás de la galería son la muestra de cómo crece
-  if (p) { const designs = openProject(p, templateById); return { designs: isSerie(p) ? designs.slice(0, 1) : designs, project: p.id }; }
+  if (p) { const designs = openProject(p, templateById); return { designs: isSerie(p) && !p.serie.whole ? designs.slice(0, 1) : designs, project: p.id }; }
   const t = template ? templateById(template) : undefined;
   if (t) return { designs: [openPiece(t, { on: isSurface(size) && fitsIn(t, size) ? size : homeOf(t) })] };
   if (PRODUCT_IDS.includes(product as ProductId)) return { designs: [newDesign(areaIn(product as ProductId))] };

@@ -1,6 +1,6 @@
 // Colecciones que crecen: cada pieza nueva (otro viaje, otra carrera) sale de un molde, con el número que sigue,
 // el tono que menos se ha usado y lo que ya se cambió en las demás.
-import { mapColors } from '../botones/recolor';
+import { colorsOf, mapColors } from '../botones/recolor';
 import { uid, type Design, type TextLayer } from '../botones/model';
 import type { AnyTemplate } from '../botones/templates/engine';
 import { another, linkPieces } from './maestro';
@@ -12,7 +12,13 @@ export interface Serie {
   /** Lo que se pregunta al agregar: la capa de texto que llena, la etiqueta y un ejemplo. La primera da nombre a la pieza. */
   ask: readonly { layer: string; label: string; hint: string }[];
   /** Plantillas de donde puede salir la pieza. */
-  molds: readonly { template: string; label: string }[];
+  molds: readonly { template: string; label: string; /** Un lugar con nombre: al elegirlo se escriben su nombre y su dato. */ place?: boolean }[];
+  /** Lugares que se sugieren al escribir, sin dibujo propio. */
+  places?: readonly { name: string; about: string }[];
+  /** La foto que acompaña a una pieza ilustrada: mismo tono y mismo lugar, pegada a su derecha. */
+  pair?: readonly { template: string; label: string }[];
+  /** Se abre con todas sus piezas, no solo con la primera. */
+  whole?: boolean;
   /** Tonos que se turnan. Cada uno trae los mismos colores en el mismo orden; el primero es el de las plantillas. */
   tones: readonly (readonly string[])[];
   /** La capa que cuenta: sube de uno en uno. */
@@ -32,6 +38,10 @@ const countIn = (d: Design, name: string) => Number(textOf(d, name)?.text.match(
 /** Va todo en mayúsculas, como su ejemplo. */
 const isLoud = (hint: string) => hint === hint.toLocaleUpperCase('es') && hint !== hint.toLocaleLowerCase('es');
 
+/** El tono en que está escrita una plantilla: el que trae todos sus colores. */
+export const toneOf = (d: Design, tones: Serie['tones']) => Math.max(0, tones.findIndex((t) => colorsOf(d).every((c) => c === '#ffffff' || t.includes(c))));
+export const isPair = (d: Design, serie: Serie) => Boolean(serie.pair?.some((x) => x.template === d.project?.mold));
+
 /** El tono menos usado, sin repetir el de la última pieza. */
 export function nextTone(list: Design[], tones: Serie['tones']) {
   const used = tones.map((_, i) => list.filter((d) => (d.project?.tone ?? 0) === i).length);
@@ -46,11 +56,11 @@ function repaint(d: Design, from: readonly string[], to: readonly string[]) {
 
 /** La pieza que sigue en la colección `list`. `values`: lo escrito, por capa; lo que se deja vacío no sale. */
 export function nextPiece(list: Design[], p: SerieProject, find: (id: string) => AnyTemplate | undefined, mold: string, values: Record<string, string> = {}): Design {
-  const { serie } = p, last = list.at(-1)!, at = last.project!.at + 1, tone = nextTone(list, serie.tones);
+  const { serie } = p, last = list.at(-1)!, at = Math.floor(last.project!.at) + 1, tone = nextTone(list, serie.tones);
   // la última de ese molde ya trae la letra y los arreglos que se le hicieron
   const twin = [...list].reverse().find((d) => d.project!.mold === mold);
   const d = twin ? another(twin, at) : joined(openPiece(find(mold)!, {}), list, serie, find);
-  repaint(d, serie.tones[twin?.project!.tone ?? 0], serie.tones[tone]);
+  repaint(d, serie.tones[twin?.project!.tone ?? toneOf(d, serie.tones)], serie.tones[tone]);
   d.project = { ...last.project!, at, mold, tone };
   for (const { layer, hint } of serie.ask) {
     const l = textOf(d, layer), said = (values[layer] ?? '').trim();
@@ -66,13 +76,29 @@ export function nextPiece(list: Design[], p: SerieProject, find: (id: string) =>
   return d;
 }
 
+/** ¿Ya tiene su foto al lado? */
+export const hasPair = (list: Design[], of: Design, serie: Serie) => list.some((d) => isPair(d, serie) && Math.floor(d.project!.at) === of.project!.at);
+/** La foto que acompaña a `of`. */
+export function pairPiece(list: Design[], p: SerieProject, find: (id: string) => AnyTemplate | undefined, template: string, of: Design): Design {
+  const { serie } = p, at = of.project!.at + 0.5, tone = of.project!.tone ?? 0, lead = serie.ask[0].layer;
+  const twin = [...list].reverse().find((d) => d.project!.mold === template);
+  const d = twin ? another(twin, at) : joined(openPiece(find(template)!, {}), list, serie, find);
+  repaint(d, serie.tones[twin?.project!.tone ?? toneOf(d, serie.tones)], serie.tones[tone]);
+  d.project = { ...of.project!, at, mold: template, tone };
+  const name = textOf(d, lead), said = textOf(of, lead)?.text ?? '';
+  if (name) name.text = said;
+  d.name = `${of.name} · Foto`;
+  return d;
+}
+
 /** Une una pieza de un molde nuevo con las demás: lo que se llama igual es lo mismo, y toma la letra si se le cambió. */
 function joined(d: Design, list: Design[], serie: Serie, find: (id: string) => AnyTemplate | undefined): Design {
   for (const l of d.layers) {
     const same = (x: Design) => x.layers.find((y) => y.type === l.type && y.name === l.name);
     const from = [...list].reverse().find((x) => same(x)?.link), twin = from && same(from);
     l.link = twin?.link ?? uid();
-    if (twin?.own || isOwn(l.name, serie)) l.own = true;
+    // una foto es siempre de su pieza
+    if (twin?.own || isOwn(l.name, serie) || l.type === 'image') l.own = true;
     if (l.type !== 'text' || twin?.type !== 'text') continue;
     // cada molde tiene su letra: solo pasa la que eligió la persona
     const t = find(from!.project!.mold ?? ''), born = t && same(openPiece(t, {}));
@@ -80,7 +106,7 @@ function joined(d: Design, list: Design[], serie: Serie, find: (id: string) => A
   }
   return d;
 }
-export const isOwn = (name: string, serie: Serie) => name === serie.count || name === 'Ritmo' || serie.ask.some((a) => a.layer === name);
+export const isOwn = (name: string, serie: Serie) => name === serie.count || name === 'Ritmo' || name === 'Frase' || serie.ask.some((a) => a.layer === name);
 
 /** Las muestras de una colección quedan unidas de una vez, aunque se abra solo la primera. */
 export function linkSerie(pieces: Design[], serie: Serie) {
@@ -93,7 +119,10 @@ export function linkSerie(pieces: Design[], serie: Serie) {
 }
 
 /** Cómo se llama la pieza en la tira: lo primero que se preguntó. */
-export const serieLabel = (d: Design, serie: Serie) => textOf(d, serie.ask[0].layer)?.text.replace(/\s+/g, ' ').trim() || d.name.split(' · ').at(-1)!;
+export const serieLabel = (d: Design, serie: Serie) => {
+  const said = textOf(d, serie.ask[0].layer)?.text.replace(/\s+/g, ' ').trim();
+  return said ? (isPair(d, serie) ? `Foto, ${said}` : said) : d.name.split(' · ').at(-1)!;
+};
 
 /* ---------- ritmo ---------- */
 

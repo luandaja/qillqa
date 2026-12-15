@@ -92,7 +92,7 @@ function setStage(shelf: HTMLElement, shown: HTMLElement[]): HTMLElement[] {
     const open = $<HTMLAnchorElement>('[data-stage-open]');
     // una colección empezada sigue desde donde quedó
     open.href = star.dataset.more ?? $('a', star).getAttribute('href')!;
-    open.textContent = star.dataset.more ? `Agregar ${star.dataset.add!.toLowerCase()}` : star.dataset.add ? 'Empezar la colección' : `Abrir las ${star.dataset.size} piezas`;
+    open.textContent = star.dataset.more ? `Agregar ${star.dataset.add!.toLowerCase()}` : star.dataset.add && star.dataset.whole === undefined ? 'Empezar la colección' : `Abrir las ${star.dataset.size} piezas`;
   }
   const turn = ++painting, pieces = $('[data-stage-pieces]');
   pieces.replaceChildren();

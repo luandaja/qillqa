@@ -16,7 +16,7 @@ const whereOf = (t: AnyTemplate) => (isAreaTemplate(t) ? `${PRODUCTS[t.product].
 const makesOf = (p: Project) => [...new Set(p.pieces.map((x) => kindOf(templateById(x.template)!)))];
 /** «Grupo de 4 polos»; si trae de todo, «Set de 4 piezas». */
 function sizeOf(p: Project) {
-  if (p.serie) { const n = p.serie.molds.length; return `Colección que crece, ${n === 1 ? 'un modelo' : `${n} modelos`}`; }
+  if (p.serie) { if (p.serie.whole) return `Colección de ${p.pieces.length} piezas, y crece`; const n = p.serie.molds.length; return `Colección que crece, ${n === 1 ? 'un modelo' : `${n} modelos`}`; }
   const kinds = makesOf(p), [only] = kinds;
   const what = kinds.length > 1 ? 'piezas' : only === 'boton' ? 'botones' : PRODUCTS[only as keyof typeof PRODUCTS].plural.toLowerCase();
   return `${KIND[p.kind]} de ${p.pieces.length} ${what}`;
@@ -93,7 +93,7 @@ const company = [['familia', 'Grupos'], ['pareja', 'Parejas'], ['set', 'Sets'], 
           {projects.length > 0 && (
             <ul class="conjuntos" role="list">
               {projects.map((p) => (
-                <li data-item="proyecto" data-set={p.kind} data-makes={makesOf(p).join(' ')} data-size={p.pieces.length} data-add={p.serie?.add}>
+                <li data-item="proyecto" data-set={p.kind} data-makes={makesOf(p).join(' ')} data-size={p.pieces.length} data-add={p.serie?.add} data-whole={p.serie?.whole ? '' : undefined}>
                   <a href={base(`botones/?proyecto=${p.id}`)}>
                     <span class="conjunto-piezas" data-project={p.id} data-kind={p.kind} data-flush={p.serie?.flush ? '' : undefined} style={`--n:${Math.min(4, p.pieces.length)}`} aria-hidden="true"></span>
                     <b>{p.name}</b><small>{sizeOf(p)}</small><span class="conjunto-sobre">{p.about}</span>

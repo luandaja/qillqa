@@ -5,7 +5,7 @@ import { uid, type Design } from '../botones/model';
 import { fitsOf, fromTemplate, isAreaTemplate, type AnyTemplate } from '../botones/templates/engine';
 import { areaIn, type SurfaceId } from '../productos/superficies';
 import { linkPieces } from './maestro';
-import { isSerie, linkSerie, type Serie } from './serie';
+import { isPair, isSerie, linkSerie, toneOf, type Serie } from './serie';
 import type { Occasion } from './ocasiones';
 
 export interface Piece {
@@ -42,11 +42,18 @@ export const homeOf = (t: AnyTemplate): SurfaceId =>
 /** Un diseño por pieza, unidos por `project` y por las capas que tienen en común (el máster). */
 export function openProject(p: Project, find: (id: string) => AnyTemplate | undefined): Design[] {
   const id = uid(), tones = p.serie?.tones;
-  const pieces = p.pieces.flatMap((piece, at) => {
-    const t = find(piece.template), { tone = 0 } = piece;
+  let turn = -1;
+  const pieces = p.pieces.flatMap((piece, i) => {
+    const t = find(piece.template);
     if (!t) return [];
-    const colors = tones ? Object.fromEntries(tones[0].map((c, i) => [c, tones[tone][i]])) : piece.colors;
-    return [{ ...openPiece(t, { ...piece, colors }), project: { id, name: p.name, at, from: p.id, ...(tones ? { mold: piece.template, tone } : {}) } }];
+    const d: Design = { ...openPiece(t, piece), project: { id, name: p.name, at: i, from: p.id } };
+    if (!tones) return [d];
+    const from = toneOf(d, tones), tone = piece.tone ?? from;
+    mapColors(d, (c) => tones[tone][tones[from].indexOf(c)] ?? c);
+    Object.assign(d.project!, { mold: piece.template, tone });
+    // la foto de un lugar va pegada a su dibujo
+    d.project!.at = p.serie && isPair(d, p.serie) ? turn + 0.5 : (turn += 1);
+    return [d];
   });
   return isSerie(p) ? linkSerie(pieces, p.serie) : linkPieces(pieces, p.kind);
 }
@@ -56,5 +63,5 @@ export function openPiece(t: AnyTemplate, { on, base, texts = {}, colors = {}, l
   for (const l of d.layers) if (l.type === 'text' && texts[l.name] !== undefined) l.text = texts[l.name];
   if (base) d.base = base;
   mapColors(d, (c) => colors[c] ?? c);
-  return { ...d, name: label ? `${t.name} · ${label}` : t.name, qty };
+  return { ...d, name: label && label !== t.name ? `${t.name} · ${label}` : t.name, qty };
 }

@@ -5,7 +5,7 @@ import { fitted, type Design, type ShapeLayer, type TextLayer } from '../src/lib
 import { colorsOf } from '../src/lib/botones/recolor';
 import { review } from '../src/lib/productos/revision';
 import series from '../src/lib/proyectos/colecciones/series';
-import { isOwn, isSerie, nextPiece, paceOf, type SerieProject } from '../src/lib/proyectos/serie';
+import { hasPair, isOwn, isPair, isSerie, nextPiece, paceOf, pairPiece, serieLabel, toneOf, type SerieProject } from '../src/lib/proyectos/serie';
 import { scopeOf, spread } from '../src/lib/proyectos/maestro';
 import { fromTemplate } from '../src/lib/botones/templates/engine';
 import { homeOf, openProject, type Project } from '../src/lib/proyectos/proyecto';
@@ -14,7 +14,7 @@ import '../tools/engine-node';
 
 const all = await loadTemplates();
 const find = (id: string) => all.find((t) => t.id === id);
-const projects = series as Project[];
+const projects = (series as Project[]).filter(isSerie);
 const get = (id: string) => projects.find((p) => p.id === id) as SerieProject;
 const start = (p: Project) => openProject(p, find).slice(0, 1);
 const text = (d: Design, name: string) => (d.layers.find((l) => l.name === name) as TextLayer | undefined)?.text;
@@ -26,7 +26,7 @@ test('cada colección tiene moldes que existen, preguntas que alguno responde y 
     const made = molds.map((m) => { const t = find(m.template); assert.ok(t, m.template); return fromTemplate(t, homeOf(t)); });
     for (const name of [...ask.map((a) => a.layer), ...(count ? [count] : [])]) assert.ok(made.some((d) => text(d, name) !== undefined), `${p.id}: ${name}`);
     // toda la pieza cambia de tono: no queda un color suelto del primero
-    for (const d of made) assert.deepEqual(colorsOf(d).filter((c) => !tones[0].includes(c) && c !== '#ffffff'), [], d.name);
+    for (const d of made) assert.deepEqual(colorsOf(d).filter((c) => !tones[toneOf(d, tones)].includes(c) && c !== '#ffffff'), [], d.name);
     for (const t of tones) { assert.equal(new Set(t).size, tones[0].length); }
   }
 });
@@ -79,7 +79,12 @@ test('los imanes que siguen de borde a borde llegan a los lados a la misma altur
     const t = find(id)!, l = fromTemplate(t, 'square').layers.find((x) => x.name === layer) as ShapeLayer;
     return [...l.drawing!.d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]).filter(([x]) => Math.abs(Math.abs(x) - 25) < 0.01).map(([, y]) => y).sort((a, b) => a - b).join();
   };
-  for (const layer of ['Lejos', 'Cerca']) assert.equal(new Set(['montana', 'ciudad', 'playa', 'selva', 'camino'].map((m) => edge(`col-viaje-${m}`, layer).split(',')[0])).size, 1, layer);
+  const land = [...get('col-viajes').serie.molds, ...get('col-termas').serie.molds, ...get('col-viajes').serie.pair!].map((m) => m.template).filter((m) => m !== 'col-viaje-foto');
+  for (const id of land) for (const [layer, y] of [['Lejos', '-1'], ['Cerca', '4']]) {
+    if (id === 'col-par-foto' && layer === 'Lejos') continue; // ahí va la foto
+    const at = edge(id, layer).split(',');
+    assert.ok(at.length >= 2 && at.every((v) => Math.abs(Number(v) - Number(y)) < 0.02), `${id}, ${layer}: ${at}`);
+  }
   // el asfalto cruza cada lado entre y = 4 e y = 14, y entra derecho
   for (const m of ['recta', 'curvas', 'abra', 'lago']) {
     const l = fromTemplate(find(`col-ruta-${m}`)!, 'square').layers.find((x) => x.name === 'Asfalto') as ShapeLayer;
@@ -93,4 +98,38 @@ test('ritmo: sale de la distancia y el tiempo, y no se inventa si falta uno', ()
   assert.equal(paceOf('10K', '52:10'), '5:13');
   assert.equal(paceOf('42.195', '4:26:00'), '6:18');
   for (const [d, t] of [['', '52:10'], ['10 km', ''], ['10 km', '52 min'], ['0', '52:10']]) assert.equal(paceOf(d, t), undefined);
+});
+
+test('la foto va pegada a su dibujo: mismo lugar, mismo tono, y la cuenta sigue', () => {
+  const p = get('col-viajes'), list = start(p);
+  const nazca = nextPiece(list, p, find, 'lug-nazca', { Lugar: 'Nazca', Dato: '520 m' });
+  list.push(nazca);
+  const foto = pairPiece(list, p, find, 'col-par-sol', nazca);
+  list.push(foto, nextPiece([...list, foto], p, find, 'lug-cusco', { Lugar: 'Cusco' }));
+  assert.ok(isPair(foto, p.serie) && hasPair(list, nazca, p.serie) && !hasPair(list, list[0], p.serie));
+  assert.deepEqual([foto.project!.tone, text(foto, 'Lugar'), serieLabel(foto, p.serie)], [nazca.project!.tone, 'NAZCA', 'Foto, NAZCA']);
+  assert.ok(colorsOf(foto).every((c) => c === '#ffffff' || p.serie.tones[nazca.project!.tone!].includes(c)));
+  assert.equal(text(list.at(-1)!, 'Número'), 'N.º 3');
+  // ordenadas por `at`, la foto queda entre su dibujo y el que sigue
+  assert.deepEqual([...list].sort((a, b) => a.project!.at - b.project!.at).map((d) => d.id), list.map((d) => d.id));
+  // otra foto del mismo molde no arrastra la de la anterior
+  (foto.layers.find((l) => l.type === 'image') as { photo: string }).photo = 'abc';
+  const otra = pairPiece(list, p, find, 'col-par-sol', list.at(-1)!);
+  assert.equal((otra.layers.find((l) => l.type === 'image') as { photo: string }).photo, '');
+});
+
+test('road trip: abre las nueve paradas con su foto al lado y la ruta al final', () => {
+  const p = get('col-roadtrip'), list = openProject(p, find);
+  assert.equal(list.length, 19);
+  assert.deepEqual(list.map((d) => d.project!.at), [...Array.from({ length: 9 }, (_, i) => [i, i + 0.5]).flat(), 9]);
+  for (let i = 0; i < 18; i += 2) assert.deepEqual([list[i + 1].project!.tone, text(list[i + 1], 'Lugar')], [list[i].project!.tone, text(list[i], 'Lugar')]);
+  assert.equal(text(nextPiece(list, p, find, 'lug-puno', { Lugar: 'Puno' }), 'Número'), 'N.º 10');
+});
+
+test('cada lugar trae su nombre y un dato que caben en el imán', () => {
+  for (const m of get('col-viajes').serie.molds.filter((x) => x.place)) {
+    const d = fromTemplate(find(m.template)!, 'square');
+    assert.equal(text(d, 'Lugar'), m.label.toLocaleUpperCase('es'));
+    assert.ok(text(d, 'Dato')!.length > 3, m.template);
+  }
 });

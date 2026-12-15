@@ -19,8 +19,8 @@ export const [cielo, lejos, cerca, tierra, claro] = TONOS[0];
 const SANS = 'Space Grotesk Variable';
 const dato = (t: string, o: Partial<TextLayer>) => text(t, { font: SANS, weight: 700, size: 3.5, color: tierra, ...o });
 /** Arriba, sobre el cielo: el número de la pieza y la fecha. */
-export const cabeza = (numero: string, fecha: string, color: string = tierra): Layer[] => [
-  dato(numero, { name: 'Número', x: -16, y: -20.5, maxW: 13, color }),
+export const cabeza = (numero: string, fecha: string, color: string = tierra, name = 'Número'): Layer[] => [
+  dato(numero, { name, x: -16, y: -20.5, maxW: 13, color }),
   dato(fecha, { name: 'Fecha', x: 9.5, y: -20.5, maxW: 26, color }),
 ];
 
@@ -39,14 +39,14 @@ export const onda = (from: number, to: number, k: number, y: (t: number) => numb
   Array.from({ length: k + 1 }, (_, i): Pt => [from + ((to - from) * i) / k, y(i / k)]);
 
 /** El imán de viaje: cielo, paisaje y, sobre la tierra, el lugar. */
-export const horizonte = (paisaje: Layer[], t: { lugar: string; dato: string; fecha: string; numero: string }): Made => ({
+export const horizonte = (paisaje: Layer[], t: { lugar: string; dato: string; fecha: string; numero: string }, arriba = 'Número'): Made => ({
   bg: bg({ a: cielo }),
   layers: [
     ...paisaje,
     shape('rect', 2 * W, { name: 'Tierra', h: 24, y: SUELO + 12, fill: tierra }),
     text(t.lugar, { name: 'Lugar', font: 'Anton', size: 7.8, spacing: 0.3, color: claro, y: 15.6, maxW: 44 }),
     dato(t.dato, { name: 'Dato', y: 21.3, maxW: 44, color: cielo }),
-    ...cabeza(t.numero, t.fecha),
+    ...cabeza(t.numero, t.fecha, tierra, arriba),
   ],
 });
 
