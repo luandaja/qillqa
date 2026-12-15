@@ -18,55 +18,9 @@ const { PALETTES, PALETTE_GROUPS } = (await import(pathToFileURL(join(root, 'src
   PALETTE_GROUPS: string[];
 };
 
-// ---------- color ----------
-type RGB = [number, number, number];
-type Lab = [number, number, number];
-const hexRgb = (h: string): RGB => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as RGB;
-const lin = (c: number) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
-export const lum = (h: string) => { const [r, g, b] = hexRgb(h).map(lin); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-export const contrast = (a: string, b: string) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-export function lab(h: string): Lab {
-  const [r, g, b] = hexRgb(h).map(lin);
-  const X = (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047;
-  const Y = 0.2126729 * r + 0.7151522 * g + 0.072175 * b;
-  const Z = (0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883;
-  const f = (t: number) => (t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116);
-  return [116 * f(Y) - 16, 500 * (f(X) - f(Y)), 200 * (f(Y) - f(Z))];
-}
-const lch = (h: string) => { const [L, a, b] = lab(h); return { L, C: Math.hypot(a, b), H: ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360 }; };
-export function dE2000(h1: string, h2: string) {
-  const [L1, a1, b1] = lab(h1), [L2, a2, b2] = lab(h2);
-  const rad = Math.PI / 180, deg = 180 / Math.PI;
-  const C1 = Math.hypot(a1, b1), C2 = Math.hypot(a2, b2), Cm = (C1 + C2) / 2;
-  const G = 0.5 * (1 - Math.sqrt(Cm ** 7 / (Cm ** 7 + 25 ** 7)));
-  const ap1 = a1 * (1 + G), ap2 = a2 * (1 + G);
-  const Cp1 = Math.hypot(ap1, b1), Cp2 = Math.hypot(ap2, b2);
-  const hp = (a: number, b: number) => (a === 0 && b === 0 ? 0 : (Math.atan2(b, a) * deg + 360) % 360);
-  const hp1 = hp(ap1, b1), hp2 = hp(ap2, b2);
-  const dL = L2 - L1, dC = Cp2 - Cp1;
-  let dh = 0;
-  if (Cp1 * Cp2 !== 0) { dh = hp2 - hp1; if (dh > 180) dh -= 360; else if (dh < -180) dh += 360; }
-  const dH = 2 * Math.sqrt(Cp1 * Cp2) * Math.sin((dh / 2) * rad);
-  const Lm = (L1 + L2) / 2, Cpm = (Cp1 + Cp2) / 2;
-  let hm = hp1 + hp2;
-  if (Cp1 * Cp2 !== 0) { if (Math.abs(hp1 - hp2) > 180) hm += hp1 + hp2 < 360 ? 360 : -360; hm /= 2; }
-  const T = 1 - 0.17 * Math.cos((hm - 30) * rad) + 0.24 * Math.cos(2 * hm * rad) + 0.32 * Math.cos((3 * hm + 6) * rad) - 0.2 * Math.cos((4 * hm - 63) * rad);
-  const dTh = 30 * Math.exp(-(((hm - 275) / 25) ** 2));
-  const Rc = 2 * Math.sqrt(Cpm ** 7 / (Cpm ** 7 + 25 ** 7));
-  const Sl = 1 + (0.015 * (Lm - 50) ** 2) / Math.sqrt(20 + (Lm - 50) ** 2), Sc = 1 + 0.045 * Cpm, Sh = 1 + 0.015 * Cpm * T;
-  const Rt = -Math.sin(2 * dTh * rad) * Rc;
-  return Math.sqrt((dL / Sl) ** 2 + (dC / Sc) ** 2 + (dH / Sh) ** 2 + Rt * (dC / Sc) * (dH / Sh));
-}
-// Gama CMYK aproximada (papel, inyección casera): croma máximo por tono. Lo que pasa de aquí se apaga al imprimir.
-// Verdes/cianes/azules/violetas son la zona débil; además, cianes muy claros y saturados (tipo #00FFFF) no existen en tinta.
-function outOfGamut(h: string): string | null {
-  const { L, C, H } = lch(h);
-  if (H >= 125 && H < 200 && C > 62) return `verde RGB (C* ${C.toFixed(0)})`;
-  if (H >= 200 && H < 250 && C > 50) return `cian RGB (C* ${C.toFixed(0)})`;
-  if (H >= 250 && H < 320 && C > 60) return `azul/violeta RGB (C* ${C.toFixed(0)})`;
-  if (H >= 170 && H < 260 && L > 75 && C > 32) return `cian claro brillante`;
-  return null;
-}
+// las mismas cuentas que usa el editor para las paletas propias
+const { contrast, deltaE, hex: hexRgb, lab, luminance: lum } = (await import(pathToFileURL(join(root, 'src/lib/botones/color.ts')).href)) as typeof import('../src/lib/botones/color');
+const { dull, faults } = (await import(pathToFileURL(join(root, 'src/lib/botones/armonia.ts')).href)) as typeof import('../src/lib/botones/armonia');
 
 // ---------- reglas ----------
 const HEX = /^#[0-9A-F]{6}$/;
@@ -84,18 +38,12 @@ for (const p of PALETTES) {
   if (errs.length) { problems.push(`${p.id}: ${errs.join('; ')}`); fails++; continue; }
   const s = [...p.colors].sort((a, b) => lum(a) - lum(b));
   const [dk, m1, m2, m3, lt] = s, mids = [m1, m2, m3];
-  if (lum(dk) > 0.08) errs.push(`oscuro ${dk} lum ${fmt(lum(dk), 3)} > 0,08`);
-  if (lum(lt) < 0.7) errs.push(`claro ${lt} lum ${fmt(lum(lt), 3)} < 0,70`);
+  errs.push(...faults(s));
+  for (const c of s) { const why = dull(c); if (why) errs.push(`${c} se apaga al imprimir (${why})`); }
   const cDL = contrast(dk, lt);
-  if (cDL < 7) errs.push(`oscuro/claro ${fmt(cDL)}:1 < 7`);
-  const dEs = [dE2000(m1, m2), dE2000(m1, m3), dE2000(m2, m3)];
-  const minDE = Math.min(...dEs);
-  if (minDE < 12) errs.push(`medios parecidos ΔE ${fmt(minDE, 1)} < 12`);
+  const minDE = Math.min(deltaE(m1, m2), deltaE(m1, m3), deltaE(m2, m3));
   const midC = mids.map((m) => Math.max(contrast(m, dk), contrast(m, lt)));
-  mids.forEach((m, i) => { if (midC[i] < 3) errs.push(`${m} solo ${fmt(midC[i])}:1`); });
   const midL = mids.map((m) => lab(m)[0]);
-  mids.forEach((m, i) => { if (midL[i] < 35) errs.push(`${m} L* ${fmt(midL[i], 0)} < 35 (se empasta)`); });
-  for (const c of s) { const g = outOfGamut(c); if (g) errs.push(`${c} fuera de gama: ${g}`); }
   // aviso (no falla): texto sobre un medio con poca diferencia de claridad (regla 6 del brief pide ΔL* ≥ 50)
   const dLs = mids.map((m) => Math.max(Math.abs(lab(m)[0] - lab(dk)[0]), Math.abs(lab(m)[0] - lab(lt)[0])));
   const warn = dLs.some((d) => d < 40) ? ' (aviso ΔL*<40)' : '';

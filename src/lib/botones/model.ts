@@ -7,7 +7,7 @@ import { filterPixels } from './filters';
 import { FRAMES, frameWindow, paintFrame, type Frame } from './frames';
 
 export {
-  FRAMES, FRAME_GAPS, FRAME_GAP, FRAME_WIDTH, FRAME_FIXED, FRAME_DENS, FRAME_GAP_SIZE, FRAME_PALETTES, newFrame, frameWindow, frameWidth, frameInk, paintFrame,
+  FRAMES, FRAME_GAPS, FRAME_GAP, FRAME_WIDTH, FRAME_FIXED, FRAME_DENS, FRAME_GAP_SIZE, newFrame, frameWindow, frameWidth, frameInk, paintFrame,
   type Frame, type FrameId, type FrameGap, type FrameWindow,
 } from './frames';
 
@@ -183,6 +183,8 @@ export interface Design {
   id: string; name: string; shape: SurfaceId; qty: number; bg: Background; layers: Layer[]; updated: number; template?: boolean;
   /** Marco decorativo encima de las capas (opcional). */
   frame?: Frame;
+  /** Su paleta, de oscuro a claro: de ahí salen los colores que se ofrecen. Si no está, la dicen sus colores (`paletteOf`). */
+  palette?: string[];
   /** Color del producto (polo, vaso, auto…) donde va el diseño. Los botones no lo usan. */
   base?: string;
   /** Borde alrededor del dibujo en un sticker, en mm. */

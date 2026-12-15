@@ -126,10 +126,39 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
 
       <section data-panel="paletas" hidden>
         <h2>Paletas</h2>
-        <p class="nota">Recolorea todo el diseño. Toca la misma paleta otra vez para otra combinación; ⌘Z vuelve atrás.</p>
-        <div class="paleta-actual" data-palette-now></div>
-        <div data-palette-groups></div>
-        <ul class="tarjetas paletas" role="list" data-palettes></ul>
+        <div data-palette-list>
+          <div class="paleta-actual" data-palette-now></div>
+          <button type="button" class="boton chico subir" data-palette-new>Crear o importar paleta</button>
+          <p class="nota">Una paleta recolorea todo el diseño. Toca la misma otra vez para otra combinación; ⌘Z vuelve atrás.</p>
+          <div data-palette-groups></div>
+          <ul class="tarjetas paletas" role="list" data-palettes></ul>
+        </div>
+        <form class="taller" data-maker hidden autocomplete="off">
+          <h3 data-maker-title>Nueva paleta</h3>
+          <fieldset class="forma clara">
+            <legend class="visually-hidden">De dónde salen los colores</legend>
+            <label><input type="radio" name="taller-desde" value="color" />Desde un color</label>
+            <label><input type="radio" name="taller-desde" value="hex" />Códigos hex</label>
+          </fieldset>
+          <div data-way="color">
+            <div class="taller-color">
+              <label class="muestra grande"><input type="color" data-maker-color aria-label="Elegir el color" /></label>
+              <input type="text" class="mono" data-maker-code aria-label="Código del color" maxlength="9" spellcheck="false" />
+              <button type="button" class="boton chico secundario" data-maker-again>Otra versión</button>
+            </div>
+            <fieldset class="eleccion chips"><legend>Cómo combinan</legend><div class="eleccion-opciones" data-maker-schemes></div></fieldset>
+          </div>
+          <div data-way="hex" hidden>
+            <label for="taller-codigos">Códigos o enlace de Coolors</label>
+            <textarea id="taller-codigos" class="mono" rows="3" spellcheck="false" placeholder="#264653, #2A9D8F, #E9C46A" data-maker-text></textarea>
+          </div>
+          <div class="taller-colores" role="group" aria-label="Los cinco colores: toca uno para cambiarlo" data-maker-colors></div>
+          <div class="taller-dice"><p aria-live="polite" data-maker-says></p><button type="button" class="boton chico secundario" data-maker-act hidden></button></div>
+          <div class="taller-vista" data-maker-view></div>
+          <label for="taller-nombre">Nombre</label>
+          <input id="taller-nombre" type="text" maxlength="40" placeholder="Mi paleta" data-maker-name />
+          <div class="taller-pie"><button type="submit" class="boton chico">Guardar y usar</button><button type="button" class="boton chico secundario" data-maker-cancel>Cancelar</button></div>
+        </form>
       </section>
 
       <section data-panel="fondo" hidden>
@@ -1002,7 +1031,51 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
 
   /* paletas */
   .paleta-actual { display: flex; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--muted); margin-bottom: var(--s3); }
-  .paleta-actual .paleta-mini { width: 120px; height: 14px; }
+  .paleta-actual .paleta-mini { flex: none; width: 96px; height: 18px; }
+  .paleta-actual .enlace { margin-left: auto; }
+  .paletas .tarjeta { position: relative; }
+  .tarjeta-quitar.editar { right: 22px; }
+  .paleta-barra { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 0; border: 0; background: none; color: inherit; font: inherit; font-size: 0.8rem; font-weight: 600; text-align: left; cursor: pointer; }
+  .paleta-barra [data-bar] { flex: 1; min-width: 0; }
+  .paleta-barra .paleta-mini { height: 20px; }
+  .paleta-barra strong { font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+  .paleta-barra:hover strong { color: var(--cantuta); }
+  .paleta-barra:focus-visible { outline: 2px solid var(--cantuta); outline-offset: -2px; }
+  .muestras-grupo { display: contents; }
+  .muestras-fila.chicas .muestra { width: 20px; height: 20px; }
+  .color-choca { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font-size: 0.78rem; color: var(--muted); }
+  .color-choca[hidden] { display: none; }
+
+  [data-palette-list] { display: grid; gap: var(--s3); }
+  [data-palette-list][hidden] { display: none; }
+  [data-palette-list] .paleta-actual, [data-palette-list] .nota { margin: 0; }
+
+  /* taller de paletas */
+  .taller { display: grid; gap: var(--s3); }
+  .taller[hidden], .taller [hidden] { display: none; }
+  .taller h3 { margin: 0; font-size: 1rem; }
+  .taller > label, .taller [data-way] > label { font-size: 0.8rem; font-weight: 600; }
+  .taller [data-way] { display: grid; gap: var(--s2); }
+  .taller textarea, .taller input[type='text'] { width: 100%; min-width: 0; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fbfbf9; color: var(--ink); font-size: 0.9rem; resize: vertical; }
+  .taller input[type='text']:not(.mono) { font-family: inherit; }
+  .taller textarea:focus-visible, .taller input[type='text']:focus-visible { outline: 2px solid var(--cantuta); outline-offset: 1px; }
+  .taller-color { display: flex; align-items: center; gap: 8px; }
+  .taller-color .boton { flex: none; white-space: nowrap; }
+  .muestra.grande { width: 36px; height: 36px; border-radius: 8px; overflow: hidden; }
+  .muestra.grande input { position: absolute; inset: -6px; width: calc(100% + 12px); height: calc(100% + 12px); padding: 0; border: 0; cursor: pointer; }
+  .muestra.grande:focus-within { outline: 2px solid var(--cantuta); outline-offset: 2px; }
+  .taller-colores { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: 84px; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); }
+  .taller-colores label { position: relative; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; background: var(--c); color: var(--t); cursor: pointer; }
+  .taller-colores span { font-size: 0.62rem; letter-spacing: -0.02em; }
+  .taller-colores input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .taller-colores label:focus-within { outline: 2px solid var(--t); outline-offset: -5px; }
+  .taller-dice { display: grid; justify-items: start; gap: 8px; font-size: 0.82rem; line-height: 1.45; }
+  .taller-dice p { margin: 0; }
+  .codigo { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-family: 'JetBrains Mono', monospace; font-size: 0.76rem; }
+  .codigo i { width: 11px; height: 11px; border-radius: 3px; background: currentColor; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18); }
+  .taller-vista { display: grid; place-items: center; padding: var(--s3); border-radius: 10px; background: var(--paper-2); }
+  .taller-vista canvas { max-width: 120px; height: auto; }
+  .taller-pie { display: flex; gap: 8px; }
   .paletas .tarjeta-boton canvas { max-width: 96px; }
   .paletas .paleta-mini { height: 10px; max-width: 96px; border-radius: 3px; }
   .paletas .tarjeta-boton[aria-pressed='true'] .paleta-mini { outline: 2px solid var(--ink); outline-offset: 2px; }

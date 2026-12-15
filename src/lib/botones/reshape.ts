@@ -2,6 +2,7 @@
 import { framesFit } from './frames';
 import { boundsOf, scaleLayer } from './group';
 import { contrast, isHex, norm } from './color';
+import { inkFrom } from './armonia';
 import { edgeOf, groundOf, inkOn, layerBox, onFrame, scaleEdge, type ButtonSelf, type Design, type Layer, type TextLayer } from './model';
 import { onBand } from './templates/kit';
 import { areaOf, faceBox, fitScale, isButton, shapeOf, type SurfaceId } from '../productos/superficies';
@@ -81,7 +82,7 @@ export function keepReadable(d: Design, only: (l: TextLayer) => boolean = () => 
   d.layers.forEach((l, i) => {
     if (l.type !== 'text' || !only(l) || contrast(norm(l.color), ground) >= 1.6) return;
     const bare = !d.layers.slice(0, i).some((x) => !x.hidden && x.type !== 'text' && Math.abs(x.x - l.x) < x.w / 2 && Math.abs(x.y - l.y) < (x.type === 'shape' ? x.h : x.w) / 2);
-    if (bare) l.color = inkOn(ground);
+    if (bare) l.color = d.palette ? inkFrom(d.palette, ground) : inkOn(ground);
   });
 }
 

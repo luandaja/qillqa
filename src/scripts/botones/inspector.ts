@@ -1,9 +1,12 @@
 // Inspector: los controles salen de un esquema por tipo de capa. Para un tipo nuevo, basta agregar su esquema.
-import { FIGURES, FIGURE_PARAMS, FRAMES, FRAME_WIDTH, FRAME_FIXED, FRAME_DENS, FRAME_GAP_SIZE, FRAME_PALETTES, frameInk, onFrame, type FrameGap, type FrameId, MASKS, MODES, PATTERNS, PATTERNS_C, accentOf, mix, type FigureId, type Layer, type LayerType, type PatternId, type TextLayer } from '../../lib/botones/model';
+import { FIGURES, FIGURE_PARAMS, FRAMES, FRAME_WIDTH, FRAME_FIXED, FRAME_DENS, FRAME_GAP_SIZE, frameInk, onFrame, type FrameGap, type FrameId, MASKS, MODES, PATTERNS, PATTERNS_C, accentOf, mix, type FigureId, type Layer, type LayerType, type PatternId, type TextLayer } from '../../lib/botones/model';
 import { S, bitmaps, commit, ensureFonts, esc, isIllo, layer, on, picked, say, shape } from './state';
 import { ILLO_DEFAULT, fillOf, filterKey, plainFilter, surfaceFill, type Background, type Fill, type ImageLayer, type Surface } from '../../lib/botones/model';
 import { FILTER_PRESETS, isPreset, midOf, usesInks, withPreset } from '../../lib/botones/filters';
-import { paletteInks } from '../../lib/botones/recolor';
+import { colorsOf, paletteInks } from '../../lib/botones/recolor';
+import { combos, tuneTo } from '../../lib/botones/armonia';
+import { PALETTES } from '../../lib/botones/palettes';
+import { accent, namedPalette, palette, pinPalette, suggested } from './paleta';
 import { ACTIONS, addLayer, boxOf, duplicatePicked, fillTarget, groupPicked, isAsset, nameOf, pickedIsGroup, removePicked, toggle, ungroupPicked } from './ops';
 import { boundsOf, moveLayer } from '../../lib/botones/group';
 import { onBand } from '../../lib/botones/templates/kit';
@@ -15,7 +18,7 @@ import { arrowStep, clamp, closePop, decimals, fmtNum, parseNum, popOpen, toggle
 import { WEIGHT_NAME, fontInfo } from './fonts';
 import { openFontPicker } from './fontpicker';
 import { backThumb, figureThumb, filterThumb } from './thumbs';
-import { luma } from '../../lib/botones/color';
+import { contrast } from '../../lib/botones/color';
 import { areaOf, isButton } from '../../lib/productos/superficies';
 import { designKey, productGroup, textsGroup } from './inspector-product';
 
@@ -57,15 +60,20 @@ const svg = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</sv
 
 /* relleno no liso de un elemento teñido o una figura: el primer color es el de la capa (tint o fill) */
 const baseOf = (l: Target): string => (l.type === 'shape' ? l.fill : l.tint ?? '#b3124c');
+/** Tintas con que arranca un modo de la foto. Entre modos de tinta se conservan las que ya tenía. */
+function filterInks(l: Target, mode: string) {
+  if (mode === 'palette') return { inks: paletteInks(S.d, l.id) };
+  if (!usesInks({ mode } as ImageLayer['filter']) || usesInks(l.filter)) return {};
+  const [dark, , mid, , light] = palette();
+  return { dark, light, mid };
+}
 const surfOf = (l: Target) => surfaceFill(l.surface ?? { kind: 'pattern' }, baseOf(l));
 const putSurf = (l: Target, patch: Partial<Fill>) => { const { a: _, ...rest } = { ...surfOf(l), ...l.surface, ...patch }; l.surface = rest as Surface; };
 /** Cambia el tipo de relleno; la primera vez, el segundo color es un tono claro del primero. Elegir «Foto» abre «Fotos». */
 function setSurface(l: Target, kind: Surface['kind'] | undefined) {
   if (!kind) { delete l.surface; return; }
-  // segundo color: el del botón que más contrasta con el primero (si ninguno contrasta, un tono del primero)
-  const base = baseOf(l), y = luma(base);
-  const pick = usedColors().filter((c) => c.toLowerCase() !== base.toLowerCase()).sort((p, q) => Math.abs(luma(q) - y) - Math.abs(luma(p) - y))[0];
-  const b = pick && Math.abs(luma(pick) - y) > 60 ? pick : y > 170 ? mix(base, '#18211d', 0.75) : mix(base, '#ffffff', 0.72);
+  // segundo color: el de la paleta que más contrasta con el primero
+  const base = baseOf(l), b = [...palette()].sort((p, q) => contrast(q, base) - contrast(p, base))[0];
   l.surface = { b, ...l.surface, kind };
   if (kind === 'photo' && !l.surface.photo) queueMicrotask(() => pickSurfacePhoto(l));
 }
@@ -242,9 +250,10 @@ export const SCHEMA: Record<LayerType, Group[]> = {
           t: 'choice', look: 'thumbs', k: 'filter.mode', label: 'Modo', cols: 5, in: 'Personalizar',
           options: Object.keys(MODES).map((m) => [m, MODE_SHORT[m]] as Opt),
           // «Paleta» toma los colores del botón en el momento de elegirla
-          put: (l, v) => { l.filter.mode = v; if (v === 'palette') l.filter.inks = paletteInks(S.d, l.id); },
-          art: (v, l) => filterThumb(l.photo, { ...l.filter, mode: v, ...(v === 'palette' ? { inks: paletteInks(S.d, l.id) } : {}) }),
-          artKey: (l) => `${l.photo}|${bitmaps.has(l.photo)}|${filterKey({ ...l.filter, mode: 'color' })}|${paletteInks(S.d, l.id).join()}`,
+          // (los de dos o tres tintas, los de la paleta)
+          put: (l, v) => { Object.assign(l.filter, { mode: v }, filterInks(l, v)); },
+          art: (v, l) => filterThumb(l.photo, { ...l.filter, mode: v, ...filterInks(l, v) }),
+          artKey: (l) => `${l.photo}|${bitmaps.has(l.photo)}|${filterKey({ ...l.filter, mode: 'color' })}|${paletteInks(S.d, l.id).join()}|${palette().join()}|${l.filter.dark}${l.filter.light}`,
         },
         { t: 'actions', items: [['palette-refresh', 'Tomar de nuevo los colores del botón']], when: (l) => l.filter.mode === 'palette', in: 'Personalizar' },
         { t: 'color', k: 'filter.dark', label: 'Sombras', when: (l) => usesInks(l.filter), in: 'Personalizar' },
@@ -333,7 +342,7 @@ const ASSET_TINT: Group = {
       get: (l) => (!l.tint ? 'original' : l.surface?.kind ?? 'solid'),
       put: (l, v) => {
         if (v === 'original') { delete l.tint; delete l.surface; delete l.grain; return; }
-        l.tint ??= '#b3124c';
+        l.tint ??= accent();
         setSurface(l, v === 'solid' ? undefined : v);
       },
     },
@@ -416,15 +425,17 @@ const FRAME_GROUP: Group = {
   ],
 };
 const swatches = (cs: string[]) => `<span class="paleta-mini">${cs.map((c) => `<i style="background:${c}"></i>`).join('')}</span>`;
+/** Reparto de la paleta en el marco. */
+const combo = (id: string) => combos(palette()).find((c) => c.id === id)!;
 const FRAME_COLORS: Group = {
   title: 'Colores del marco',
   fields: [
     {
       t: 'choice', look: 'thumbs', k: 'frame.palette', label: 'Combinaciones', cols: 4,
-      options: FRAME_PALETTES.map((p) => [p.id, p.label] as Opt),
-      art: (v) => { const p = FRAME_PALETTES.find((x) => x.id === v)!; return swatches([p.a, p.b, p.c, p.d]); },
-      get: (d) => FRAME_PALETTES.find((p) => frameInfo(d).inks.every((i) => (d.frame[i] ?? '').toLowerCase() === p[i].toLowerCase()))?.id ?? '',
-      put: (d, v) => { const p = FRAME_PALETTES.find((x) => x.id === v); if (p) for (const i of frameInfo(d).inks) d.frame[i] = p[i]; },
+      options: combos(PALETTES[0].colors).map((p) => [p.id, p.label] as Opt),
+      art: (v) => { const p = combo(v); return swatches([p.a, p.b, p.c, p.d]); }, artKey: () => palette().join(),
+      get: (d) => combos(palette()).find((p) => frameInfo(d).inks.every((i) => (d.frame[i] ?? '').toLowerCase() === p[i]))?.id ?? '',
+      put: (d, v) => { pinPalette(); const p = combo(v); for (const i of frameInfo(d).inks) d.frame[i] = p[i]; },
     },
     inkField('a'), inkField('b'), inkField('c'), inkField('d'),
     { t: 'actions', items: [['frame-swap', 'Invertir base y motivo']], when: (d) => frameInfo(d).inks.includes('b') },
@@ -550,22 +561,8 @@ const UNIT_NAME: Record<string, string> = { mm: 'milímetros', '°': 'grados', '
 
 /* ---------- colores ---------- */
 
-const PALETTE = ['#ffffff', '#18211d', '#b3124c', '#f6dbe3', '#f4cc2e', '#e5762c', '#25594b', '#2e3b7c'];
-
-/** Colores que ya usa el diseño (sin repetir la paleta), para repetirlos con un toque. */
-function usedColors(): string[] {
-  const out = new Set<string>(S.d.bg.kind === 'none' ? [] : [S.d.bg.a]);
-  if (S.d.bg.kind === 'gradient' || S.d.bg.kind === 'pattern') out.add(S.d.bg.b);
-  if (S.d.bg.kind === 'pattern' && S.d.bg.c) out.add(S.d.bg.c);
-  for (const l of S.d.layers) {
-    if (l.type === 'text') { out.add(l.color); if (l.outline) out.add(l.outlineColor); }
-    if (l.type === 'shape') { if (l.filled) out.add(l.fill); if (l.filled && l.gradient && l.fill2) out.add(l.fill2); if (l.stroke) out.add(l.strokeColor); }
-    if (l.type === 'image' && l.mask.stroke) out.add(l.mask.color);
-    if (l.type === 'image' && l.tint) out.add(l.tint);
-  }
-  return [...out].map((c) => c.toLowerCase());
-}
-const docColors = () => usedColors().filter((c) => !PALETTE.includes(c)).slice(0, 9);
+/** Los del diseño que no son de la paleta ni de sus tonos: una plantilla puede traer más de cinco. */
+const extraColors = (shown: string[]) => colorsOf(S.d).filter((c) => !shown.includes(c)).slice(0, 8);
 const swatch = (c: string) => `<button type="button" class="muestra" style="--c:${c}" data-color="${c}" aria-label="${c}" aria-pressed="false" title="${c}"></button>`;
 
 /* ---------- html de cada campo ---------- */
@@ -602,11 +599,13 @@ function fieldHtml(f: Field, gi: number | 'h', fi: number): string {
       return `<div class="campo color" ${ref}>
         <div class="color-cabeza"><span id="${id}l">${f.label}</span><span class="mono hex" data-hex></span></div>
         <div class="muestras" role="group" aria-labelledby="${id}l">
-          <div class="muestras-fila" role="group" aria-label="En este diseño" data-doc></div>
-          <div class="muestras-fila" role="group" aria-label="Paleta qillqa">${PALETTE.map(swatch).join('')}
+          <div class="muestras-fila"><span class="muestras-grupo" role="group" aria-label="Tu paleta" data-pal></span>
             <label class="muestra mas" title="Otro color"><input type="color" data-k="${f.k}" aria-label="Otro color para ${esc(f.label)}" />${svg('<path d="M10 5v10M5 10h10"/>')}</label>
           </div>
-        </div></div>`;
+          <div class="muestras-fila chicas" role="group" aria-label="Tonos que combinan" data-kin></div>
+          <div class="muestras-fila chicas" role="group" aria-label="También en este diseño" data-doc></div>
+        </div>
+        <p class="color-choca" data-clash hidden></p></div>`;
     case 'choice': {
       const cols = f.cols ? ` style="--cols:${f.cols}"` : '';
       return `<fieldset class="eleccion ${f.look}" ${ref}><legend class="${f.hideLabel ? 'visually-hidden' : ''}">${f.label}</legend>
@@ -725,7 +724,9 @@ function build() {
   const l = layer();
   insp.dataset.kind = kind();
   head.innerHTML = headHtml();
-  root.innerHTML = groups()
+  const list = groups();
+  // una sola barra: de ahí salen los colores de todos los campos
+  root.innerHTML = (list.some((g) => g.fields.some((f) => f.t === 'color')) ? `<button type="button" class="paleta-barra" data-open-palette><span>Paleta</span><span data-bar></span><strong>Cambiar</strong></button>` : '') + list
     .map((g, gi) => `<details class="grupo" ${isOpen(g, gi) ? 'open' : ''} data-g="${gi}"><summary>${esc(g.title)}</summary><div class="grupo-cuerpo">${fieldsHtml(g.fields, gi)}</div></details>`)
     .join('');
   title.textContent = l ? `${KIND_NAME[kind()]}: ${nameOf(l)}` : pieceName();
@@ -768,6 +769,12 @@ function sync(full = false) {
   if (S.many.length > 1) return;
   const t = target();
   const active = document.activeElement;
+  const bar = insp.querySelector<HTMLElement>('[data-bar]'), key = palette().join();
+  if (bar && bar.dataset.key !== key) {
+    bar.dataset.key = key;
+    bar.innerHTML = swatches(palette());
+    bar.parentElement!.setAttribute('aria-label', `Paleta ${namedPalette(palette())?.name ?? 'de este diseño'}. Cambiar`);
+  }
   insp.querySelectorAll<HTMLElement>('[data-f]').forEach((el) => {
     const f = fieldAt(el.dataset.g!, el.dataset.f!);
     el.hidden = f.when ? !f.when(t) : false;
@@ -795,10 +802,18 @@ function sync(full = false) {
         const input = el.querySelector<HTMLInputElement>('input[type="color"]')!;
         if (full || input !== active) input.value = v;
         el.querySelector('[data-hex]')!.textContent = v;
-        const doc = el.querySelector<HTMLElement>('[data-doc]')!;
-        const list = docColors();
-        if (doc.dataset.key !== list.join()) { doc.dataset.key = list.join(); doc.innerHTML = list.map(swatch).join(''); }
-        doc.hidden = !list.length;
+        const pal = palette(), kin = suggested();
+        for (const [row, list] of [['pal', pal], ['kin', kin], ['doc', extraColors([...pal, ...kin])]] as const) {
+          const box = el.querySelector<HTMLElement>(`[data-${row}]`)!;
+          if (box.dataset.key === list.join()) continue;
+          box.dataset.key = list.join();
+          box.innerHTML = list.map(swatch).join('');
+          box.hidden = !list.length;
+        }
+        // un color de afuera que choca: al lado, el mismo girado hasta que combine
+        const clash = el.querySelector<HTMLElement>('[data-clash]')!, tuned = tuneTo(v, pal);
+        clash.hidden = tuned === v || kin.includes(v);
+        if (!clash.hidden && clash.dataset.key !== tuned) { clash.dataset.key = tuned; clash.innerHTML = `No combina con tu paleta. ${swatch(tuned)} Este sí.`; }
         el.querySelectorAll<HTMLElement>('[data-color]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.color === v)));
         break;
       }
@@ -894,6 +909,7 @@ function apply(el: HTMLElement, v: unknown) {
     const before = Number(read(f as Num, t));
     if (before > 0) set(t, other.k, clamp(Number(read(other, t)) * (Number(v) / before), minOf(other), maxOf(other, t)));
   }
+  if ('t' in f && f.t === 'color') pinPalette();
   write(f as Base, t, v);
   commit(`${(f as Base).k}:${S.sel ?? 'd'}`);
 }
@@ -1043,6 +1059,7 @@ insp.addEventListener('click', (e) => {
     commit();
     return;
   }
+  if ('openPalette' in btn.dataset) return openPanel('paletas');
   const l = layer();
   if (btn.dataset.color) {
     const input = btn.closest('.campo')!.querySelector<HTMLInputElement>('input[type="color"]')!;

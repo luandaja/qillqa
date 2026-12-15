@@ -256,6 +256,7 @@ function cleanDesign(x: unknown, notes: Set<string>): Design | undefined {
   return upgrade({
     id: uid(), name: str(x.name, 'Botón compartido', 80) || 'Botón compartido', shape,
     qty: 1, bg: cleanBg(x.bg), layers, updated: Date.now(), ...(frame ? { frame } : {}),
+    ...(Array.isArray(x.palette) && x.palette.length === 5 && x.palette.every((c) => typeof c === 'string' && HEX.test(c)) ? { palette: x.palette as string[] } : {}),
     ...(areaOf(shape) && x.base !== undefined ? { base: color(x.base, '#ffffff') } : {}),
     ...(areaOf(shape)?.product.contour && x.edge !== undefined ? { edge: num(x.edge, EDGE.def, 0, EDGE.max) } : {}),
     ...(areaOf(shape) && x.tech !== undefined ? { tech: oneOf(x.tech, TECHS, 'impreso') } : {}),

@@ -1169,15 +1169,3 @@ function extras(ctx: Ctx, fr: Frame, g: G, v: FrameWindow) {
     ctx.restore();
   }
 }
-
-/** Combinaciones de color listas para cualquier marco (a = base, b = motivo, c y d = acentos). */
-export const FRAME_PALETTES: { id: string; label: string; a: string; b: string; c: string; d: string }[] = [
-  { id: 'clasico', label: 'Azul y crema', a: '#1D3557', b: '#F4EDE1', c: '#F2B705', d: '#B3122E' },
-  { id: 'cantuta', label: 'Cantuta', a: '#B3124C', b: '#F6DBE3', c: '#F4CC2E', d: '#25594B' },
-  { id: 'bosque', label: 'Bosque', a: '#25594B', b: '#F4CC2E', c: '#EFE4C8', d: '#E5762C' },
-  { id: 'noche', label: 'Noche', a: '#18211D', b: '#F2B705', c: '#FFFFFF', d: '#FF4D5A' },
-  { id: 'papel', label: 'Papel', a: '#FBFAF6', b: '#18211D', c: '#B3124C', d: '#2E3B7C' },
-  { id: 'rosa', label: 'Rosa', a: '#FFE3E8', b: '#D62839', c: '#FF8FAB', d: '#F2B705' },
-  { id: 'dorado', label: 'Dorado', a: '#F4EDE1', b: '#B79E78', c: '#1D3557', d: '#E9C46A' },
-  { id: 'fiesta', label: 'Fiesta', a: '#2E3B7C', b: '#FF1F8E', c: '#3FD0C9', d: '#F2B705' },
-];

@@ -2,18 +2,20 @@
 import { openShare } from './share-ui';
 import { plain } from '../../lib/texto';
 import { faceBox, isButton, shapeOf, surfaceClass } from '../../lib/productos/superficies';
-import { FIGURES, FRAMES, newFrame, type FrameId, PATTERNS, PATTERNS_C, groundOf, inkOn, newDesign, newShape, newText, uid, type Background, type Design, type FigureId, type Layer, type PatternId, type TextLayer } from '../../lib/botones/model';
+import { FIGURES, FRAMES, type FrameId, PATTERNS, PATTERNS_C, newDesign, newShape, newText, uid, type Background, type Design, type FigureId, type Layer, type PatternId, type TextLayer } from '../../lib/botones/model';
 import { framesFit } from '../../lib/botones/frames';
 import { ALL, card, chipRow } from './cards';
 import { drawTemplates } from './templates-panel';
-import { S, addDesign, bitmaps, buttons, commit, ensurePhoto, esc, forgetPhoto, importPhoto, layer, on, open, photoLibrary, pickedIds, removeWithUndo, say, select, selectMany, shape, toast, undo } from './state';
+import { S, addDesign, bitmaps, buttons, commit, ensurePhoto, esc, forgetPhoto, importPhoto, layer, on, open, photoLibrary, pickedIds, removeWithUndo, say, select, selectMany, shape } from './state';
 import { scopeOf } from '../../lib/proyectos/maestro';
 import { here, inProject } from './master';
 import { ACTIONS, addAsset, addLayer, isAsset, nameOf, placePhoto, step, swapAsset, toggle } from './ops';
 import { ASSETS, PACKS, assetUrl, type Asset, type AssetPack } from '../../lib/botones/assets';
 import { backThumb, figureThumb, thumb } from './thumbs';
-import { PALETTES as BUTTON_PALETTES, PALETTE_GROUPS, type Palette } from '../../lib/botones/palettes';
-import { VARIANTS, colorsOf, recolor } from '../../lib/botones/recolor';
+import { combos, inkFrom } from '../../lib/botones/armonia';
+import { frameIn } from '../../lib/botones/recolor';
+import { accent, ink, palette, pinPalette } from './paleta';
+import { drawPalettes } from './paletas';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
 
@@ -118,7 +120,7 @@ let replacing: string | null = null;
 type FigItem = [label: string, fig: FigureId, extra: Partial<ReturnType<typeof newShape>>];
 const FIG_ITEMS: FigItem[] = [
   ...Object.entries(FIGURES).map(([id, label]) => [label, id as FigureId, {}] as FigItem),
-  ['Aro', 'circle', { filled: false, stroke: 1.2, strokeColor: '#ffffff' }],
+  ['Aro', 'circle', { filled: false, stroke: 1.2 }],
   ['Franja', 'rect', { h: 10 }],
 ];
 
@@ -129,7 +131,7 @@ function figureButton([label, fig, extra]: FigItem) {
   b.append(figureThumb(fig, 48, extra.filled === false, Boolean(extra.h)), Object.assign(document.createElement('span'), { textContent: label }));
   b.addEventListener('click', () => {
     const [W, H] = faceBox(shape()), F = Math.min(W, H);
-    const l = { ...newShape(fig, F * 0.4, contrastColor()), name: label, ...extra };
+    const l = { ...newShape(fig, F * 0.4, accent()), strokeColor: ink(), name: label, ...extra };
     if (label === 'Aro') Object.assign(l, { w: F - 6, h: F - 6 });
     if (label === 'Franja') Object.assign(l, { w: isButton(S.d.shape) ? shape().side : W, h: F * 0.25 });
     addLayer(l);
@@ -245,8 +247,6 @@ const credits = document.querySelector<HTMLDialogElement>('[data-credits-dialog]
 export const openCredits = () => credits?.showModal();
 document.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-open-credits]')) openCredits(); });
 
-const contrastColor = () => inkOn(groundOf(S.d));
-
 /* ---------- texto ---------- */
 
 /** Lado corto de lo que se ve: un título entra igual en un polo que en la banda de la luneta. */
@@ -269,7 +269,7 @@ function drawTexts() {
     b.style.fontFamily = `'${sample.font}'`;
     b.style.fontWeight = String(sample.weight ?? 400);
     b.addEventListener('click', () => {
-      const l = { ...newText(), ...t.make(), color: contrastColor() } as TextLayer;
+      const l = { ...newText(), ...t.make(), color: ink(), outlineColor: inkFrom(palette(), ink()) } as TextLayer;
       l.name = l.text;
       addLayer(l);
       if (t.arc) ACTIONS[t.arc](l);
@@ -330,37 +330,31 @@ function drawPhotos() {
 
 /* ---------- fondos ---------- */
 
-const PALETTES = [
-  ['#f4cc2e', '#18211d', '#e5762c'], ['#e5762c', '#f4cc2e', '#b3124c'], ['#c0e2c7', '#17785a', '#f4cc2e'],
-  ['#d9ad55', '#25594b', '#f6dbe3'], ['#f6dbe3', '#2e3b7c', '#f4cc2e'], ['#18211d', '#efe4c8', '#b3124c'],
-  ['#2e3b7c', '#f6dbe3', '#e5762c'], ['#ffffff', '#b3124c', '#f4cc2e'],
-];
 const TILE: Partial<Record<PatternId, number>> = { tocapu: 10, kene: 10, flores: 10, escoces: 9, rayos: 8, estrellas: 9 };
 
-const BACKS: Partial<Background>[] = [
-  { kind: 'solid', a: '#b3124c' }, { kind: 'solid', a: '#25594b' }, { kind: 'solid', a: '#18211d' }, { kind: 'solid', a: '#efe4c8' },
-  { kind: 'solid', a: '#f4cc2e' }, { kind: 'solid', a: '#2e3b7c' },
-  { kind: 'gradient', a: '#f4cc2e', b: '#e5762c', angle: 160 }, { kind: 'gradient', a: '#2e3b7c', b: '#5a2c85', angle: 180 },
-  { kind: 'gradient', a: '#f6dbe3', b: '#b3124c', angle: 135 }, { kind: 'gradient', a: '#c0e2c7', b: '#17785a', angle: 90 },
-  ...(Object.keys(PATTERNS) as PatternId[]).flatMap((p, i) => {
-    const [a, b, c] = PALETTES[i % PALETTES.length];
-    // los motivos nuevos traen giro, opacidad y tercer color en 0/1/sin definir: se escriben para no heredar los del fondo actual
-    const base = { kind: 'pattern', pattern: p, tile: TILE[p] ?? 8, rot: 0, alpha: 1 } as const;
-    return [
-      { ...base, a: '#b3124c', b: '#f6dbe3', c: PATTERNS_C.includes(p) ? '#f4cc2e' : undefined },
-      { ...base, a, b, c: PATTERNS_C.includes(p) ? c : undefined },
-    ] as Partial<Background>[];
-  }),
-];
+/** Fondos para elegir, siempre con los colores de la paleta: lisos, degradados y cada tejido en dos repartos. */
+function backsFor(colors: string[]): Partial<Background>[] {
+  const [dark, m1, m2, m3, light] = colors, mix = combos(colors);
+  return [
+    ...[m1, m2, m3, dark, light].map((a) => ({ kind: 'solid', a }) as const),
+    { kind: 'gradient', a: m3, b: m2, angle: 160 }, { kind: 'gradient', a: m1, b: dark, angle: 180 }, { kind: 'gradient', a: light, b: m1, angle: 135 },
+    ...(Object.keys(PATTERNS) as PatternId[]).flatMap((p, i) => [mix[i % mix.length], mix[(i + 3) % mix.length]].map(({ a, b, c }) => (
+      // giro, opacidad y tercer color se escriben siempre para no heredar los del fondo actual
+      { kind: 'pattern', pattern: p, tile: TILE[p] ?? 8, rot: 0, alpha: 1, a, b, c: PATTERNS_C.includes(p) ? c : undefined } as const))),
+  ];
+}
+let backsKey = '';
+const backsNow = () => `${S.d.shape}|${palette().join()}`;
 
 function drawBacks() {
   const grid = $('[data-backs]');
+  backsKey = backsNow();
   grid.innerHTML = '';
-  for (const b of BACKS) {
+  for (const b of backsFor(palette())) {
     const btn = Object.assign(document.createElement('button'), { type: 'button', className: 'fondo-boton' });
     btn.setAttribute('aria-label', b.kind === 'pattern' ? `Tejido ${PATTERNS[b.pattern!]}` : b.kind === 'gradient' ? 'Degradado' : `Liso ${b.a}`);
     btn.append(backThumb({ ...S.d.bg, ...b } as Background, S.d.shape, 56));
-    btn.addEventListener('click', () => { S.d.bg = { ...S.d.bg, ...b } as Background; commit(); select(null); reveal('Fondo'); });
+    btn.addEventListener('click', () => { pinPalette(); S.d.bg = { ...S.d.bg, ...b } as Background; commit(); select(null); reveal('Fondo'); });
     grid.append(btn);
   }
 }
@@ -393,7 +387,7 @@ function drawFrames() {
   const ids = FRAME_IDS.filter((id) => frameTag === ALL || FRAMES[id].tags.includes(frameTag) || FRAMES[id].tags.includes('todo'));
   const pick = (id: FrameId | null) => {
     if ((S.d.frame?.id ?? null) === id) return;
-    if (id) S.d.frame = newFrame(id);
+    if (id) { pinPalette(); S.d.frame = frameIn(id, palette()); }
     else delete S.d.frame;
     commit();
     select(null);
@@ -402,7 +396,7 @@ function drawFrames() {
   };
   const item = (id: FrameId | null) => {
     const name = id ? FRAMES[id].label : 'Sin marco';
-    const d: Design = { ...S.d, frame: id ? newFrame(id) : undefined };
+    const d: Design = { ...S.d, frame: id ? frameIn(id, palette()) : undefined };
     const li = card(d, name, () => { pick(id); drawFrames(); grid.querySelector<HTMLElement>(`[data-frame="${id ?? ''}"]`)?.focus(); });
     const b = li.querySelector('button')!;
     b.dataset.frame = id ?? '';
@@ -411,51 +405,6 @@ function drawFrames() {
     return li;
   };
   grid.append(item(null), ...ids.map(item));
-}
-
-/* ---------- paletas ---------- */
-
-// Cada toque recolorea desde el diseño de antes de empezar a probar paletas (no encadena recoloreos):
-// así tocar la misma otra vez da otra combinación y cambiar de paleta no va «gastando» los colores.
-let palGroup = ALL;
-let trial: { id: string; base: Design; after: string; palette: string; variant: number } | null = null;
-const strip = (cs: string[]) => {
-  const s = Object.assign(document.createElement('span'), { className: 'paleta-mini' });
-  s.innerHTML = cs.map((c) => `<i style="background:${c}"></i>`).join('');
-  return s;
-};
-const trialBase = () => (trial && trial.id === S.d.id && trial.after === JSON.stringify(S.d) ? trial.base : S.d);
-
-function applyPalette(p: Palette) {
-  const base = trialBase() === S.d ? structuredClone(S.d) : trial!.base;
-  const variant = trial && trial.base === base && trial.palette === p.id ? (trial.variant + 1) % VARIANTS : 0;
-  const next = recolor(structuredClone(base), p.colors, variant);
-  S.d.bg = next.bg;
-  S.d.layers = next.layers;
-  if (next.frame) S.d.frame = next.frame;
-  commit();
-  trial = { id: S.d.id, base, after: JSON.stringify(S.d), palette: p.id, variant };
-  toast(`Paleta «${p.name}»${variant ? ` · combinación ${variant + 1} de ${VARIANTS}` : ''}.`, undo);
-  drawPalettes();
-  $<HTMLElement>(`[data-palettes] [data-pal="${p.id}"]`)?.focus();
-}
-
-function drawPalettes() {
-  const groups = PALETTE_GROUPS.filter((g) => BUTTON_PALETTES.some((p) => p.group === g));
-  $('[data-palette-groups]').replaceChildren(chipRow({ label: 'Estilo', values: groups, current: palGroup, scope: 'paletas', pick: (v) => { palGroup = v; drawPalettes(); } }));
-  const now = $('[data-palette-now]');
-  now.replaceChildren(Object.assign(document.createElement('span'), { textContent: 'Ahora:' }), strip(colorsOf(S.d)));
-  const base = trialBase();
-  const grid = $('[data-palettes]');
-  grid.replaceChildren(...BUTTON_PALETTES.filter((p) => palGroup === ALL || p.group === palGroup).map((p) => {
-    const li = card(recolor(structuredClone(base), p.colors, 0), p.name, () => applyPalette(p));
-    const b = li.querySelector('button')!;
-    b.dataset.pal = p.id;
-    b.setAttribute('aria-label', `Paleta ${p.name}`);
-    b.setAttribute('aria-pressed', String(trial?.palette === p.id && base === trial.base));
-    b.querySelector('span')!.before(strip(p.colors));
-    return li;
-  }));
 }
 
 /* ---------- capas ---------- */
@@ -642,6 +591,8 @@ on(['change', 'select'], () => {
   if (S.d.shape !== shapeShown) { shapeShown = S.d.shape; if (tab === 'plantillas' || tab === 'fondo') { draw(); return; } }
   if (tab === 'capas') drawLayers();
   else if (tab === 'fotos') drawPhotos();
+  else if (tab === 'paletas') drawPalettes();
+  else if (tab === 'fondo' && basePart === 'fondo') { if (backsKey !== backsNow()) drawBacks(); }
   // marcos: solo la marca del elegido; las miniaturas se rehacen al guardar
   else if (tab === 'fondo' && basePart === 'marco') document.querySelectorAll<HTMLElement>('[data-frames] [data-frame]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.frame === (S.d.frame?.id ?? ''))));
 });

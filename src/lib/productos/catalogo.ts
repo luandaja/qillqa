@@ -164,7 +164,7 @@ export const PRODUCTS: Record<ProductId, Product> = {
     zones: { contorno: 'Al contorno' },
     sizes: [sticker('s', '4 cm', 40), sticker('m', '6 cm', 60), sticker('l', '9 cm', 90), sticker('xl', '14 cm', 140)],
     colorLabel: 'Color del borde',
-    colors: [['#ffffff', 'Blanco'], ['#161616', 'Negro'], ['#f3d23b', 'Amarillo'], ['#ef8fb1', 'Rosado'], ['#9ed8c3', 'Menta'], ['#2763b3', 'Azul'], ['#1f2b4d', 'Azul noche'], ['#c3242f', 'Rojo'], ['#f3efe6', 'Crema']],
+    colors: [['#ffffff', 'Blanco']],
   },
 };
 export const PRODUCT_IDS = Object.keys(PRODUCTS) as ProductId[];

@@ -1,12 +1,14 @@
 // Recolorear un botón entero con una paleta: se juntan sus colores, se ordenan de oscuro a claro y se les asignan
 // los de la paleta en el mismo orden. Así lo oscuro sigue oscuro y el contraste del diseño se mantiene.
 // Fotos y emojis a todo color no se tocan; sí los assets teñidos (tint) y el duotono de las fotos.
-import { FRAMES, type FrameId } from './frames';
-import type { Design } from './model';
+import { areaOf } from '../productos/superficies';
+import { build } from './armonia';
+import { FRAMES, newFrame, type Frame, type FrameId } from './frames';
+import { groundOf, type Design } from './model';
 
 interface Slot { get: () => string; set: (c: string) => void }
 
-import { isHex, luminance, norm } from './color';
+import { contrast, deltaE, isHex, luminance, norm } from './color';
 import { PALETTE_INKS, usesInks } from './filters';
 
 export { luminance };
@@ -17,6 +19,8 @@ function slots(d: Design): Slot[] {
   const add = <T extends object>(o: T, k: keyof T) => {
     if (isHex(o[k])) out.push({ get: () => o[k] as string, set: (c) => { (o[k] as unknown as string) = c; } });
   };
+  // en un sticker el borde es tinta, no el color de una prenda
+  if (areaOf(d.shape)?.product.contour && d.base) add(d, 'base');
   if (d.bg.kind !== 'none') add(d.bg, 'a');
   if (d.bg.kind === 'gradient' || d.bg.kind === 'pattern') add(d.bg, 'b');
   if (d.bg.kind === 'pattern') add(d.bg, 'c');
@@ -70,6 +74,12 @@ function order(palette: string[], variant: number) {
 export function recolor(d: Design, palette: string[], variant = 0) {
   if (!palette.length) return d;
   const list = slots(d);
+  // sobre una prenda o un vidrio no se usan las tintas que se pierden en su color
+  const area = areaOf(d.shape);
+  if (area && !area.product.contour && d.bg.kind === 'none') {
+    const ground = groundOf(d), seen = palette.filter((c) => contrast(c, ground) >= 1.8);
+    if (seen.length > 1) palette = seen;
+  }
   const pal = order(palette, variant);
   const used = [...new Set(list.map((s) => norm(s.get())))].sort((a, b) => luminance(a) - luminance(b));
   const n = used.length;
@@ -106,3 +116,23 @@ export function mapColors(d: Design, fn: (color: string) => string) {
 
 /** Los colores del diseño, de oscuro a claro. */
 export const colorsOf = (d: Design) => [...new Set(slots(d).map((s) => norm(s.get())))].sort((a, b) => luminance(a) - luminance(b));
+
+const known = new Map<string, string[]>();
+/** La paleta del diseño: la que se le puso o, si no, la que forman sus propios colores (completada a cinco). */
+export function paletteOf(d: Design): string[] {
+  if (d.palette) return d.palette;
+  const used = colorsOf(d), key = used.join();
+  let p = known.get(key);
+  if (!p) {
+    if (known.size > 200) known.clear();
+    // dos rojos casi iguales (la sombra de un tejido) cuentan como uno
+    const apart = used.reduce<string[]>((list, c) => (list.some((x) => deltaE(x, c) < 6) ? list : [...list, c]), []);
+    known.set(key, (p = build(apart, true).colors));
+  }
+  return p;
+}
+
+/** Un marco de fábrica con los colores de la paleta en vez de los suyos. */
+export function frameIn(id: FrameId, palette: string[]): Frame {
+  return recolor({ shape: 'round', bg: { kind: 'none' }, layers: [], frame: newFrame(id) } as unknown as Design, palette).frame!;
+}

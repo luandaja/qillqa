@@ -6,6 +6,7 @@ import { moveLayer } from '../../lib/botones/group';
 import { faceBox, isButton } from '../../lib/productos/superficies';
 import { isLinked, scopeOf, setScope } from '../../lib/proyectos/maestro';
 import { tellAdded } from './master';
+import { accent } from './paleta';
 import { S, bitmaps, commit, crew, emit, ensureFonts, ensurePhoto, importPhoto, layer, on, picked, say, select, selectMany, shape, toast, undo } from './state';
 
 /** Nombre visible de una capa. `named` lo pone el inspector cuando la persona la renombra a mano. */
@@ -176,7 +177,7 @@ export async function placePhoto(id: string, target?: Layer, opts: PlaceOpts = {
   if (want?.part === 'surface' && host && host.type !== 'text') {
     // relleno de un elemento teñido o una figura
     host.surface = { ...host.surface, kind: 'photo', photo: id };
-    if (host.type === 'image') host.tint ??= '#b3124c';
+    if (host.type === 'image') host.tint ??= accent();
     else { host.filled = true; host.gradient = false; }
     fillTarget.v = null;
     commit();

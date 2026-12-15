@@ -4,7 +4,7 @@
 // demás solo lo que cambió, a su escala y sin pisar lo que en ellas ya era distinto (el otro color del «Team niño»).
 import { scaleLayer } from '../botones/group';
 import { coverWidth, uid, type Design, type Layer } from '../botones/model';
-import { faceBox, shapeOf } from '../productos/superficies';
+import { areaOf, faceBox, shapeOf } from '../productos/superficies';
 import type { Project } from './proyecto';
 
 export type Scope = 'master' | 'own';
@@ -127,7 +127,9 @@ export function spread(was: Design, now: Design, mates: Design[], aspect: Aspect
       if (gone.size) to.layers = to.layers.filter((l) => l.own || !gone.has(l.link));
       reorder(was, now, to);
     }
-    for (const part of ['bg', 'frame'] as const) {
+    // el borde de un sticker es tinta del diseño; el color de una prenda es de cada pieza
+    const parts = areaOf(was.shape)?.product.contour && areaOf(to.shape)?.product.contour ? (['bg', 'frame', 'palette', 'base'] as const) : (['bg', 'frame', 'palette'] as const);
+    for (const part of parts) {
       if (same(was[part], now[part]) || !same(was[part], to[part])) continue;
       if (now[part]) Object.assign(to, { [part]: structuredClone(now[part]) }); else delete (to as Partial<Design>)[part];
     }

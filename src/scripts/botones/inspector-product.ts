@@ -12,16 +12,17 @@ import type { Field, Group } from './inspector';
 const asDesign = (t: Record<string, unknown>) => t as unknown as Design;
 const swatch = (c: string) => `<span class="color-producto" style="--c:${c}"></span>`;
 
-/** Solo para productos: en un botón todo esto se elige arriba, en «Producto y medida». */
 /** En un sticker el texto suele ir directo sobre el borde: si deja de leerse con el color nuevo, cambia de tinta. */
 const putBase = (_d: unknown, v: string) => {
   S.d.base = v;
   if (areaOf(S.d.shape)?.product.contour) keepReadable(S.d);
 };
 
+/** Solo para productos: en un botón todo esto se elige arriba, en «Producto y medida». */
 export function productGroup(): Group | undefined {
   const area = areaOf(S.d.shape);
   if (!area) return;
+  const color = (label: string, inn?: string): Field => ({ t: 'color', k: 'base', label, in: inn, get: (d) => baseOf(asDesign(d)), put: putBase });
   const { product, size, zoneId } = area, zones = Object.entries(product.zones);
   const fields: Field[] = [
     {
@@ -33,11 +34,11 @@ export function productGroup(): Group | undefined {
       get: () => size.id, put: (_d, v) => setSurface(areaIn(product.id, v, zoneId)),
     },
     { t: 'range', k: 'edge', label: 'Ancho del borde', min: 0, max: () => EDGE.max, step: 0.1, unit: 'mm', when: () => Boolean(product.contour), get: (d) => edgeOf(asDesign(d)) },
-    {
+    // el borde de un sticker se imprime: sale de la paleta. Una prenda viene en los colores que se venden
+    ...(product.contour ? [color(product.colorLabel)] : [{
       t: 'choice', look: 'thumbs', k: 'base', label: product.colorLabel, cols: 4, options: product.colors.map(([hex, label]) => [hex, label]),
       art: swatch, get: (d) => baseOf(asDesign(d)), put: putBase,
-    },
-    { t: 'color', k: 'base', label: 'Otro color', in: 'Otro color', get: (d) => baseOf(asDesign(d)), put: putBase },
+    } satisfies Field, color('Otro color', 'Otro color')]),
     {
       t: 'choice', look: 'segment', k: 'tech', label: 'Cómo se hace', options: product.techs.map((t) => [t, TECHS[t].short]),
       when: () => product.techs.length > 1, get: (d) => techOf(asDesign(d)),

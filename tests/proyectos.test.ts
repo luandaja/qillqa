@@ -57,9 +57,9 @@ test('los dibujos son livianos, para que el enlace de compartir también lo sea'
 test('cada plantilla de producto usa un color del catálogo y vinilos que existen', () => {
   const vinyls = new Set<string>(Object.values(VINYLS));
   for (const t of products) {
+    // un sticker se imprime: el borde y la tinta pueden ser de cualquier color
+    if (t.product === 'sticker') { assert.match(t.base!, /^#[0-9a-f]{6}$/, t.id); continue; }
     assert.ok(PRODUCTS[t.product].colors.some(([hex]) => hex === t.base), `${t.id}: ${t.base}`);
-    // un sticker se imprime: puede llevar cualquier color
-    if (t.product === 'sticker') continue;
     for (const c of colorsOf(fromTemplate(t, homeOf(t)))) assert.ok(vinyls.has(c), `${t.id}: ${c} no es un vinil`);
   }
 });
