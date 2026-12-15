@@ -20,8 +20,13 @@ function build(list: Design[]) {
   if (list.length < 2) return strip.replaceChildren();
   const title = document.createElement('p');
   title.innerHTML = esc(list[0].project!.name);
-  strip.replaceChildren(title, ...list.map(button));
+  strip.replaceChildren(title, ...list.map(button), needsButton());
 }
+const needsButton = () => {
+  const b = Object.assign(document.createElement('button'), { type: 'button', className: 'piezas-lista', textContent: 'Lo que necesitas' });
+  b.dataset.needs = '';
+  return b;
+};
 function button(d: Design) {
   const b = Object.assign(document.createElement('button'), { type: 'button', title: d.name });
   b.dataset.piece = d.id;

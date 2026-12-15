@@ -3,10 +3,9 @@ import { SHAPES, heartMargin, print, setHeartMargin, shapeClass, type ShapeId } 
 import { shapeOf, isButton } from '../../lib/productos/superficies';
 import { paint, type Design } from '../../lib/botones/model';
 import { cricutDownload, cutDownload, drawSheet, perCricut, perSheet, sheetsOf, sheetsPdf, type Press, type Stamp } from '../../lib/botones/sheet';
-import { S, buttons, commit, emit, downloadBlob, ensurePhotos, esc, on, removeWithUndo, sources } from './state';
+import { S, buttons, commit, emit, downloadBlob, ensurePhotos, esc, on, removeWithUndo, sources, tune } from './state';
 import { busy, downloadPng, ready } from './downloads';
 import { thumb } from './thumbs';
-import * as store from '../../lib/botones/store';
 import { cricutMatrix, cutMatrix, sheetMatrix } from '../../lib/calibracion/ajuste';
 import { calibration } from '../../lib/calibracion/guardado';
 import { showCalibration } from './calibracion';
@@ -67,8 +66,7 @@ function draw() {
     const setQty = (n: number) => {
       x.qty = Math.max(0, Math.min(240, Math.round(n) || 0));
       input.value = String(x.qty);
-      if (x.id === S.d.id) commit(`qty:${x.id}`);
-      else { x.updated = Date.now(); void store.putDesign(x); }
+      tune(x, `qty:${x.id}`, { qty: x.qty });
       sheet();
     };
     input.addEventListener('input', () => setQty(Number(input.value)));

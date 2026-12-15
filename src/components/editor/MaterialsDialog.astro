@@ -1,0 +1,39 @@
+---
+// «Lo que necesitas»: copias, materiales y herramientas del proyecto abierto. Lo llena scripts/botones/materials.ts.
+import { ROLLS } from '../../lib/productos/materiales';
+---
+
+<dialog class="dialogo necesitas" data-materials aria-labelledby="nec-t">
+  <form method="dialog" class="dialogo-cabeza">
+    <h2 id="nec-t">Lo que necesitas</h2>
+    <button class="icono" value="cancel" aria-label="Cerrar"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+  </form>
+  <div class="necesitas-cuerpo">
+    <p class="necesitas-proyecto" data-materials-name></p>
+    <section aria-labelledby="nec-copias">
+      <h3 id="nec-copias">Cuántos vas a hacer</h3>
+      <ul class="necesitas-piezas" role="list" data-materials-pieces></ul>
+    </section>
+    <section aria-labelledby="nec-lista">
+      <div class="necesitas-titulo">
+        <h3 id="nec-lista">Marca lo que ya tienes</h3>
+        <label data-materials-roll-row>Rollo de <select data-materials-roll>{Object.entries(ROLLS).map(([id, r]) => <option value={id}>{r.label}</option>)}</select></label>
+      </div>
+      <p class="nota" data-materials-busy role="status"></p>
+      <div data-materials-list></div>
+      <form class="necesitas-extra" data-materials-add>
+        <input type="text" name="algo" maxlength="80" autocomplete="off" placeholder="Globos, bolsas, cinta…" aria-label="Agregar algo a la lista" />
+        <button class="boton chico secundario" type="submit">Agregar</button>
+      </form>
+    </section>
+    <section aria-labelledby="nec-mano">
+      <h3 id="nec-mano">Ten a la mano</h3>
+      <p data-materials-tools></p>
+    </section>
+  </div>
+  <div class="necesitas-pie">
+    <p data-materials-tally role="status"></p>
+    <button class="boton acento" type="button" data-materials-send>Enviar</button>
+    <button class="boton secundario" type="button" data-materials-copy>Copiar lo que falta</button>
+  </div>
+</dialog>

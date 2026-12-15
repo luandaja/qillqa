@@ -3,6 +3,7 @@ import '../../styles/editor-productos.css';
 import Base from '../../layouts/Base.astro';
 import Fonts from '../../components/editor/Fonts.astro';
 import Calibracion from '../../components/editor/Calibracion.astro';
+import MaterialsDialog from '../../components/editor/MaterialsDialog.astro';
 import MakeDialog from '../../components/editor/MakeDialog.astro';
 import SurfaceMenu from '../../components/editor/SurfaceMenu.astro';
 import { VERSION } from '../../lib/version';
@@ -220,6 +221,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
       </div>
       <div class="imprimir-ajustes">
         <p class="cuenta" data-print-tally></p>
+        <button class="enlace" type="button" data-needs>Lo que necesitas</button>
         <h3>Copias</h3>
         <p class="nota" data-print-empty>No hay botones con esta forma.</p>
         <ul class="copias" role="list" data-print-list></ul>
@@ -248,6 +250,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
 
   <!-- cortar un producto -->
   <MakeDialog />
+  <MaterialsDialog />
 
   <!-- créditos de los assets -->
   <dialog class="dialogo creditos" data-credits-dialog aria-labelledby="cred-t">

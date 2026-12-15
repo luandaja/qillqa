@@ -13,6 +13,7 @@ import { openMake } from './make';
 import { downloadPng } from './downloads';
 import './preview';
 import './pieces';
+import './materials';
 import { arrival, forgetArrival } from './arrive';
 import { isButton } from '../../lib/productos/superficies';
 import { backfillThumbs } from './thumbs';

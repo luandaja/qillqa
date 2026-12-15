@@ -9,7 +9,7 @@ const CRICUT: Record<TechId, string> = {
   textil: '«Everyday Iron-On», con espejo y lo brillante hacia el tapete.',
   impreso: 'No se corta: manda el PNG a imprimir (DTF) o a sublimar.',
   vinil: '«Premium Vinyl – Permanent», sin espejo.',
-  exterior: '«Premium Vinyl – Permanent», sin espejo. Más de 30 cm de largo: tapete de 12 × 24 in o vinil para cortar sin tapete.',
+  exterior: '«Premium Vinyl – Permanent», sin espejo. Más de 29 cm: tapete de 12 × 24 in. Más de 59 cm: vinil para cortar sin tapete, o en dos partes.',
 };
 
 type Where = Record<string, string>;
@@ -25,21 +25,36 @@ const PLACE: Record<ProductId, Where> = {
     nombre: 'En vertical, a un cuarto de vuelta del asa.',
   },
   auto: {
-    banda: 'Arriba de la luneta, por fuera, sin tapar la vista del espejo ni la tercera luz de freno.',
-    esquina: 'Abajo a la derecha de la luneta, lejos del limpiaparabrisas.',
+    banda: 'Arriba de la luneta, por fuera, sin tapar la vista del espejo ni la tercera luz de freno. Las normas peruanas restringen pegatinas en las lunas: confírmalo antes.',
+    esquina: 'Abajo a la derecha de la luneta, por fuera y lejos del limpiaparabrisas. Las normas peruanas restringen pegatinas en las lunas: confírmalo antes.',
     parachoques: 'En la parte lisa y pintada, no sobre plástico texturado.',
   },
 };
 
+/** Prepararlo y plancharlo con vinil textil. Los tiempos son de las guías de Cricut y Siser; manda la ficha del vinil. */
 const IRON: Partial<Record<ProductId, string[]>> = {
-  polo: ['Plancha el polo 5 segundos para quitarle la humedad.', 'Presiona a ≈ 155 °C por 30 segundos, firme. Si hay un segundo color, 10 segundos más.'],
-  gorro: ['Rellena el gorro con una toalla para que quede firme y fija el diseño con cinta térmica.', 'Presiona a ≈ 150 °C por 15 segundos, meciendo de lado a lado.'],
+  polo: [
+    'Plancha el polo 5 segundos para quitarle la humedad.',
+    'Presiona firme: EasyPress, ≈ 155 °C por 30 segundos; plancha transfer, 150 °C por 10 a 15. La ficha de tu vinil manda.',
+    'Si hay un segundo color, fija el primero solo 2 segundos, pela, pon el otro y presiona completo.',
+  ],
+  gorro: [
+    'Saca la banda interior, rellena el gorro con una horma o una toalla apretada y fija el diseño con cinta térmica.',
+    'Plancha para gorros: nivel medio, 60 segundos, en movimiento y sin tocar la visera. Plancha plana pequeña: ≈ 150 °C por 15 segundos en cada parte.',
+  ],
 };
+const WASH = 'Espera 24 horas y lávalo al revés, en agua fría, sin lejía ni suavizante.';
 const STEPS: Record<TechId, (p: ProductId) => string[]> = {
-  textil: (p) => ['Corta en espejo y retira el vinil que sobra, sin sacar el plástico.', ...(IRON[p] ?? []), 'Deja entibiar y pela el plástico; si se levanta, presiona 5 segundos más.', 'Espera 24 horas y lávalo al revés, en agua fría.'],
-  impreso: (p) => ['Descarga el PNG: sale sin fondo y a 300 dpi, del tamaño exacto.', 'Mándalo a imprimir en DTF, o en sublimación si la tela es poliéster claro.', ...(IRON[p] ?? []), 'Espera 24 horas y lávalo al revés, en agua fría.'],
-  vinil: () => ['Limpia con alcohol isopropílico y deja secar.', 'Retira el vinil que sobra y pasa la cinta de transferencia con la espátula.', 'Pega desde el centro hacia los lados. En la curva, haz cortes pequeños en la cinta.', 'Quita la cinta casi plana y espera 72 horas antes de lavarlo, siempre a mano.'],
-  exterior: () => ['Limpia con alcohol. Pega entre 10 y 30 °C, sin sol directo.', 'Fija el centro con cinta de pintor, levanta una mitad, pela y pega. Después la otra.', 'Pasa la espátula del centro hacia afuera.', 'Quita la cinta casi plana y no laves el auto por 48 horas.'],
+  textil: (p) => ['Corta en espejo y retira el vinil que sobra, sin sacar el plástico.', ...(IRON[p] ?? []), 'Pela el plástico tibio o frío, según tu vinil; si se levanta, presiona 5 segundos más.', WASH],
+  impreso: (p) => [
+    'Descarga el PNG: sale sin fondo y a 300 dpi, del tamaño exacto.',
+    'Mándalo a imprimir en DTF, o en sublimación si la tela es poliéster claro. Para sublimar se imprime en espejo: pídeselo a la imprenta.',
+    ...(p === 'gorro' ? [IRON.gorro![0]] : []),
+    'DTF: ≈ 160 °C por 10 a 15 segundos. Sublimación: 180 a 200 °C por 45 a 60 segundos, con papel protector. Confírmalo con quien imprime, y si se pela en frío o en caliente.',
+    WASH,
+  ],
+  vinil: () => ['Limpia con alcohol isopropílico y deja secar.', 'Retira el vinil que sobra y pasa la cinta de transferencia con la espátula.', 'Levanta la cinta con el diseño, separando el papel a 45°.', 'Pega desde el centro hacia los lados, lejos del borde donde se toma. En la curva, haz cortes pequeños en la cinta.', 'Quita la cinta casi plana y espera 72 horas antes de lavarlo, siempre a mano.'],
+  exterior: () => ['Limpia con alcohol. Pega desde los 10 °C, sin sol directo.', 'Retira el vinil que sobra y cubre el diseño con cinta de transferencia.', 'Fija el centro con cinta de pintor, levanta una mitad, pela y pega. Después la otra.', 'Pasa la espátula del centro hacia afuera.', 'Quita la cinta casi plana y no laves el auto por 48 horas.'],
 };
 
 export function guideFor({ product, zoneId, size, zone }: Area, tech: TechId): Guide {

@@ -134,6 +134,15 @@ function persist() {
   if (wasDraft) emit('library');
 }
 
+/** Cambia un dato de una pieza, esté abierta o no (copias, respaldo), y la guarda. */
+export function tune(d: Design, group: string, change: Partial<Pick<Design, 'qty' | 'back'>>) {
+  Object.assign(d, change);
+  if (d.id === S.d.id) return commit(group);
+  if (d.draft) persist(); // guarda el proyecto entero
+  d.updated = Date.now();
+  void keep(d);
+}
+
 export function open(id: string) {
   const found = S.designs.find((x) => x.id === id);
   if (!found) return;

@@ -52,7 +52,7 @@ dlg.addEventListener('click', (e) => {
 });
 
 const canvas = (width: number, height: number) => Object.assign(document.createElement('canvas'), { width, height });
-const inksOf = (d: Design, detail?: number) => separate(d, canvas, flatSources, detail);
+export const inksOf = (d: Design, detail?: number) => separate(d, canvas, flatSources, detail);
 
 /** Cuántas pasadas de corte son y de qué color (con pocos píxeles: aquí no importa el trazo). */
 function drawInks() {

@@ -185,6 +185,8 @@ export interface Design {
   base?: string;
   /** Con qué se hace, si no es la técnica de siempre del producto. */
   tech?: TechId;
+  /** Con qué se arma un botón. Si no está, lo dice su nombre. */
+  back?: 'alfiler' | 'iman';
   /** Cómo era de botón, mientras es un producto: al volver se le devuelve tal cual (`reshape`). */
   button?: ButtonSelf;
   /** Piezas de un mismo proyecto (set, pareja): se abren juntas. */
