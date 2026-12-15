@@ -1086,9 +1086,10 @@ const scratch = () => (scratchCtx ??= document.createElement('canvas').getContex
 /** Ancho de cada letra en mm (medido a 100×: el canvas redondea las fuentes chicas). */
 function advances(l: TextLayer, line: string) {
   const ctx = scratch();
-  ctx.font = fontOf(l, l.size * 100);
+  // siempre al mismo tamaño: pasado cierto límite el navegador recorta la letra y la mide de menos
+  ctx.font = fontOf(l, 1000);
   ctx.letterSpacing = '0px';
-  return Array.from(line).map((ch) => ({ ch, w: ctx.measureText(ch).width / 100 + l.spacing }));
+  return Array.from(line).map((ch) => ({ ch, w: (ctx.measureText(ch).width * l.size) / 1000 + l.spacing }));
 }
 
 /** Dónde va cada letra de una línea curvada: centro de la letra y giro. */
@@ -1111,7 +1112,11 @@ export function fitted(l: TextLayer): TextLayer {
   if (!l.maxW) return l;
   const w = Math.max(0.1, ...l.text.split('\n').map((t) => advances(l, t).reduce((sum, c) => sum + c.w, 0) - l.spacing));
   const k = l.maxW / w;
-  return k >= 1 ? l : { ...l, size: l.size * k, spacing: l.spacing * k, outline: l.outline * k };
+  if (k >= 1) return l;
+  return {
+    ...l, size: l.size * k, spacing: l.spacing * k, outline: l.outline * k, shadow: l.shadow * k,
+    ...(l.shadowX !== undefined ? { shadowX: l.shadowX * k } : {}), ...(l.shadowY !== undefined ? { shadowY: l.shadowY * k } : {}), ...(l.shadowBlur !== undefined ? { shadowBlur: l.shadowBlur * k } : {}),
+  };
 }
 
 function paintText(ctx: CanvasRenderingContext2D, raw: TextLayer) {

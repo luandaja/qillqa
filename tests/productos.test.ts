@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { createCanvas } from '@napi-rs/canvas';
 import { SHAPES, type ShapeId } from '../src/lib/botones/config';
 import { framesFit } from '../src/lib/botones/frames';
-import { layerBox, newDesign, newImage, newShape, newText, type Design, type Sources, type TextLayer } from '../src/lib/botones/model';
+import { fitted, layerBox, newDesign, newImage, newShape, newText, type Design, type Sources, type TextLayer } from '../src/lib/botones/model';
 import { reshape } from '../src/lib/botones/reshape';
 import { decodeDesigns, encodeDesigns } from '../src/lib/botones/share';
 import { drawing } from '../src/lib/botones/templates/kit';
@@ -171,4 +171,11 @@ test('cada zona tiene su escena completa: malla, capas e imágenes', () => {
     for (const m of meshes) assert.ok(m.points.length > 0 && m.points.flat(9).length === m.grid[0] * m.grid[1] * 2, `${id}: ${m.points.flat(9).length} con malla ${m.grid}`);
     for (const c of s.capas) assert.ok(existsSync(join(root, `public/mockups/${id}/${c}.webp`)), `${id}/${c}`);
   }
+});
+
+test('un nombre largo entra en su ancho aunque la letra sea enorme, con su sombra en proporción', () => {
+  const l = { ...newText('MAXIMILIANO'), font: 'Anton', size: 108, maxW: 99, shadowX: 4, shadowY: 4 };
+  const small = fitted(l);
+  assert.ok(Math.abs(layerBox(l).w - 99) < 2, `${layerBox(l).w}`);
+  assert.ok(Math.abs(small.shadowX! / small.size - 4 / 108) < 1e-9);
 });
