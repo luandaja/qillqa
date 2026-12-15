@@ -911,6 +911,10 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   /* la medida cede su lugar antes que los botones */
   @media (max-width: 1600px) { .medida { display: none; } }
   @media (max-width: 1100px) { .nombre input { width: 8rem; } }
+  /* en ventanas medianas el zoom queda en la rueda, el teclado y el «%»: así «Imprimir» siempre entra */
+  @media (max-width: 1180px) { .arriba [data-zoom-out], .arriba [data-zoom-in], .arriba .zoom .separa { display: none; } }
+  @media (max-width: 1060px) { .nombre input { width: 6rem; } }
+  @media (max-width: 1000px) { .arriba .zoom { display: none; } }
 
   /* pantallas angostas: lienzo arriba, paneles abajo */
   @media (max-width: 900px) {

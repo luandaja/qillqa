@@ -39,7 +39,7 @@ const kinds = [['boton', 'Botón o imán'], ...Object.values(PRODUCTS).map((p) =
         {p.sizes.map((s) => (
           <label class="forma-op">
             <input type="radio" name="forma" value={`${p.id}:${s.id}`} />
-            <span class="forma-texto"><b>{s.label}</b><small>{cmBox(Object.values(s.zones)[0])}</small></span>
+            <span class="forma-texto"><b>{s.label}</b><small>{p.contour ? 'más el borde' : cmBox(Object.values(s.zones)[0])}</small></span>
           </label>
         ))}
       </fieldset>

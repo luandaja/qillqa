@@ -2,6 +2,7 @@
 import { EDGE, baseOf, edgeOf, techOf, type Design, type TextLayer } from '../../lib/botones/model';
 import { TECHS } from '../../lib/productos/catalogo';
 import { areaIn, areaOf } from '../../lib/productos/superficies';
+import { keepReadable } from '../../lib/botones/reshape';
 import { cutSize, outlineOf } from '../../lib/botones/pieza';
 import { S, sources } from './state';
 import { nameOf } from './ops';
@@ -12,6 +13,12 @@ const asDesign = (t: Record<string, unknown>) => t as unknown as Design;
 const swatch = (c: string) => `<span class="color-producto" style="--c:${c}"></span>`;
 
 /** Solo para productos: en un botón todo esto se elige arriba, en «Producto y medida». */
+/** En un sticker el texto suele ir directo sobre el borde: si deja de leerse con el color nuevo, cambia de tinta. */
+const putBase = (_d: unknown, v: string) => {
+  S.d.base = v;
+  if (areaOf(S.d.shape)?.product.contour) keepReadable(S.d);
+};
+
 export function productGroup(): Group | undefined {
   const area = areaOf(S.d.shape);
   if (!area) return;
@@ -28,15 +35,15 @@ export function productGroup(): Group | undefined {
     { t: 'range', k: 'edge', label: 'Ancho del borde', min: 0, max: () => EDGE.max, step: 0.1, unit: 'mm', when: () => Boolean(product.contour), get: (d) => edgeOf(asDesign(d)) },
     {
       t: 'choice', look: 'thumbs', k: 'base', label: product.colorLabel, cols: 4, options: product.colors.map(([hex, label]) => [hex, label]),
-      art: swatch, get: (d) => baseOf(asDesign(d)),
+      art: swatch, get: (d) => baseOf(asDesign(d)), put: putBase,
     },
-    { t: 'color', k: 'base', label: 'Otro color', in: 'Otro color', get: (d) => baseOf(asDesign(d)) },
+    { t: 'color', k: 'base', label: 'Otro color', in: 'Otro color', get: (d) => baseOf(asDesign(d)), put: putBase },
     {
       t: 'choice', look: 'segment', k: 'tech', label: 'Cómo se hace', options: product.techs.map((t) => [t, TECHS[t].short]),
       when: () => product.techs.length > 1, get: (d) => techOf(asDesign(d)),
     },
   ];
-  if (product.contour) fields.push({ t: 'info', k: 'corte', label: 'Queda de', get: cutLabel });
+  if (product.contour) fields.push({ t: 'info', k: 'corte', label: 'Mide', get: cutLabel });
   return { title: product.contour ? 'Corte' : 'Producto', fields };
 }
 

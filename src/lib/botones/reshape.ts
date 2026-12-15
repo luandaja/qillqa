@@ -75,7 +75,7 @@ function settleGround(d: Design, from: SurfaceId) {
   keepReadable(d);
 }
 /** Un texto que cae directo sobre el fondo nuevo y casi no se distingue pasa a la tinta que sí se lee. */
-function keepReadable(d: Design, only: (l: TextLayer) => boolean = () => true) {
+export function keepReadable(d: Design, only: (l: TextLayer) => boolean = () => true) {
   const ground = norm(groundOf(d));
   if (d.bg.kind === 'pattern' || d.bg.kind === 'gradient' || !isHex(ground)) return;
   d.layers.forEach((l, i) => {

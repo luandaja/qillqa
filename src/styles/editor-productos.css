@@ -1,7 +1,7 @@
 /* Editor · lo que suman los productos: menú de producto, vista «en el producto», piezas del proyecto y «Cortar». */
 
 /* menú de producto y medida */
-.productos { border: 0; margin: 0 0 var(--s2); padding: 0 0 var(--s2); display: grid; grid-template-columns: repeat(auto-fit, minmax(58px, 1fr)); gap: 2px; border-bottom: 1px solid var(--paper-2); }
+.productos { border: 0; margin: 0 0 var(--s2); padding: 0 0 var(--s2); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; border-bottom: 1px solid var(--paper-2); }
 .productos legend, .formas.tallas legend { text-transform: none; letter-spacing: 0; padding: 4px 8px 8px; font-size: 0.82rem; font-weight: 700; color: var(--muted); }
 .producto-op { position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 2px; border-radius: 8px; font-size: 0.74rem; font-weight: 600; line-height: 1.15; text-align: center; cursor: pointer; }
 .producto-op input { position: absolute; opacity: 0; pointer-events: none; }
@@ -147,3 +147,8 @@ canvas.suelto { object-fit: contain; border-radius: 0; box-shadow: none; filter:
 .imprimir [data-for][hidden] { display: none; }
 .imprimir .revision:empty { display: none; }
 .imprimir ol.mas-cuerpo { margin: 0; padding-left: 1.3rem; }
+/* en el teléfono las formas van en su propia fila y la × se queda junto al título */
+@media (max-width: 600px) {
+  .imprimir .dialogo-cabeza { justify-content: space-between; }
+  .imprimir .dialogo-cabeza > fieldset { order: 1; flex-basis: 100%; }
+}

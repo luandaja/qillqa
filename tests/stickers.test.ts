@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { newDesign, newShape, newText, type Design, type Sources } from '../src/lib/botones/model';
 import { isSticker, outlineOf, stickerCanvas } from '../src/lib/botones/pieza';
 import { A4, cutouts, pack, sheetsFor, stickersSvg } from '../src/lib/botones/plancha';
-import { reshape } from '../src/lib/botones/reshape';
+import { keepReadable, reshape } from '../src/lib/botones/reshape';
 import { decodeDesigns, encodeDesigns } from '../src/lib/botones/share';
 import { fitsOf, fromTemplate, isAreaTemplate } from '../src/lib/botones/templates/engine';
 import { areaOfLoop } from '../src/lib/corte/trazo';
@@ -92,4 +92,12 @@ test('las plantillas de sticker salen de una sola pieza en todos sus tamaños, c
 test('lo que se compra: hojas adhesivas, no «3 stickers»', () => {
   const one = sticker([newShape('circle', 30)], { qty: 40 }), text = needsOf([{ design: one, inks: [], art: [34, 34] }], 30).buy.flatMap((g) => g.lines.map((l) => l.text));
   assert.deepEqual(text, ['Papel o vinil adhesivo imprimible, A4: 2 hojas']);
+});
+
+test('con un borde del color del texto, el texto cambia de tinta para leerse; lo que va sobre una figura no', () => {
+  const d = sticker([{ ...newText('HOLA'), color: '#18211d' }, { ...newShape('rect', 50), y: 30 }, { ...newText('ABAJO'), color: '#161616', y: 30 }], { base: '#161616' });
+  keepReadable(d);
+  const inks = d.layers.filter((l) => l.type === 'text').map((l) => l.color);
+  assert.notEqual(inks[0], '#18211d');
+  assert.equal(inks[1], '#161616');
 });
