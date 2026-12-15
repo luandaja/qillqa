@@ -112,24 +112,37 @@ export const redo = () => travel(redoStack, undoStack);
 /** Ganchos de otros módulos (miniaturas): se llaman después de guardar. */
 export const hooks = { saved: (_d: Design) => {} };
 
+/** Las piezas de su proyecto (o él solo), en orden. */
+export const mates = (d: Design) => {
+  const id = d.project?.id;
+  return id ? S.designs.filter((x) => x.project?.id === id && !x.template).sort((a, b) => a.project!.at - b.project!.at) : [d];
+};
+
+const NO_ROOM = 'Este navegador no deja guardar: descarga o comparte el diseño antes de cerrar.';
+const keep = (d: Design) => store.putDesign(d).then(() => hooks.saved(d), () => toast(NO_ROOM));
+
 let saveTimer = 0;
-/** Guarda el diseño abierto. El primer cambio convierte el borrador en un diseño de «Mis diseños». */
+/** Guarda el diseño abierto. El primer cambio convierte el borrador (y su proyecto entero) en diseños de «Mis diseños». */
 function persist() {
   S.d.updated = Date.now();
   const wasDraft = Boolean(S.d.draft);
   delete S.d.draft;
   clearTimeout(saveTimer);
   const snapshot = S.d;
-  saveTimer = window.setTimeout(() => { void store.putDesign(snapshot).then(() => hooks.saved(snapshot)); emit('library'); }, 300);
+  for (const x of mates(S.d)) if (x.draft) { delete x.draft; void keep(x); }
+  saveTimer = window.setTimeout(() => { void keep(snapshot); emit('library'); }, 300);
   if (wasDraft) emit('library');
 }
 
 export function open(id: string) {
   const found = S.designs.find((x) => x.id === id);
   if (!found) return;
-  // un borrador que se deja sin tocar desaparece
+  // un borrador que se deja sin tocar desaparece; un proyecto, recién al salir de todas sus piezas
   const prev = S.d as Design | undefined;
-  if (prev?.draft && prev.id !== id) S.designs = S.designs.filter((x) => x !== prev);
+  if (prev?.draft && prev.id !== id) {
+    const left = mates(prev);
+    if (!left.includes(found)) S.designs = S.designs.filter((x) => !left.includes(x));
+  }
   S.d = upgrade(found);
   S.sel = null;
   S.many = [];
@@ -150,7 +163,7 @@ export function open(id: string) {
 export async function addDesign(d: Design, openIt = true, draft = false) {
   if (draft) d.draft = true;
   S.designs.push(d);
-  if (!draft) await store.putDesign(d).then(() => hooks.saved(d), () => toast('Este navegador no deja guardar: descarga o comparte el diseño antes de cerrar.'));
+  if (!draft) await keep(d);
   if (openIt) open(d.id);
   else emit('library');
 }
@@ -194,14 +207,12 @@ export async function removeWithUndo(ids: string[], what: string) {
 /** Lo que trae el enlace: una plantilla, un producto en blanco o las piezas de un proyecto. */
 export interface Arrival {
   designs: Design[];
-  /** Un diseño suelto se abre como borrador; las piezas de un proyecto se guardan de una vez. */
-  draft: boolean;
   /** El proyecto de fábrica. */
   project?: string;
 }
-/** Agrega lo que trajo el enlace y abre lo primero. */
-export async function receive({ designs, draft }: Arrival) {
-  for (const d of designs) await addDesign(d, false, draft);
+/** Agrega lo que trajo el enlace, como borrador (mirar no guarda), y abre lo primero. */
+export async function receive({ designs }: Arrival) {
+  for (const d of designs) await addDesign(d, false, true);
   open(designs[0].id);
 }
 

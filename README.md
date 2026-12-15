@@ -52,7 +52,7 @@ El mismo editor de los botones (capas, textos, fuentes, formas, paletas, grupos,
 
 ## Proyectos
 
-**https://luandaja.github.io/qillqa/proyectos/** · todas las plantillas por ocasión y por producto, con los **sets, parejas y familias**: piezas que se completan entre sí. Abrir uno crea todas sus piezas en el editor, con sus capas, y una tira arriba del lienzo para pasar de una a otra. Volver a abrirlo retoma las tuyas («Crear otro» hace una copia nueva).
+**https://luandaja.github.io/qillqa/proyectos/** · todas las plantillas por ocasión y por producto, con los **sets, parejas y familias**: piezas que se completan entre sí. Abrir uno trae todas sus piezas al editor, con sus capas (se guardan con el primer cambio), y una tira arriba del lienzo para pasar de una a otra. Volver a abrirlo retoma las tuyas («Crear otro» hace una copia nueva).
 
 Código: catálogo de productos, medidas y colores en `src/lib/productos/catalogo.ts`; corte en `src/lib/corte/`; vista en el producto en `src/lib/mockups/`. Plantillas de productos, **una por archivo**, en `src/lib/proyectos/plantillas/<carpeta>/`; proyectos en `src/lib/proyectos/colecciones/`. Las imágenes de los productos son propias: se calculan con `node generadores/mockups/render.mjs <escena>` (ver `generadores/mockups/README.md`).
 

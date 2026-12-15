@@ -2,20 +2,16 @@
 import { areaOf, shapeOf, surfaceClass } from '../../lib/productos/superficies';
 import { hasScene } from '../../lib/mockups/producto';
 import type { Design } from '../../lib/botones/model';
-import { S, ensureFonts, ensurePhotos, esc, on, open } from './state';
+import { S, ensureFonts, ensurePhotos, esc, mates, on, open } from './state';
 import { productThumb, thumb } from './thumbs';
 
 const strip = document.querySelector<HTMLElement>('[data-pieces]')!;
-const pieces = () => {
-  const id = S.d.project?.id;
-  return id ? S.designs.filter((x) => x.project?.id === id && !x.template).sort((a, b) => a.project!.at - b.project!.at) : [];
-};
 /** Cambia cuando hay que volver a dibujar las miniaturas. */
 const keyOf = (list: Design[]) => list.map((x) => `${x.id}:${x.updated}`).join();
 let shown = '';
 
 function draw() {
-  const list = pieces(), key = keyOf(list);
+  const list = mates(S.d), key = keyOf(list);
   strip.hidden = list.length < 2;
   if (key !== shown) { shown = key; build(list); }
   strip.querySelectorAll<HTMLElement>('[data-piece]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.piece === S.d.id)));

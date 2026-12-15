@@ -21,8 +21,8 @@ export function arrival(): Arrival | undefined {
   const [template, size, project, product] = KEYS.map(get);
 
   const p = project ? projectById(project) : undefined;
-  if (p) return { designs: openProject(p, templateById), draft: false, project: p.id };
+  if (p) return { designs: openProject(p, templateById), project: p.id };
   const t = template ? templateById(template) : undefined;
-  if (t) return { designs: [openPiece(t, { on: isSurface(size) && fitsIn(t, size) ? size : homeOf(t) })], draft: true };
-  if (PRODUCT_IDS.includes(product as ProductId)) return { designs: [newDesign(areaIn(product as ProductId))], draft: true };
+  if (t) return { designs: [openPiece(t, { on: isSurface(size) && fitsIn(t, size) ? size : homeOf(t) })] };
+  if (PRODUCT_IDS.includes(product as ProductId)) return { designs: [newDesign(areaIn(product as ProductId))] };
 }

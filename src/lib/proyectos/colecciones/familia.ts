@@ -1,0 +1,59 @@
+import type { Project } from '../proyecto';
+
+export default [
+  {
+    id: 'fam-set-parrillero', name: 'Maestro parrillero', occasion: 'Día del Padre', kind: 'set',
+    about: 'La llama con espátula y tenedor en botón, imán, polo y tomatodo: el kit del rey de la parrilla dominguera.',
+    pieces: [
+      { template: 'fam-boton-parrilla', label: 'Botón' },
+      { template: 'fam-boton-parrilla', label: 'Imán de refri', on: 'square' },
+      { template: 'fam-polo-parrilla', label: 'Polo', on: 'polo:l:frente' },
+      { template: 'fam-tomatodo-parrilla', label: 'Tomatodo' },
+    ],
+  },
+  {
+    id: 'fam-pareja-jefe', name: 'El jefe y el que manda', occasion: 'Día del Padre', kind: 'pareja',
+    about: 'Papá dice que es el jefe; su hijo o hija le responde, con corona torcida y letra a mano.',
+    pieces: [
+      { template: 'fam-polo-jefe', label: 'Para papá', on: 'polo:l:frente' },
+      { template: 'fam-polo-manda', label: 'Para el peque', on: 'polo:n8:frente' },
+    ],
+  },
+  {
+    id: 'fam-pareja-tayta', name: 'Tayta y wawa', occasion: 'Día del Padre', kind: 'pareja',
+    about: 'El mismo Inti bigotón en el pecho: «tayta» para papá y «wawa» para su pequeño.',
+    pieces: [
+      { template: 'fam-polo-tayta', label: 'Tayta' },
+      { template: 'fam-polo-tayta', label: 'Wawa', on: 'polo:n8:pecho', texts: { Palabra: 'WAWA' } },
+      { template: 'fam-boton-tayta', label: 'Botón para el día' },
+    ],
+  },
+  {
+    id: 'fam-set-perro', name: 'Mi perro en todo', occasion: 'Mascotas', kind: 'set',
+    about: 'El mismo perro de oreja caída y parche, con su nombre, en botón, imán, polo y tomatodo.',
+    pieces: [
+      { template: 'fam-boton-perro', label: 'Botón' },
+      { template: 'fam-boton-perro', label: 'Imán de refri', on: 'square' },
+      { template: 'fam-polo-perro', label: 'Polo' },
+      { template: 'fam-tomatodo-perro', label: 'Tomatodo' },
+    ],
+  },
+  {
+    id: 'fam-grupo-manada', name: 'La manada', occasion: 'Mascotas', kind: 'familia',
+    about: 'Un polo para cada uno de la casa con la misma huella, y un botón para el collar del perro.',
+    pieces: [
+      { template: 'fam-polo-manada', label: 'Papá', on: 'polo:l:pecho' },
+      { template: 'fam-polo-manada', label: 'Mamá', on: 'polo:s:pecho', texts: { Quién: 'MAMÁ' } },
+      { template: 'fam-polo-manada', label: 'Hijo', on: 'polo:n12:pecho', texts: { Quién: 'CACHORRO' } },
+      { template: 'fam-boton-perro', label: 'Para el collar', on: 'round37' },
+    ],
+  },
+  {
+    id: 'fam-pareja-humano', name: 'Mi humano y yo', occasion: 'Mascotas', kind: 'pareja',
+    about: 'El dueño lleva «papá de Toby» y Toby lleva su propia cara en el collar o la pañoleta.',
+    pieces: [
+      { template: 'fam-boton-papade', label: 'Para el dueño', texts: { Nombre: 'Toby' } },
+      { template: 'fam-boton-perro', label: 'Para Toby', on: 'round37' },
+    ],
+  },
+] satisfies Project[];

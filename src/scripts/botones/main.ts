@@ -139,9 +139,10 @@ document.addEventListener('keydown', (e) => {
 startPanels();
 const came = arrival();
 void boot(() => newDesign(), came).then((again) => {
-  // un proyecto ya quedó guardado; un borrador conserva su dirección hasta el primer cambio, así recargar no lo pierde
-  if (came?.project) forgetArrival();
-  else on(['change', 'open'], () => { if (!S.d.draft) forgetArrival(); });
+  // un borrador conserva su dirección hasta el primer cambio: recargar no lo pierde
+  const settle = () => { if (!S.d.draft || !came?.designs.some((d) => d.id === S.d.id)) forgetArrival(); };
+  settle();
+  on(['change', 'open'], settle);
   if (again) toast('Ya tenías este proyecto: se abrió el tuyo.', () => void receive(came!), 'Crear otro');
   say('Listo.');
   receiveFromHash();
