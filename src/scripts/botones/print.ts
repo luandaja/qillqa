@@ -7,8 +7,8 @@ import { fitted, paint, type Design } from '../../lib/botones/model';
 import { isSticker, outlineOf } from '../../lib/botones/pieza';
 import { cutouts, drawStickers, imagesFor, sheetsFor, stickersCut, stickersPdf, stickersPng } from '../../lib/botones/plancha';
 import { cricutDownload, cutDownload, drawSheet, perCricut, perSheet, sheetsOf, sheetsPdf, type Press, type Stamp } from '../../lib/botones/sheet';
-import { S, buttons, commit, emit, downloadBlob, ensurePhotos, esc, on, removeWithUndo, sources, tune } from './state';
-import { busy, downloadPng, ready } from './downloads';
+import { S, buttons, commit, emit, downloadBlob, ensurePhotos, esc, on, sources, toast, tune } from './state';
+import { busy, ready } from './downloads';
 import { aspectOf } from './ops';
 import { thumb } from './thumbs';
 import { cricutMatrix, cutMatrix, sheetMatrix } from '../../lib/calibracion/ajuste';
@@ -61,7 +61,8 @@ function draw() {
   const all = ofKind();
   const list = $('[data-print-list]', dlg);
   list.innerHTML = '';
-  for (const x of all.sort((a, b) => b.updated - a.updated)) {
+  // primero el que está abierto: es el que se vino a imprimir
+  for (const x of all.sort((a, b) => Number(b === S.d) - Number(a === S.d) || b.updated - a.updated)) {
     const li = document.createElement('li');
     li.className = 'copia';
     const pic = thumb(x, 40);
@@ -70,16 +71,23 @@ function draw() {
       <span class="paso"><button type="button" data-step="-1" aria-label="Una copia menos de ${esc(x.name)}">−</button>
       <input type="number" min="0" max="240" value="${x.qty}" inputmode="numeric" aria-label="Copias de ${esc(x.name)}" />
       <button type="button" data-step="1" aria-label="Una copia más de ${esc(x.name)}">+</button></span>
-      <button type="button" class="copia-quitar" data-remove aria-label="Borrar ${esc(x.name)}" title="Borrar"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5"/></svg></button>`;
-    li.querySelector('[data-remove]')!.addEventListener('click', () => void removeWithUndo([x.id], `«${x.name}»`));
+      <button type="button" class="copia-quitar" data-remove aria-label="Quitar ${esc(x.name)} de la hoja" title="Quitar de la hoja"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button>`;
     li.prepend(pic);
     const input = li.querySelector('input')!;
     const setQty = (n: number) => {
       x.qty = Math.max(0, Math.min(240, Math.round(n) || 0));
       input.value = String(x.qty);
       tune(x, `qty:${x.id}`, { qty: x.qty });
+      mark();
       sheet();
     };
+    // con 0 copias la fila se queda (se puede volver a sumar) pero se nota que no sale
+    const mark = () => {
+      li.classList.toggle('fuera', x.qty === 0);
+      li.querySelector<HTMLButtonElement>('[data-remove]')!.disabled = x.qty === 0;
+    };
+    mark();
+    li.querySelector('[data-remove]')!.addEventListener('click', () => { setQty(0); input.focus(); });
     input.addEventListener('input', () => setQty(Number(input.value)));
     li.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => b.addEventListener('click', () => setQty(x.qty + Number(b.dataset.step))));
     list.append(li);
@@ -122,6 +130,7 @@ function sheet() {
     $<HTMLButtonElement>('[data-page="-1"]', dlg).disabled = page === 0;
     $<HTMLButtonElement>('[data-page="1"]', dlg).disabled = page >= sheets - 1;
     dlg.querySelectorAll<HTMLButtonElement>('[data-pdf], [data-svg], [data-cricut]').forEach((b) => (b.disabled = !total));
+    $('[data-only]', dlg).hidden = kindOf(S.d) !== kind || !listOf().some((x) => x !== S.d);
     const missing = per && total % per ? per - (total % per) : 0;
     $('[data-fill-hint]', dlg).textContent = missing ? `Caben ${missing} más en la última hoja.` : '';
     $('[data-cricut-tally]', dlg).textContent = total
@@ -186,6 +195,17 @@ $('[data-fill]', dlg).addEventListener('click', () => {
   draw();
 });
 
+/** Deja en la hoja solo el diseño abierto; las copias de los demás vuelven con «Deshacer». */
+$('[data-only]', dlg).addEventListener('click', () => {
+  const others = listOf().filter((x) => x !== S.d).map((x) => ({ x, qty: x.qty }));
+  const set = (x: Design, qty: number) => { x.qty = qty; tune(x, `qty:${x.id}`, { qty }); };
+  others.forEach(({ x }) => set(x, 0));
+  if (!S.d.qty) set(S.d, 1);
+  page = 0;
+  draw();
+  toast(`Solo «${S.d.name}» en la hoja.`, () => { others.forEach(({ x, qty }) => set(x, qty)); draw(); });
+});
+
 /** Cuántas copias más entran sin pasar a otra hoja; si la última está llena, las de una hoja nueva. */
 function roomFor(d: Design) {
   const pages = (more: number) => sheetsFor(cutouts([...listOf().filter((x) => x !== d), { ...d, qty: d.qty + more }], sources)).length;
@@ -215,5 +235,3 @@ $('[data-cricut]', dlg).addEventListener('click', (e) => busy(e.currentTarget as
   const { name, blob } = await (kind === 'sticker' ? stickersPng(cutouts(list, sources, 'fine'), press, fileBase(), sources, fix) : cricutDownload(stampsOf(list), press, fileBase(), fix));
   downloadBlob(blob, name);
 }));
-
-$('[data-png]', dlg).addEventListener('click', (e) => busy(e.currentTarget as HTMLButtonElement, 'Creando…', downloadPng));

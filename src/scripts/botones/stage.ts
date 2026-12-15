@@ -23,6 +23,7 @@ let snapLines: { x?: number; y?: number } = {};
 let hover: string | null = null;
 
 const over = document.querySelector<HTMLElement>('[data-over]')!;
+const mini = document.querySelector<HTMLElement>('[data-mini]')!;
 /** Alto que ocupan arriba la tira de piezas y el selector de vista (0 si no hay): la pieza no queda debajo. */
 const covered = () => (over.offsetHeight ? over.offsetTop + over.offsetHeight : 0);
 
@@ -30,10 +31,21 @@ export function fit() {
   const sh = shape(), { side } = sh, [pw, ph] = extent(sh);
   const w = host.clientWidth, top = covered(), h = host.clientHeight - top;
   host.style.setProperty('--arriba', `${top}px`);
-  fitZoom = Math.max(0.2, Math.min(w / pw, h / ph) * 0.82);
+  const zoomIn = (bw: number, bh: number) => Math.max(0.2, Math.min(bw / pw, bh / ph) * 0.82);
+  // la miniatura «en el producto» ocupa la esquina de abajo a la derecha: si taparía la pieza, se le deja
+  // su franja (al costado o abajo, la que permita ver la pieza más grande)
+  let bw = w, bh = h;
+  fitZoom = zoomIn(w, h);
+  if (mini.offsetWidth) {
+    const left = mini.offsetLeft - 10, up = mini.offsetTop - 10 - top;
+    if ((w + pw * fitZoom) / 2 > left && (h + ph * fitZoom) / 2 > up) {
+      zoomIn(left, h) >= zoomIn(w, up) ? (bw = left) : (bh = up);
+      fitZoom = zoomIn(bw, bh);
+    }
+  }
   view.zoom = fitZoom;
-  view.ox = (w - side * view.zoom) / 2;
-  view.oy = top + (h - side * view.zoom) / 2;
+  view.ox = (bw - side * view.zoom) / 2;
+  view.oy = top + (bh - side * view.zoom) / 2;
   view.fitted = true;
   emit('view');
   render();

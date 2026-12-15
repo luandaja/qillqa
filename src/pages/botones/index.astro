@@ -57,6 +57,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         <button class="boton chico oscuro" type="button" data-more aria-haspopup="menu" aria-expanded="false" aria-controls="menu-mas">Más<Fragment set:html={ic('<path d="m6 8 4 4 4-4"/>')} /></button>
         <div class="menu" id="menu-mas" role="menu" aria-label="Más acciones" data-more-menu hidden>
           <button type="button" role="menuitem" tabindex="-1" data-more-act="template">Guardar como plantilla</button>
+          <button type="button" role="menuitem" tabindex="-1" data-more-act="share" class="solo-telefono">Compartir este diseño</button>
           <button type="button" role="menuitem" tabindex="-1" data-more-act="receive">Abrir código compartido…</button>
           <hr role="separator" />
           <button type="button" role="menuitem" tabindex="-1" data-more-act="png">Descargar PNG (300 dpi)</button>
@@ -66,11 +67,12 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
           <p class="menu-version mono" role="none">qillqa v{VERSION} · © {new Date().getFullYear()} luandaja</p>
         </div>
       </div>
-      <button class="boton chico oscuro compartir-boton" type="button" data-share-current title="Compartir este diseño (enlace o código)">Compartir</button>
+      <button class="boton chico oscuro compartir-boton" type="button" data-share-current aria-label="Compartir" title="Compartir este diseño (enlace o código)"><Fragment set:html={ic('<path d="M10 12.5V3M6.5 6 10 2.8 13.5 6M5.5 9H4.2v8h11.6V9h-1.3"/>')} /><span>Compartir</span></button>
       <button class="boton chico acento" type="button" data-open-print title="Imprimir (⌘P)">Imprimir</button>
     </header>
 
     <nav class="riel" data-rail aria-label="Paneles">
+      <button type="button" class="solo-telefono" data-tab="ajustes" aria-pressed="false"><Fragment set:html={i('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>')} /><span>Ajustes</span></button>
       {TABS.map((t) => t === '|'
         ? <span class="riel-separa" role="separator"></span>
         : <button type="button" data-tab={t[0]} aria-pressed="false" hidden={t[3]}><Fragment set:html={t[2]} /><span>{t[1]}</span></button>
@@ -83,9 +85,14 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
 
       <section data-panel="plantillas" hidden>
         <h2>Plantillas</h2>
+        <label class="buscar">
+          <span class="visually-hidden">Buscar plantillas</span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5"/><path d="m12.5 12.5 4 4"/></svg>
+          <input type="search" placeholder="Buscar plantillas…" autocomplete="off" spellcheck="false" data-template-search />
+        </label>
+        <div class="filtros desliza" data-template-occasions></div>
+        <details class="mas estilo-caja" data-template-style-box><summary data-template-style-now>Estilo: todos</summary><div class="filtros" data-template-styles></div></details>
         <p class="nota" data-templates-fit></p>
-        <p class="nota"><a href={base('proyectos/')}>Ver sets y parejas por ocasión</a></p>
-        <div class="filtros" data-template-styles></div>
         <div class="grupos" data-templates></div>
         <h3>Tus plantillas</h3>
         <p class="nota" data-own-empty>Guarda un diseño con «Guardar como plantilla» y aparece aquí.</p>
@@ -128,9 +135,9 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         <h2>Paletas</h2>
         <div data-palette-list>
           <div class="paleta-actual" data-palette-now></div>
-          <button type="button" class="boton chico subir" data-palette-new>Crear o importar paleta</button>
-          <p class="nota">Una paleta recolorea todo el diseño. Toca la misma otra vez para otra combinación; ⌘Z vuelve atrás.</p>
-          <div data-palette-groups></div>
+          <button type="button" class="boton chico secundario" data-palette-new>Crear o importar paleta</button>
+          <div class="filtros desliza" data-palette-groups></div>
+          <p class="nota">Toca otra vez la misma para ver otra combinación.</p>
           <ul class="tarjetas paletas" role="list" data-palettes></ul>
         </div>
         <form class="taller" data-maker hidden autocomplete="off">
@@ -173,7 +180,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
           <p class="nota">Para elegir colores exactos, usa «Fondo» en el panel de la derecha.</p>
         </div>
         <div data-base="marco" hidden>
-          <p class="nota">Una banda alrededor de la cara. Con «Espacio para texto» (a la derecha, en «Marco») puedes escribir encima.</p>
+          <p class="nota" data-frame-about>Una banda alrededor de la cara. Con «Espacio para texto» (a la derecha, en «Marco») puedes escribir encima.</p>
           <div class="filtros desliza" data-frame-tags></div>
           <p class="nota aviso-fotos" data-frame-none hidden>El corazón no lleva marco: las bandas siguen un círculo o un cuadrado. Para un borde, usa un aro de «Elementos → Formas» o un fondo con trama.</p>
           <ul class="tarjetas" role="list" data-frames></ul>
@@ -187,7 +194,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
       </section>
 
       <section data-panel="botones" hidden>
-        <div class="panel-cabeza"><h2>Mis diseños</h2><span class="acciones"><button class="boton chico secundario" type="button" data-receive-open>Abrir código</button><button class="boton chico" type="button" data-new>Nuevo</button></span></div>
+        <h2>Mis diseños</h2>
         <p class="lote-pista" data-bulk-hint hidden>Elegir: <button type="button" data-bulk-act="all">todos</button> <button type="button" data-bulk-act="zero">los que tienen 0 copias</button></p>
         <div class="lote" role="toolbar" aria-label="Acciones con los elegidos" data-bulk hidden>
           <span class="lote-cuenta" data-bulk-count></span>
@@ -272,7 +279,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         <h3>Copias</h3>
         <p class="nota" data-print-empty>No hay nada con esta forma.</p>
         <ul class="copias" role="list" data-print-list></ul>
-        <div class="fila"><button class="boton chico secundario" type="button" data-fill>Llenar la hoja</button><span class="nota" data-fill-hint></span></div>
+        <div class="fila"><button class="boton chico secundario" type="button" data-fill>Llenar la hoja</button><button class="boton chico secundario" type="button" data-only hidden>Solo este diseño</button><span class="nota" data-fill-hint></span></div>
         <label class="check"><input type="checkbox" data-press="cut" /> Líneas de corte</label>
         <label class="check"><input type="checkbox" data-press="tone" /> Aclarar oscuros para papel</label>
         <label class="check" data-for="boton"><input type="checkbox" data-press="fold" /> Línea de doblez</label>
@@ -283,15 +290,17 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         </div>
         <ul class="revision" role="list" aria-label="Por revisar" data-for="sticker" data-sticker-issues hidden></ul>
         <Calibracion />
-        <div class="descargas">
-          <button class="boton acento" type="button" data-pdf>PDF para imprimir</button>
-          <button class="boton secundario" type="button" data-cricut>PNG para Cricut (imprimir y cortar)</button>
-          <button class="boton secundario" type="button" data-svg>Solo el corte (SVG)</button>
-          <button class="boton secundario" type="button" data-png>PNG de este diseño (300 dpi)</button>
-        </div>
-        <p class="nota" data-cricut-tally></p>
-        <p class="nota"><strong>PDF + SVG:</strong> imprime el PDF al 100 %, sin «ajustar a la página» (o con las mismas opciones con que calibraste). En Design Space sube el SVG sin cambiarle el tamaño, usa «Adjuntar» y pon la hoja en la esquina de arriba a la izquierda del tapete.</p>
-        <p class="nota"><strong>Imprimir desde Design Space:</strong> sube el PNG para Cricut como imagen de «Imprimir y cortar», pon el ancho que dice el nombre del archivo (con el candado cerrado) y Design Space corta el contorno de cada pieza. Si son varias imágenes llegan en un .zip.</p>
+        <section class="ruta">
+          <h3>Imprimes tú y corta la Cricut</h3>
+          <div class="descargas"><button class="boton acento" type="button" data-pdf>PDF para imprimir</button><button class="boton secundario" type="button" data-svg>Corte (SVG)</button></div>
+          <p class="nota">Imprime el PDF al 100 %, sin «ajustar a la página» (o con las mismas opciones con que calibraste). En Design Space sube el SVG sin cambiarle el tamaño, usa «Adjuntar» y pon la hoja en la esquina de arriba a la izquierda del tapete.</p>
+        </section>
+        <section class="ruta">
+          <h3>Todo desde Design Space</h3>
+          <div class="descargas"><button class="boton secundario" type="button" data-cricut>PNG para imprimir y cortar</button></div>
+          <p class="nota" data-cricut-tally></p>
+          <p class="nota">Súbelo como imagen de «Imprimir y cortar» y pon el ancho que dice el nombre del archivo, con el candado cerrado. Design Space corta el contorno de cada pieza. Si son varias imágenes llegan en un .zip.</p>
+        </section>
         <details class="mas" data-for="sticker" hidden><summary>Cómo se hace un sticker</summary><ol class="mas-cuerpo" data-sticker-steps></ol></details>
       </div>
     </div>
@@ -445,10 +454,13 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .boton.nuevo:hover { background: #fff; }
   .arriba .boton { white-space: nowrap; flex-shrink: 0; }
   .boton.mis-botones { gap: 6px; }
-  /* escritorio angosto: «Mis diseños» y «Compartir» pasan a lo justo antes que cortar «Imprimir» */
-  @media (max-width: 1360px) { .boton.mis-botones span { display: none; } .boton.mis-botones { padding-inline: 8px; } }
+  /* escritorio angosto: «Compartir» y después «Mis diseños» pasan a lo justo antes que cortar «Imprimir» */
+  .compartir-boton svg { display: none; }
+  @media (max-width: 1360px) { .arriba .compartir-boton span { display: none; } .arriba .compartir-boton { padding-inline: 9px; } .arriba .compartir-boton svg { display: block; margin: 0; width: 17px; height: 17px; } }
+  @media (max-width: 1140px) { .boton.mis-botones span { display: none; } .boton.mis-botones { padding-inline: 8px; } }
+  .solo-telefono { display: none !important; }
   .boton.mis-botones svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; }
-  .boton.mis-botones[aria-pressed="true"] { background: var(--paper); color: var(--ink); }
+  .boton.mis-botones[aria-pressed="true"], .boton.mis-botones[aria-pressed="true"]:hover { background: var(--paper); color: var(--ink); }
   .fondo-marco { margin-bottom: var(--s3); }
   .menu hr { margin: 4px 0; border: 0; border-top: 1px solid var(--paper-2); }
   .menu kbd { margin-left: auto; padding-left: var(--s2); font-size: 0.75rem; color: var(--muted); }
@@ -482,7 +494,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
     box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.45), 0 2px 6px rgb(0 0 0 / 0.08); padding: 8px; overflow: auto;
   }
   .menu { display: grid; padding: 4px; }
-  .menu-version { margin: 4px 0 0; padding: 8px 10px 4px; border-top: 1px solid var(--paper-2); font-size: 0.72rem; color: var(--muted); }
+  .menu-version { margin: 4px 0 0; padding: 8px 10px 4px; border-top: 1px solid var(--paper-2); font-size: 0.75rem; color: var(--muted); }
   .menu [role='menuitem'] { all: unset; display: flex; align-items: center; cursor: pointer; padding: 9px 10px; border-radius: 8px; font-size: 0.88rem; font-weight: 560; }
   .menu [role='menuitem']:hover, .menu [role='menuitem']:focus { background: var(--paper-2); }
   .menu [role='menuitem']:focus-visible { outline: 2px solid var(--cantuta); outline-offset: -2px; }
@@ -493,7 +505,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .forma-ico { display: inline-grid; place-items: center; width: 18px; height: 18px; }
   .forma-ico svg { width: 100%; height: 100%; fill: currentColor; stroke: none; margin: 0; }
   .forma-pop { width: 330px; }
-  .hoja-cuenta { margin-left: 6px; font-size: 0.72rem; opacity: 0.7; }
+  .hoja-cuenta { margin-left: 6px; font-size: 0.75rem; opacity: 0.7; }
   .hoja-cuenta:empty { display: none; }
   .corte-corazon { display: grid; gap: var(--s2); }
   @media (max-width: 1100px) { .forma-nombre { display: none; } }
@@ -509,7 +521,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .forma-dibujo svg { fill: currentColor; opacity: 0.85; }
   .forma-texto { display: grid; gap: 2px; }
   .forma-texto b { font-size: 0.9rem; font-weight: 650; }
-  .forma-texto small { font-size: 0.74rem; color: var(--muted); line-height: 1.3; }
+  .forma-texto small { font-size: 0.75rem; color: var(--muted); line-height: 1.3; }
   .forma-pop .nota { margin: 8px 8px 4px; font-size: 0.76rem; }
 
   .forma { border: 0; margin: 0; padding: 2px; display: flex; gap: 2px; background: var(--chrome-2); border-radius: 8px; }
@@ -541,12 +553,15 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   }
   .riel button, .riel-enlace {
     all: unset; cursor: pointer; display: grid; justify-items: center; gap: 3px; padding: 9px 2px 7px;
-    border-radius: 10px; font-size: 0.68rem; font-weight: 600; text-align: center; line-height: 1.15;
+    border-radius: 10px; font-size: 0.75rem; font-weight: 600; text-align: center; line-height: 1.15;
   }
   .riel button svg, .riel-enlace svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
   .riel button:hover, .riel-enlace:hover { color: var(--chrome-ink); background: var(--chrome-2); }
-  .riel button[aria-pressed='true'] { color: var(--chrome-ink); background: var(--chrome-2); box-shadow: inset 3px 0 0 var(--cantuta); }
-  .riel button:focus-visible, .riel-enlace:focus-visible { outline: 2px solid var(--cantuta); }
+  .riel button[aria-pressed='true'] { color: var(--ink); background: var(--paper); }
+  .riel button:focus-visible, .riel-enlace:focus-visible { outline: 2px solid var(--cantuta-soft); outline-offset: -2px; }
+  /* sobre la barra oscura el rojo no alcanza a verse */
+  .arriba :is(a, button, input):focus-visible { outline: 2px solid var(--cantuta-soft); outline-offset: 1px; }
+  .editor ::placeholder { color: var(--muted); opacity: 1; }
   .riel-enlace { margin-top: auto; text-align: center; }
   .riel-separa { flex: none; height: 1px; margin: 6px 10px; background: var(--chrome-line); }
 
@@ -561,15 +576,16 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .panel .cerrar { position: absolute; top: 10px; right: 10px; }
   .panel-cabeza { display: flex; align-items: center; justify-content: space-between; padding-right: 36px; }
   .nota { font-size: 0.82rem; color: var(--muted); }
-  .atajos { font-size: 0.72rem; line-height: 1.6; }
+  .atajos { font-size: 0.75rem; line-height: 1.6; }
 
   .tarjetas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--s3); }
   .tarjeta { position: relative; }
   .filtros { display: grid; gap: var(--s2); }
+  .filtros:empty { display: none; }
   .filtro-fila { display: grid; gap: 4px; min-width: 0; }
   .filtros.desliza .estilos { flex-wrap: nowrap; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin; }
   .filtros.desliza .estilos button { flex: none; }
-  .filtro-eti { font-size: 0.7rem; font-weight: 680; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  .filtro-eti { font-size: 0.75rem; font-weight: 680; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
   .estilos { display: flex; flex-wrap: wrap; gap: 6px; }
   .estilos button {
     all: unset; cursor: pointer; padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 600;
@@ -588,7 +604,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   canvas.redondo { border-radius: 50% !important; }
   /* el corazón ya viene recortado en el canvas: sombra que sigue su silueta */
   canvas.corazon { border-radius: 0 !important; box-shadow: none !important; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.22)) drop-shadow(0 5px 7px rgb(0 0 0 / 0.18)); }
-  .tarjeta-marca { font-size: 0.7rem; font-weight: 600; color: var(--muted); margin-top: -3px; }
+  .tarjeta-marca { font-size: 0.75rem; font-weight: 600; color: var(--muted); margin-top: -3px; }
   .tarjeta.no-cabe canvas { opacity: 0.45; }
   .tarjeta.no-cabe .tarjeta-marca { color: var(--cantuta); }
   .tarjeta-quitar {
@@ -609,8 +625,10 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .elementos-seccion { display: grid; gap: var(--s2); }
   .seccion-cabeza { display: flex; align-items: center; gap: 6px; }
   .seccion-cabeza h3 { margin: 0; font-size: 0.86rem; color: var(--ink); }
-  .licencia { font-size: 0.64rem; font-weight: 680; letter-spacing: 0.03em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); text-decoration: none; white-space: nowrap; }
-  a.licencia:hover { color: var(--ink); border-color: var(--muted); }
+  .estilo-caja[hidden] { display: none; }
+  .estilo-caja .filtros { padding-top: var(--s2); }
+  .estilo-caja .filtro-eti, [data-template-occasions] .filtro-eti, [data-palette-groups] .filtro-eti { display: none; }
+  .licencia { font-size: 0.75rem; font-weight: 680; letter-spacing: 0.03em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); text-decoration: none; white-space: nowrap; }
   .ver-todo { all: unset; cursor: pointer; margin-left: auto; font-size: 0.76rem; font-weight: 640; color: var(--muted); padding: 2px 4px; border-radius: 6px; }
   .ver-todo:hover { color: var(--ink); }
   .ver-todo:focus-visible { outline: 2px solid var(--cantuta); }
@@ -623,11 +641,11 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .enlace { all: unset; cursor: pointer; text-decoration: underline; color: var(--ink); }
   .enlace:focus-visible { outline: 2px solid var(--cantuta); }
   .cambiando { background: var(--paper-2); padding: 6px 10px; border-radius: 8px; color: var(--ink); }
-  .creditos-pie { font-size: 0.74rem; }
+  .creditos-pie { font-size: 0.75rem; }
   .creditos { width: min(520px, 94vw); }
   .creditos-cuerpo { display: grid; gap: var(--s3); padding: var(--s4); overflow: auto; }
   .creditos-cuerpo ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s3); font-size: 0.88rem; line-height: 1.45; }
-  .figura { all: unset; cursor: pointer; display: grid; justify-items: center; gap: 4px; padding: var(--s2) 2px; border-radius: 8px; font-size: 0.74rem; color: var(--muted); }
+  .figura { all: unset; cursor: pointer; display: grid; justify-items: center; gap: 4px; padding: var(--s2) 2px; border-radius: 8px; font-size: 0.75rem; color: var(--muted); }
   .figura canvas { width: 48px; height: 48px; }
   .figura:hover { background: var(--paper-2); color: var(--ink); }
   .figura:focus-visible { outline: 2px solid var(--cantuta); }
@@ -659,14 +677,18 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .fondo-boton { all: unset; cursor: pointer; display: grid; place-items: center; }
   .fondo-boton canvas { width: 56px; height: 56px; border-radius: 4px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); }
   .fondo-boton:hover canvas { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .fondo-boton[aria-pressed='true'] canvas { outline: 3px solid var(--ink); outline-offset: 2px; }
+  [data-base] { display: grid; gap: var(--s3); }
+  [data-base][hidden], .fondo-marco[hidden] { display: none; }
   .fondo-boton:focus-visible canvas { outline: 2px solid var(--cantuta); outline-offset: 2px; }
 
   .capas { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
   .capa { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px; border-radius: 8px; padding: 2px 2px 2px 6px; border: 1px solid var(--line); background: var(--paper); }
-  .capa[aria-current='true'] { border-color: var(--ink); box-shadow: inset 3px 0 0 var(--cantuta); }
+  .capa[aria-current='true'] { border-color: var(--ink); background: var(--paper-2); }
   .capa.oculta .capa-nombre { opacity: 0.45; }
   .capa-fondo { background: var(--paper-2); }
-  .capa-nombre { all: unset; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: 0.88rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .capa-nombre { all: unset; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: 0.88rem; overflow: hidden; white-space: nowrap; }
+  .capa-etiqueta { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .capa-nombre:focus-visible { outline: 2px solid var(--cantuta); border-radius: 4px; }
   .capa-grupo { flex: none; width: 8px; height: 8px; margin-left: auto; border-radius: 50%; background: oklch(0.62 0.15 var(--g)); }
   .capa-tipo { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; background: var(--paper-2); color: var(--muted); flex: none; }
@@ -686,13 +708,14 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .boton-abrir:focus-visible canvas { outline: 2px solid var(--cantuta); outline-offset: 2px; }
   .boton-texto { display: grid; gap: 2px; min-width: 0; }
   .boton-nombre { font-weight: 620; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .boton-meta { font-size: 0.74rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  .boton-meta { font-size: 0.75rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; }
   .boton-meta button { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 0.2em; }
   .boton-meta button:focus-visible { outline: 2px solid var(--cantuta); }
 
   /* lienzo */
   .escenario { grid-area: stage; position: relative; overflow: hidden; --cm: 40px; border-radius: 0; }
   .escenario canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+  .escenario > canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--cantuta-soft); }
   .escenario.soltar::after { content: 'Suelta la foto'; position: absolute; inset: 16px; display: grid; place-items: center; border: 3px dashed var(--cantuta-soft); border-radius: 16px; font-weight: 700; color: var(--mat-ink); pointer-events: none; }
   /* aparece cuando la vista se movió o se acercó: vuelve al botón centrado */
   .recentrar {
@@ -704,7 +727,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .recentrar:hover { background: #fff; }
   .recentrar:focus-visible { outline: 2px solid var(--cantuta-soft); outline-offset: 2px; }
   .recentrar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-  .leyenda { position: absolute; left: 14px; bottom: 10px; margin: 0; font-size: 0.74rem; color: rgb(232 237 230 / 0.8); display: flex; align-items: center; gap: 6px; pointer-events: none; }
+  .leyenda { position: absolute; left: 14px; bottom: 10px; margin: 0; font-size: 0.75rem; color: rgb(232 237 230 / 0.8); display: flex; align-items: center; gap: 6px; pointer-events: none; }
   .raya { display: inline-block; width: 1.3rem; border-top: 2px dashed; }
   .raya.doblez { border-color: #e8ede6; }
   .raya.segura { border-color: #f6a5be; border-top-style: dotted; margin-left: 6px; }
@@ -720,19 +743,20 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .insp-cabeza .insp-titulo { flex: 1; }
   .insp-cuenta { margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: var(--paper-2); font-size: 0.75rem; font-weight: 600; }
   .grupo-varias { display: grid; gap: var(--s3); padding: var(--s4) 0; }
-  .grupo-varias kbd { font: inherit; font-size: 0.72rem; color: var(--muted); }
+  .grupo-varias kbd { font: inherit; font-size: 0.75rem; color: var(--muted); }
   .insp-nombre {
     flex: 1; width: 0; min-width: 0; margin-left: -7px; padding: 4px 6px; font: inherit; font-weight: 680; font-size: 0.98rem; color: var(--ink);
     background: transparent; border: 1px solid transparent; border-radius: 6px; text-overflow: ellipsis;
   }
   .insp-nombre:hover { border-color: var(--line); }
-  .insp-nombre:focus { background: #fbfbf9; border-color: var(--muted); outline: none; }
+  .insp-nombre:focus { background: #fbfbf9; border-color: var(--ink); outline: none; }
+  .insp-nombre:focus-visible { outline: 2px solid var(--cantuta); outline-offset: 0; }
   .insp-iconos { display: flex; align-items: center; flex: none; }
   .insp-iconos .icono { width: 30px; height: 30px; }
   .insp-iconos .icono svg { width: 17px; height: 17px; }
   .pildora {
     all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 6px; border-radius: 8px;
-    font-size: 0.72rem; color: var(--muted);
+    font-size: 0.75rem; color: var(--muted);
   }
   .pildora svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; }
   .pildora:hover, .pildora[aria-expanded='true'] { background: var(--paper-2); color: var(--ink); }
@@ -765,7 +789,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
     text-align: right; font-family: var(--mono); font-size: 0.76rem; font-weight: 400; color: var(--ink); font-variant-numeric: tabular-nums;
   }
   .num:focus-visible { outline: none; }
-  .unidad { flex: none; font-family: var(--mono); font-size: 0.64rem; color: var(--muted); }
+  .unidad { flex: none; font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
   .par { display: flex; align-items: end; gap: 8px; }
   .num-campo { display: grid; gap: 3px; flex: 1; min-width: 0; font-size: 0.8rem; font-weight: 560; }
   .num-campo .num-caja { height: 34px; }
@@ -781,11 +805,12 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .color-cabeza { display: flex; justify-content: space-between; align-items: baseline; }
   .info { display: flex; justify-content: space-between; gap: 8px; font-size: 0.8rem; font-weight: 560; }
   .info strong { font-weight: 680; text-align: right; }
-  .hex { font-size: 0.7rem; font-weight: 400; color: var(--muted); }
+  .hex { font-size: 0.75rem; font-weight: 400; color: var(--muted); }
   .muestras { display: grid; gap: 6px; }
   .muestras-fila { display: flex; flex-wrap: wrap; gap: 5px; }
   .muestra { all: unset; position: relative; flex: none; cursor: pointer; width: 24px; height: 24px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18); transition: scale 120ms var(--ease-out); }
   .muestra:hover { scale: 1.1; }
+  .muestras-fila.chicas .muestra { width: 22px; height: 22px; }
   .muestra[aria-pressed='true'] { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18), 0 0 0 2px var(--paper), 0 0 0 3.5px var(--ink); }
   .muestra:focus-visible, .muestra.mas:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 3px; }
   .muestra.mas { display: grid; place-items: center; background: #fbfbf9; box-shadow: inset 0 0 0 1px var(--muted); color: var(--muted); }
@@ -813,7 +838,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .eleccion.icons label:has(:checked) { background: var(--ink); border-color: var(--ink); color: var(--paper); }
   .eleccion.icons svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
   .eleccion.thumbs .eleccion-opciones { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 8px 6px; }
-  .eleccion.thumbs label { display: grid; justify-items: center; gap: 3px; font-size: 0.66rem; font-weight: 560; color: var(--muted); }
+  .eleccion.thumbs label { display: grid; justify-items: center; gap: 3px; font-size: 0.75rem; font-weight: 560; color: var(--muted); }
   .eleccion.thumbs .arte { display: block; width: 100%; }
   .eleccion.thumbs canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: 6px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); }
   .eleccion.thumbs label:hover canvas { outline: 2px solid var(--line); outline-offset: 2px; }
@@ -836,7 +861,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .fuente-fila { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .fuente-fila .selector { min-width: 96px; }
   .peso { flex: none; display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--paper-2); }
-  .peso label { position: relative; display: grid; place-items: center; height: 34px; padding: 0 5px; border-radius: 7px; font-size: 0.7rem; color: var(--muted); cursor: pointer; }
+  .peso label { position: relative; display: grid; place-items: center; height: 34px; padding: 0 5px; border-radius: 7px; font-size: 0.75rem; color: var(--muted); cursor: pointer; }
   .peso label:hover { color: var(--ink); }
   .peso label:has(:checked) { background: var(--ink); color: var(--paper); }
   .peso label:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 1px; }
@@ -864,16 +889,16 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .fuentes-pop { display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
   .fp-buscar { flex: none; width: 100%; height: 36px; padding: 0 10px; font: inherit; font-size: 0.9rem; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); }
   .fp-chips { flex: none; display: flex; flex-wrap: wrap; gap: 4px; }
-  .fp-chips button { all: unset; cursor: pointer; padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 0.72rem; font-weight: 600; color: var(--muted); }
+  .fp-chips button { all: unset; cursor: pointer; padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 0.75rem; font-weight: 600; color: var(--muted); }
   .fp-chips button:hover { color: var(--ink); border-color: var(--muted); }
   .fp-chips [aria-checked='true'] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
   .fp-chips button:focus-visible { outline: 2px solid var(--cantuta); outline-offset: 2px; }
   .fp-lista { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 -4px; padding: 0 4px 2px; outline: none; border-radius: 8px; }
   .fp-lista:focus-visible { box-shadow: inset 0 0 0 2px var(--cantuta); }
-  .fp-titulo { padding: 6px 8px 2px; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+  .fp-titulo { padding: 6px 8px 2px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
   .fp-fila { height: 44px; display: grid; align-content: center; padding: 0 8px; border-radius: 8px; cursor: pointer; }
   .fp-fila:hover { background: var(--paper-2); }
-  .fp-fila[aria-selected='true'] { background: var(--paper-2); box-shadow: inset 3px 0 0 var(--cantuta); }
+  .fp-fila[aria-selected='true'] { background: var(--paper-2); box-shadow: inset 0 0 0 1.5px var(--ink); }
   .fp-muestra { font-size: 20px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
   .fp-nombre { font-size: 11px; line-height: 1.25; color: var(--muted); }
   .fp-fila.actual .fp-nombre::after { content: ' · actual'; }
@@ -899,7 +924,12 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .hoja { width: min(100%, 430px); height: auto; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 12px 28px -14px rgb(0 0 0 / 0.5); }
   .hoja-nav { display: flex; align-items: center; gap: var(--s2); font-size: 0.8rem; }
   .imprimir-ajustes { display: grid; gap: var(--s3); align-content: start; }
-  .imprimir-ajustes h3 { font-size: 0.86rem; color: var(--muted); }
+  .imprimir-ajustes h3 { font-size: 1rem; }
+  .imprimir-ajustes > .enlace { justify-self: start; font-size: 0.86rem; }
+  .ruta { display: grid; gap: var(--s2); padding-top: var(--s4); border-top: 1px solid var(--line); }
+  .ruta .descargas { display: flex; flex-wrap: wrap; gap: var(--s2); }
+  .ruta .boton { flex: 1 1 auto; padding-inline: 14px; font-size: 0.95rem; white-space: nowrap; }
+  .ruta .nota:empty { display: none; }
   .cuenta { font-weight: 680; }
   .copias { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 240px; overflow: auto; }
   .copia { display: grid; grid-template-columns: 40px 1fr auto; gap: var(--s2); align-items: center; }
@@ -917,7 +947,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .compartir { width: min(520px, 94vw); }
   .compartir-cuerpo { display: grid; gap: var(--s3); padding: var(--s4); overflow: auto; align-content: start; }
   .compartir-vista { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
-  .compartir-vista li { display: grid; gap: 4px; justify-items: center; width: 84px; font-size: 0.74rem; text-align: center; }
+  .compartir-vista li { display: grid; gap: 4px; justify-items: center; width: 84px; font-size: 0.75rem; text-align: center; }
   .compartir-vista canvas { width: 72px; height: 72px; border-radius: 50%; box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); }
   .compartir-vista li.cuadrado canvas { border-radius: 6px; }
   .compartir-vista li.zona canvas { border-radius: 4px; object-fit: contain; }
@@ -961,25 +991,56 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
     /* en el teléfono se acerca con los dedos; los textos largos de la barra pasan a ícono */
     .arriba .zoom { display: none; }
     .boton.nuevo span, .boton.mis-botones span { display: none; }
-    .boton.nuevo, .boton.mis-botones { padding-inline: 8px; }
-    .nombre input { width: 9rem; }
-    .riel { flex-direction: row; overflow-x: auto; padding: 4px; border-right: 0; }
-    .riel button, .riel-enlace { min-width: 64px; }
+    .boton.nuevo, .boton.mis-botones { padding-inline: 8px; min-width: 40px; }
+    .boton.nuevo svg, .boton.mis-botones svg { margin: 0; }
+    .nombre input { width: 100%; }
+    .nombre { flex: 1; min-width: 0; }
+    .volver { font-size: 0; gap: 0; width: 32px; height: 40px; justify-content: center; }
+    .volver svg { width: 18px; height: 18px; }
+    /* dos filas: arriba el diseño, abajo qué se hace con él */
+    .arriba .compartir-boton { display: none; }
+    .mas-menu { order: 1; }
+    .crece { order: 2; flex: 1 0 100%; height: 0; margin-top: calc(-1 * var(--s2)); }
+    .arriba > .forma-boton, .arriba > :has(> .forma-boton) { order: 3; }
+    .arriba > .grupo-botones { order: 4; }
+    .arriba > [data-open-print] { order: 5; margin-left: auto; }
+    .solo-telefono { display: grid !important; }
+    /* el lienzo y las pestañas quedan fijos; debajo, un panel o los ajustes, no uno tras otro */
+    .riel { position: sticky; top: 45dvh; z-index: 3; flex-direction: row; overflow-x: auto; padding: 4px; border-right: 0; scrollbar-width: none; }
+    .editor:has(> .panel:not([hidden])) > .inspector { display: none; }
+    .riel button, .riel-enlace { min-width: 64px; padding-inline: 6px; white-space: nowrap; }
     .riel-enlace { margin-top: 0; }
+    /* «Ajustes» es la vuelta al inspector: no se va al deslizar las pestañas */
+    .riel [data-tab='ajustes'] { position: sticky; left: 0; z-index: 1; box-shadow: 0 0 0 4px var(--chrome), 5px 0 0 4px var(--chrome-2); }
+    .riel [data-tab='ajustes'][aria-pressed='false'] { background: var(--chrome); }
+    .tarjetas { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+    .fondos { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+    .assets { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
     .riel-separa { width: 1px; height: auto; margin: 8px 2px; }
     .panel { width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
     .inspector { border-left: 0; }
     .imprimir-cuerpo { grid-template-columns: 1fr; }
+    /* la cabecera de la capa (duplicar, borrar) acompaña, debajo de las pestañas */
+    .inspector { overflow: visible; }
+    .insp-cabeza { top: calc(45dvh + 61px); }
+    .insp-cabeza:not(:has(.insp-iconos)) { position: static; }
     /* 16 px: iOS no acerca la página al enfocar */
-    .buscar input { font-size: 16px; }
+    .buscar input, .fp-buscar, .insp-nombre, .nombre input, .taller textarea, .taller input[type='text'], .campo :is(input[type='text'], input[type='number'], textarea, select), .num-caja input.num, .inspector .num-caja input.num { font-size: 16px; }
+    .campo.rango { grid-template-columns: 84px minmax(0, 1fr) 76px; }
   }
 
   /* mis botones: selección y acciones en lote */
-  .boton-item { grid-template-columns: 20px 52px 1fr auto !important; }
+  /* el nombre va de lado a lado; duplicar y borrar, en la fila de la medida */
+  .boton-item { grid-template-columns: 18px 52px minmax(0, 1fr) auto !important; gap: 0 8px !important; }
+  .boton-item .boton-elegir, .boton-item .boton-abrir { grid-row: 1 / 3; }
+  .boton-item .boton-texto { display: contents; }
+  .boton-item .boton-nombre { grid-area: 1 / 3 / 2 / 5; align-self: end; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; line-height: 1.2; }
+  .boton-item .boton-meta { grid-area: 2 / 3; align-self: center; font-family: inherit; }
+  .boton-item .boton-acciones { grid-area: 2 / 4; }
   .boton-item.borrador { border-style: dashed; border-color: var(--line); }
   .boton-elegir { display: grid; place-items: center; }
   .boton-elegir input { width: 16px; height: 16px; accent-color: var(--cantuta); cursor: pointer; }
-  .boton-acciones { display: flex; gap: 2px; opacity: 0.55; transition: opacity 150ms var(--ease-out); }
+  .boton-acciones { display: flex; gap: 2px; opacity: 0.8; transition: opacity 150ms var(--ease-out); }
   .boton-item:hover .boton-acciones, .boton-item:focus-within .boton-acciones { opacity: 1; }
   @media (hover: none) { .boton-acciones { opacity: 1; } }
   .boton-acciones button { all: unset; cursor: pointer; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); }
@@ -987,7 +1048,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .boton-acciones button[data-del]:hover { color: var(--cantuta); }
   .boton-acciones button:focus-visible { outline: 2px solid var(--cantuta); }
   .boton-acciones svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-  .boton-meta { font-size: 0.74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block !important; }
+  .boton-meta { font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block !important; }
   .lote-pista { font-size: 0.78rem; color: var(--muted); margin: 0 0 var(--s2); }
   .lote-pista button { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 0.2em; margin-left: 4px; }
   .lote-pista button:hover { color: var(--ink); }
@@ -1019,6 +1080,8 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   /* copias en imprimir: quitar */
   .copia { grid-template-columns: 40px 1fr auto auto !important; }
   .copia-quitar { all: unset; cursor: pointer; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; color: var(--muted); }
+  .copia-quitar:disabled { visibility: hidden; }
+  .copia.fuera > canvas, .copia.fuera .copia-nombre { opacity: 0.5; }
   .copia-quitar:hover { color: var(--cantuta); background: var(--paper-2); }
   .copia-quitar:focus-visible { outline: 2px solid var(--cantuta); }
   .copia-quitar svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
@@ -1042,7 +1105,6 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .paleta-barra:hover strong { color: var(--cantuta); }
   .paleta-barra:focus-visible { outline: 2px solid var(--cantuta); outline-offset: -2px; }
   .muestras-grupo { display: contents; }
-  .muestras-fila.chicas .muestra { width: 20px; height: 20px; }
   .color-choca { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; font-size: 0.78rem; color: var(--muted); }
   .color-choca[hidden] { display: none; }
 
@@ -1066,7 +1128,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .muestra.grande:focus-within { outline: 2px solid var(--cantuta); outline-offset: 2px; }
   .taller-colores { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: 84px; border-radius: 10px; overflow: hidden; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); }
   .taller-colores label { position: relative; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; background: var(--c); color: var(--t); cursor: pointer; }
-  .taller-colores span { font-size: 0.62rem; letter-spacing: -0.02em; }
+  .taller-colores span { font-size: 0.7rem; letter-spacing: -0.05em; }
   .taller-colores input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
   .taller-colores label:focus-within { outline: 2px solid var(--t); outline-offset: -5px; }
   .taller-dice { display: grid; justify-items: start; gap: 8px; font-size: 0.82rem; line-height: 1.45; }
@@ -1078,5 +1140,18 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .taller-pie { display: flex; gap: 8px; }
   .paletas .tarjeta-boton canvas { max-width: 96px; }
   .paletas .paleta-mini { height: 10px; max-width: 96px; border-radius: 3px; }
-  .paletas .tarjeta-boton[aria-pressed='true'] .paleta-mini { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  /* con el dedo: nada de menos de 40 px, y aire entre lo que está al lado */
+  @media (pointer: coarse) {
+    .arriba .icono, .insp-iconos .icono, .icono { min-width: 40px; min-height: 40px; }
+    .boton.chico, .pildora, .estilos button, .fp-chips button, .eleccion.chips label, .num-caja, .ver-todo { min-height: 40px; box-sizing: border-box; }
+    .estilos button, .fp-chips button { display: inline-flex; align-items: center; padding-inline: 14px; }
+    .capa-botones button, .boton-acciones button { width: 36px !important; height: 40px !important; }
+    .muestra, .muestras-fila.chicas .muestra { width: 34px; height: 34px; }
+    .boton-elegir input { width: 22px; height: 22px; }
+    .campo input[type='range'] { min-height: 36px; }
+    .copia-quitar, .paso button { width: 40px; height: 40px; }
+    .tarjeta-quitar { width: 32px; height: 32px; }
+    .tarjeta-quitar.editar { right: 32px; }
+  }
 </style>

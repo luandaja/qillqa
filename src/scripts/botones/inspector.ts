@@ -11,14 +11,16 @@ import { ACTIONS, addLayer, boxOf, duplicatePicked, fillTarget, groupPicked, isA
 import { boundsOf, moveLayer } from '../../lib/botones/group';
 import { onBand } from '../../lib/botones/templates/kit';
 import { openBase, openPanel, startReplace } from './panels';
-import { PACKS, assetOf } from '../../lib/botones/assets';
+import { focusPalette } from './paletas';
+import { assetOf } from '../../lib/botones/assets';
 import { corner, setCorner } from '../../lib/botones/config';
 import { frameUnit, framesFit } from '../../lib/botones/frames';
 import { arrowStep, clamp, closePop, decimals, fmtNum, parseNum, popOpen, togglePop } from './controls';
 import { WEIGHT_NAME, fontInfo } from './fonts';
 import { openFontPicker } from './fontpicker';
 import { backThumb, figureThumb, filterThumb } from './thumbs';
-import { contrast } from '../../lib/botones/color';
+import { inkFrom } from '../../lib/botones/armonia';
+import { contrast, deltaE } from '../../lib/botones/color';
 import { areaOf, isButton } from '../../lib/productos/superficies';
 import { designKey, productGroup, textsGroup } from './inspector-product';
 
@@ -46,7 +48,7 @@ export type Field =
   | (Base & { t: 'textarea' })
   | (Base & { t: 'font' })
   | (Base & { t: 'figure' })
-  | { t: 'actions'; items: [act: string, label: string, icon?: string][]; when?: When; in?: string };
+  | { t: 'actions'; items: [act: string, label: string, icon?: string][]; /** Es lo único que falta hacer: botón lleno y de lado a lado. */ main?: boolean; when?: When; in?: string };
 export interface Group { title: string; fields: Field[] }
 
 const side = () => shape().side;
@@ -318,6 +320,19 @@ export const SCHEMA: Record<LayerType, Group[]> = {
   ],
 };
 
+/** Un hueco sin foto: lo único que falta es elegirla; los filtros y «Quitar fondo» vienen después. */
+const EMPTY_PHOTO: Group[] = [
+  {
+    title: 'Imagen',
+    fields: [
+      { t: 'actions', items: [['replace-photo', 'Elegir foto']], main: true },
+      { t: 'range', k: 'w', label: 'Tamaño', min: 5, max: 200, step: 0.5, unit: 'mm' },
+    ],
+  },
+  SCHEMA.image.find((g) => g.title === 'Recorte')!,
+  LAYOUT,
+];
+
 /* ---------- elementos de la biblioteca (capas de imagen con `asset:`) ---------- */
 
 const assetInfo = (l: Target) => assetOf(l.photo);
@@ -329,7 +344,6 @@ const ASSET_MAIN: Group = {
     { t: 'actions', items: [['change-asset', 'Cambiar elemento']] },
     { t: 'range', k: 'w', label: 'Ancho', min: 3, max: 200, step: 0.5, unit: 'mm' },
     { t: 'toggle', k: 'flip', label: 'Espejo' },
-    { t: 'info', k: 'credit', label: 'Licencia', get: (l) => { const a = assetInfo(l); return a ? PACKS[a.pack].credit : ''; } },
   ],
 };
 /** Solo los assets de una tinta (`recolor`) se pueden teñir. */
@@ -462,6 +476,9 @@ function writeOnFrame() {
   say('Texto sobre el marco. Doble clic para escribir.');
 }
 
+/** Un tejido tono sobre tono es bonito en el botón, pero en chico todos los motivos se ven iguales: ahí va con contraste. */
+const readable = (bg: Target) => (deltaE(bg.a, bg.b) < 22 || (bg.alpha ?? 1) < 0.5 ? { b: inkFrom(palette(), bg.a), alpha: 1 } : {});
+
 const BG_KINDS: Opt[] = [['solid', 'Liso'], ['gradient', 'Degradado'], ['pattern', 'Tejido']];
 /** Sin selección: la pieza y su fondo. El nombre está arriba y las copias, en Imprimir. */
 const BACK_GROUP: Group = {
@@ -473,9 +490,9 @@ const BACK_GROUP: Group = {
     { t: 'color', k: 'bg.b', label: 'Color 2', when: (d) => d.bg.kind === 'gradient' || isPattern(d) },
     { t: 'range', k: 'bg.angle', label: 'Ángulo', min: 0, max: 360, step: 5, unit: '°', when: (d) => d.bg.kind === 'gradient' },
     {
-      t: 'choice', look: 'thumbs', k: 'bg.pattern', label: 'Motivo', cols: 4, when: isPattern, options: Object.entries(PATTERNS),
-      art: (v, d) => backThumb({ ...d.bg, kind: 'pattern', pattern: v as PatternId, tile: shownTile(d.bg.tile) }, d.shape, 52),
-      artKey: (d) => `${d.shape}|${d.bg.a}|${d.bg.b}|${d.bg.c}|${shownTile(d.bg.tile)}|${d.bg.rot}|${d.bg.alpha}`,
+      t: 'choice', look: 'thumbs', k: 'bg.pattern', label: 'Motivo', hideLabel: true, cols: 4, when: isPattern, options: Object.entries(PATTERNS), in: 'Cambiar motivo',
+      art: (v, d) => backThumb({ ...d.bg, ...readable(d.bg), kind: 'pattern', pattern: v as PatternId, tile: shownTile(d.bg.tile) }, d.shape, 52),
+      artKey: (d) => `${d.shape}|${palette().join()}|${d.bg.a}|${d.bg.b}|${d.bg.c}|${shownTile(d.bg.tile)}|${d.bg.rot}|${d.bg.alpha}`,
     },
     { t: 'range', k: 'bg.tile', label: 'Tamaño', min: 3, max: 25, step: 0.5, unit: 'mm', when: isPattern },
     { t: 'color', k: 'bg.c', label: 'Acento', when: (d) => isPattern(d) && PATTERNS_C.includes(d.bg.pattern), def: (d) => accentOf(d.bg) },
@@ -516,20 +533,20 @@ const set = (o: Target, path: string, v: unknown) => {
 
 const target = (): Target => layer() ?? S.d;
 const kind = () => { const l = layer(); return isAsset(l) ? 'asset' : l?.type ?? 'design'; };
-/** Sin selección: Fondo → Marco (si hay) → Textos → Textura. Un elemento de la biblioteca tiene su propio esquema. */
+/** Sin selección: Textos → Fondo → Marco (si hay) → Textura. Un elemento de la biblioteca tiene su propio esquema. */
 const groups = (): Group[] => {
   const l = layer();
+  if (l?.type === 'image' && !l.photo) return EMPTY_PHOTO;
   if (isAsset(l)) return assetGroups(l);
   if (l) return SCHEMA[l.type];
   const button = isButton(S.d.shape);
   return [
     productGroup(),
-    // en un botón manda el fondo; un producto casi nunca lo lleva y lo primero que se cambia es el nombre
-    button ? undefined : textsGroup(),
+    // lo primero que se cambia es el nombre
+    textsGroup(),
     BACK_GROUP,
     ...(S.d.frame && framesFit(S.d.shape) ? [FRAME_GROUP, FRAME_COLORS, FRAME_EXTRA] : []),
     ...(S.d.shape === 'square' ? [CORNERS_GROUP] : []),
-    button ? textsGroup() : undefined,
     ...(button ? [TEXTURE_GROUP] : []),
   ].filter((g): g is Group => Boolean(g));
 };
@@ -584,7 +601,7 @@ function fieldHtml(f: Field, gi: number | 'h', fi: number): string {
       const icons = f.items.every((x) => x[2]);
       return `<div class="acciones${icons ? ' iconos' : ''}" ${ref}>${f.items.map(([act, label, icon]) => icon
         ? `<button type="button" class="icono" data-act="${act}" aria-label="${label}" title="${label}">${icon}</button>`
-        : `<button type="button" class="boton chico secundario" data-act="${act}">${label}</button>`).join('')}</div>`;
+        : `<button type="button" class="boton chico ${f.main ? 'subir' : 'secundario'}" data-act="${act}">${label}</button>`).join('')}</div>`;
     }
     case 'range':
       return `<div class="campo rango" ${ref}><label for="${id}">${f.label}</label><input id="${id}" type="range" min="${minOf(f)}" step="${f.step}" data-k="${f.k}" />${numBox(f, `${id}n`)}</div>`;
@@ -1059,7 +1076,7 @@ insp.addEventListener('click', (e) => {
     commit();
     return;
   }
-  if ('openPalette' in btn.dataset) return openPanel('paletas');
+  if ('openPalette' in btn.dataset) { openPanel('paletas'); return void setTimeout(focusPalette, 90); }
   const l = layer();
   if (btn.dataset.color) {
     const input = btn.closest('.campo')!.querySelector<HTMLInputElement>('input[type="color"]')!;
@@ -1114,7 +1131,7 @@ insp.addEventListener('click', (e) => {
 let showing = '';
 // con o sin marco cambian los grupos del botón
 // un elemento de la biblioteca cambia de esquema (y de grupo «Color») según el asset
-const shownKey = () => { const l = layer(); return `${S.many.join()}|${picked().map((x) => x.group ?? '').join()}|${S.sel}|${l?.type}|${Boolean(S.d.frame) && framesFit(S.d.shape)}|${l ? '' : designKey()}|${isAsset(l) ? assetInfo(l)?.recolor : '-'}`; };
+const shownKey = () => { const l = layer(); return `${S.many.join()}|${picked().map((x) => x.group ?? '').join()}|${S.sel}|${l?.type}|${l?.type === 'image' && !l.photo}|${Boolean(S.d.frame) && framesFit(S.d.shape)}|${l ? '' : designKey()}|${isAsset(l) ? assetInfo(l)?.recolor : '-'}`; };
 on(['select', 'open'], () => { showing = shownKey(); build(); });
 on('change', () => {
   const now = shownKey();

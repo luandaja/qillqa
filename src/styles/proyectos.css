@@ -54,6 +54,8 @@
 .escenario-piezas[data-n='3'] { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 .escenario-piezas[data-n='3'] a:first-child { grid-row: span 2; }
 .escenario-piezas[data-n='3'] a:not(:first-child) canvas, .escenario-piezas[data-n='4'] canvas { max-height: 10.5rem; width: auto; }
+/* un botón es redondo o cuadrado: si lo frena el alto, también se angosta */
+.proy .escenario-piezas canvas:not(.puesto, .zona, .suelto) { width: auto; height: auto; max-width: 84%; object-fit: contain; }
 /* el render del polo trae aire alrededor: puede ocupar más */
 .escenario-piezas[data-n='4'] { gap: var(--s3); }
 .escenario-piezas[data-n='4'] canvas.polo { max-height: 12.5rem; margin-block: -0.6rem; }

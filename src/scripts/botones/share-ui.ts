@@ -161,7 +161,6 @@ go.addEventListener('click', () => void (incoming.length ? keep() : read(input.v
 $('[data-receive-cancel]').addEventListener('click', () => receiveDialog.close());
 input.addEventListener('paste', () => setTimeout(() => void read(input.value)));
 input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void read(input.value); } });
-$('[data-receive-open]').addEventListener('click', () => openReceive());
 
 /** Un enlace `#c=…` al cargar o al pegarlo en la misma pestaña. El código sale de la barra de direcciones. */
 export function receiveFromHash() {

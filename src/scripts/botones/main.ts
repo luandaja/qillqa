@@ -62,7 +62,7 @@ document.querySelectorAll('[data-open-keys]').forEach((b) => b.addEventListener(
 
 const more = $<HTMLButtonElement>('[data-more]');
 const moreMenu = $('[data-more-menu]');
-const items = () => [...moreMenu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
+const items = () => [...moreMenu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].filter((b) => b.offsetParent);
 more.addEventListener('click', () => {
   togglePop({ trigger: more, panel: moreMenu, width: 250 });
   if (!moreMenu.hidden) items()[0].focus();

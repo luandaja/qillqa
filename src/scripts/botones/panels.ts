@@ -29,11 +29,18 @@ let tab = localStorage.getItem('qillqa:botones:panel') ?? 'plantillas';
 // «Marcos» y «Fondos» eran pestañas separadas
 if (tab === 'marcos') { tab = 'fondo'; basePart = 'marco'; }
 
+/** En el teléfono se ve un panel o el inspector, no los dos: «Ajustes» es el inspector. */
+const AJUSTES = 'ajustes';
+
 function show(next: string | null) {
+  if (next === AJUSTES) next = null;
   if (next === 'marcos') { next = 'fondo'; setBase('marco', false); }
   tab = next ?? '';
   localStorage.setItem('qillqa:botones:panel', tab);
-  document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
+  document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.tab === (tab || AJUSTES))));
+  // en el teléfono el riel es una fila que se desliza: la elegida queda a la vista
+  const rail = $('[data-rail]'), on = rail.querySelector<HTMLElement>('[aria-pressed="true"]');
+  if (on && rail.scrollWidth > rail.clientWidth) rail.scrollTo({ left: on.offsetLeft - rail.offsetLeft - (rail.clientWidth - on.offsetWidth) / 2 });
   fly.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== tab));
   fly.hidden = !tab;
   draw();
@@ -48,8 +55,17 @@ function setBase(part: BasePart, redraw = true) {
   basePart = part;
   localStorage.setItem('qillqa:botones:base', part);
   document.querySelectorAll<HTMLInputElement>('[name="base-parte"]').forEach((r) => (r.checked = r.value === part));
-  document.querySelectorAll<HTMLElement>('[data-base]').forEach((el) => (el.hidden = el.dataset.base !== part));
+  baseFor();
   if (redraw) draw();
+}
+/** Solo los botones llevan marco: en lo demás el panel es el del fondo, sin nada que elegir arriba. */
+const partNow = (): BasePart => (S.d && !isButton(S.d.shape) ? 'fondo' : basePart);
+function baseFor() {
+  const part = partNow(), both = !S.d || isButton(S.d.shape), name = both ? 'Fondo y marco' : 'Fondo';
+  document.querySelectorAll<HTMLElement>('[data-base]').forEach((el) => (el.hidden = el.dataset.base !== part));
+  $('[data-base-part]').hidden = !both;
+  $('[data-panel="fondo"] h2').textContent = name;
+  $('[data-rail] [data-tab="fondo"] span').textContent = name;
 }
 $('[data-base-part]').addEventListener('change', (e) => setBase((e.target as HTMLInputElement).value as BasePart));
 setBase(basePart, false);
@@ -60,7 +76,8 @@ const reveal = (group: string) => document.dispatchEvent(new CustomEvent('qillqa
 /* en el teléfono, tocar una capa en el lienzo cierra el panel para que suba el inspector */
 const narrow = matchMedia('(max-width: 900px)');
 on('select', () => {
-  if (narrow.matches && S.sel && tab && tab !== 'capas' && document.activeElement?.matches('[data-canvas]')) show(null);
+  // y elegirla en «Capas» o agregar un texto también: lo que sigue es ajustarlos
+  if (narrow.matches && S.sel && tab && document.activeElement?.matches('[data-canvas], [data-layers] *, [data-texts] *')) show(null);
 });
 
 /* ---------- iconos ---------- */
@@ -199,12 +216,6 @@ function drawAssetSections() {
     const head = Object.assign(document.createElement('div'), { className: 'seccion-cabeza' });
     const h = Object.assign(document.createElement('h3'), { textContent: sec.title });
     head.append(h);
-    if (sec.id !== 'formas') {
-      const p = PACKS[sec.id];
-      const badge = Object.assign(document.createElement('a'), { className: 'licencia', href: p.url, target: '_blank', rel: 'noopener', textContent: p.license.split(' ')[0] === 'Dominio' ? 'Dominio público' : p.license, title: p.credit });
-      badge.setAttribute('aria-label', `Licencia: ${p.credit}`);
-      head.append(badge);
-    }
     if (!filtering && n > limit) {
       const more = Object.assign(document.createElement('button'), { type: 'button', className: 'ver-todo', textContent: open ? 'Ver menos ‹' : `Ver todo (${n}) ›` });
       more.setAttribute('aria-expanded', String(open));
@@ -357,6 +368,15 @@ function drawBacks() {
     btn.addEventListener('click', () => { pinPalette(); S.d.bg = { ...S.d.bg, ...b } as Background; commit(); select(null); reveal('Fondo'); });
     grid.append(btn);
   }
+  markBack();
+}
+/** Marca el fondo puesto (aunque le hayan cambiado el tamaño o el giro). */
+function markBack() {
+  const now = S.d.bg, list = backsFor(palette());
+  document.querySelectorAll<HTMLElement>('[data-backs] > button').forEach((b, i) => {
+    const x = list[i];
+    b.setAttribute('aria-pressed', String(x.kind === now.kind && x.a === now.a && (x.kind === 'solid' || x.b === now.b) && (x.kind !== 'pattern' || x.pattern === now.pattern)));
+  });
 }
 
 /* ---------- marcos ---------- */
@@ -379,9 +399,7 @@ function drawFrames() {
   const fits = framesFit(S.d.shape);
   bar.hidden = !fits;
   $('[data-frame-none]').hidden = fits;
-  if (!fits) $('[data-frame-none]').textContent = isButton(S.d.shape)
-    ? 'El corazón no lleva marco: las bandas siguen un círculo o un cuadrado. Para un borde, usa un aro de «Elementos → Formas» o un fondo con trama.'
-    : 'Los marcos son para botones: siguen el borde de la pieza. Aquí usa un aro o una franja de «Elementos → Formas».';
+  $('[data-frame-about]').hidden = !fits;
   if (!fits) return;
   const now = S.d.frame?.id;
   const ids = FRAME_IDS.filter((id) => frameTag === ALL || FRAMES[id].tags.includes(frameTag) || FRAMES[id].tags.includes('todo'));
@@ -419,7 +437,7 @@ function layerRow(l: Layer) {
   // las capas de un mismo grupo llevan una marca del mismo color
   const g = l.group ? `<span class="capa-grupo" style="--g:${groupHue(l.group)}" title="En un grupo" aria-label="(en grupo)"></span>` : '';
   return `<li class="capa${l.hidden ? ' oculta' : ''}" aria-current="${l.id === S.sel || S.many.includes(l.id)}" data-id="${l.id}">
-      <button type="button" class="capa-nombre" data-act="select"><span class="capa-tipo" aria-hidden="true">${kind}</span>${name}${g}</button>
+      <button type="button" class="capa-nombre" data-act="select"><span class="capa-tipo" aria-hidden="true">${kind}</span><span class="capa-etiqueta">${name}</span>${g}</button>
       <span class="capa-botones">
         <button type="button" data-act="up" aria-label="Subir ${name}" ${i === n - 1 ? 'disabled' : ''}>${ICON.up}</button>
         <button type="button" data-act="down" aria-label="Bajar ${name}" ${i === 0 ? 'disabled' : ''}>${ICON.down}</button>
@@ -578,7 +596,8 @@ function draw() {
     if (tab === 'elementos' && !$('[data-panel="elementos"]').dataset.built) drawElements();
     if (tab === 'texto') drawTexts();
     if (tab === 'fotos') drawPhotos();
-    if (tab === 'fondo') basePart === 'marco' ? drawFrames() : drawBacks();
+    baseFor();
+    if (tab === 'fondo') partNow() === 'marco' ? drawFrames() : drawBacks();
     if (tab === 'paletas') drawPalettes();
     if (tab === 'capas') drawLayers();
     if (tab === 'botones') drawLibrary();
@@ -592,11 +611,12 @@ on(['change', 'select'], () => {
   if (tab === 'capas') drawLayers();
   else if (tab === 'fotos') drawPhotos();
   else if (tab === 'paletas') drawPalettes();
-  else if (tab === 'fondo' && basePart === 'fondo') { if (backsKey !== backsNow()) drawBacks(); }
+  else if (tab === 'fondo' && partNow() === 'fondo') { backsKey !== backsNow() ? drawBacks() : markBack(); }
   // marcos: solo la marca del elegido; las miniaturas se rehacen al guardar
-  else if (tab === 'fondo' && basePart === 'marco') document.querySelectorAll<HTMLElement>('[data-frames] [data-frame]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.frame === (S.d.frame?.id ?? ''))));
+  else if (tab === 'fondo' && partNow() === 'marco') document.querySelectorAll<HTMLElement>('[data-frames] [data-frame]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.frame === (S.d.frame?.id ?? ''))));
 });
 on(['library', 'photos', 'open'], draw);
+on(['change', 'open'], baseFor);
 
 export const startPanels = () => show(tab || null);
 export const openPanel = show;

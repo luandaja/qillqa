@@ -1,6 +1,6 @@
 // Panel «Paletas»: recolorear el diseño entero, y el taller para crear la propia desde un color o desde códigos hex.
 import { OWN_RULES, SCHEMES, TAKES, build, dull, faults, fromColor, inTune, readHex, type Built, type SchemeId } from '../../lib/botones/armonia';
-import { isHex, luminance, norm } from '../../lib/botones/color';
+import { contrast, isHex, luminance, norm } from '../../lib/botones/color';
 import { PALETTES, PALETTE_GROUPS, type Palette } from '../../lib/botones/palettes';
 import { VARIANTS, recolor } from '../../lib/botones/recolor';
 import { keepReadable } from '../../lib/botones/reshape';
@@ -61,12 +61,12 @@ const tool = (cls: string, icon: string, label: string, act: () => void) => {
   return b;
 };
 
-function paletteCard(p: Palette, base: Design) {
+function paletteCard(p: Palette, base: Design, known?: string) {
   const li = card(painted(base, p.colors), p.name, () => applyPalette(p));
   const b = li.querySelector('button')!;
   b.dataset.pal = p.id;
   b.setAttribute('aria-label', `Paleta ${p.name}`);
-  b.setAttribute('aria-pressed', String(trial?.palette === p.id && base === trial.base));
+  b.setAttribute('aria-pressed', String(known === p.id));
   b.querySelector('span')!.before(strip(p.colors));
   if (p.group === OWN) li.append(
     tool('editar', ICON.edit, `Editar ${p.name}`, () => openMaker({ id: p.id, name: p.name, colors: p.colors })),
@@ -84,10 +84,10 @@ export function drawPalettes() {
   if (making) return drawMaker();
   const base = trialBase(), own = ownPalettes();
   // las miniaturas son caras: solo se rehacen si cambió el diseño del que salen o la lista
-  const key = JSON.stringify([group, trial?.palette, own, base]);
+  const now = palette(), known = namedPalette(now);
+  const key = JSON.stringify([group, trial?.palette, known?.id, own, base]);
   if (key === drawn && $('[data-palettes]').childElementCount) return;
   drawn = key;
-  const now = palette(), known = namedPalette(now);
   $('[data-palette-now]').replaceChildren(strip(now), Object.assign(document.createElement('span'), { textContent: known?.name ?? 'Colores de este diseño' }));
   if (!known) {
     const b = Object.assign(document.createElement('button'), { type: 'button', className: 'enlace', textContent: 'Guardar' });
@@ -97,7 +97,14 @@ export function drawPalettes() {
   if (group === OWN && !own.length) group = ALL;
   const groups = [...(own.length ? [OWN] : []), ...PALETTE_GROUPS];
   $('[data-palette-groups]').replaceChildren(chipRow({ label: 'Estilo', values: groups, current: group, scope: 'paletas', pick: (v) => { group = v; drawPalettes(); } }));
-  $('[data-palettes]').replaceChildren(...[...own, ...PALETTES].filter((p) => group === ALL || p.group === group).map((p) => paletteCard(p, base)));
+  $('[data-palettes]').replaceChildren(...[...own, ...PALETTES].filter((p) => group === ALL || p.group === group).map((p) => paletteCard(p, base, known?.id)));
+}
+/** «Cambiar», con el panel ya abierto: lleva a la paleta puesta (o a la primera) para que el toque haga algo. */
+export function focusPalette() {
+  if (making) return;
+  const b = panel.querySelector<HTMLElement>('[data-pal][aria-pressed="true"]') ?? panel.querySelector<HTMLElement>('[data-pal]');
+  b?.focus({ preventScroll: true });
+  b?.scrollIntoView({ block: 'center' });
 }
 
 /* ---------- taller ---------- */
@@ -194,7 +201,7 @@ function drawMaker() {
   }
   row.querySelectorAll('label').forEach((l, i) => {
     l.style.setProperty('--c', m.colors[i]);
-    l.style.setProperty('--t', luminance(m.colors[i]) > 0.3 ? '#161616' : '#ffffff');
+    l.style.setProperty('--t', contrast(m.colors[i], '#161616') > contrast(m.colors[i], '#ffffff') ? '#161616' : '#ffffff');
     l.querySelector('input')!.value = m.colors[i];
     l.querySelector('span')!.textContent = m.colors[i].slice(1).toUpperCase();
   });

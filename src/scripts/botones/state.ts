@@ -476,6 +476,15 @@ export function toast(text: string, undo?: () => void, label = 'Deshacer') {
   b.textContent = label;
   b.onclick = () => { hide(); undo?.(); if (label === 'Deshacer') say('Recuperado.'); };
   hide();
+  // con un diálogo abierto, fuera de él nada se puede tocar: el aviso va adentro para que «Deshacer» funcione
+  const dlg = document.querySelector<HTMLDialogElement>('dialog[open]'), home = dlg ?? document.body;
+  if (el.parentElement !== home) home.append(el);
+  dlg?.addEventListener('close', () => {
+    if (el.parentElement !== dlg) return;
+    const seen = el.matches(':popover-open');
+    document.body.append(el);
+    if (seen) el.showPopover();
+  }, { once: true });
   el.showPopover();
   toastTimer = window.setTimeout(hide, 8000);
 }

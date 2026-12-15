@@ -2,6 +2,7 @@
 // al tocarla (o con el selector), la vista grande. Los botones ya se ven como son: aquí no aparece nada.
 import { hasScene, onProduct } from '../../lib/mockups/producto';
 import { areaOf } from '../../lib/productos/superficies';
+import { fit, view } from './stage';
 import { ensureFonts, ensurePhotos, S, on, sources } from './state';
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -22,8 +23,10 @@ let wanted = 0;
 async function draw() {
   const turn = ++wanted, there = hasScene(S.d), open = there && worn;
   switcher.hidden = !there;
+  const was = mini.hidden;
   mini.hidden = !there || open;
   big.hidden = !open;
+  if (was !== mini.hidden && !open && view.fitted) fit();
   if (!there) return;
   $('[data-views-name]').textContent = areaOf(S.d.shape)!.product.worn;
   const box = open ? big : mini, dpr = Math.min(2, window.devicePixelRatio || 1);

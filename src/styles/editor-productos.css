@@ -3,7 +3,7 @@
 /* menú de producto y medida */
 .productos { border: 0; margin: 0 0 var(--s2); padding: 0 0 var(--s2); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; border-bottom: 1px solid var(--paper-2); }
 .productos legend, .formas.tallas legend { text-transform: none; letter-spacing: 0; padding: 4px 8px 8px; font-size: 0.82rem; font-weight: 700; color: var(--muted); }
-.producto-op { position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 2px; border-radius: 8px; font-size: 0.74rem; font-weight: 600; line-height: 1.15; text-align: center; cursor: pointer; }
+.producto-op { position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 8px 2px; border-radius: 8px; font-size: 0.75rem; font-weight: 600; line-height: 1.15; text-align: center; cursor: pointer; }
 .producto-op input { position: absolute; opacity: 0; pointer-events: none; }
 .producto-op:hover { background: var(--paper-2); }
 .producto-op:has(:checked) { background: var(--ink); color: var(--paper); }
@@ -34,7 +34,7 @@
 .vistas label:has(:checked) { background: var(--paper); color: var(--ink); }
 .vistas label:has(:focus-visible) { outline: 2px solid var(--cantuta-soft); outline-offset: 1px; }
 .vistas input { position: absolute; opacity: 0; pointer-events: none; }
-.mini-producto { position: absolute; right: 14px; bottom: 14px; z-index: 1; width: 168px; height: 168px; padding: 8px; display: grid; place-items: center; border: 0; border-radius: 12px; background: var(--paper); cursor: zoom-in; box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.6); }
+.mini-producto { position: absolute; right: 14px; bottom: 14px; z-index: 1; width: 132px; height: 132px; padding: 6px; display: grid; place-items: center; border: 0; border-radius: 12px; background: var(--paper); cursor: zoom-in; box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.6); }
 .mini-producto[hidden], .puesto-grande[hidden] { display: none; }
 .escenario .mini-producto canvas, .escenario .puesto-grande canvas { inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); object-fit: contain; pointer-events: none; }
 .escenario .puesto-grande canvas { inset: calc(var(--arriba, 46px) + 12px) 24px 24px; width: calc(100% - 48px); height: calc(100% - var(--arriba, 46px) - 36px); }
@@ -49,7 +49,7 @@
 .piezas-proyecto button[aria-current='true'] { background: var(--paper); }
 .piezas-proyecto button:focus-visible { outline: 2px solid var(--cantuta-soft); outline-offset: 1px; }
 .piezas-proyecto button.pieza { width: auto; min-width: 56px; max-width: 92px; height: 58px; padding: 4px 6px; grid-template-rows: 34px auto; gap: 2px; color: inherit; }
-.piezas-proyecto .pieza span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.7rem; line-height: 1.2; }
+.piezas-proyecto .pieza span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; line-height: 1.2; }
 .piezas-proyecto button.pieza[aria-current='true'] { color: var(--ink); }
 .personas { position: fixed; z-index: 30; }
 .personas form { display: grid; gap: var(--s2); }
@@ -92,7 +92,7 @@
 .hacer-cuerpo ol { margin: 0; padding-left: 1.3rem; display: grid; gap: 6px; font-size: 0.9rem; line-height: 1.45; }
 
 @media (max-width: 900px) {
-  .mini-producto { width: 88px; height: 88px; right: 8px; bottom: 8px; padding: 4px; }
+  .mini-producto { width: 76px; height: 76px; right: 8px; bottom: 8px; padding: 4px; }
   .hacer-cuerpo { grid-template-columns: 1fr; }
   .piezas-proyecto p { display: none; }
   .sobre-lienzo { left: 8px; right: 8px; top: 8px; gap: 6px; }
@@ -142,7 +142,7 @@
 /* stickers: cada uno con su forma, sin marco alrededor */
 canvas.suelto { object-fit: contain; border-radius: 0; box-shadow: none; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35)); }
 .tarjeta-boton canvas.suelto { aspect-ratio: 1; width: auto; max-width: 100%; max-height: 120px; padding: 6px; box-sizing: border-box; }
-.tarjeta-boton:hover canvas.suelto { box-shadow: none; }
+.tarjeta-boton canvas.suelto, .tarjeta-boton:hover canvas.suelto { box-shadow: none; }
 .boton-abrir canvas.suelto, .copia canvas.suelto, .compartir-vista canvas.suelto { max-width: 100%; }
 .imprimir [data-for][hidden] { display: none; }
 .imprimir .revision:empty { display: none; }

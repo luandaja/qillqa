@@ -3,6 +3,8 @@ import { SHAPES, type ShapeId } from '../../lib/botones/config';
 import type { Design } from '../../lib/botones/model';
 import { TEMPLATES, fitsIn, fitsLabel, fitsOf, fromTemplate, isAreaTemplate, type AnyTemplate } from '../../lib/botones/templates';
 import { areaIn, areaOf, isButton, shapeOf, type SurfaceId } from '../../lib/productos/superficies';
+import { byDate } from '../../lib/proyectos/fechas';
+import { plain } from '../../lib/texto';
 import { ALL, card, chipRow } from './cards';
 import { S, addDesign, ensurePhoto, ensurePhotos, removeWithUndo, say, templates, toast } from './state';
 
@@ -13,9 +15,18 @@ const STYLES = [...new Set(TEMPLATES.map((t) => t.style))];
 /** Los sets celebran juntas dos fiestas del 31 de octubre; aquí cada una tiene su filtro y la plantilla sale en ambos. */
 const occasionsOf = (t: AnyTemplate): string[] => (t.occasion === 'Halloween y Canción Criolla' ? ['Halloween', 'Canción Criolla'] : t.occasion ? [t.occasion] : []);
 const inOccasion = (t: AnyTemplate) => occasion === ALL || occasionsOf(t).includes(occasion);
-const OCCASIONS = [...new Set(TEMPLATES.flatMap(occasionsOf))];
+/** Primero la fecha que viene antes, como en Proyectos. */
+const OCCASIONS = byDate([...new Set(TEMPLATES.flatMap(occasionsOf))], (o) => o, new Date());
 let style = ALL;
 let occasion = ALL;
+let query: string[] = [];
+const found = (t: AnyTemplate) => { const text = plain([t.name, t.style, t.occasion ?? ''].join(' ')); return query.every((w) => text.includes(w)); };
+let typed = 0;
+$<HTMLInputElement>('[data-template-search]').addEventListener('input', (e) => {
+  query = plain((e.target as HTMLInputElement).value).split(/\s+/).filter(Boolean);
+  clearTimeout(typed);
+  typed = window.setTimeout(drawTemplates, 120);
+});
 /** También las que no caben en la medida (o no son de la zona) abierta. */
 let showAll = false;
 
@@ -42,10 +53,13 @@ function drawFilters() {
   const keep = (all: string[], used: Set<string | undefined>, now: string) => all.filter((v) => used.has(v) || v === now);
   const occs = keep(OCCASIONS, new Set(here.filter((t) => style === ALL || t.style === style).flatMap(occasionsOf)), occasion);
   const styles = keep(STYLES, new Set(here.filter((t) => inOccasion(t)).map((t) => t.style)), style);
-  $('[data-template-styles]').replaceChildren(
-    ...(byOccasion && occs.length ? [chipRow({ label: 'Ocasión', values: occs, current: occasion, scope: 'plantillas', pick: (v) => { occasion = v; drawTemplates(); } })] : []),
-    ...(byStyle ? [chipRow({ label: 'Estilo', values: styles, current: style, scope: 'plantillas', pick: (v) => { style = v; drawTemplates(); } })] : []),
-  );
+  const row = $('[data-template-occasions]'), at = row.querySelector('.estilos')?.scrollLeft ?? 0;
+  row.replaceChildren(...(byOccasion && occs.length ? [chipRow({ label: 'Ocasión', values: occs, current: occasion, scope: 'plantillas', pick: (v) => { occasion = v; drawTemplates(); } })] : []));
+  row.querySelector('.estilos')?.scrollTo({ left: at });
+  // el estilo se busca menos: plegado, dice cuál está puesto
+  $('[data-template-style-box]').hidden = !byStyle;
+  $('[data-template-style-now]').textContent = style === ALL ? 'Estilo: todos' : `Estilo: ${style}`;
+  $('[data-template-styles]').replaceChildren(...(byStyle ? [chipRow({ label: 'Estilo', values: styles, current: style, scope: 'plantillas', pick: (v) => { style = v; drawTemplates(); } })] : []));
 }
 
 /** Dónde abrir una plantilla que no cabe aquí: su zona en esta misma talla, o la forma de medida más parecida. */
@@ -104,7 +118,7 @@ const gridOf = (cards: HTMLElement[]) => {
 
 export function drawTemplates() {
   drawFilters();
-  const pool = shelf().filter((t) => inOccasion(t));
+  const pool = shelf().filter((t) => inOccasion(t) && found(t));
   const fitting = pool.filter((t) => fitsIn(t, S.d.shape)).length, rest = pool.length - fitting;
   drawHead(fitting, rest);
   const groups = $('[data-templates]');
@@ -118,7 +132,7 @@ export function drawTemplates() {
     if (style === ALL) groups.append(Object.assign(document.createElement('h3'), { textContent: st }));
     groups.append(gridOf(list.map(templateCard)));
   }
-  if (!groups.childElementCount) groups.append(Object.assign(document.createElement('p'), { className: 'nota', textContent: rest ? `Con esos filtros no hay plantillas para ${hereName()}.` : 'No hay plantillas con esos filtros.' }));
+  if (!groups.childElementCount) groups.append(Object.assign(document.createElement('p'), { className: 'nota', textContent: rest ? `Nada así para ${hereName()}.` : 'Nada con esa búsqueda. Prueba con otra palabra o elige «Todas».' }));
   drawOwn();
 }
 
