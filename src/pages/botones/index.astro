@@ -300,7 +300,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
     </form>
     <div class="compartir-cuerpo">
       <ul class="compartir-vista" role="list" data-share-thumbs></ul>
-      <p class="nota">Quien lo abra ve el diseño y lo puede editar e imprimir en su equipo. No hace falta cuenta.</p>
+      <p class="nota">Quien lo abra ve el diseño y lo puede editar, imprimir o cortar en su equipo. No hace falta cuenta.</p>
       <p class="nota aviso-fotos" data-share-photos hidden>Las fotos no se envían: llegan como «Tu foto aquí» para que pongan la suya.</p>
       <p class="nota" data-share-size></p>
       <details class="compartir-codigo">
@@ -877,6 +877,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .compartir-vista li { display: grid; gap: 4px; justify-items: center; width: 84px; font-size: 0.74rem; text-align: center; }
   .compartir-vista canvas { width: 72px; height: 72px; border-radius: 50%; box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); }
   .compartir-vista li.cuadrado canvas { border-radius: 6px; }
+  .compartir-vista li.zona canvas { border-radius: 4px; object-fit: contain; }
   .compartir-vista li.corazon canvas { border-radius: 0; box-shadow: none; filter: drop-shadow(0 1px 1.5px rgb(0 0 0 / 0.3)); }
   .compartir-vista span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .compartir-vista .mas { align-self: center; color: var(--muted); }

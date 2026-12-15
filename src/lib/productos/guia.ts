@@ -21,7 +21,7 @@ const PLACE: Record<ProductId, Where> = {
   },
   gorro: { frente: 'Centrado en el frente, ≈ 1,5 cm sobre la visera.' },
   tomatodo: {
-    frente: 'En el lado opuesto al asa, para que se vea al servir.',
+    frente: 'De frente, con el asa a la derecha, como en la imagen. Si es para una persona zurda, al otro lado.',
     nombre: 'En vertical, a un cuarto de vuelta del asa.',
   },
   auto: {

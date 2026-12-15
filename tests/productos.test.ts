@@ -1,6 +1,8 @@
 // Superficies, cambio de producto, revisión y corte: lo que sostiene a los productos además de los botones.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createCanvas } from '@napi-rs/canvas';
 import { SHAPES, type ShapeId } from '../src/lib/botones/config';
 import { framesFit } from '../src/lib/botones/frames';
@@ -158,4 +160,15 @@ test('lo de arriba recorta a lo de abajo: ningún color se monta sobre otro', ()
 
 test('técnicas: mínimos coherentes', () => {
   for (const t of Object.values(TECHS)) assert.ok(t.cap > t.line && t.inks >= 1);
+});
+
+test('cada zona tiene su escena completa: malla, capas e imágenes', () => {
+  const root = join(import.meta.dirname, '..');
+  const scenes = new Set(Object.values(PRODUCTS).flatMap((p) => p.sizes.flatMap((z) => Object.values(z.scene))));
+  for (const id of scenes) {
+    const s = JSON.parse(readFileSync(join(root, `src/lib/mockups/escenas/${id}.json`), 'utf8'));
+    const meshes = [s, ...Object.values(s.mallas ?? {})] as { grid: [number, number]; points: unknown[] }[];
+    for (const m of meshes) assert.ok(m.points.length > 0 && m.points.flat(9).length === m.grid[0] * m.grid[1] * 2, `${id}: ${m.points.flat(9).length} con malla ${m.grid}`);
+    for (const c of s.capas) assert.ok(existsSync(join(root, `public/mockups/${id}/${c}.webp`)), `${id}/${c}`);
+  }
 });
