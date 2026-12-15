@@ -56,6 +56,18 @@ El mismo editor de los botones (capas, textos, fuentes, formas, paletas, grupos,
 
 Código: catálogo de productos, medidas y colores en `src/lib/productos/catalogo.ts`; corte en `src/lib/corte/`; vista en el producto en `src/lib/mockups/`. Plantillas de productos, **una por archivo**, en `src/lib/proyectos/plantillas/<carpeta>/`; proyectos en `src/lib/proyectos/colecciones/`. Las imágenes de los productos son propias: se calculan con `node generadores/mockups/render.mjs <escena>` (ver `generadores/mockups/README.md`).
 
+**Lo que necesitas** (en la tira de piezas, en Cortar y en Imprimir) suma todo el proyecto según las copias: prendas por talla y color, largo de vinil por color para rollo de 30, 50 o 60 cm, juegos para botón o imán, hojas, cinta y herramientas. Se marca lo que ya tienes, se agrega lo que falte y se envía o copia como mensaje. Cantidades en `src/lib/productos/materiales.ts` (puro, con pruebas).
+
+## Calibrar
+
+**https://luandaja.github.io/qillqa/calibrar/** · para que lo impreso caiga donde corta la Cricut. Se imprime una hoja de prueba con cinco aros, la Cricut corta un hueco en el centro de cada uno y una **foto** de la hoja (no sale del equipo) mide cuánto se aparta: desfase, escala y giro. También se puede medir con regla. Al guardar, corrige todo lo que se descargue después en ese navegador («Copiar enlace» la pasa a otro):
+
+- **PDF A4**: se mueve, estira y gira lo impreso. El SVG no lleva el desfase: Design Space no respeta la posición del archivo.
+- **PNG para Cricut**: el contorno se queda y el dibujo se corre dentro. Tiene su propia hoja de prueba, porque ahí imprime Design Space.
+- **Tamaño del corte**: con un cuadrado de 100 mm; corrige todos los SVG, también los de productos.
+
+Sin calibrar, los archivos salen iguales que antes. El cálculo está en `src/lib/calibracion/` (`ajuste`, `hoja`, `foto`), sin depender del navegador y probado con fotos simuladas. El PNG suelto de un diseño no se corrige: su tamaño lo decide el programa con que se imprime.
+
 ## ¿Qué entiende cada programa?
 
 | | Capas por pieza | Texto editable |
