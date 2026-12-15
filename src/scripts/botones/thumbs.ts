@@ -38,11 +38,12 @@ export function productThumb(d: Design, px: number, wanted = () => true): Promis
   const key = look(d, px);
   const job = queue.then(async () => {
     const hit = made.get(key);
-    if (hit) return hit.isConnected ? copy(hit) : hit;
+    // siempre una copia: un lienzo no puede estar en dos tarjetas a la vez
+    if (hit) return copy(hit);
     if (!wanted()) throw new Error('miniatura que ya no hace falta');
     await Promise.all([ensurePhotos([d]), ensureFonts([d])]);
     const c = await onProduct(d, Math.round(px * dpr()), sources);
-    made.set(key, c);
+    made.set(key, copy(c));
     if (made.size > KEEP) made.delete(made.keys().next().value!);
     return c;
   });

@@ -21,13 +21,18 @@ let dpr = window.devicePixelRatio || 1;
 let snapLines: { x?: number; y?: number } = {};
 let hover: string | null = null;
 
+const over = document.querySelector<HTMLElement>('[data-over]')!;
+/** Alto que ocupan arriba la tira de piezas y el selector de vista (0 si no hay): la pieza no queda debajo. */
+const covered = () => (over.offsetHeight ? over.offsetTop + over.offsetHeight : 0);
+
 export function fit() {
   const sh = shape(), { side } = sh, [pw, ph] = extent(sh);
-  const w = host.clientWidth, h = host.clientHeight;
+  const w = host.clientWidth, top = covered(), h = host.clientHeight - top;
+  host.style.setProperty('--arriba', `${top}px`);
   fitZoom = Math.max(0.2, Math.min(w / pw, h / ph) * 0.82);
   view.zoom = fitZoom;
   view.ox = (w - side * view.zoom) / 2;
-  view.oy = (h - side * view.zoom) / 2;
+  view.oy = top + (h - side * view.zoom) / 2;
   view.fitted = true;
   emit('view');
   render();
@@ -585,4 +590,6 @@ canvas.addEventListener('keydown', (e) => {
 
 on(['change', 'select', 'photos'], render);
 on('open', () => { view.fitted = true; resize(); });
-new ResizeObserver(resize).observe(host);
+const sized = new ResizeObserver(resize);
+sized.observe(host);
+sized.observe(over);

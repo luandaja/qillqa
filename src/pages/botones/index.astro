@@ -173,12 +173,14 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
 
     <main id="contenido" class="escenario tapete" data-stage>
       <canvas data-canvas tabindex="0" aria-label="Lienzo del diseño. Arrastra para mover; las manijas escalan y giran; flechas para ajustar."></canvas>
+      <div class="sobre-lienzo" data-over>
       <div class="piezas-proyecto" role="toolbar" aria-label="Piezas del proyecto" data-pieces hidden></div>
       <fieldset class="vistas" data-views hidden>
         <legend class="visually-hidden">Vista</legend>
         <label><input type="radio" name="vista" value="diseno" checked />Diseño</label>
         <label><input type="radio" name="vista" value="producto" /><span data-views-name>En el producto</span></label>
       </fieldset>
+      </div>
       <button type="button" class="mini-producto" data-mini aria-label="Ver en el producto" title="Ver en grande" hidden></button>
       <div class="puesto-grande" role="img" aria-label="El diseño en el producto" data-worn hidden></div>
       <p class="leyenda mono"><span data-legend="fold"><span class="raya doblez"></span><span data-legend-fold>se dobla</span></span> <span data-legend="safe" hidden><span class="raya segura"></span>zona segura</span></p>
@@ -412,7 +414,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .boton.nuevo svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
   .nombre input {
     font: inherit; font-weight: 620; color: inherit; background: transparent; border: 1px solid transparent;
-    border-radius: 6px; padding: 4px 8px; width: 13rem; min-width: 6rem;
+    border-radius: 6px; padding: 4px 8px; width: 13rem; min-width: 6rem; text-overflow: ellipsis;
   }
   .nombre input:hover { border-color: var(--chrome-line); }
   .nombre input:focus { background: var(--chrome-2); border-color: var(--chrome-muted); outline: none; }
