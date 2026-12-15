@@ -20,7 +20,7 @@ En cada diseño:
 
 Editor tipo Canva/Affinity: paneles a la izquierda, lienzo con zoom en el centro, inspector a la derecha.
 
-- **Plantillas**: 148 de fábrica, filtrables por **ocasión** (Navidad, Año Nuevo, San Valentín, Día de la Madre/Padre, Día del Cusco, Fiestas Patrias, Carnaval, Halloween, Canción Criolla, cumpleaños, graduación, memes…) y por **estilo**. El panel muestra las que caben en la medida elegida («84 para circular 25 mm») y, con «Ver las que no caben», el resto atenuado: al elegir una, se abre en la medida más cercana donde sí cabe. Tres clases: **adaptables** (cuadrado y 58, y en 37/25 si la letra escalada mide al menos 2,5 mm), **de una medida** y **exclusivas** («Corazón» y «Mini» para 25/37). La marca bajo cada una dice dónde funciona. Y las tuyas («Más ▾ › Guardar como plantilla»).
+- **Plantillas**: 178 de fábrica, filtrables por **ocasión** (Navidad, Año Nuevo, San Valentín, Día de la Madre/Padre, Día del Cusco, Fiestas Patrias, Carnaval, Halloween, Canción Criolla, cumpleaños, graduación, memes…) y por **estilo**. El panel muestra las que caben en la medida elegida («84 para circular 25 mm») y, con «Ver las que no caben», el resto atenuado: al elegir una, se abre en la medida más cercana donde sí cabe. Tres clases: **adaptables** (cuadrado y 58, y en 37/25 si la letra escalada mide al menos 2,5 mm), **de una medida** y **exclusivas** («Corazón» y «Mini» para 25/37). La marca bajo cada una dice dónde funciona. Y las tuyas («Más ▾ › Guardar como plantilla»).
 - **Esquinas del cuadrado**: redondeadas, 7 mm en la cara y 7 mm en el corte por defecto; cada radio se cambia (0 = recto) en el inspector del botón › Esquinas y vale para pantalla, PDF, PNG y corte Cricut.
 - **Marcos**: 26 bandas decorativas alrededor de la cara (tocapu, escalonado, wiphala, escarapela, acebo, luces, corazones, polaroid, película, laurel, neón…), con grosor, cantidad de motivos, opacidad, combinaciones de color, espacio para escribir (y su largo), filete interior y sombra hacia adentro.
 - **Fuentes**: selector visual con búsqueda, categorías y recientes.
@@ -52,7 +52,7 @@ El mismo editor de los botones (capas, textos, fuentes, formas, paletas, grupos,
 
 ## Proyectos
 
-**https://luandaja.github.io/qillqa/proyectos/** · todas las plantillas por ocasión y por producto, con los **sets, parejas y familias**: piezas que se completan entre sí. Abrir uno trae todas sus piezas al editor, con sus capas (se guardan con el primer cambio), y una tira arriba del lienzo para pasar de una a otra. Volver a abrirlo retoma las tuyas («Crear otro» hace una copia nueva).
+**https://luandaja.github.io/qillqa/proyectos/** · las 261 plantillas (178 de botón y 83 de productos) por ocasión y por producto, con 36 **sets, parejas y familias**: piezas que se completan entre sí. Abrir uno trae todas sus piezas al editor, con sus capas (se guardan con el primer cambio), y una tira arriba del lienzo para pasar de una a otra. Volver a abrirlo retoma las tuyas («Crear otro» hace una copia nueva).
 
 Código: catálogo de productos, medidas y colores en `src/lib/productos/catalogo.ts`; corte en `src/lib/corte/`; vista en el producto en `src/lib/mockups/`. Plantillas de productos, **una por archivo**, en `src/lib/proyectos/plantillas/<carpeta>/`; proyectos en `src/lib/proyectos/colecciones/`. Las imágenes de los productos son propias: se calculan con `node generadores/mockups/render.mjs <escena>` (ver `generadores/mockups/README.md`).
 
