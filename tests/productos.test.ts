@@ -9,6 +9,7 @@ import { framesFit } from '../src/lib/botones/frames';
 import { fitted, layerBox, newDesign, newImage, newShape, newText, type Design, type Sources, type TextLayer } from '../src/lib/botones/model';
 import { reshape } from '../src/lib/botones/reshape';
 import { decodeDesigns, encodeDesigns } from '../src/lib/botones/share';
+import { fitsOf, fromTemplate, isAreaTemplate } from '../src/lib/botones/templates/engine';
 import { drawing } from '../src/lib/botones/templates/kit';
 import { cutSvg } from '../src/lib/corte/svg';
 import { separate } from '../src/lib/corte/tintas';
@@ -17,6 +18,7 @@ import { PRODUCTS, TECHS } from '../src/lib/productos/catalogo';
 import { guideFor } from '../src/lib/productos/guia';
 import { review } from '../src/lib/productos/revision';
 import { AREA_IDS, areaIn, areaOf, extent, isSurface, shapeOf, type SurfaceId } from '../src/lib/productos/superficies';
+import { loadTemplates } from '../tools/load-templates';
 import '../tools/engine-node';
 
 const same = (l: TextLayer) => l;
@@ -116,7 +118,7 @@ test('un botón con trama vuelve del polo con su trama, y el texto siempre se le
   reshape(d, 'polo:m:frente');
   assert.notEqual((d.layers[0] as TextLayer).color, '#ffffff', 'blanco sobre polo blanco no se ve');
   reshape(d, 'round');
-  assert.deepEqual([d.bg.kind, d.bg.a, d.bg.kept], ['pattern', '#b3124c', undefined]);
+  assert.deepEqual([d.bg.kind, d.bg.a, d.button], ['pattern', '#b3124c', undefined]);
 });
 
 test('el contorno sigue un círculo con precisión de corte y respeta los huecos', () => {
@@ -178,4 +180,21 @@ test('un nombre largo entra en su ancho aunque la letra sea enorme, con su sombr
   const small = fitted(l);
   assert.ok(Math.abs(layerBox(l).w - 99) < 2, `${layerBox(l).w}`);
   assert.ok(Math.abs(small.shadowX! / small.size - 4 / 108) < 1e-9);
+});
+
+test('cualquier botón vuelve idéntico de un producto, y lo que se editó allá conserva el cambio', async () => {
+  for (const t of (await loadTemplates()).filter((x) => !isAreaTemplate(x))) {
+    const d = fromTemplate(t, fitsOf(t)[0]), was = structuredClone(d);
+    reshape(d, 'polo:m:frente');
+    reshape(d, 'tomatodo:q40:frente');
+    reshape(d, was.shape);
+    assert.deepEqual(d, was, t.id);
+  }
+  const d = on('square', { ...newText('ANA'), size: 10, maxW: 40 }, newShape('circle', 60, '#f4cc2e'));
+  reshape(d, 'polo:m:frente');
+  (d.layers[0] as TextLayer).text = 'LUZ';
+  reshape(d, 'square');
+  const [word, disc] = d.layers as [TextLayer, { w: number }];
+  assert.equal(word.text, 'LUZ');
+  assert.ok(Math.abs(word.size - 10) < 0.01 && disc.w === 60, `${word.size} ${disc.w}`);
 });

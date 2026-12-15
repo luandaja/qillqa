@@ -58,7 +58,7 @@ async function pipe(bytes: Uint8Array, t: CompressionStream | DecompressionStrea
 /** Copia sin lo local: id, copias, fechas, marcas, y sin fotos (quedan como hueco con su forma). */
 export function shareable(d: Design) {
   const c = structuredClone(d) as Partial<Design>;
-  delete c.id; delete c.updated; delete c.draft; delete c.template; delete c.qty; delete c.project;
+  delete c.id; delete c.updated; delete c.draft; delete c.template; delete c.qty; delete c.project; delete c.button;
   for (const l of c.layers ?? []) {
     delete (l as Partial<Layer>).id;
     delete l.locked;

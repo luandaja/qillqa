@@ -17,7 +17,7 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
     <p class="definicion">quechua: escritura, dibujo</p>
     <span class="cabecera-acciones">
       <a class="boton secundario" href={base('botones/')}>Seguir diseñando</a>
-      <a class="boton secundario" href={base('proyectos/')}>Proyectos</a>
+      <a class="boton secundario a-proyectos" href={base('proyectos/')}>Proyectos</a>
       <a class="boton acento" href={base('botones/?nuevo')}>+ Nuevo diseño</a>
     </span>
   </header>
@@ -501,6 +501,13 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
   }
 
   @media (max-width: 720px) {
+    /* los dos botones de diseñar comparten fila; «Proyectos» sube junto a la marca, como enlace */
+    .cabecera { gap: var(--s3) var(--s2); }
+    .cabecera-acciones { display: contents; }
+    .definicion { font-size: 0.8rem; }
+    .cabecera-acciones .boton { order: 2; padding-inline: 0.85rem; }
+    .cabecera-acciones .a-proyectos { order: 1; margin-left: auto; border: 0; background: none; padding-inline: 0; text-decoration: underline; text-underline-offset: 3px; }
+    .cabecera::after { content: ''; order: 1; flex-basis: 100%; }
     .tesis { padding-top: var(--s6); }
     thead { display: none; }
     tr { display: grid; grid-template-columns: 1fr auto; gap: 0 var(--s4); border-bottom: 1px solid var(--line); padding: var(--s3) 0; }

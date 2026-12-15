@@ -10,7 +10,10 @@ const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector
 
 // estilos en el orden en que aparecen los sets; «Todas» muestra cada estilo con su título
 const STYLES = [...new Set(TEMPLATES.map((t) => t.style))];
-const OCCASIONS = [...new Set(TEMPLATES.flatMap((t) => t.occasion ?? []))];
+/** Los sets celebran juntas dos fiestas del 31 de octubre; aquí cada una tiene su filtro y la plantilla sale en ambos. */
+const occasionsOf = (t: AnyTemplate): string[] => (t.occasion === 'Halloween y Canción Criolla' ? ['Halloween', 'Canción Criolla'] : t.occasion ? [t.occasion] : []);
+const inOccasion = (t: AnyTemplate) => occasion === ALL || occasionsOf(t).includes(occasion);
+const OCCASIONS = [...new Set(TEMPLATES.flatMap(occasionsOf))];
 let style = ALL;
 let occasion = ALL;
 /** También las que no caben en la medida (o no son de la zona) abierta. */
@@ -37,8 +40,8 @@ function drawFilters() {
   if (!byStyle) style = ALL;
   const here = shelf().filter((t) => showAll || fitsIn(t, S.d.shape));
   const keep = (all: string[], used: Set<string | undefined>, now: string) => all.filter((v) => used.has(v) || v === now);
-  const occs = keep(OCCASIONS, new Set(here.filter((t) => style === ALL || t.style === style).map((t) => t.occasion)), occasion);
-  const styles = keep(STYLES, new Set(here.filter((t) => occasion === ALL || t.occasion === occasion).map((t) => t.style)), style);
+  const occs = keep(OCCASIONS, new Set(here.filter((t) => style === ALL || t.style === style).flatMap(occasionsOf)), occasion);
+  const styles = keep(STYLES, new Set(here.filter((t) => inOccasion(t)).map((t) => t.style)), style);
   $('[data-template-styles]').replaceChildren(
     ...(byOccasion && occs.length ? [chipRow({ label: 'Ocasión', values: occs, current: occasion, scope: 'plantillas', pick: (v) => { occasion = v; drawTemplates(); } })] : []),
     ...(byStyle ? [chipRow({ label: 'Estilo', values: styles, current: style, scope: 'plantillas', pick: (v) => { style = v; drawTemplates(); } })] : []),
@@ -101,7 +104,7 @@ const gridOf = (cards: HTMLElement[]) => {
 
 export function drawTemplates() {
   drawFilters();
-  const pool = shelf().filter((t) => occasion === ALL || t.occasion === occasion);
+  const pool = shelf().filter((t) => inOccasion(t));
   const fitting = pool.filter((t) => fitsIn(t, S.d.shape)).length, rest = pool.length - fitting;
   drawHead(fitting, rest);
   const groups = $('[data-templates]');

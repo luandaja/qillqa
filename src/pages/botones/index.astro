@@ -32,7 +32,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   <div class="editor">
     <header class="arriba">
       <a href={base()} class="volver" aria-label="Volver a qillqa"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>qillqa</a>
-      <button class="boton chico nuevo" type="button" data-new aria-label="Nuevo" title="Empezar otro igual en blanco (el actual queda en Mis diseños)"><Fragment set:html={ic('<path d="M10 4v12M4 10h12"/>')} /><span>Nuevo</span></button>
+      <button class="boton chico nuevo" type="button" data-new aria-label="Nuevo" title="Empezar un diseño nuevo en blanco (el actual queda en Mis diseños)"><Fragment set:html={ic('<path d="M10 4v12M4 10h12"/>')} /><span>Nuevo</span></button>
       <button class="boton chico oscuro mis-botones" type="button" data-tab="botones" aria-pressed="false" aria-label="Mis diseños" title="Mis diseños"><Fragment set:html={MIS_DISENOS} /><span>Mis diseños</span></button>
       <span class="separa" aria-hidden="true"></span>
       <label class="nombre"><span class="visually-hidden">Nombre del diseño</span><input type="text" data-name autocomplete="off" spellcheck="false" /></label>

@@ -505,18 +505,21 @@ const set = (o: Target, path: string, v: unknown) => {
 
 const target = (): Target => layer() ?? S.d;
 const kind = () => { const l = layer(); return isAsset(l) ? 'asset' : l?.type ?? 'design'; };
-/** Sin selección: Fondo → Marco (si hay) → Textura. Un elemento de la biblioteca tiene su propio esquema. */
+/** Sin selección: Fondo → Marco (si hay) → Textos → Textura. Un elemento de la biblioteca tiene su propio esquema. */
 const groups = (): Group[] => {
   const l = layer();
   if (isAsset(l)) return assetGroups(l);
   if (l) return SCHEMA[l.type];
+  const button = isButton(S.d.shape);
   return [
     productGroup(),
-    textsGroup(),
+    // en un botón manda el fondo; un producto casi nunca lo lleva y lo primero que se cambia es el nombre
+    button ? undefined : textsGroup(),
     BACK_GROUP,
     ...(S.d.frame && framesFit(S.d.shape) ? [FRAME_GROUP, FRAME_COLORS, FRAME_EXTRA] : []),
     ...(S.d.shape === 'square' ? [CORNERS_GROUP] : []),
-    ...(isButton(S.d.shape) ? [TEXTURE_GROUP] : []),
+    button ? textsGroup() : undefined,
+    ...(button ? [TEXTURE_GROUP] : []),
   ].filter((g): g is Group => Boolean(g));
 };
 const fieldAt = (g: string, f: string): Field => (g === 'h' ? HEAD : groups()[Number(g)].fields)[Number(f)];

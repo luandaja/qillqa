@@ -59,7 +59,7 @@ const mark = (id: SurfaceId) => menu.querySelectorAll<HTMLInputElement>('[name="
 
 trigger.addEventListener('click', () => {
   togglePop({
-    trigger, panel: menu, width: 348,
+    trigger, panel: menu, width: 348, tall: 560,
     onClose: (how) => {
       const want = pending;
       pending = null;

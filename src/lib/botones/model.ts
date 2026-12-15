@@ -1,5 +1,5 @@
 // Un botón: fondo + capas (imágenes, textos y formas). Todo en mm, con el origen en el centro de la pieza.
-import { print, shapePath } from './config';
+import { print, shapePath, type ShapeId } from './config';
 import { areaOf, shapeOf, type SurfaceId } from '../productos/superficies';
 import type { TechId } from '../productos/catalogo';
 import { luma, mix } from './color';
@@ -158,8 +158,6 @@ export type LayerType = Layer['type'];
 export interface Background {
   /** `none`: sin fondo (vinil, estampado suelto): se ve el color del producto. */
   kind: 'none' | 'solid' | 'gradient' | 'pattern'; a: string; b: string; angle: number; pattern: PatternId; tile: number;
-  /** El fondo que tenía como botón, para devolvérselo si vuelve de un producto. */
-  kept?: Background['kind'];
   /** Tercer color (acento) de algunos motivos (`PATTERNS_C`); sin él se deriva de a y b. */
   c?: string;
   /** Giro del motivo en grados, alrededor del centro de la pieza. */
@@ -170,6 +168,15 @@ export interface Background {
   grain?: number;
 }
 
+/** El botón de donde salió un diseño que ahora es un producto. */
+export interface ButtonSelf {
+  shape: ShapeId; bg: Background; layers: Layer[];
+  /** Cuánto se escaló desde entonces. */
+  k: number;
+  /** Cada capa tal como quedó al convertirla: si sigue igual, al volver vale la original. */
+  made: Record<string, string>;
+}
+
 export interface Design {
   id: string; name: string; shape: SurfaceId; qty: number; bg: Background; layers: Layer[]; updated: number; template?: boolean;
   /** Marco decorativo encima de las capas (opcional). */
@@ -178,6 +185,8 @@ export interface Design {
   base?: string;
   /** Con qué se hace, si no es la técnica de siempre del producto. */
   tech?: TechId;
+  /** Cómo era de botón, mientras es un producto: al volver se le devuelve tal cual (`reshape`). */
+  button?: ButtonSelf;
   /** Piezas de un mismo proyecto (set, pareja): se abren juntas. */
   project?: { id: string; name: string; /** Orden en el proyecto. */ at: number; /** El proyecto de fábrica de donde salió. */ from?: string };
   /** Recién abierto y sin cambios: vive solo en memoria hasta el primer cambio. */

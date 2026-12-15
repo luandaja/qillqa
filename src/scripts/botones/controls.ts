@@ -3,11 +3,11 @@
 /* ---------- popover ---------- */
 
 export type CloseHow = 'esc' | 'outside' | 'done';
-interface Open { trigger: HTMLElement; panel: HTMLElement; width?: number; onClose?: (how: CloseHow) => void }
+interface Open { trigger: HTMLElement; panel: HTMLElement; width?: number; /** Alto máximo: pasado eso, se desplaza por dentro. */ tall?: number; onClose?: (how: CloseHow) => void }
 let current: Open | null = null;
 
 /** Pone el panel debajo del disparador (o encima si no cabe), dentro de la ventana. */
-function place({ trigger, panel, width }: Open) {
+function place({ trigger, panel, width, tall = 440 }: Open) {
   const r = trigger.getBoundingClientRect();
   const vw = document.documentElement.clientWidth, vh = window.innerHeight;
   const w = Math.min(width ?? panel.offsetWidth, vw - 16);
@@ -16,7 +16,7 @@ function place({ trigger, panel, width }: Open) {
   const below = vh - r.bottom - 12, above = r.top - 12;
   const up = below < 220 && above > below;
   panel.style.left = `${left}px`;
-  panel.style.maxHeight = `${Math.max(160, Math.min(440, up ? above : below))}px`;
+  panel.style.maxHeight = `${Math.max(160, Math.min(tall, up ? above : below))}px`;
   if (up) { panel.style.top = ''; panel.style.bottom = `${vh - r.top + 4}px`; }
   else { panel.style.bottom = ''; panel.style.top = `${r.bottom + 4}px`; }
 }

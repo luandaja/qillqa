@@ -2,7 +2,7 @@
 import { framesFit } from './frames';
 import { boundsOf, scaleLayer } from './group';
 import { contrast, isHex, norm } from './color';
-import { groundOf, inkOn, layerBox, onFrame, type Design, type Layer } from './model';
+import { groundOf, inkOn, layerBox, onFrame, type ButtonSelf, type Design, type Layer, type TextLayer } from './model';
 import { onBand } from './templates/kit';
 import { areaOf, faceBox, fitScale, isButton, shapeOf, type SurfaceId } from '../productos/superficies';
 
@@ -15,12 +15,23 @@ export interface Reshaped {
 
 /** Cambia `d` en el lugar. `aspect` = ancho/alto de cada imagen. */
 export function reshape(d: Design, to: SurfaceId, aspect: (l: Layer) => number = () => 1): Reshaped {
+  const self = d.button;
+  if (self && isButton(to)) {
+    backToButton(d, self);
+    return to === d.shape ? { moved: 0, frameHidden: false } : reshape(d, to, aspect);
+  }
   const from = d.shape, hadFrame = Boolean(d.frame) && framesFit(from);
   const over = d.frame ? onFrame(d) : () => false;
   const onTheBand = d.layers.filter(over);
+  const same = self ? d.layers.filter((l) => self.made[l.id] === look(l)) : d.layers;
+  if (isButton(from) && !isButton(to)) d.button = { shape: from, bg: structuredClone(d.bg), layers: structuredClone(d.layers), k: 1, made: {} };
   d.shape = to;
   if (isButton(from) && isButton(to)) scaleButton(d, shapeOf(to).face / shapeOf(from).face);
-  else scaleAll(d, keepFill(d.layers, from, to, aspect));
+  else {
+    const k = keepFill(d.layers, from, to, aspect);
+    scaleAll(d, k);
+    if (d.button) d.button.k *= k;
+  }
   if (framesFit(to)) for (const l of onTheBand) {
     if (l.type !== 'text' || !d.frame) continue;
     const at = onBand(to, d.frame, l.text, l.y < 0 ? 'top' : 'bottom', { size: l.size });
@@ -31,17 +42,31 @@ export function reshape(d: Design, to: SurfaceId, aspect: (l: Layer) => number =
     for (const l of onTheBand) if (l.type === 'text') Object.assign(l, { x: 0, y: l.y < 0 ? -0.55 * H : 0.55 * H, curve: 0, rot: 0, size: Math.min(l.size, 5) });
   }
   settleGround(d, from);
+  if (d.button) d.button.made = Object.fromEntries(same.map((l) => [l.id, look(l)]));
   return { moved: onTheBand.length, frameHidden: hadFrame && !framesFit(to) };
 }
 
-/** El botón tiene fondo propio; en un producto se ve su color. Al volver a botón recupera el que tenía. */
+const look = (l: Layer) => JSON.stringify(l);
+
+/** Deshace la conversión: lo que no se tocó vuelve exacto (sangrado, bordes, colores); lo editado, a su escala de antes. */
+function backToButton(d: Design, self: ButtonSelf) {
+  const was = new Map(self.layers.map((l) => [l.id, l]));
+  d.layers = d.layers.map((l) => {
+    if (self.made[l.id] === look(l) && was.has(l.id)) return structuredClone(was.get(l.id)!);
+    scaleLayer(l, structuredClone(l) as Layer, 1 / self.k, [0, 0]);
+    return l;
+  });
+  d.bg = d.bg.kind === 'none' ? structuredClone(self.bg) : d.bg;
+  d.shape = self.shape;
+  delete d.button; delete d.tech; delete d.base;
+  keepReadable(d, (l) => !was.has(l.id) || l.color !== (was.get(l.id) as TextLayer).color);
+}
+
+/** El botón tiene fondo propio; en un producto se ve su color. */
 function settleGround(d: Design, from: SurfaceId) {
   const now = areaOf(d.shape)?.product, before = areaOf(from)?.product;
-  if (now && !before) d.bg = { ...d.bg, kind: 'none', kept: d.bg.kind };
-  if (!now && before) {
-    const { kept, ...bg } = d.bg;
-    d.bg = bg.kind !== 'none' ? bg : kept && kept !== 'none' ? { ...bg, kind: kept } : { ...bg, kind: 'solid', a: groundOf({ ...d, shape: from }) };
-  }
+  if (now && !before) d.bg = { ...d.bg, kind: 'none' };
+  if (!now && before && d.bg.kind === 'none') d.bg = { ...d.bg, kind: 'solid', a: groundOf({ ...d, shape: from }) };
   if (now !== before) {
     delete d.tech;
     if (now) d.base = now.colors[0][0]; else delete d.base;
@@ -49,11 +74,11 @@ function settleGround(d: Design, from: SurfaceId) {
   keepReadable(d);
 }
 /** Un texto que cae directo sobre el fondo nuevo y casi no se distingue pasa a la tinta que sí se lee. */
-function keepReadable(d: Design) {
+function keepReadable(d: Design, only: (l: TextLayer) => boolean = () => true) {
   const ground = norm(groundOf(d));
   if (d.bg.kind === 'pattern' || d.bg.kind === 'gradient' || !isHex(ground)) return;
   d.layers.forEach((l, i) => {
-    if (l.type !== 'text' || contrast(norm(l.color), ground) >= 1.6) return;
+    if (l.type !== 'text' || !only(l) || contrast(norm(l.color), ground) >= 1.6) return;
     const bare = !d.layers.slice(0, i).some((x) => !x.hidden && x.type !== 'text' && Math.abs(x.x - l.x) < x.w / 2 && Math.abs(x.y - l.y) < (x.type === 'shape' ? x.h : x.w) / 2);
     if (bare) l.color = inkOn(ground);
   });
