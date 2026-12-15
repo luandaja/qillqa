@@ -103,16 +103,16 @@ export default [
   },
   {
     id: 'amor-boda-set-fotos', name: 'Nuestra boda en fotos', occasion: 'Boda', kind: 'set',
-    about: 'Un imán para avisar la fecha, un botón con arco de flores para el gran día y el pasaje a la luna de miel: la historia completa en tres fotos.',
+    about: 'Un imán para avisar la fecha y, después, la foto del día en papel para ustedes y para los padrinos.',
     pieces: [
-      { template: 'amor-foto-reserva-fecha', label: 'Imán para invitar', on: 'square' },
-      { template: 'amor-foto-arco-boda', label: 'Botón del día' },
-      { template: 'amor-foto-luna-de-miel', label: 'Imán de la luna de miel', on: 'square' },
+      { template: 'amor-foto-boda-fecha', label: 'Imán para invitar', on: 'square' },
+      { template: 'amor-foto-boda-papel', label: 'Botón del día' },
+      { template: 'amor-foto-boda-papel', label: 'Imán para los padrinos', on: 'square' },
     ],
   },
   {
     id: 'amor-sv-par-lugar', name: 'Mi lugar favorito eres tú', occasion: 'San Valentín', kind: 'pareja',
-    about: 'Dos polos con polaroid: cada uno lleva la foto del otro, y la segunda responde a la primera.',
+    about: 'Dos polos con una foto grande: cada uno lleva la foto del otro, y la segunda responde a la primera.',
     pieces: [
       { template: 'amor-foto-polo-lugar', label: 'Con la foto de ella' },
       { template: 'amor-foto-polo-lugar', label: 'Con la foto de él', on: 'polo:s:frente', texts: { Frase: 'y tú eres el mío' } },
@@ -120,9 +120,9 @@ export default [
   },
   {
     id: 'amor-madre-set-portada', name: 'Mamá de portada', occasion: 'Día de la Madre', kind: 'set',
-    about: 'Mamá en la revista, las tres generaciones en el botón y un ramo que no se marchita en su tomatodo.',
+    about: 'Su retrato a dos tintas, las tres generaciones en un botón y un ramo que no se marchita en su tomatodo.',
     pieces: [
-      { template: 'amor-foto-revista-mama', label: 'Imán', on: 'square' },
+      { template: 'amor-foto-mama', label: 'Imán', on: 'square' },
       { template: 'amor-foto-generaciones', label: 'Botón' },
       { template: 'amor-vec-tomatodo-ramo', label: 'Tomatodo' },
     ],

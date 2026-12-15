@@ -7,7 +7,7 @@ export default [
     pieces: [
       { template: 'fiesta-boton-edad', label: 'Botón' },
       { template: 'fiesta-boton-edad', label: 'Imán de recuerdo', on: 'square' },
-      { template: 'fiesta-polo-edad', label: 'Polo del cumpleañero', on: 'polo:n8:frente' },
+      { template: 'fiesta-polo-edad', label: 'Polo del cumpleañero', on: 'polo:n8:frente', texts: { Edad: '1' } },
       { template: 'fiesta-tomatodo-edad', label: 'Tomatodo', on: 'tomatodo:q30:frente' },
     ],
   },
@@ -68,21 +68,20 @@ export default [
     ],
   },
   {
-    id: 'fiesta-set-mision', name: 'Misión cumpleaños', occasion: 'Cumpleaños', kind: 'set',
-    about: 'La cara del cumpleañero dentro del casco, en su polo, en el botón de los invitados y en el imán de recuerdo.',
+    id: 'fiesta-set-en-grande', name: 'Cumpleaños en grande', occasion: 'Cumpleaños', kind: 'set',
+    about: 'Su foto con la edad bien grande: en el polo, en el botón de los invitados y en un imán con el día 1 y el año 1.',
     pieces: [
-      { template: 'fiesta-foto-polo-astronauta', label: 'Polo del cumpleañero', on: 'polo:n8:frente' },
-      { template: 'fiesta-foto-astronauta', label: 'Botón para los invitados', qty: 6 },
-      { template: 'fiesta-foto-astronauta', label: 'Imán de recuerdo', on: 'square' },
+      { template: 'fiesta-foto-polo-numero', label: 'Polo del cumpleañero', on: 'polo:n8:frente', texts: { Edad: '1' } },
+      { template: 'fiesta-foto-numero', label: 'Botón para los invitados', qty: 6, texts: { Edad: '1', Nombre: 'Mateo' } },
+      { template: 'fiesta-foto-primer-ano', label: 'Imán de recuerdo', on: 'square' },
     ],
   },
   {
     id: 'fiesta-set-camino-promo', name: 'De inicial a la promo', occasion: 'Graduación', kind: 'set',
-    about: 'La foto de inicial junto a la de hoy, el premio del anuario y el escudo de la facultad.',
+    about: 'La foto de inicial junto a la de hoy y la página del anuario.',
     pieces: [
-      { template: 'fiesta-foto-inicial', label: 'Imán para la familia', on: 'square' },
+      { template: 'fiesta-foto-antes-ahora', label: 'Imán para la familia', on: 'square' },
       { template: 'fiesta-foto-anuario', label: 'Botón del anuario' },
-      { template: 'fiesta-vec-escudo-grad', label: 'Botón con escudo' },
     ],
   },
 ] satisfies Project[];

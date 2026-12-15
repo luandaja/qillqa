@@ -86,14 +86,19 @@ const cup = (id: string, label: string, scene: string, diameter: number, front: 
 const GLASS = '#30383c';
 /** `glass` = luneta [ancho abajo, alto al centro siguiendo el vidrio, que en el sedán va muy echado]. */
 const car = (id: string, label: string, scene: string, width: number, glass: [number, number], band: [number, number], corner: number, bumper: [number, number]): Size => ({
-  id, label, ref: { main: glass[0], parachoques: width },
+  id, label, ref: { main: glass[0], parachoques: width, maletera: width },
   zones: {
     // más abajo del alerón, que le haría sombra
     banda: { w: band[0], h: band[1], x: 0, y: -glass[1] + 85 + band[1] / 2, ground: GLASS },
     esquina: { w: corner, h: corner, x: glass[0] * 0.3, y: -glass[1] * 0.5, ground: GLASS },
+    // al otro lado, pegada al borde de abajo: queda fuera del recorrido del limpiaparabrisas
+    baja: { w: 110, h: 110, x: -glass[0] * 0.415, y: -90, ground: GLASS },
+    // del lado contrario a donde las marcas ponen el nombre del modelo
+    maletera: { w: 260, h: 90, x: -width * 0.22, y: 0, mesh: 'maletera' },
     parachoques: { w: bumper[0], h: bumper[1], x: 0, y: 0, mesh: 'parachoques' },
+    lado: { w: 260, h: 80, x: -width * 0.23, y: 0, mesh: 'parachoques' },
   },
-  scene: { banda: scene, esquina: scene, parachoques: scene },
+  scene: { banda: scene, esquina: scene, baja: scene, maletera: scene, parachoques: scene, lado: scene },
 });
 
 export const PRODUCTS: Record<ProductId, Product> = {
@@ -137,7 +142,7 @@ export const PRODUCTS: Record<ProductId, Product> = {
   },
   auto: {
     id: 'auto', label: 'Auto', plural: 'Autos', worn: 'En el auto', sizeAlone: true, fresh: 'Nuevo vinil de auto', sizeLabel: 'Modelo', techs: ['exterior'],
-    zones: { banda: 'Luneta', esquina: 'Esquina', parachoques: 'Parachoques' },
+    zones: { banda: 'Luneta', esquina: 'Esquina derecha', baja: 'Esquina izquierda', maletera: 'Maletera', parachoques: 'Parachoques', lado: 'Parachoques, a un lado' },
     sizes: [
       car('coolray', 'Geely Coolray', 'auto-suv', 1800, [1080, 370], [580, 100], 150, [300, 90]),
       car('gx3', 'Geely GX3 Pro', 'auto-suv', 1760, [1050, 360], [560, 100], 150, [280, 90]),

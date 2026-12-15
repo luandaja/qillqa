@@ -35,6 +35,7 @@
 .set:hover b, .suelta:hover b { text-decoration: underline; text-decoration-color: var(--cantuta); text-underline-offset: 0.2em; }
 .set:focus-visible, .suelta:focus-visible { outline-offset: 3px; border-radius: 14px; }
 /* el botón, con su forma y un poco de volumen */
+.proy canvas.puesto { border-radius: 10px; }
 .proy canvas:not(.puesto) { width: 76%; height: auto; border-radius: 14%; box-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 8px 16px -8px rgb(0 0 0 / 0.5); }
 .proy canvas.redondo { border-radius: 50%; }
 .proy canvas.corazon { border-radius: 0; box-shadow: none; filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.3)); }

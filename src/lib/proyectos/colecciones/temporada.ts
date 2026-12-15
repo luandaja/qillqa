@@ -59,11 +59,11 @@ export default [
   },
   {
     id: 'temp-set-navidad-en-fotos', name: 'Navidad en familia', occasion: 'Navidad', kind: 'set',
-    about: 'La familia asomada a la ventana, dentro del retablo y en la bola de nieve: tres imanes para la refri de los abuelos.',
+    about: 'La foto de la familia como tarjeta impresa, un saludo a dos tintas y las ocho mejores fotos del año para la refri de los abuelos.',
     pieces: [
-      { template: 'temp-foto-nav-ventana', label: 'Imán ventana', on: 'square' },
-      { template: 'temp-foto-nav-retablo', label: 'Imán retablo', on: 'square' },
-      { template: 'temp-foto-nav-globo', label: 'Botón bola de nieve' },
+      { template: 'temp-foto-nav-tarjeta', label: 'Imán tarjeta', on: 'square' },
+      { template: 'temp-foto-nav-rojo', label: 'Botón feliz Navidad' },
+      { template: 'temp-foto-an-ocho', label: 'Imán del año', on: 'square' },
     ],
   },
 ] satisfies Project[];

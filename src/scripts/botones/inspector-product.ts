@@ -17,7 +17,7 @@ export function productGroup(): Group | undefined {
   const { product, size, zoneId } = area, zones = Object.entries(product.zones);
   const fields: Field[] = [
     {
-      t: 'choice', look: 'segment', k: 'zone', label: 'Zona', options: zones, when: () => zones.length > 1,
+      t: 'choice', look: zones.length > 3 ? 'chips' : 'segment', k: 'zone', label: 'Zona', options: zones, when: () => zones.length > 1,
       get: () => zoneId, put: (_d, v) => setSurface(areaIn(product.id, size.id, v)),
     },
     {

@@ -38,3 +38,7 @@ grilla es de `nx × ny` puntos, por filas. Orígenes: polo, base del cuello al c
 centro del cuerpo mirando a la cámara (unidad: diámetro; u es **arco**, no proyección); gorro, centro del panel frontal
 (unidad: ancho del panel); auto, centro del borde inferior de la luneta (unidad: ancho de la luneta).
 `v` crece hacia abajo.
+
+La malla `maletera` de los autos no sale del generador: es una chapa casi plana, puesta a mano sobre el render (0,755 px por mm) y recortada
+por `tinte` (`"sobre"`), porque `zona` solo cubre la luneta y el parachoques.
+Al regenerar una escena de auto hay que volver a ponerla.

@@ -20,7 +20,7 @@ En cada diseño:
 
 Editor tipo Canva/Affinity: paneles a la izquierda, lienzo con zoom en el centro, inspector a la derecha.
 
-- **Plantillas**: 219 de fábrica, filtrables por **ocasión** (Navidad, Año Nuevo, San Valentín, Día de la Madre/Padre, Día del Cusco, Fiestas Patrias, Carnaval, Halloween, Canción Criolla, cumpleaños, graduación, memes…) y por **estilo**. El panel muestra las que caben en la medida elegida («84 para circular 25 mm») y, con «Ver las que no caben», el resto atenuado: al elegir una, se abre en la medida más cercana donde sí cabe. Tres clases: **adaptables** (cuadrado y 58, y en 37/25 si la letra escalada mide al menos 2,5 mm), **de una medida** y **exclusivas** («Corazón» y «Mini» para 25/37). La marca bajo cada una dice dónde funciona. Y las tuyas («Más ▾ › Guardar como plantilla»).
+- **Plantillas**: 216 de fábrica, filtrables por **ocasión** (Navidad, Año Nuevo, San Valentín, Día de la Madre/Padre, Día del Cusco, Fiestas Patrias, Carnaval, Halloween, Canción Criolla, cumpleaños, graduación, memes…) y por **estilo**. El panel muestra las que caben en la medida elegida («84 para circular 25 mm») y, con «Ver las que no caben», el resto atenuado: al elegir una, se abre en la medida más cercana donde sí cabe. Tres clases: **adaptables** (cuadrado y 58, y en 37/25 si la letra escalada mide al menos 2,5 mm), **de una medida** y **exclusivas** («Corazón» y «Mini» para 25/37). La marca bajo cada una dice dónde funciona. Y las tuyas («Más ▾ › Guardar como plantilla»).
 - **Esquinas del cuadrado**: redondeadas, 7 mm en la cara y 7 mm en el corte por defecto; cada radio se cambia (0 = recto) en el inspector del botón › Esquinas y vale para pantalla, PDF, PNG y corte Cricut.
 - **Marcos**: 26 bandas decorativas alrededor de la cara (tocapu, escalonado, wiphala, escarapela, acebo, luces, corazones, polaroid, película, laurel, neón…), con grosor, cantidad de motivos, opacidad, combinaciones de color, espacio para escribir (y su largo), filete interior y sombra hacia adentro.
 - **Fuentes**: selector visual con búsqueda, categorías y recientes.
@@ -45,14 +45,14 @@ Código: `src/scripts/botones/` (un módulo por parte; el inspector sale de un e
 
 El mismo editor de los botones (capas, textos, fuentes, formas, paletas, grupos, deshacer) sirve para cuatro productos más. Se eligen arriba, en el menú **Producto y medida**, o en «Nuevo»; al cambiar de uno a otro el diseño se ajusta y vuelve igual si regresas.
 
-- **Polo**: S a XL, niño 8 y 12; frente, pecho y espalda. **Gorro**: gorra, trucker, de niño y pescador. **Tomatodo**: con asa de 40 y 30 oz, botella de 30 oz y recto de 750 ml; frente y nombre. **Auto**: Geely Coolray, GX3 Pro, Azkarra, Okavango y Emgrand; banda, esquina de la luneta y parachoques.
+- **Polo**: S a XL, niño 8 y 12; frente, pecho y espalda. **Gorro**: gorra, trucker, de niño y pescador. **Tomatodo**: con asa de 40 y 30 oz, botella de 30 oz y recto de 750 ml; frente y nombre. **Auto**: Geely Coolray, GX3 Pro, Azkarra, Okavango y Emgrand; luneta (arriba y las dos esquinas), maletera y parachoques (al centro o a un lado).
 - **Las medidas con ≈ son aproximadas**: mide tu polo, vaso o auto con una wincha antes de cortar.
 - **En el producto**: miniatura en vivo en la esquina del lienzo y, al tocarla, en grande. El diseño sigue las costuras, los pliegues y la curva.
 - **Cortar**: revisa (colores, trazos finos, contraste con el producto), descarga un **SVG en mm con un trazo por color de vinil** (en espejo si es vinil textil) o un PNG sin fondo a 300 dpi, y explica cómo se hace.
 
 ## Proyectos
 
-**https://luandaja.github.io/qillqa/proyectos/** · las 308 plantillas (219 de botón y 89 de productos; unas 50 con hueco para foto) por ocasión y por producto, con 44 **sets, parejas y familias**: piezas que se completan entre sí. Abrir uno trae todas sus piezas al editor, con sus capas (se guardan con el primer cambio), y una tira arriba del lienzo para pasar de una a otra. Volver a abrirlo retoma las tuyas («Crear otro» hace una copia nueva).
+**https://luandaja.github.io/qillqa/proyectos/** · las 311 plantillas (216 de botón y 95 de productos; 67 con hueco para foto) por ocasión y por producto, con 44 **sets, parejas y familias**: piezas que se completan entre sí. Abrir uno trae todas sus piezas al editor, con sus capas (se guardan con el primer cambio), y una tira arriba del lienzo para pasar de una a otra. Volver a abrirlo retoma las tuyas («Crear otro» hace una copia nueva).
 
 Código: catálogo de productos, medidas y colores en `src/lib/productos/catalogo.ts`; corte en `src/lib/corte/`; vista en el producto en `src/lib/mockups/`. Plantillas de productos, **una por archivo**, en `src/lib/proyectos/plantillas/<carpeta>/`; proyectos en `src/lib/proyectos/colecciones/`. Las imágenes de los productos son propias: se calculan con `node generadores/mockups/render.mjs <escena>` (ver `generadores/mockups/README.md`).
 

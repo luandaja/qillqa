@@ -58,20 +58,19 @@ export default [
   },
   {
     id: 'fam-set-papa-estrella', name: 'Papá, la estrella', occasion: 'Día del Padre', kind: 'set',
-    about: 'El disco con sus grandes éxitos, el polo de la gira y su carné oficial: papá tratado como la leyenda que es.',
+    about: 'El disco de grandes éxitos, el polo de la gira y su retrato: papá tratado como la leyenda que es.',
     pieces: [
       { template: 'fam-foto-polo-gira', label: 'Polo de la gira' },
-      { template: 'fam-foto-disco-papa', label: 'Botón disco' },
-      { template: 'fam-foto-carne-papa', label: 'Imán carné' },
+      { template: 'fam-foto-papa-lp', label: 'Botón disco' },
+      { template: 'fam-foto-papa', label: 'Imán retrato', on: 'square' },
     ],
   },
   {
     id: 'fam-set-expediente', name: 'Expediente de la mascota', occasion: 'Mascotas', kind: 'set',
-    about: 'El cartel de «se busca», su foto en la huella y la casa donde todos sabemos quién manda.',
+    about: 'El volante de «se busca» en fotocopia y su mejor foto con el nombre en cinta rotuladora.',
     pieces: [
       { template: 'fam-foto-se-busca', label: 'Imán: el cartel', on: 'square' },
-      { template: 'fam-foto-huella', label: 'Botón: la huella' },
-      { template: 'fam-vec-casa-mascotas', label: 'Imán: la casa', on: 'square' },
+      { template: 'fam-foto-etiqueta', label: 'Botón: su foto' },
     ],
   },
 ] satisfies Project[];

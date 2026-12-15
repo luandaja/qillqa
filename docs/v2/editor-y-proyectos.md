@@ -18,7 +18,7 @@ hacerlo. El editor solo muestra lo que ese producto necesita.
 | Polo | S, M, L, XL, Niño 8, Niño 12 | frente, pecho, espalda | vinil textil; ≤ 2 colores; letra ≥ 8 mm; trazo ≥ 1,2 mm; espejo |
 | Gorro | gorra adulto, trucker, niño, pescador | frente | vinil textil; 1–2 colores; letra ≥ 6 mm; espejo |
 | Tomatodo | tipo Stanley 40 y 30 oz, botella con asa, recto 750 ml | frente, nombre | vinil permanente; ≤ 2 colores; letra ≥ 6 mm |
-| Vinil de auto | Geely Coolray, Emgrand, GX3 Pro, Azkarra, Okavango | banda, esquina, parachoques | vinil exterior; 1 color; letra ≥ 25 mm; trazo ≥ 2,5 mm |
+| Vinil de auto | Geely Coolray, Emgrand, GX3 Pro, Azkarra, Okavango | luneta, esquina derecha e izquierda, maletera, parachoques al centro y a un lado | vinil exterior; 1 color; letra ≥ 25 mm; trazo ≥ 2,5 mm |
 
 - **Imán = botón.** No es otro producto: es el mismo diseño con respaldo plano e imán (opción «Respaldo»).
 - **Guía opinada** por producto, medida y zona: material, ajuste de Design Space, dónde va (centímetros desde el cuello,

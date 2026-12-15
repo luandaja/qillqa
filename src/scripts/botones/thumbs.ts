@@ -42,7 +42,7 @@ export function productThumb(d: Design, px: number, wanted = () => true): Promis
     if (hit) return copy(hit);
     if (!wanted()) throw new Error('miniatura que ya no hace falta');
     await Promise.all([ensurePhotos([d]), ensureFonts([d])]);
-    const c = await onProduct(d, Math.round(px * dpr()), sources);
+    const c = await onProduct(d, Math.round(px * dpr()), sources, true);
     made.set(key, copy(c));
     if (made.size > KEEP) made.delete(made.keys().next().value!);
     return c;

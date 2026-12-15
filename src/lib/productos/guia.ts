@@ -27,6 +27,9 @@ const PLACE: Record<ProductId, Where> = {
   auto: {
     banda: 'Arriba de la luneta, por fuera, sin tapar la vista del espejo ni la tercera luz de freno. Las normas peruanas restringen pegatinas en las lunas: confírmalo antes.',
     esquina: 'Abajo a la derecha de la luneta, por fuera y lejos del limpiaparabrisas. Las normas peruanas restringen pegatinas en las lunas: confírmalo antes.',
+    baja: 'Abajo a la izquierda de la luneta, por fuera y pegada al borde, donde no llega el limpiaparabrisas. Las normas peruanas restringen pegatinas en las lunas: confírmalo antes.',
+    maletera: 'En la chapa lisa, a la izquierda, entre la luneta y la placa. Marca la posición con cinta antes de pegar; no tapes la placa ni las luces.',
+    lado: 'En la parte lisa y pintada, a la izquierda de la placa, no sobre plástico texturado.',
     parachoques: 'En la parte lisa y pintada, no sobre plástico texturado.',
   },
 };

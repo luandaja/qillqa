@@ -1053,43 +1053,39 @@ function coverPhoto(ctx: CanvasRenderingContext2D, p: Pic | undefined, x: number
 }
 
 /** Hueco para una foto en las plantillas: gris con un aviso. */
-function paintPlaceholder(ctx: CanvasRenderingContext2D, w: number, h: number) {
-  ctx.fillStyle = '#c9cec6';
-  ctx.fillRect(-w / 2, -h / 2, w, h);
-  // las rayas, solo dentro del hueco
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(-w / 2, -h / 2, w, h);
-  ctx.clip();
-  ctx.strokeStyle = 'rgb(24 33 29 / 0.12)';
-  ctx.lineWidth = 0.6;
-  ctx.beginPath();
-  for (let x = -w / 2 - h; x < w / 2; x += 3) { ctx.moveTo(x, -h / 2); ctx.lineTo(x + h, h / 2); }
-  ctx.stroke();
-  ctx.restore();
+function paintPlaceholder(ctx: CanvasRenderingContext2D, l: ImageLayer) {
+  const g = ctx.createLinearGradient(0, -l.w / 2, 0, l.w / 2), [top, bottom] = placeholderTones(l.filter);
+  g.addColorStop(0, top);
+  g.addColorStop(1, bottom);
+  ctx.fillStyle = g;
+  ctx.fillRect(-l.w / 2, -l.w / 2, l.w, l.w);
 }
+/** El hueco se ve con las tintas que tendrá la foto: así la plantilla ya se entiende vacía. */
+const placeholderTones = (f: Filter): [string, string] =>
+  f.mode === 'duo' || f.mode === 'tri' ? [mix(f.light, f.dark, 0.15), mix(f.light, f.dark, 0.75)] : f.mode === 'sepia' || f.mode === 'vintage' ? ['#b9a88f', '#6d5c4a'] : ['#b4b5b0', '#6f716d'];
 
 /** «Tu foto aquí» en lo que se ve del hueco (ya recortado); si no entra, una cámara. */
-function labelPlaceholder(ctx: CanvasRenderingContext2D, l: ImageLayer) {
-  const cut = l.mask.shape !== 'none', w = cut ? l.mask.size : l.w, small = Math.min(w, cut ? (l.mask.h ?? w) : w);
+function labelPlaceholder(ctx: CanvasRenderingContext2D, l: ImageLayer, face: number) {
+  const cut = l.mask.shape !== 'none', full = cut ? l.mask.size : l.w, tall = cut ? (l.mask.h ?? full) : l.w;
+  // lo que queda a la vista del hueco en un eje: [centro, largo]
+  const seen = (c: number, len: number): [number, number] => { const from = Math.max(c - len / 2, -face / 2), to = Math.min(c + len / 2, face / 2); return [(from + to) / 2, Math.max(1, to - from)]; };
+  const [x, w] = seen((cut ? l.mask.x : l.x) ?? 0, full), [y, h] = seen((cut ? l.mask.y : l.y) ?? 0, tall), small = Math.min(w, h);
   ctx.save();
-  ctx.translate((cut ? l.mask.x : l.x) ?? 0, (cut ? l.mask.y : l.y) ?? 0);
+  ctx.translate(x, y);
   ctx.rotate((((cut ? l.mask.rot : l.rot) ?? 0) * Math.PI) / 180);
-  ctx.fillStyle = 'rgb(24 33 29 / 0.55)';
-  ctx.font = `700 ${Math.max(3, small * 0.09)}px "Bricolage Grotesque Variable"`;
+  ctx.fillStyle = 'rgb(255 255 255 / 0.75)';
+  ctx.font = `700 ${Math.max(3, small * 0.065)}px "Bricolage Grotesque Variable"`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   if (ctx.measureText(PLACEHOLDER).width <= w * 0.86) ctx.fillText(PLACEHOLDER, 0, 0);
   else {
-    const k = small * 0.42; // ancho de la cámara
+    const k = small * 0.34; // ancho de la cámara
     ctx.beginPath();
     ctx.roundRect(-k / 2, -k * 0.3, k, k * 0.68, k * 0.12);
-    ctx.roundRect(-k * 0.18, -k * 0.42, k * 0.36, k * 0.2, k * 0.05);
-    ctx.fill();
-    ctx.fillStyle = '#c9cec6';
-    ctx.beginPath();
+    ctx.rect(-k * 0.18, -k * 0.42, k * 0.36, k * 0.12);
+    ctx.moveTo(k * 0.2, k * 0.04);
     ctx.arc(0, k * 0.04, k * 0.2, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fill('evenodd');
   }
   ctx.restore();
 }
@@ -1281,9 +1277,9 @@ export function paint(ctx: CanvasRenderingContext2D, d: Design, scale: number, s
         const h = (l.w * img.height) / img.width;
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(img, -l.w / 2, -h / 2, l.w, h);
-      } else paintPlaceholder(ctx, l.w, l.w);
+      } else paintPlaceholder(ctx, l);
       ctx.restore();
-      if (!img) labelPlaceholder(ctx, l);
+      if (!img) labelPlaceholder(ctx, l, shapeOf(d.shape).face);
       if (l.mask.shape !== 'none') {
         ctx.restore();
         if (l.mask.stroke) {
