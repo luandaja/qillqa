@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { colorsOf } from '../src/lib/botones/recolor';
 import { fitsIn, fitsOf, fromTemplate, isAreaTemplate, type AnyTemplate } from '../src/lib/botones/templates/engine';
-import { fitted, type Design } from '../src/lib/botones/model';
+import { fitted, techOf, type Design } from '../src/lib/botones/model';
 import { PRODUCTS, VINYLS } from '../src/lib/productos/catalogo';
 import { review } from '../src/lib/productos/revision';
 import { areaIn, isSurface } from '../src/lib/productos/superficies';
@@ -22,7 +22,9 @@ const dir = join(import.meta.dirname, '../src/lib/proyectos/colecciones');
 const projects: Project[] = (await Promise.all(readdirSync(dir).map(async (f) => ((await import(pathToFileURL(join(dir, f)).href)) as { default: Project[] }).default))).flat();
 const find = (id: string): AnyTemplate | undefined => all.find((t) => t.id === id);
 
-const issues = (d: Design) => review(d, fitted, () => 1);
+/** Una plantilla sale con el hueco vacío, y la revisión pide la foto: aquí se revisa como queda al ponerla. */
+const withPhotos = (d: Design): Design => ({ ...d, layers: d.layers.map((l) => (l.type === 'image' && !l.photo ? { ...l, photo: 'foto-de-prueba' } : l)) });
+const issues = (d: Design) => review(withPhotos(d), fitted, () => 1);
 const said = (d: Design) => issues(d).map((i) => i.text).join(' · ');
 
 test('ids únicos, ocasiones de la lista y capas con nombre propio', () => {
@@ -34,6 +36,15 @@ test('ids únicos, ocasiones de la lista y capas con nombre propio', () => {
       const names = fromTemplate(t, on).layers.map((l) => l.name);
       assert.equal(new Set(names).size, names.length, `${t.id}: nombres repetidos (${names})`);
     }
+  }
+});
+
+test('una foto solo va donde se puede imprimir, y mientras falte la revisión la pide', () => {
+  for (const t of products) {
+    const d = fromTemplate(t, homeOf(t));
+    if (!d.layers.some((l) => l.type === 'image' && !l.photo)) continue;
+    assert.equal(techOf(d), 'impreso', t.id);
+    assert.ok(review(d, fitted, () => 1).some((i) => i.level === 'stop' && i.text.includes('foto')), t.id);
   }
 });
 

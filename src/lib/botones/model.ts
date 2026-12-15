@@ -1067,12 +1067,33 @@ function paintPlaceholder(ctx: CanvasRenderingContext2D, w: number, h: number) {
   for (let x = -w / 2 - h; x < w / 2; x += 3) { ctx.moveTo(x, -h / 2); ctx.lineTo(x + h, h / 2); }
   ctx.stroke();
   ctx.restore();
+}
+
+/** «Tu foto aquí» en lo que se ve del hueco (ya recortado); si no entra, una cámara. */
+function labelPlaceholder(ctx: CanvasRenderingContext2D, l: ImageLayer) {
+  const cut = l.mask.shape !== 'none', w = cut ? l.mask.size : l.w, small = Math.min(w, cut ? (l.mask.h ?? w) : w);
+  ctx.save();
+  ctx.translate((cut ? l.mask.x : l.x) ?? 0, (cut ? l.mask.y : l.y) ?? 0);
+  ctx.rotate((((cut ? l.mask.rot : l.rot) ?? 0) * Math.PI) / 180);
   ctx.fillStyle = 'rgb(24 33 29 / 0.55)';
-  ctx.font = `700 ${Math.max(3, Math.min(w, h) * 0.09)}px "Bricolage Grotesque Variable"`;
+  ctx.font = `700 ${Math.max(3, small * 0.09)}px "Bricolage Grotesque Variable"`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('Tu foto aquí', 0, 0);
+  if (ctx.measureText(PLACEHOLDER).width <= w * 0.86) ctx.fillText(PLACEHOLDER, 0, 0);
+  else {
+    const k = small * 0.42; // ancho de la cámara
+    ctx.beginPath();
+    ctx.roundRect(-k / 2, -k * 0.3, k, k * 0.68, k * 0.12);
+    ctx.roundRect(-k * 0.18, -k * 0.42, k * 0.36, k * 0.2, k * 0.05);
+    ctx.fill();
+    ctx.fillStyle = '#c9cec6';
+    ctx.beginPath();
+    ctx.arc(0, k * 0.04, k * 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
 }
+const PLACEHOLDER = 'Tu foto aquí';
 
 /* ---------- texto ---------- */
 
@@ -1262,6 +1283,7 @@ export function paint(ctx: CanvasRenderingContext2D, d: Design, scale: number, s
         ctx.drawImage(img, -l.w / 2, -h / 2, l.w, h);
       } else paintPlaceholder(ctx, l.w, l.w);
       ctx.restore();
+      if (!img) labelPlaceholder(ctx, l);
       if (l.mask.shape !== 'none') {
         ctx.restore();
         if (l.mask.stroke) {

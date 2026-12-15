@@ -56,4 +56,22 @@ export default [
       { template: 'fam-boton-perro', label: 'Llavero o parche de Toby', on: 'round37' },
     ],
   },
+  {
+    id: 'fam-set-papa-estrella', name: 'Papá, la estrella', occasion: 'Día del Padre', kind: 'set',
+    about: 'El disco con sus grandes éxitos, el polo de la gira y su carné oficial: papá tratado como la leyenda que es.',
+    pieces: [
+      { template: 'fam-foto-polo-gira', label: 'Polo de la gira' },
+      { template: 'fam-foto-disco-papa', label: 'Botón disco' },
+      { template: 'fam-foto-carne-papa', label: 'Imán carné' },
+    ],
+  },
+  {
+    id: 'fam-set-expediente', name: 'Expediente de la mascota', occasion: 'Mascotas', kind: 'set',
+    about: 'El cartel de «se busca», su foto en la huella y la casa donde todos sabemos quién manda.',
+    pieces: [
+      { template: 'fam-foto-se-busca', label: 'Imán: el cartel', on: 'square' },
+      { template: 'fam-foto-huella', label: 'Botón: la huella' },
+      { template: 'fam-vec-casa-mascotas', label: 'Imán: la casa', on: 'square' },
+    ],
+  },
 ] satisfies Project[];

@@ -57,4 +57,13 @@ export default [
       { template: 'temp-hc-polo-jarana', label: 'Para papá o mamá', on: 'polo:l:frente' },
     ],
   },
+  {
+    id: 'temp-set-navidad-en-fotos', name: 'Navidad en familia', occasion: 'Navidad', kind: 'set',
+    about: 'La familia asomada a la ventana, dentro del retablo y en la bola de nieve: tres imanes para la refri de los abuelos.',
+    pieces: [
+      { template: 'temp-foto-nav-ventana', label: 'Imán ventana', on: 'square' },
+      { template: 'temp-foto-nav-retablo', label: 'Imán retablo', on: 'square' },
+      { template: 'temp-foto-nav-globo', label: 'Botón bola de nieve' },
+    ],
+  },
 ] satisfies Project[];

@@ -67,4 +67,22 @@ export default [
       { template: 'fiesta-polo-promo', label: 'Maximiliano', on: 'polo:xl:espalda', texts: { Nombre: 'MAXIMILIANO', Número: '23' } },
     ],
   },
+  {
+    id: 'fiesta-set-mision', name: 'Misión cumpleaños', occasion: 'Cumpleaños', kind: 'set',
+    about: 'La cara del cumpleañero dentro del casco, en su polo, en el botón de los invitados y en el imán de recuerdo.',
+    pieces: [
+      { template: 'fiesta-foto-polo-astronauta', label: 'Polo del cumpleañero', on: 'polo:n8:frente' },
+      { template: 'fiesta-foto-astronauta', label: 'Botón para los invitados', qty: 6 },
+      { template: 'fiesta-foto-astronauta', label: 'Imán de recuerdo', on: 'square' },
+    ],
+  },
+  {
+    id: 'fiesta-set-camino-promo', name: 'De inicial a la promo', occasion: 'Graduación', kind: 'set',
+    about: 'La foto de inicial junto a la de hoy, el premio del anuario y el escudo de la facultad.',
+    pieces: [
+      { template: 'fiesta-foto-inicial', label: 'Imán para la familia', on: 'square' },
+      { template: 'fiesta-foto-anuario', label: 'Botón del anuario' },
+      { template: 'fiesta-vec-escudo-grad', label: 'Botón con escudo' },
+    ],
+  },
 ] satisfies Project[];

@@ -101,4 +101,30 @@ export default [
       { template: 'amor-madre-polo-original', label: 'Hija', on: 'polo:n8:frente', texts: { Sello: 'COPIA', Firma: 'Hija' } },
     ],
   },
+  {
+    id: 'amor-boda-set-fotos', name: 'Nuestra boda en fotos', occasion: 'Boda', kind: 'set',
+    about: 'Un imán para avisar la fecha, un botón con arco de flores para el gran día y el pasaje a la luna de miel: la historia completa en tres fotos.',
+    pieces: [
+      { template: 'amor-foto-reserva-fecha', label: 'Imán para invitar', on: 'square' },
+      { template: 'amor-foto-arco-boda', label: 'Botón del día' },
+      { template: 'amor-foto-luna-de-miel', label: 'Imán de la luna de miel', on: 'square' },
+    ],
+  },
+  {
+    id: 'amor-sv-par-lugar', name: 'Mi lugar favorito eres tú', occasion: 'San Valentín', kind: 'pareja',
+    about: 'Dos polos con polaroid: cada uno lleva la foto del otro, y la segunda responde a la primera.',
+    pieces: [
+      { template: 'amor-foto-polo-lugar', label: 'Con la foto de ella' },
+      { template: 'amor-foto-polo-lugar', label: 'Con la foto de él', on: 'polo:s:frente', texts: { Frase: 'y tú eres el mío' } },
+    ],
+  },
+  {
+    id: 'amor-madre-set-portada', name: 'Mamá de portada', occasion: 'Día de la Madre', kind: 'set',
+    about: 'Mamá en la revista, las tres generaciones en el botón y un ramo que no se marchita en su tomatodo.',
+    pieces: [
+      { template: 'amor-foto-revista-mama', label: 'Imán', on: 'square' },
+      { template: 'amor-foto-generaciones', label: 'Botón' },
+      { template: 'amor-vec-tomatodo-ramo', label: 'Tomatodo' },
+    ],
+  },
 ] satisfies Project[];

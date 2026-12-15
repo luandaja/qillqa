@@ -232,7 +232,7 @@ export const ACTIONS: Record<string, (l: Layer) => void> = {
   fit: (l) => {
     if (l.type !== 'image') return;
     const a = aspectOf(l);
-    Object.assign(l, { x: l.mask.x ?? 0, y: l.mask.y ?? 0, rot: 0, w: coverWidth(l.mask, a, shape().face) });
+    Object.assign(l, { x: l.mask.x ?? 0, y: l.mask.y ?? 0, rot: l.mask.shape === 'none' ? 0 : (l.mask.rot ?? 0), w: coverWidth(l.mask, a, shape().face) });
     commit();
   },
   center: (l) => { Object.assign(l, { x: 0, y: 0 }); commit(); },
