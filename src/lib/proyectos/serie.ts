@@ -1,0 +1,111 @@
+// Colecciones que crecen: cada pieza nueva (otro viaje, otra carrera) sale de un molde, con el número que sigue,
+// el tono que menos se ha usado y lo que ya se cambió en las demás.
+import { mapColors } from '../botones/recolor';
+import { uid, type Design, type TextLayer } from '../botones/model';
+import type { AnyTemplate } from '../botones/templates/engine';
+import { another, linkPieces } from './maestro';
+import { openPiece, type Project } from './proyecto';
+
+export interface Serie {
+  /** Lo que se agrega, para el botón: «Otro viaje». */
+  add: string;
+  /** Lo que se pregunta al agregar: la capa de texto que llena, la etiqueta y un ejemplo. La primera da nombre a la pieza. */
+  ask: readonly { layer: string; label: string; hint: string }[];
+  /** Plantillas de donde puede salir la pieza. */
+  molds: readonly { template: string; label: string }[];
+  /** Tonos que se turnan. Cada uno trae los mismos colores en el mismo orden; el primero es el de las plantillas. */
+  tones: readonly (readonly string[])[];
+  /** La capa que cuenta: sube de uno en uno. */
+  count?: string;
+  /** Las piezas continúan de borde a borde: se muestran pegadas. */
+  flush?: boolean;
+}
+export type SerieProject = Project & { serie: Serie };
+export const isSerie = (p: Project | undefined): p is SerieProject => Boolean(p?.serie);
+/** Cuántas piezas lleva una colección como mucho. */
+export const SERIE_MAX = 60;
+
+const textOf = (d: Design, name: string) => d.layers.find((l): l is TextLayer => l.type === 'text' && l.name === name);
+const LAST_INT = /\d+(?!.*\d)/s;
+const countIn = (d: Design, name: string) => Number(textOf(d, name)?.text.match(LAST_INT)?.[0] ?? 0);
+
+/** Va todo en mayúsculas, como su ejemplo. */
+const isLoud = (hint: string) => hint === hint.toLocaleUpperCase('es') && hint !== hint.toLocaleLowerCase('es');
+
+/** El tono menos usado, sin repetir el de la última pieza. */
+export function nextTone(list: Design[], tones: Serie['tones']) {
+  const used = tones.map((_, i) => list.filter((d) => (d.project?.tone ?? 0) === i).length);
+  const prev = list.at(-1)?.project?.tone ?? -1;
+  const order = tones.map((_, i) => (prev + 1 + i) % tones.length);
+  return order.filter((i) => i !== prev || tones.length === 1).sort((a, b) => used[a] - used[b])[0] ?? 0;
+}
+/** Pasa de un tono a otro. Un color que la persona cambió no está en el tono: se queda. */
+function repaint(d: Design, from: readonly string[], to: readonly string[]) {
+  return mapColors(d, (c) => to[from.indexOf(c)] ?? c);
+}
+
+/** La pieza que sigue en la colección `list`. `values`: lo escrito, por capa; lo que se deja vacío no sale. */
+export function nextPiece(list: Design[], p: SerieProject, find: (id: string) => AnyTemplate | undefined, mold: string, values: Record<string, string> = {}): Design {
+  const { serie } = p, last = list.at(-1)!, at = last.project!.at + 1, tone = nextTone(list, serie.tones);
+  // la última de ese molde ya trae la letra y los arreglos que se le hicieron
+  const twin = [...list].reverse().find((d) => d.project!.mold === mold);
+  const d = twin ? another(twin, at) : joined(openPiece(find(mold)!, {}), list, serie, find);
+  repaint(d, serie.tones[twin?.project!.tone ?? 0], serie.tones[tone]);
+  d.project = { ...last.project!, at, mold, tone };
+  for (const { layer, hint } of serie.ask) {
+    const l = textOf(d, layer), said = (values[layer] ?? '').trim();
+    if (l) l.text = isLoud(hint) ? said.toLocaleUpperCase('es') : said;
+  }
+  const pace = textOf(d, 'Ritmo');
+  if (pace) pace.text = paceOf(values.Distancia ?? '', values.Tiempo ?? '') ?? '';
+  if (serie.count) {
+    const l = textOf(d, serie.count), next = String(Math.max(...list.map((x) => countIn(x, serie.count!))) + 1);
+    if (l) l.text = l.text.replace(LAST_INT, (was) => next.padStart(was.length, '0'));
+  }
+  d.name = `${p.name} · ${values[serie.ask[0].layer]?.trim() || `Pieza ${at + 1}`}`;
+  return d;
+}
+
+/** Une una pieza de un molde nuevo con las demás: lo que se llama igual es lo mismo, y toma la letra si se le cambió. */
+function joined(d: Design, list: Design[], serie: Serie, find: (id: string) => AnyTemplate | undefined): Design {
+  for (const l of d.layers) {
+    const same = (x: Design) => x.layers.find((y) => y.type === l.type && y.name === l.name);
+    const from = [...list].reverse().find((x) => same(x)?.link), twin = from && same(from);
+    l.link = twin?.link ?? uid();
+    if (twin?.own || isOwn(l.name, serie)) l.own = true;
+    if (l.type !== 'text' || twin?.type !== 'text') continue;
+    // cada molde tiene su letra: solo pasa la que eligió la persona
+    const t = find(from!.project!.mold ?? ''), born = t && same(openPiece(t, {}));
+    if (born?.type === 'text' && (born.font !== twin.font || born.weight !== twin.weight)) Object.assign(l, { font: twin.font, weight: twin.weight });
+  }
+  return d;
+}
+export const isOwn = (name: string, serie: Serie) => name === serie.count || name === 'Ritmo' || serie.ask.some((a) => a.layer === name);
+
+/** Las muestras de una colección quedan unidas de una vez, aunque se abra solo la primera. */
+export function linkSerie(pieces: Design[], serie: Serie) {
+  linkPieces(pieces, 'serie');
+  for (const l of pieces.flatMap((d) => d.layers)) {
+    l.link ??= uid();
+    if (isOwn(l.name, serie)) l.own = true;
+  }
+  return pieces;
+}
+
+/** Cómo se llama la pieza en la tira: lo primero que se preguntó. */
+export const serieLabel = (d: Design, serie: Serie) => textOf(d, serie.ask[0].layer)?.text.replace(/\s+/g, ' ').trim() || d.name.split(' · ').at(-1)!;
+
+/* ---------- ritmo ---------- */
+
+/** Kilómetros escritos como «21,1 km», «10K» o «42.195». */
+const kmOf = (s: string) => Number(s.replace(',', '.').match(/\d+(\.\d+)?/)?.[0] ?? NaN);
+/** Segundos de «1:58:40» o «52:10». */
+function secondsOf(s: string) {
+  const parts = s.trim().match(/^(?:(\d{1,2}):)?([0-5]?\d|\d{2,3}):([0-5]\d)$/);
+  return parts ? Number(parts[1] ?? 0) * 3600 + Number(parts[2]) * 60 + Number(parts[3]) : NaN;
+}
+/** Minutos por kilómetro, «5:37», o nada si falta un dato. */
+export function paceOf(distance: string, time: string): string | undefined {
+  const s = Math.round(secondsOf(time) / kmOf(distance));
+  return Number.isFinite(s) && s > 0 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : undefined;
+}

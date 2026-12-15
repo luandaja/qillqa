@@ -4,6 +4,6 @@ export const OCCASIONS = [
   'Corpus Christi', 'Día del Padre', 'Día del Cusco', 'Día del Maestro', 'Virgen del Carmen', 'Fiestas Patrias', 'Día del Niño',
   'Programadores', 'Primavera', 'Halloween y Canción Criolla', 'Todos los Santos',
   'Grupo de amigos', 'Cumpleaños', 'Graduación', 'Boda', 'Baby shower', 'Bautizo y comunión', 'Mascotas', 'Para el auto',
-  'Viajes', 'Comida', 'Deportes', 'Tu negocio',
+  'Viajes', 'Números y récords', 'Comida', 'Deportes', 'Tu negocio',
 ] as const;
 export type Occasion = (typeof OCCASIONS)[number];

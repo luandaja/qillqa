@@ -32,3 +32,4 @@ export const SHELVES: Shelf[] = [...OCCASIONS, EVERYDAY as typeof EVERYDAY]
   .filter((s) => s.projects.length + s.templates.length > 0);
 
 export * from './proyecto';
+export * from './serie';

@@ -140,6 +140,8 @@ const unsaved = new Set<string>();
 function persist(ids = [S.d.id]) {
   const wasDraft = Boolean(S.d.draft);
   for (const x of S.designs) if (ids.includes(x.id)) { x.updated = Date.now(); unsaved.add(x.id); }
+  // la abierta también, aunque lo que cambió sea otra (se le sumó una pieza)
+  if (wasDraft) unsaved.add(S.d.id);
   delete S.d.draft;
   for (const x of mates(S.d)) if (x.draft) { delete x.draft; unsaved.add(x.id); }
   clearTimeout(saveTimer);

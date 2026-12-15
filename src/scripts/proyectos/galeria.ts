@@ -90,8 +90,9 @@ function setStage(shelf: HTMLElement, shown: HTMLElement[]): HTMLElement[] {
     $('[data-stage-name]').textContent = $('b', star).textContent;
     $('[data-stage-about]').textContent = $('.conjunto-sobre', star).textContent;
     const open = $<HTMLAnchorElement>('[data-stage-open]');
-    open.href = $('a', star).getAttribute('href')!;
-    open.textContent = `Abrir las ${star.dataset.size} piezas`;
+    // una colección empezada sigue desde donde quedó
+    open.href = star.dataset.more ?? $('a', star).getAttribute('href')!;
+    open.textContent = star.dataset.more ? `Agregar ${star.dataset.add!.toLowerCase()}` : star.dataset.add ? 'Empezar la colección' : `Abrir las ${star.dataset.size} piezas`;
   }
   const turn = ++painting, pieces = $('[data-stage-pieces]');
   pieces.replaceChildren();
@@ -102,6 +103,7 @@ function setStage(shelf: HTMLElement, shown: HTMLElement[]): HTMLElement[] {
   })).then((all) => {
     if (turn !== painting) return; // ya se eligió otra ocasión
     pieces.dataset.n = String(all.length);
+    pieces.toggleAttribute('data-flush', Boolean(star && $('[data-flush]', star)));
     pieces.replaceChildren(...all.map(({ c, href, name }, i) => {
       const a = Object.assign(document.createElement('a'), { href });
       a.style.setProperty('--i', String(i));
@@ -174,4 +176,4 @@ words = plain(search.value).split(/\s+/).filter(Boolean);
 at = fromAddress();
 show();
 reveal();
-void resume($('[data-resume]'), items).then(reveal);
+void resume($('[data-resume]'), $('[data-series]'), items).then((series) => { if (series) show(); reveal(); });

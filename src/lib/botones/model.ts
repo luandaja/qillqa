@@ -196,7 +196,7 @@ export interface Design {
   /** Cómo era de botón, mientras es un producto: al volver se le devuelve tal cual (`reshape`). */
   button?: ButtonSelf;
   /** Piezas de un mismo proyecto (set, pareja): se abren juntas. */
-  project?: { id: string; name: string; /** Orden en el proyecto. */ at: number; /** El proyecto de fábrica de donde salió. */ from?: string };
+  project?: { id: string; name: string; /** Orden en el proyecto. */ at: number; /** El proyecto de fábrica de donde salió. */ from?: string; /** En una colección: la plantilla y el tono de esta pieza. */ mold?: string; tone?: number };
   /** Recién abierto y sin cambios: vive solo en memoria hasta el primer cambio. */
   draft?: boolean;
 }

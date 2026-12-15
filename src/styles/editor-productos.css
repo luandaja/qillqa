@@ -55,6 +55,21 @@
 .personas form { display: grid; gap: var(--s2); }
 .personas label { font-size: 0.88rem; font-weight: 620; }
 .personas textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: inherit; font: inherit; resize: vertical; }
+.siguiente-campos { display: grid; gap: var(--s2); }
+.personas .siguiente-campos label { display: grid; gap: 4px; }
+.siguiente-campos input { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: inherit; font: inherit; font-size: 1rem; font-weight: 450; }
+.siguiente-campos input::placeholder { color: var(--muted); opacity: 1; }
+.moldes { min-width: 0; margin: 0; padding: 0; border: 0; }
+.moldes[hidden] { display: none; }
+.moldes legend { margin-bottom: 6px; padding: 0; font-size: 0.88rem; font-weight: 620; }
+.moldes > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.personas .moldes label { position: relative; display: grid; justify-items: center; gap: 4px; padding: 8px 4px 6px; border-radius: 10px; font-size: 0.82rem; line-height: 1.2; text-align: center; cursor: pointer; }
+.moldes input { position: absolute; opacity: 0; pointer-events: none; }
+.moldes label:has(:checked) { background: var(--ink); color: var(--paper); }
+.moldes label:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 1px; }
+.molde-cara { display: grid; place-items: center; width: 72px; height: 72px; }
+.escenario .molde-cara canvas { position: static; width: auto; height: auto; max-width: 72px; max-height: 72px; }
+.piezas-proyecto button.piezas-lista.sumar { position: sticky; left: 0; z-index: 1; background: var(--paper); color: var(--ink); }
 
 /* máster del proyecto: en todas las piezas o solo en esta */
 .alcance { display: grid; gap: 6px; padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); background: var(--paper-2); }

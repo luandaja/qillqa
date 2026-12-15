@@ -14,7 +14,8 @@ import { downloadPng } from './downloads';
 import './preview';
 import './pieces';
 import './materials';
-import { arrival, forgetArrival } from './arrive';
+import { arrival, forgetArrival, wantsNext } from './arrive';
+import { openNext } from './pieces';
 import { isSticker } from '../../lib/botones/pieza';
 import { isButton } from '../../lib/productos/superficies';
 import { backfillThumbs } from './thumbs';
@@ -140,13 +141,14 @@ document.addEventListener('keydown', (e) => {
 });
 
 startPanels();
-const came = arrival();
+const came = arrival(), adding = wantsNext();
 void boot(() => newDesign(), came).then((again) => {
   // un borrador conserva su dirección hasta el primer cambio: recargar no lo pierde
   const settle = () => { if (!S.d.draft || !came?.designs.some((d) => d.id === S.d.id)) forgetArrival(); };
   settle();
   on(['change', 'open'], settle);
   if (again) toast('Ya tenías este proyecto: se abrió el tuyo.', () => void receive(came!), 'Crear otro');
+  if (adding) openNext();
   say('Listo.');
   receiveFromHash();
   // miniaturas para la portada de los botones guardados antes de que existieran

@@ -5,6 +5,7 @@ import { uid, type Design } from '../botones/model';
 import { fitsOf, fromTemplate, isAreaTemplate, type AnyTemplate } from '../botones/templates/engine';
 import { areaIn, type SurfaceId } from '../productos/superficies';
 import { linkPieces } from './maestro';
+import { isSerie, linkSerie, type Serie } from './serie';
 import type { Occasion } from './ocasiones';
 
 export interface Piece {
@@ -18,13 +19,17 @@ export interface Piece {
   base?: string;
   /** Textos que cambian, por nombre de capa. */
   texts?: Record<string, string>;
+  /** En una colección, el tono que le toca (`Serie.tones`). */
+  tone?: number;
   /** Colores que cambian (hex → hex), para que las piezas combinen. */
   colors?: Record<string, string>;
   qty?: number;
 }
 export interface Project {
   id: string; name: string; occasion: Occasion;
-  kind: 'pareja' | 'familia' | 'set';
+  /** `serie`: una colección que crece; sus piezas de fábrica son la muestra y se empieza con la primera. */
+  kind: 'pareja' | 'familia' | 'set' | 'serie';
+  serie?: Serie;
   /** Una frase: qué es y por qué van juntas. */
   about: string;
   pieces: Piece[];
@@ -36,11 +41,14 @@ export const homeOf = (t: AnyTemplate): SurfaceId =>
 
 /** Un diseño por pieza, unidos por `project` y por las capas que tienen en común (el máster). */
 export function openProject(p: Project, find: (id: string) => AnyTemplate | undefined): Design[] {
-  const id = uid();
-  return linkPieces(p.pieces.flatMap((piece, at) => {
-    const t = find(piece.template);
-    return t ? [{ ...openPiece(t, piece), project: { id, name: p.name, at, from: p.id } }] : [];
-  }), p.kind);
+  const id = uid(), tones = p.serie?.tones;
+  const pieces = p.pieces.flatMap((piece, at) => {
+    const t = find(piece.template), { tone = 0 } = piece;
+    if (!t) return [];
+    const colors = tones ? Object.fromEntries(tones[0].map((c, i) => [c, tones[tone][i]])) : piece.colors;
+    return [{ ...openPiece(t, { ...piece, colors }), project: { id, name: p.name, at, from: p.id, ...(tones ? { mold: piece.template, tone } : {}) } }];
+  });
+  return isSerie(p) ? linkSerie(pieces, p.serie) : linkPieces(pieces, p.kind);
 }
 
 export function openPiece(t: AnyTemplate, { on, base, texts = {}, colors = {}, label, qty = 1 }: Omit<Piece, 'template'>): Design {

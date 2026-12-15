@@ -10,12 +10,13 @@ import { slug } from '../../lib/texto';
 import { SHELVES, templateById, type Project } from '../../lib/proyectos';
 import { byDate, dayLabel, leftLabel, longLabel, nextOf } from '../../lib/proyectos/fechas';
 
-const KIND = { pareja: 'Pareja', familia: 'Grupo', set: 'Set' };
+const KIND = { pareja: 'Pareja', familia: 'Grupo', set: 'Set', serie: 'Colección' };
 const kindOf = (t: AnyTemplate) => (isAreaTemplate(t) ? t.product : 'boton');
 const whereOf = (t: AnyTemplate) => (isAreaTemplate(t) ? `${PRODUCTS[t.product].label}, ${fitsLabel(t).toLowerCase()}` : 'Botón o imán');
 const makesOf = (p: Project) => [...new Set(p.pieces.map((x) => kindOf(templateById(x.template)!)))];
 /** «Grupo de 4 polos»; si trae de todo, «Set de 4 piezas». */
 function sizeOf(p: Project) {
+  if (p.serie) { const n = p.serie.molds.length; return `Colección que crece, ${n === 1 ? 'un modelo' : `${n} modelos`}`; }
   const kinds = makesOf(p), [only] = kinds;
   const what = kinds.length > 1 ? 'piezas' : only === 'boton' ? 'botones' : PRODUCTS[only as keyof typeof PRODUCTS].plural.toLowerCase();
   return `${KIND[p.kind]} de ${p.pieces.length} ${what}`;
@@ -25,7 +26,7 @@ const today = new Date();
 const shelves = byDate(SHELVES, (s) => s.occasion, today).map((s) => ({ ...s, id: slug(s.occasion), next: nextOf(s.occasion, today) }));
 const [first] = shelves;
 const products = [['', 'Todo'], ['boton', 'Botones'], ...Object.values(PRODUCTS).map((p) => [p.id, p.plural])];
-const company = [['familia', 'Grupos'], ['pareja', 'Parejas'], ['set', 'Sets']];
+const company = [['familia', 'Grupos'], ['pareja', 'Parejas'], ['set', 'Sets'], ['serie', 'Colecciones']];
 ---
 
 <Base title="Proyectos" description="Plantillas, sets y parejas para las fechas del Cusco: botones, imanes, polos, gorros, tomatodos y vinil para auto. Todo se abre en el editor.">
@@ -41,6 +42,10 @@ const company = [['familia', 'Grupos'], ['pareja', 'Parejas'], ['set', 'Sets']];
       </div>
       <section class="sigue" data-resume aria-labelledby="sigue-t" hidden>
         <h2 id="sigue-t">Sigue con</h2>
+        <ul role="list"></ul>
+      </section>
+      <section class="sigue" data-series aria-labelledby="series-t" hidden>
+        <h2 id="series-t">Tus colecciones</h2>
         <ul role="list"></ul>
       </section>
       <nav class="agenda" aria-label="Ocasiones, de la fecha más próxima a la más lejana" data-agenda>
@@ -88,9 +93,9 @@ const company = [['familia', 'Grupos'], ['pareja', 'Parejas'], ['set', 'Sets']];
           {projects.length > 0 && (
             <ul class="conjuntos" role="list">
               {projects.map((p) => (
-                <li data-item="proyecto" data-set={p.kind} data-makes={makesOf(p).join(' ')} data-size={p.pieces.length}>
+                <li data-item="proyecto" data-set={p.kind} data-makes={makesOf(p).join(' ')} data-size={p.pieces.length} data-add={p.serie?.add}>
                   <a href={base(`botones/?proyecto=${p.id}`)}>
-                    <span class="conjunto-piezas" data-project={p.id} data-kind={p.kind} style={`--n:${Math.min(4, p.pieces.length)}`} aria-hidden="true"></span>
+                    <span class="conjunto-piezas" data-project={p.id} data-kind={p.kind} data-flush={p.serie?.flush ? '' : undefined} style={`--n:${Math.min(4, p.pieces.length)}`} aria-hidden="true"></span>
                     <b>{p.name}</b><small>{sizeOf(p)}</small><span class="conjunto-sobre">{p.about}</span>
                   </a>
                 </li>

@@ -221,6 +221,14 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
           <div class="acciones"><button class="boton chico" type="submit">Agregar</button><button class="boton chico secundario" type="button" data-people-drop hidden></button></div>
         </form>
       </div>
+      <div class="personas siguiente" role="dialog" aria-label="Agregar a la colección" data-next hidden>
+        <form>
+          <fieldset class="moldes" data-next-molds><legend>Modelo</legend><div></div></fieldset>
+          <div class="siguiente-campos" data-next-fields></div>
+          <p class="nota" data-next-note hidden></p>
+          <div class="acciones"><button class="boton chico" type="submit">Agregar</button><button class="boton chico secundario" type="button" data-next-drop hidden></button></div>
+        </form>
+      </div>
       <fieldset class="vistas" data-views hidden>
         <legend class="visually-hidden">Vista</legend>
         <label><input type="radio" name="vista" value="diseno" checked />Diseño</label>
