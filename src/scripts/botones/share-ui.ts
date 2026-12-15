@@ -1,5 +1,5 @@
 // Compartir y recibir botones: el diálogo que arma el enlace/código y el que lo abre (desde `#c=` o pegado).
-import { shapeClass } from '../../lib/botones/config';
+import { surfaceClass } from '../../lib/productos/superficies';
 import type { Design } from '../../lib/botones/model';
 import {
   LINK_MAX, ShareError, decodeDesigns, encodeDesigns, hasPhotos, shareable, shareLink, shareText, type ShareProblem,
@@ -23,7 +23,7 @@ async function preview(ul: HTMLElement, list: Design[]) {
   await Promise.all([ensureFonts(list), ensurePhotos(list)]).catch(() => {});
   for (const d of list.slice(0, PREVIEW_MAX)) {
     const li = document.createElement('li');
-    li.className = shapeClass(d.shape);
+    li.className = surfaceClass(d.shape);
     li.append(faceThumb(d, 144));
     li.insertAdjacentHTML('beforeend', `<span>${esc(d.name)}</span>`);
     ul.append(li);
@@ -59,9 +59,9 @@ export async function openShare(list: Design[]) {
   const link = shareLink(code, location.origin + location.pathname);
   const fits = link.length <= LINK_MAX;
   outgoing = { link, text: shareText(code), count: list.length };
-  $('[data-share-title]').textContent = list.length === 1 ? `Compartir «${list[0].name}»` : `Compartir ${list.length} botones`;
+  $('[data-share-title]').textContent = list.length === 1 ? `Compartir «${list[0].name}»` : `Compartir ${list.length} diseños`;
   $('[data-share-photos]').hidden = !hasPhotos(list);
-  $('[data-share-size]').textContent = fits ? '' : 'Es muy largo para un enlace: copia el código y que lo abra en «Mis botones → Abrir código».';
+  $('[data-share-size]').textContent = fits ? '' : 'Es muy largo para un enlace: copia el código y que lo abra en «Mis diseños → Abrir código».';
   $<HTMLTextAreaElement>('[data-share-code]').value = outgoing.text;
   $<HTMLButtonElement>('[data-share-copy="link"]').hidden = !fits;
   $<HTMLButtonElement>('[data-share-send]').hidden = !fits || !navigator.canShare?.({ url: link });
@@ -78,7 +78,7 @@ shareDialog.addEventListener('click', (e) => {
   if (!b) return;
   if (b.dataset.shareCopy) void copy(b.dataset.shareCopy === 'link' ? outgoing.link : outgoing.text, b);
   if (b.matches('[data-share-send]')) {
-    const what = outgoing.count === 1 ? 'un botón' : `${outgoing.count} botones`;
+    const what = outgoing.count === 1 ? 'un diseño' : `${outgoing.count} diseños`;
     navigator.share({ title: 'Botones de qillqa', text: `Te paso ${what} de qillqa. Ábrelos aquí:`, url: outgoing.link })
       .then(() => shareDialog.close())
       .catch((err: unknown) => { if ((err as Error).name !== 'AbortError') void copy(outgoing.link, $('[data-share-copy="link"]')); });
@@ -115,13 +115,13 @@ async function read(text: string) {
     const { designs, notes } = await decodeDesigns(text);
     incoming = designs;
     showError(null);
-    $('[data-receive-title]').textContent = designs.length === 1 ? 'Te compartieron un botón' : `Te compartieron ${designs.length} botones`;
+    $('[data-receive-title]').textContent = designs.length === 1 ? 'Te compartieron un diseño' : `Te compartieron ${designs.length} diseños`;
     $('[data-receive-paste]').hidden = true;
     const ul = $('[data-receive-notes]');
     ul.innerHTML = notes.map((n) => `<li>${esc(n)}</li>`).join('');
     ul.hidden = !notes.length;
     $('[data-receive-thumbs]').hidden = false;
-    go.textContent = 'Guardar en Mis botones';
+    go.textContent = 'Guardar en Mis diseños';
     await preview($('[data-receive-thumbs]'), designs);
     go.focus();
   } catch (e) {
@@ -149,12 +149,12 @@ async function keep() {
   const fresh = incoming.filter((d) => !have.has(fingerprint(d)));
   const repeated = incoming.length - fresh.length;
   receiveDialog.close();
-  if (!fresh.length) { toast(repeated === 1 ? 'Ese botón ya está en Mis botones.' : 'Esos botones ya están en Mis botones.'); return; }
+  if (!fresh.length) { toast(repeated === 1 ? 'Ese diseño ya está en Mis diseños.' : 'Esos diseños ya están en Mis diseños.'); return; }
   for (const d of fresh) await addDesign(d, false);
   open(fresh[0].id);
   const ids = fresh.map((d) => d.id);
   const extra = repeated ? ` (${plural(repeated, 'ya estaba', 'ya estaban')})` : '';
-  toast(`${fresh.length === 1 ? 'Guardado' : `${fresh.length} guardados`} en Mis botones${extra}.`, () => void removeDesigns(ids));
+  toast(`${fresh.length === 1 ? 'Guardado' : `${fresh.length} guardados`} en Mis diseños${extra}.`, () => void removeDesigns(ids));
 }
 
 go.addEventListener('click', () => void (incoming.length ? keep() : read(input.value)));

@@ -1,0 +1,53 @@
+/* Galería de proyectos */
+.proy-cabecera { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4); padding: var(--s4) clamp(1rem, 4vw, 3rem); }
+.proy-marca { font-weight: 780; font-size: 1.3rem; letter-spacing: -0.03em; text-decoration: none; }
+.proy-cabecera nav { display: flex; gap: var(--s5); font-weight: 600; }
+.proy-cabecera nav a { text-decoration: none; padding: 6px 0; }
+.proy-cabecera nav a[aria-current] { box-shadow: 0 2px 0 var(--cantuta); }
+
+.proy { padding: var(--s5) clamp(1rem, 4vw, 3rem) var(--s8); }
+.proy h1 { font-size: clamp(2rem, 4.4vw, 3.2rem); font-weight: 720; }
+.proy-intro { margin-top: var(--s2); color: var(--muted); max-width: 52ch; }
+.proy-filtro { border: 0; margin: var(--s5) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
+.proy-filtro label { position: relative; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 0.92rem; font-weight: 600; cursor: pointer; }
+.proy-filtro label:hover { border-color: var(--muted); }
+.proy-filtro label:has(:checked) { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.proy-filtro label:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 2px; }
+.proy-filtro input { position: absolute; opacity: 0; pointer-events: none; }
+.proy-ocasiones { position: sticky; top: 0; z-index: 2; display: flex; gap: var(--s4); margin: var(--s4) calc(-1 * clamp(1rem, 4vw, 3rem)) 0; padding: 10px clamp(1rem, 4vw, 3rem); overflow-x: auto; background: var(--paper); border-bottom: 1px solid var(--line); font-size: 0.92rem; }
+.proy-ocasiones a { white-space: nowrap; text-decoration: none; color: var(--muted); padding: 4px 0; }
+.proy-ocasiones a:hover { color: var(--ink); text-decoration: underline; }
+.proy [hidden] { display: none; }
+
+.proy section { padding-top: var(--s7); scroll-margin-top: 20px; }
+.proy h2 { font-size: 1.6rem; margin-bottom: var(--s4); }
+.proy ul { list-style: none; margin: 0; padding: 0; display: grid; }
+.sets { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--s4); }
+.sets + .sueltas { margin-top: var(--s5); }
+.set { display: grid; height: 100%; grid-template-rows: auto 1fr; border-radius: 14px; overflow: hidden; background: var(--paper-2); text-decoration: none; }
+.set-piezas { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); align-items: center; gap: 4px; aspect-ratio: 16 / 9; padding: 12px; background: #d5dad1; }
+.set-piezas canvas { justify-self: center; max-width: 100%; max-height: 100%; min-height: 0; }
+.set-texto { display: grid; gap: 4px; align-content: start; padding: var(--s4); }
+.set-texto b { font-size: 1.08rem; font-weight: 680; line-height: 1.2; }
+.set-texto > span { font-size: 0.92rem; line-height: 1.4; color: var(--muted); }
+.set-texto small { font-size: 0.82rem; font-weight: 600; margin-top: 4px; }
+.sueltas { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: var(--s5) var(--s4); }
+.suelta { display: grid; gap: 2px; text-decoration: none; }
+.suelta-arte { display: grid; place-items: center; aspect-ratio: 1; margin-bottom: 6px; padding: 10px; border-radius: 12px; background: var(--paper-2); }
+.suelta-arte canvas { max-width: 100%; max-height: 100%; min-height: 0; }
+.suelta b { font-weight: 640; font-size: 0.95rem; line-height: 1.25; }
+.suelta small { color: var(--muted); font-size: 0.82rem; }
+.set:hover b, .suelta:hover b { text-decoration: underline; text-decoration-color: var(--cantuta); text-underline-offset: 0.2em; }
+.set:focus-visible, .suelta:focus-visible { outline-offset: 3px; border-radius: 14px; }
+/* el botón, con su forma y un poco de volumen */
+.proy canvas:not(.puesto) { width: 76%; height: auto; border-radius: 14%; box-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 8px 16px -8px rgb(0 0 0 / 0.5); }
+.proy canvas.redondo { border-radius: 50%; }
+.proy canvas.corazon { border-radius: 0; box-shadow: none; filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.3)); }
+.proy canvas.zona { border-radius: 4px; width: auto; }
+.ver-mas { margin-top: var(--s4); }
+.proy-vacio { padding: var(--s7) 0; color: var(--muted); }
+
+@media (max-width: 600px) {
+  .sueltas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: no-preference) { html:has(.proy) { scroll-behavior: smooth; } }

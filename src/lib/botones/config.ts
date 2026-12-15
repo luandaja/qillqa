@@ -25,7 +25,7 @@ export const print = {
 // 70 × 65); el molde no publica la medida, así que se ajusta en Imprimir tras una prueba.
 // `face` y `side` son el ancho; `tall` = alto / ancho (el corazón es más ancho que alto). `family` agrupa tamaños de la misma forma.
 type ShapeDef = {
-  label: string; family: 'round' | 'square' | 'heart'; mm: string; size: string;
+  label: string; family: 'round' | 'square' | 'heart' | 'area'; mm: string; size: string;
   side: number; face: number; round: boolean; heart?: boolean; tall?: number;
 };
 const DEFS = {
@@ -53,8 +53,8 @@ export const setHeartMargin = (mm: number) => {
 const fmt = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
 if (typeof localStorage !== 'undefined') { const v = Number(localStorage.getItem(HEART_KEY)); if (v) setHeartMargin(v); }
 /** El tamaño de referencia de cada familia: las plantillas se escriben en él y se escalan al resto. */
-export const FAMILY_REF = { round: 'round', square: 'square', heart: 'heart' } as const satisfies Record<ShapeDef['family'], ShapeId>;
-export const refOf = (s: ShapeId): ShapeId => FAMILY_REF[SHAPES[s].family];
+export const FAMILY_REF = { round: 'round', square: 'square', heart: 'heart' } as const satisfies Record<Exclude<ShapeDef['family'], 'area'>, ShapeId>;
+export const refOf = (s: ShapeId): ShapeId => FAMILY_REF[SHAPES[s].family as keyof typeof FAMILY_REF];
 /** Clase CSS de las miniaturas según la forma. */
 export const shapeClass = (s: ShapeId) => (SHAPES[s].round ? 'redondo' : SHAPES[s].family === 'heart' ? 'corazon' : 'cuadrado');
 export type Shape = ShapeDef;
@@ -162,6 +162,12 @@ export const heartD = (size: number, cx: number, cy: number, n = (v: number) => 
 /** Traza el contorno de la pieza (círculo, cuadrado redondeado o corazón) de `size` mm centrado en (cx, cy), ya escalado. */
 export function shapePath(ctx: CanvasRenderingContext2D, s: Shape, size: number, cx: number, cy: number, scale = 1) {
   const h = (size * scale) / 2;
+  if (s.family === 'area') {
+    // zona de un producto: rectángulo sin doblez; un `size` menor que el ancho la achica parejo por los cuatro lados
+    const cut = Math.max(0, s.face - size), w = (s.face - cut) * scale, t = (s.face * (s.tall ?? 1) - cut) * scale;
+    ctx.rect(cx - w / 2, cy - t / 2, w, t);
+    return;
+  }
   if (s.round) ctx.arc(cx, cy, h, 0, Math.PI * 2);
   else if (s.heart && size > s.face + 0.01) {
     // fuera de la cara (corte, sangrado): contorno a distancia pareja

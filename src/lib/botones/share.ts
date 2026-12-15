@@ -2,11 +2,12 @@
 // (`/botones/#c=<código>`) o se copia y pega. Sin servidor: el código ES el diseño.
 // Las fotos de la persona nunca salen: quedan como hueco. Lo recibido es input externo y se valida por lista blanca.
 import { ASSETS, ASSET_PREFIX } from './assets';
-import { SHAPES } from './config';
+import { areaOf, isSurface } from '../productos/superficies';
+import { TECHS } from '../productos/catalogo';
 import { FRAMES, FRAME_GAPS, FRAME_WIDTH } from './frames';
 import {
   FIGURES, FONTS, MASKS, MODES, PATTERNS, newFilter, newImage, newShape, newText, uid, upgrade,
-  type Design, type Layer,
+  type Design, type Drawing, type Layer,
   type Surface,
 } from './model';
 
@@ -57,7 +58,7 @@ async function pipe(bytes: Uint8Array, t: CompressionStream | DecompressionStrea
 /** Copia sin lo local: id, copias, fechas, marcas, y sin fotos (quedan como hueco con su forma). */
 export function shareable(d: Design) {
   const c = structuredClone(d) as Partial<Design>;
-  delete c.id; delete c.updated; delete c.draft; delete c.template; delete c.qty;
+  delete c.id; delete c.updated; delete c.draft; delete c.template; delete c.qty; delete c.project;
   for (const l of c.layers ?? []) {
     delete (l as Partial<Layer>).id;
     delete l.locked;
@@ -131,7 +132,7 @@ const FAMILIES = FONTS.map((f) => f.family);
 function cleanBg(b: unknown) {
   const o = isObj(b) ? b : {};
   return {
-    kind: oneOf(o.kind, ['solid', 'gradient', 'pattern'] as const, 'solid'),
+    kind: oneOf(o.kind, ['none', 'solid', 'gradient', 'pattern'] as const, 'solid'),
     a: color(o.a, '#b3124c'), b: color(o.b, '#f6dbe3'), angle: num(o.angle, 90, -360, 720),
     pattern: oneOf(o.pattern, PATTERNS, 'rombos'), tile: num(o.tile, 8, 1, 60),
     ...(o.c !== undefined ? { c: color(o.c, '#f4cc2e') } : {}),
@@ -160,6 +161,13 @@ function cleanSurface(x: Obj): { surface?: Surface; grain?: number } {
   };
 }
 
+/** Solo datos de trazo SVG (letras de comando y números): nada que se pueda ejecutar ni cargar. */
+const PATH = /^[MmLlHhVvCcSsQqTtAaZz\d\s.,eE+-]{1,20000}$/;
+function cleanDrawing(v: unknown): { drawing?: Drawing } {
+  if (!isObj(v) || typeof v.d !== 'string' || !PATH.test(v.d) || !Array.isArray(v.box)) return {};
+  return { drawing: { d: v.d, box: [num(v.box[0], 100, 0.1, 2000), num(v.box[1], 100, 0.1, 2000)], ...(v.holes === true ? { holes: true } : {}) } };
+}
+
 function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
   if (!isObj(x)) return;
   const base = {
@@ -176,6 +184,7 @@ function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
       color: color(x.color, t.color), spacing: num(x.spacing, 0, -20, 50), curve: num(x.curve, 0, -5000, 5000),
       outline: num(x.outline, 0, 0, 20), outlineColor: color(x.outlineColor, t.outlineColor),
       shadow: num(x.shadow, 0, 0, 20), shadowColor: color(x.shadowColor, t.shadowColor),
+      ...(x.maxW !== undefined ? { maxW: num(x.maxW, 100, 1, 1000) } : {}),
       ...(x.shadowX !== undefined ? { shadowX: num(x.shadowX, 0, -20, 20) } : {}),
       ...(x.shadowY !== undefined ? { shadowY: num(x.shadowY, 0, -20, 20) } : {}),
       ...(x.shadowBlur !== undefined ? { shadowBlur: num(x.shadowBlur, 0, 0, 20) } : {}),
@@ -190,6 +199,7 @@ function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
       ...(x.gradient !== undefined ? { gradient: bool(x.gradient, false), fill2: color(x.fill2, s.fill) } : {}),
       ...(x.points !== undefined ? { points: Math.round(num(x.points, 5, 3, 60)) } : {}),
       ...(x.inner !== undefined ? { inner: num(x.inner, 0.5, 0, 1) } : {}),
+      ...cleanDrawing(x.drawing),
       ...cleanSurface(x),
     };
   }
@@ -239,8 +249,12 @@ function cleanDesign(x: unknown, notes: Set<string>): Design | undefined {
   const layers = x.layers.slice(0, LAYERS_MAX).map((l) => cleanLayer(l, notes)).filter((l): l is Layer => Boolean(l));
   if (layers.some((l) => l.type === 'image' && !l.photo)) notes.add('Los huecos de foto llegan vacíos: toca uno para poner tu foto.');
   const frame = cleanFrame(x.frame);
+  const shape = isSurface(x.shape) ? x.shape : 'square';
+  if (shape !== x.shape && x.shape !== undefined) notes.add('Viene de un producto que esta versión no conoce: se abrió como botón.');
   return upgrade({
-    id: uid(), name: str(x.name, 'Botón compartido', 80) || 'Botón compartido', shape: oneOf(x.shape, SHAPES, 'square'),
+    id: uid(), name: str(x.name, 'Botón compartido', 80) || 'Botón compartido', shape,
     qty: 1, bg: cleanBg(x.bg), layers, updated: Date.now(), ...(frame ? { frame } : {}),
+    ...(areaOf(shape) && x.base !== undefined ? { base: color(x.base, '#ffffff') } : {}),
+    ...(areaOf(shape) && x.tech !== undefined ? { tech: oneOf(x.tech, TECHS, 'impreso') } : {}),
   });
 }

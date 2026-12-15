@@ -1,0 +1,49 @@
+---
+// «Producto y medida»: arriba el producto, abajo sus formas (botón) o sus tallas y modelos. Lo mueve scripts/botones/surface-menu.ts.
+import { SHAPES, shapeIcon, type ShapeId } from '../../lib/botones/config';
+import { PRODUCTS } from '../../lib/productos/catalogo';
+import { PRODUCT_ICON } from '../../lib/productos/iconos';
+import { cmBox } from '../../lib/productos/superficies';
+
+const kinds = [['boton', 'Botón o imán'], ...Object.values(PRODUCTS).map((p) => [p.id, p.label])] as [keyof typeof PRODUCT_ICON, string][];
+---
+
+<div class="forma-menu">
+  <button class="boton chico oscuro forma-boton" type="button" data-shape-btn aria-haspopup="dialog" aria-expanded="false" aria-controls="menu-forma" title="Producto y medida">
+    <span class="forma-ico" data-shape-ico aria-hidden="true"></span><span><span class="forma-nombre" data-shape-name>Circular</span> <span data-shape-mm>58 mm</span></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg>
+  </button>
+  <div class="forma-pop" id="menu-forma" role="dialog" aria-labelledby="forma-t" data-shape-menu hidden>
+    <fieldset class="productos">
+      <legend id="forma-t">Producto y medida</legend>
+      {kinds.map(([id, label]) => (
+        <label class="producto-op">
+          <input type="radio" name="producto" value={id} />
+          <span class="producto-ico" aria-hidden="true" set:html={PRODUCT_ICON[id]} />
+          <span>{label}</span>
+        </label>
+      ))}
+    </fieldset>
+    <fieldset class="formas" data-sizes="boton">
+      <legend class="visually-hidden">Forma y medida</legend>
+      {Object.entries(SHAPES).map(([id, s]) => (
+        <label class="forma-op">
+          <input type="radio" name="forma" value={id} />
+          <span class="forma-dibujo" aria-hidden="true" set:html={shapeIcon(id as ShapeId, 0.8)} />
+          <span class="forma-texto"><b>{s.label} · {s.mm}</b><small>{s.size}</small></span>
+        </label>
+      ))}
+    </fieldset>
+    {Object.values(PRODUCTS).map((p) => (
+      <fieldset class="formas tallas" data-sizes={p.id} hidden>
+        <legend>{p.sizeLabel}</legend>
+        {p.sizes.map((s) => (
+          <label class="forma-op">
+            <input type="radio" name="forma" value={`${p.id}:${s.id}`} />
+            <span class="forma-texto"><b>{s.label}</b><small>{cmBox(Object.values(s.zones)[0])}</small></span>
+          </label>
+        ))}
+      </fieldset>
+    ))}
+    <p class="nota">Al cambiar, el diseño se ajusta a la medida nueva.</p>
+  </div>
+</div>

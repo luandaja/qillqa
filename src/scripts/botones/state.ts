@@ -1,6 +1,6 @@
 // Estado compartido del editor: diseño abierto, selección, historial, fotos y fuentes.
 // Los módulos (lienzo, paneles, inspector) escuchan eventos y no se llaman entre sí.
-import { SHAPES } from '../../lib/botones/config';
+import { shapeOf } from '../../lib/productos/superficies';
 import { assetFile, assetOf, assetUrl, isAssetRef, isIlloAsset } from '../../lib/botones/assets';
 import { applyFilter, composeIllo, fillOf, filterKey, illoParts, newDesign, plainFilter, surfaceFill, surfaced, tinted, uid, upgrade, type IlloParts, type Design, type ImageLayer, type Layer } from '../../lib/botones/model';
 import * as store from '../../lib/botones/store';
@@ -22,7 +22,7 @@ export const on = (ev: Ev | Ev[], fn: () => void) => [ev].flat().forEach((e) => 
 export const emit = (ev: Ev) => subs.get(ev)?.forEach((fn) => fn());
 
 export const layer = (): Layer | undefined => S.d.layers.find((l) => l.id === S.sel);
-export const shape = () => SHAPES[S.d.shape];
+export const shape = () => shapeOf(S.d.shape);
 export const buttons = () => S.designs.filter((x) => !x.template);
 /** Los botones guardados (sin el borrador abierto). */
 export const saved = () => buttons().filter((x) => !x.draft);
@@ -113,7 +113,7 @@ export const redo = () => travel(redoStack, undoStack);
 export const hooks = { saved: (_d: Design) => {} };
 
 let saveTimer = 0;
-/** Guarda el diseño abierto. El primer cambio convierte el borrador en un botón de «Mis botones». */
+/** Guarda el diseño abierto. El primer cambio convierte el borrador en un diseño de «Mis diseños». */
 function persist() {
   S.d.updated = Date.now();
   const wasDraft = Boolean(S.d.draft);
@@ -146,7 +146,7 @@ export function open(id: string) {
   void ensureFonts(S.designs);
 }
 
-/** `draft`: se abre sin guardarse; entra a «Mis botones» con el primer cambio. */
+/** `draft`: se abre sin guardarse; entra a «Mis diseños» con el primer cambio. */
 export async function addDesign(d: Design, openIt = true, draft = false) {
   if (draft) d.draft = true;
   S.designs.push(d);
@@ -191,7 +191,8 @@ export async function removeWithUndo(ids: string[], what: string) {
   toast(`${what} ${gone.length === 1 ? 'borrado' : 'borrados'}.`, () => void restoreDesigns(gone));
 }
 
-export async function boot(fresh: () => Design) {
+/** `arrival`: diseños que trae el enlace (una plantilla, un proyecto); si no hay, se abre lo último. */
+export async function boot(fresh: () => Design, arrival?: { designs: Design[]; draft: boolean }) {
   S.designs = (await store.allDesigns().catch(() => [])).map(upgrade);
   // ?abrir=<id> o ?nuevo: desde la portada
   const url = new URL(location.href);
@@ -200,7 +201,10 @@ export async function boot(fresh: () => Design) {
   if (want || blank) { url.searchParams.delete('abrir'); url.searchParams.delete('nuevo'); window.history.replaceState(null, '', url); }
   const lastId = want ?? localStorage.getItem('qillqa:botones:abierto');
   const pick = blank ? undefined : saved().find((x) => x.id === lastId) ?? latest();
-  if (pick) open(pick.id);
+  if (arrival?.designs.length) {
+    for (const d of arrival.designs) await addDesign(d, false, arrival.draft);
+    open(arrival.designs[0].id);
+  } else if (pick) open(pick.id);
   else await addDesign(fresh(), true, true);
   // fotos que ya nadie usa y que no están en «Fotos»
   const used = new Set([...S.designs.flatMap((x) => x.layers.flatMap((l) => (l.type === 'image' ? [l.photo, ...fillPhotos(l)].filter(Boolean) : fillPhotos(l)))), ...photoLibrary()]);
@@ -324,6 +328,11 @@ export const sourceOf = (l: ImageLayer): Picture | undefined => {
   return hit.canvas;
 };
 export const sources = { image: sourceOf, photo: photoOf };
+/** Para pintar una copia con otros colores: solo los elementos teñidos, sin tocar lo guardado del diseño abierto. */
+export const flatSources = {
+  image: (l: ImageLayer) => { const raw = bitmaps.get(l.photo); return raw && l.tint ? tinted(raw, l.tint) : raw; },
+  photo: photoOf,
+};
 
 const toBlob = (c: HTMLCanvasElement, type: string, q?: number) =>
   new Promise<Blob>((done, fail) => c.toBlob((b) => (b ? done(b) : fail(new Error('toBlob'))), type, q));

@@ -3,6 +3,7 @@ import { print } from '../../lib/botones/config';
 import { assetOf, assetRef, isAssetRef, type Asset } from '../../lib/botones/assets';
 import { CURVE_K, coverWidth, layerBox, newImage, uid, type ImageLayer, type Layer } from '../../lib/botones/model';
 import { moveLayer } from '../../lib/botones/group';
+import { isButton } from '../../lib/productos/superficies';
 import { S, bitmaps, commit, emit, ensureFonts, ensurePhoto, importPhoto, layer, on, picked, say, select, selectMany, shape } from './state';
 
 /** Nombre visible de una capa. `named` lo pone el inspector cuando la persona la renombra a mano. */
@@ -244,6 +245,12 @@ export const ACTIONS: Record<string, (l: Layer) => void> = {
 
 function arcTo(l: Layer, where: 'top' | 'bottom') {
   if (l.type !== 'text') return;
+  if (!isButton(S.d.shape)) {
+    // en un producto no hay borde redondo que seguir: se curva donde está
+    l.curve = ((where === 'top' ? 1 : -1) * CURVE_K) / (shape().face * 0.6);
+    commit();
+    return;
+  }
   const R = shape().face / 2 - print.safe - l.size * 0.6 * l.text.split('\n').length;
   const up = where === 'top';
   Object.assign(l, { curve: (up ? 1 : -1) * (CURVE_K / R), x: 0, y: up ? -R : R, rot: 0 });

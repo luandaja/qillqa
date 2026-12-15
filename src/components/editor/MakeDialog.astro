@@ -1,0 +1,28 @@
+---
+// «Cortar» un producto: revisión, archivos y pasos. Lo llena scripts/botones/make.ts.
+---
+
+<dialog class="dialogo hacer" data-make aria-labelledby="hacer-t">
+  <form method="dialog" class="dialogo-cabeza">
+    <h2 id="hacer-t" data-make-title>Cortar</h2>
+    <button class="icono" value="cancel" aria-label="Cerrar"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+  </form>
+  <div class="hacer-cuerpo">
+    <section aria-labelledby="hacer-revision">
+      <h3 id="hacer-revision">Revisión</h3>
+      <ul class="revision" role="list" data-make-issues></ul>
+      <h3>Archivos</h3>
+      <div class="descargas">
+        <button class="boton acento" type="button" data-make-cut>SVG para la Cricut</button>
+        <button class="boton secundario" type="button" data-make-png>PNG sin fondo (300 dpi)</button>
+      </div>
+      <p class="nota" data-make-mirror>El SVG ya sale en espejo: no lo vuelvas a voltear en Design Space.</p>
+      <ul class="tintas" role="list" aria-label="Colores de vinil" data-make-inks></ul>
+    </section>
+    <section aria-labelledby="hacer-pasos">
+      <h3 id="hacer-pasos">Cómo se hace</h3>
+      <dl class="datos" data-make-facts></dl>
+      <ol data-make-steps></ol>
+    </section>
+  </div>
+</dialog>

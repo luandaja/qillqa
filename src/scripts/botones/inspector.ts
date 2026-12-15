@@ -16,6 +16,8 @@ import { WEIGHT_NAME, fontInfo } from './fonts';
 import { openFontPicker } from './fontpicker';
 import { backThumb, figureThumb, filterThumb } from './thumbs';
 import { luma } from '../../lib/botones/color';
+import { areaOf, isButton } from '../../lib/productos/superficies';
+import { designKey, productGroup, textsGroup } from './inspector-product';
 
 type Target = Record<string, any>;
 type When = (t: Target) => boolean;
@@ -30,7 +32,7 @@ interface Base {
 interface Num extends Base { min: number; max: number | ((t: Target) => number); step: number; unit?: string; /** mm del marco: en 37/25 mm se muestran a escala */ sized?: boolean }
 type Opt = [value: string, label: string];
 type Look = 'segment' | 'chips' | 'icons' | 'thumbs';
-type Field =
+export type Field =
   | (Num & { t: 'range' })
   | (Num & { t: 'num'; btn?: [act: string, label: string, aria: string] })
   | { t: 'pair'; a: Num; b: Num; lock?: boolean; when?: When; in?: string }
@@ -42,7 +44,7 @@ type Field =
   | (Base & { t: 'font' })
   | (Base & { t: 'figure' })
   | { t: 'actions'; items: [act: string, label: string, icon?: string][]; when?: When; in?: string };
-interface Group { title: string; fields: Field[] }
+export interface Group { title: string; fields: Field[] }
 
 const side = () => shape().side;
 const param = (l: Target) => FIGURE_PARAMS[l.figure as FigureId] ?? {};
@@ -440,7 +442,7 @@ const FRAME_EXTRA: Group = {
 /** Pone un texto sobre el tramo liso que esté libre (arriba primero). */
 function writeOnFrame() {
   const fr = S.d.frame;
-  if (!fr) return;
+  if (!fr || !framesFit(S.d.shape)) return;
   const gap: FrameGap = fr.gap ?? 'none';
   if (gap === 'none') return;
   const used = bandTexts();
@@ -449,14 +451,16 @@ function writeOnFrame() {
   say('Texto sobre el marco. Doble clic para escribir.');
 }
 
-/** Sin selección: el botón y su fondo. El nombre está arriba y las copias, en Imprimir. */
+const BG_KINDS: Opt[] = [['solid', 'Liso'], ['gradient', 'Degradado'], ['pattern', 'Tejido']];
+/** Sin selección: la pieza y su fondo. El nombre está arriba y las copias, en Imprimir. */
 const DESIGN: Group[] = [
   {
     title: 'Fondo',
     fields: [
-      { t: 'choice', look: 'segment', k: 'bg.kind', label: 'Tipo de fondo', hideLabel: true, options: [['solid', 'Liso'], ['gradient', 'Degradado'], ['pattern', 'Tejido']] },
-      { t: 'color', k: 'bg.a', label: 'Color' },
-      { t: 'color', k: 'bg.b', label: 'Color 2', when: (d) => d.bg.kind !== 'solid' },
+      { t: 'choice', look: 'segment', k: 'bg.kind', label: 'Tipo de fondo', hideLabel: true, options: BG_KINDS, when: (d) => isButton(d.shape) },
+      { t: 'choice', look: 'segment', k: 'bg.kind', label: 'Tipo de fondo', hideLabel: true, options: [['none', 'Ninguno'], ...BG_KINDS], when: (d) => !isButton(d.shape) },
+      { t: 'color', k: 'bg.a', label: 'Color', when: (d) => d.bg.kind !== 'none' },
+      { t: 'color', k: 'bg.b', label: 'Color 2', when: (d) => d.bg.kind === 'gradient' || isPattern(d) },
       { t: 'range', k: 'bg.angle', label: 'Ángulo', min: 0, max: 360, step: 5, unit: '°', when: (d) => d.bg.kind === 'gradient' },
       {
         t: 'choice', look: 'thumbs', k: 'bg.pattern', label: 'Motivo', cols: 4, when: isPattern, options: Object.entries(PATTERNS),
@@ -507,8 +511,16 @@ const kind = () => { const l = layer(); return isAsset(l) ? 'asset' : l?.type ??
 const groups = (): Group[] => {
   const l = layer();
   if (isAsset(l)) return assetGroups(l);
-  const design = DESIGN.filter((g) => g.title !== 'Esquinas' || S.d.shape === 'square');
-  return l ? SCHEMA[l.type] : S.d.frame && framesFit(S.d.shape) ? [design[0], FRAME_GROUP, FRAME_COLORS, FRAME_EXTRA, ...design.slice(1)] : design;
+  if (l) return SCHEMA[l.type];
+  const [back, corners, texture] = DESIGN, button = isButton(S.d.shape);
+  return [
+    productGroup(),
+    textsGroup(),
+    back,
+    ...(S.d.frame && framesFit(S.d.shape) ? [FRAME_GROUP, FRAME_COLORS, FRAME_EXTRA] : []),
+    ...(S.d.shape === 'square' ? [corners] : []),
+    ...(button ? [texture] : []),
+  ].filter((g): g is Group => Boolean(g));
 };
 const fieldAt = (g: string, f: string): Field => (g === 'h' ? HEAD : groups()[Number(g)].fields)[Number(f)];
 
@@ -539,8 +551,8 @@ const PALETTE = ['#ffffff', '#18211d', '#b3124c', '#f6dbe3', '#f4cc2e', '#e5762c
 /** Colores que ya usa el diseño (sin repetir la paleta), para repetirlos con un toque. */
 /** Colores usados en el botón (fondo y capas). */
 function usedColors(): string[] {
-  const out = new Set<string>([S.d.bg.a]);
-  if (S.d.bg.kind !== 'solid') out.add(S.d.bg.b);
+  const out = new Set<string>(S.d.bg.kind === 'none' ? [] : [S.d.bg.a]);
+  if (S.d.bg.kind === 'gradient' || S.d.bg.kind === 'pattern') out.add(S.d.bg.b);
   if (S.d.bg.kind === 'pattern' && S.d.bg.c) out.add(S.d.bg.c);
   for (const l of S.d.layers) {
     if (l.type === 'text') { out.add(l.color); if (l.outline) out.add(l.outlineColor); }
@@ -639,7 +651,7 @@ function fieldsHtml(fields: Field[], gi: number) {
 const OPEN_KEY = 'qillqa:botones:grupos';
 const openState: Record<string, boolean> = (() => { try { return JSON.parse(localStorage.getItem(OPEN_KEY) ?? '{}'); } catch { return {}; } })();
 /** Abiertos de entrada: lo que se toca casi siempre. Lo fino (curva, sombra, recorte, disposición…) empieza cerrado. */
-const OPEN_FIRST = new Set(['Texto', 'Imagen', 'Elemento', 'Color', 'Forma', 'Relleno', 'Fondo', 'Marco', 'Efectos', 'Colores de la ilustración', 'Relleno del cuerpo', 'Colores del marco']);
+const OPEN_FIRST = new Set(['Texto', 'Textos', 'Imagen', 'Elemento', 'Color', 'Forma', 'Relleno', 'Fondo', 'Marco', 'Efectos', 'Colores de la ilustración', 'Relleno del cuerpo', 'Colores del marco']);
 const isOpen = (g: Group, gi: number) => openState[`${kind()}:${g.title}`] ?? (OPEN_FIRST.has(g.title) || gi === 0);
 
 /** Abre un grupo y lo trae a la vista (al elegir un fondo o un marco en el panel). */
@@ -665,9 +677,10 @@ const ICON = {
 };
 const KIND_NAME: Record<string, string> = { text: 'Texto', image: 'Imagen', shape: 'Forma', asset: 'Elemento' };
 
+const pieceName = () => areaOf(S.d.shape)?.product.label ?? 'Botón';
 function headHtml() {
   const l = layer();
-  if (!l) return `<p class="insp-titulo" aria-hidden="true">Botón</p>`;
+  if (!l) return `<p class="insp-titulo" aria-hidden="true">${pieceName()}</p>`;
   return `<input class="insp-nombre" type="text" data-layer-name aria-label="Nombre de la capa" autocomplete="off" spellcheck="false" />
     <div class="insp-iconos">
       <button type="button" class="pildora" data-pop-opacity aria-haspopup="dialog" aria-expanded="false" title="Opacidad">${ICON.opacity}<span class="mono" data-opacity-label></span></button>
@@ -695,7 +708,7 @@ function buildMany() {
     <div class="acciones">
       ${isGroup ? '' : `<button type="button" class="boton chico secundario" data-many="group">Agrupar <kbd>⌘G</kbd></button>`}
       ${anyGroup ? `<button type="button" class="boton chico secundario" data-many="ungroup">Desagrupar <kbd>⇧⌘G</kbd></button>` : ''}
-      <button type="button" class="boton chico secundario" data-many="center">Centrar en el botón</button>
+      <button type="button" class="boton chico secundario" data-many="center">Centrar</button>
     </div>
     <p class="nota">Arrastra una esquina para cambiar el tamaño de todo junto, o el círculo de arriba para girarlo. ${isGroup ? 'Para editar una sola capa, elígela en Capas.' : 'Agrúpalas para que se elijan juntas con un toque.'}</p>
     <p class="nota">Mayús + clic suma o quita capas; Mayús + arrastrar en un espacio vacío elige con un recuadro.</p>
@@ -712,7 +725,7 @@ function build() {
   root.innerHTML = groups()
     .map((g, gi) => `<details class="grupo" ${isOpen(g, gi) ? 'open' : ''} data-g="${gi}"><summary>${esc(g.title)}</summary><div class="grupo-cuerpo">${fieldsHtml(g.fields, gi)}</div></details>`)
     .join('');
-  title.textContent = l ? `${KIND_NAME[kind()]}: ${nameOf(l)}` : 'Botón';
+  title.textContent = l ? `${KIND_NAME[kind()]}: ${nameOf(l)}` : pieceName();
   // efectos a mano (no son un estilo listo): «Personalizar» se abre solo
   if (l?.type === 'image' && !plainFilter(l.filter) && !FILTER_PRESETS.some((p) => isPreset(l.filter, p))) {
     root.querySelectorAll<HTMLDetailsElement>('details.grupo').forEach((g) => { if (g.querySelector(':scope > summary')?.textContent === 'Efectos') g.querySelector<HTMLDetailsElement>('details.mas')?.setAttribute('open', ''); });
@@ -1001,7 +1014,7 @@ const LOCAL: Record<string, (l: Layer) => void> = {
     if (l.type !== 'image') return;
     l.filter.inks = paletteInks(S.d, l.id);
     commit();
-    say('La foto tomó los colores actuales del botón.');
+    say('La foto tomó los colores actuales del diseño.');
   },
   'center-h': (l) => { l.x = 0; commit(); },
   'center-v': (l) => { l.y = 0; commit(); },
@@ -1081,7 +1094,7 @@ insp.addEventListener('click', (e) => {
 let showing = '';
 // con o sin marco cambian los grupos del botón
 // un elemento de la biblioteca cambia de esquema (y de grupo «Color») según el asset
-const shownKey = () => { const l = layer(); return `${S.many.join()}|${picked().map((x) => x.group ?? '').join()}|${S.sel}|${l?.type}|${Boolean(S.d.frame) && framesFit(S.d.shape)}|${S.d.shape === 'square'}|${isAsset(l) ? assetInfo(l)?.recolor : '-'}`; };
+const shownKey = () => { const l = layer(); return `${S.many.join()}|${picked().map((x) => x.group ?? '').join()}|${S.sel}|${l?.type}|${Boolean(S.d.frame) && framesFit(S.d.shape)}|${l ? '' : designKey()}|${isAsset(l) ? assetInfo(l)?.recolor : '-'}`; };
 on(['select', 'open'], () => { showing = shownKey(); build(); });
 on('change', () => {
   const now = shownKey();

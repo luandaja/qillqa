@@ -1,44 +1,16 @@
 // Dibuja plantillas en PNG (hoja de contactos) con el mismo motor del editor, sin navegador.
-//   pnpm tsx tools/render-templates.ts [carpeta-o-archivo ...] [--out ruta.png] [--shape square|round|round37|round25|heart|both|all] [--size 260] [--full]
-// Sin archivos: todas las plantillas de src/lib/botones/templates/<carpeta>/ (cada una en las formas donde funciona
+//   pnpm tsx tools/render-templates.ts [carpeta-o-archivo ...] [--out ruta.png] [--shape square|round|round37|round25|heart|both|all] [--size 260] [--full] [--sizes]
+// Sin archivos: todas las plantillas de src/lib/botones/templates/<carpeta>/ y src/lib/proyectos/plantillas/<colección>/ (cada una en las formas donde funciona
 // que estén en --shape; «both» = cuadrado y 58, «all» = todas). También: --motifs (muestra fondos y figuras),
 // --frames (cada marco en cuadrado y círculo; --gap top|bottom|both para ver el tramo liso; --only id,id),
 // --assets (botones de muestra con emoji, stickers teñidos, banderas e ilustraciones de public/botones/assets).
 // Las capas `asset:<file>` se cargan de public/botones/assets (con su tinte y filtro); las fotos quedan vacías.
-import { createCanvas, GlobalFonts, loadImage, type SKRSContext2D } from '@napi-rs/canvas';
-import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { createCanvas, type SKRSContext2D } from '@napi-rs/canvas';
+import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const root = resolve(import.meta.dirname, '..');
-const nm = (p: string) => join(root, 'node_modules', p);
-
-// el motor usa document.createElement('canvas') para medir texto y filtrar fotos
-(globalThis as any).document = { createElement: () => createCanvas(1, 1) };
-
-const FONTS: [string, string][] = [
-  ['@fontsource/anton/files/anton-latin-400-normal.woff2', 'Anton'],
-  ['@fontsource/archivo-black/files/archivo-black-latin-400-normal.woff2', 'Archivo Black'],
-  ['@fontsource/rubik-mono-one/files/rubik-mono-one-latin-400-normal.woff2', 'Rubik Mono One'],
-  ['@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2', 'Fraunces Variable'],
-  ['@fontsource/dm-serif-display/files/dm-serif-display-latin-400-normal.woff2', 'DM Serif Display'],
-  ['@fontsource/pacifico/files/pacifico-latin-400-normal.woff2', 'Pacifico'],
-  ['@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2', 'Caveat Variable'],
-  ['@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2', 'Bricolage Grotesque Variable'],
-  ['@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2', 'JetBrains Mono'],
-  ['@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2', 'JetBrains Mono'],
-];
-for (const [file, family] of FONTS) GlobalFonts.registerFromPath(nm(file), family);
-// fuentes que agreguen después: cualquier @fontsource que esté en model.FONTS con archivo latin-400 o latin-wght
-const model = await import(pathToFileURL(join(root, 'src/lib/botones/model.ts')).href);
-const assets = await import(pathToFileURL(join(root, 'src/lib/botones/assets.ts')).href);
-const { SHAPES, shapePath } = await import(pathToFileURL(join(root, 'src/lib/botones/config.ts')).href);
-for (const f of model.FONTS as { family: string; pkg?: string }[]) {
-  if (FONTS.some(([, fam]) => fam === f.family) || !f.pkg) continue;
-  const dir = nm(`${f.pkg}/files`);
-  const file = readdirSync(dir).find((n) => /-latin-(400|wght)-normal\.woff2$/.test(n));
-  if (file) GlobalFonts.registerFromPath(join(dir, file), f.family);
-}
+import { model, root, surfaces, SHAPES, shapePath, loadPictures, sourcesFrom } from './engine-node';
 
 const args = process.argv.slice(2);
 const flag = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
@@ -166,41 +138,15 @@ if (args.includes('--assets')) {
   tx('sombra antigua 0.8', { shadow: 0.8, shadowColor: '#000000' });
 } else {
   const { loadTemplates } = await import(pathToFileURL(join(root, 'tools/load-templates.ts')).href);
-  const { build, fitsOf } = await import(pathToFileURL(join(root, 'src/lib/botones/templates/engine.ts')).href);
+  const { fromTemplate, fitsOf } = await import(pathToFileURL(join(root, 'src/lib/botones/templates/engine.ts')).href);
   for (const t of await loadTemplates(files)) {
-    for (const s of shapes.filter((x: string) => fitsOf(t).includes(x))) {
-      items.push({ label: `${t.id} · ${t.name}${shapes.length > 1 ? ` (${mark(s)})` : ''}`, design: { shape: s, ...build(t, s) } });
-    }
+    // un producto sale en su medida de referencia (con --sizes, en todas); un botón, en las formas de --shape
+    const where = 'product' in t ? (args.includes('--sizes') ? fitsOf(t) : [surfaces.areaIn(t.product, undefined, t.zone)]) : shapes.filter((x: string) => fitsOf(t).includes(x));
+    for (const s of where) items.push({ label: `${t.id} · ${t.name}${where.length > 1 ? ` (${mark(s)})` : ''}`, design: fromTemplate(t, s) });
   }
 }
 
-// assets: el SVG con su tamaño puesto a 1024 px de lado largo (así se rasteriza nítido) y luego a canvas
-const ASSET_PX = 1024;
-const pictures = new Map<string, any>();
-const refs = new Set<string>(items.flatMap(({ design }) => design.layers.filter((l: any) => l.type === 'image' && assets.isAssetRef(l.photo)).map((l: any) => l.photo)));
-for (const ref of refs) {
-  const file = assets.assetFile(ref);
-  const a = assets.assetOf(ref);
-  if (!file || !a) { console.warn(`asset desconocido: ${ref}`); continue; }
-  try {
-    const k = ASSET_PX / Math.max(a.w, a.h);
-    const w = Math.round(a.w * k), h = Math.round(a.h * k);
-    const svg = readFileSync(join(root, 'public/botones/assets', file), 'utf8')
-      .replace(/<svg\b([^>]*)>/, (_m, attrs: string) => `<svg${attrs.replace(/\s(width|height)="[^"]*"/g, '')} width="${w}" height="${h}">`);
-    const img = await loadImage(Buffer.from(svg));
-    const c = createCanvas(w, h);
-    c.getContext('2d').drawImage(img, 0, 0, w, h);
-    pictures.set(ref, c);
-  } catch (e) { console.warn(`no pude cargar ${ref}: ${(e as Error).message}`); }
-}
-const sources = {
-  image: (l: any) => {
-    const raw = pictures.get(l.photo);
-    if (!raw) return undefined;
-    const tinted = l.tint ? model.tinted(raw, l.tint) : raw;
-    return model.plainFilter(l.filter) ? tinted : model.applyFilter(tinted, l.filter);
-  },
-};
+const sources = sourcesFrom(await loadPictures(items.map((x) => x.design)));
 
 const cols = Math.min(items.length, shapes.length === 2 && !args.includes('--motifs') ? 6 : 6);
 const pad = 18, labelH = 34;
@@ -214,17 +160,17 @@ ctx.fillRect(0, 0, W, H);
 items.forEach(({ label, design }, i) => {
   const x = pad + (i % cols) * (size + pad);
   const y = pad + Math.floor(i / cols) * (size + pad + labelH);
-  const { side, face, round } = SHAPES[design.shape];
+  const sh = surfaces.shapeOf(design.shape), { side, face, family } = sh;
   // por defecto solo la cara visible (lo que se ve armado); con --full, la pieza entera con guías
-  const span = full ? side : face;
+  const span = full || family === 'area' ? side : face;
   const k = size / span;
   ctx.save();
   ctx.translate(x, y);
   ctx.beginPath();
-  shapePath(ctx, SHAPES[design.shape], span, size / 2, size / 2, k);
+  shapePath(ctx, sh, span, size / 2, size / 2, k);
   ctx.clip();
   ctx.translate((-(side - span) / 2) * k, (-(side - span) / 2) * k);
-  model.paint(ctx, design, k, sources);
+  model.paintPiece(ctx, design, k, sources);
   if (full) model.paintGuides(ctx, design, k);
   ctx.restore();
   ctx.fillStyle = '#e8ede6';

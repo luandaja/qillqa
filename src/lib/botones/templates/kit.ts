@@ -1,6 +1,7 @@
 // Herramientas para escribir plantillas. Todo en mm, origen en el centro de la pieza.
 // F = cara visible (50 cuadrado / 58 círculo), side = corte (60 / 69). Lo que pase de la cara se dobla hacia atrás.
 import { SHAPES, print, type ShapeId } from '../config';
+import type { ProductId, TechId } from '../../productos/catalogo';
 import { assetOf, assetRef } from '../assets';
 import {
   CURVE_K, frameInk, frameWidth, frameWindow, newFrame, newImage, newShape, newText,
@@ -33,6 +34,28 @@ export interface Template {
   make: Maker;
 }
 
+/** El área de un producto, en mm: el origen está en el centro, así que va de -w/2 a w/2 y de -h/2 a h/2. */
+export interface Board { w: number; h: number }
+/**
+ * Plantilla para un producto (polo, gorro, tomatodo, auto). `make` recibe el área de la medida de referencia (la primera
+ * del catálogo; en polo, la M) y el motor la escala a las demás. Sin `bg`, se ve el color del producto.
+ */
+export interface AreaTemplate {
+  id: string;
+  order?: number;
+  name: string;
+  style: string;
+  occasion?: string;
+  product: ProductId;
+  zone: string;
+  /** Color del producto con que se pensó (uno del catálogo). */
+  base: string;
+  /** Si no es la técnica de siempre del producto (p. ej. `impreso` para un polo con foto). */
+  tech?: TechId;
+  make: (board: Board) => { bg?: Background; layers: Layer[] };
+}
+export type AnyTemplate = Template | AreaTemplate;
+
 /** Medidas útiles de la forma: F cara, side corte, R radio de la cara, safe margen interior, round. */
 export const dims = (s: ShapeId) => {
   const { face, side, round } = SHAPES[s];
@@ -56,6 +79,15 @@ export const arc = (s: ShapeId, t: string, where: 'top' | 'bottom', o: Partial<T
 };
 
 export const shape = (f: FigureId, w: number, o: Partial<ShapeLayer> = {}): ShapeLayer => ({ ...newShape(f, w), ...o });
+
+/**
+ * Dibujo propio: trazo SVG `d` en una caja de `box` mm **centrada en el origen** (de -w/2 a w/2). Sale relleno con `fill`;
+ * con `stroke` y `filled: false`, solo línea. `holes: true` cala lo de adentro (regla par-impar).
+ */
+export const drawing = (d: string, box: [number, number], o: Partial<ShapeLayer> & { holes?: boolean } = {}): ShapeLayer => {
+  const { holes, ...rest } = o;
+  return { ...newShape('rect', box[0]), name: 'Dibujo', w: box[0], h: box[1], drawing: { d, box, ...(holes ? { holes } : {}) }, ...rest };
+};
 
 /** Aro: figura sin relleno, solo borde. */
 export const ring = (f: FigureId, w: number, stroke: number, color: string, o: Partial<ShapeLayer> = {}): ShapeLayer =>

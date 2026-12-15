@@ -29,3 +29,9 @@ export function luminance(c: string) {
   });
   return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
 }
+
+/** Contraste entre dos colores (WCAG): 1 = iguales, 21 = blanco y negro. */
+export const contrast = (a: string, b: string) => {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};

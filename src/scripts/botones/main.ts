@@ -1,16 +1,20 @@
-// Arranque del editor y barra de arriba: nombre, forma, deshacer, zoom, guías, imprimir y atajos.
-import { SHAPES, shapeIcon, type ShapeId } from '../../lib/botones/config';
-import { framesFit } from '../../lib/botones/frames';
-import { newDesign, onFrame } from '../../lib/botones/model';
-import { onBand } from '../../lib/botones/templates/kit';
-import { S, boot, commit, history, layer, on, redo, say, select, selectMany, shape, toast, undo } from './state';
+// Arranque del editor y barra de arriba: nombre, deshacer, zoom, guías, imprimir y atajos.
+import { newDesign } from '../../lib/botones/model';
+import { S, boot, commit, history, layer, on, redo, say, select, selectMany, undo } from './state';
 import { duplicateLayer, duplicatePicked, groupPicked, removeLayer, removePicked, reorder, ungroupPicked } from './ops';
 import { fit, render, view, zoomBy } from './stage';
+import './surface-menu';
 import './inspector';
 import './cutout';
 import { openCredits, openPanel, saveAsTemplate, startPanels } from './panels';
 import { closePop, togglePop } from './controls';
-import { downloadPng, openPrint } from './print';
+import { openPrint } from './print';
+import { openMake } from './make';
+import { downloadPng } from './downloads';
+import './preview';
+import './pieces';
+import { arrival, forgetArrival } from './arrive';
+import { isButton } from '../../lib/productos/superficies';
 import { backfillThumbs } from './thumbs';
 import { openReceive, receiveFromHash, shareCurrent } from './share-ui';
 
@@ -18,74 +22,6 @@ const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector
 
 const nameInput = $<HTMLInputElement>('[data-name]');
 nameInput.addEventListener('input', () => { S.d.name = nameInput.value; commit('name'); });
-
-/* ---------- forma y medida ---------- */
-
-const shapeBtn = $<HTMLButtonElement>('[data-shape-btn]');
-const shapeMenu = $('[data-shape-menu]');
-// Con el mouse, elegir aplica y cierra. Con el teclado, las flechas solo marcan: se aplica con Enter o al salir,
-// y Escape lo deja como estaba (así no hay un paso de «Deshacer» ni un aviso por cada flecha).
-let pending: ShapeId | null = null;
-let byPointer = false;
-const openShapes = () => togglePop({
-  trigger: shapeBtn, panel: shapeMenu, width: 330,
-  onClose: (how) => {
-    const want = pending;
-    pending = null;
-    if (how === 'esc' || !want) syncTop();
-    else setShape(want);
-  },
-});
-shapeBtn.addEventListener('click', () => {
-  openShapes();
-  if (!shapeMenu.hidden) shapeMenu.querySelector<HTMLInputElement>('[name="forma"]:checked')?.focus();
-});
-shapeMenu.addEventListener('pointerdown', () => (byPointer = true));
-shapeMenu.addEventListener('keydown', (e) => {
-  byPointer = false;
-  if (e.key === 'Enter') { e.preventDefault(); closePop('done'); }
-});
-shapeMenu.addEventListener('change', (e) => {
-  const r = e.target as HTMLInputElement;
-  if (r.name !== 'forma' || !r.checked) return;
-  pending = r.value === S.d.shape ? null : (r.value as ShapeId);
-  if (byPointer) closePop('done');
-  byPointer = false;
-});
-
-/** Cambia la forma del botón abierto: lo que llenaba la cara la sigue llenando. */
-export function setShape(id: ShapeId) {
-  if (id === S.d.shape) return;
-  const before = shape();
-  const hadFrame = Boolean(S.d.frame) && framesFit(S.d.shape);
-  // textos sobre la banda del marco: se vuelven a asentar en la banda de la forma nueva (en arco o rectos)
-  const over = S.d.frame ? onFrame(S.d) : () => false;
-  const onTheBand = S.d.layers.filter(over);
-  S.d.shape = id;
-  const k = shape().face / before.face;
-  S.d.layers.forEach((l) => {
-    l.x *= k; l.y *= k;
-    if (l.type === 'image') { l.w *= k; l.mask.size *= k; for (const m of ['x', 'y', 'h'] as const) if (l.mask[m] !== undefined) l.mask[m]! *= k; }
-    else if (l.type === 'shape') { l.w *= k; l.h *= k; }
-    else { l.size *= k; if (l.curve) l.curve /= k; }
-  });
-  if (S.d.bg.tile) S.d.bg.tile = Math.round(S.d.bg.tile * k * 100) / 100;
-  if (framesFit(id)) for (const l of onTheBand) {
-    if (l.type !== 'text' || !S.d.frame) continue;
-    const at = onBand(S.d.shape, S.d.frame, l.text, l.y < 0 ? 'top' : 'bottom', { size: l.size });
-    Object.assign(l, { x: at.x, y: at.y, curve: at.curve, rot: 0 });
-  } else {
-    // sin marco, los textos de la banda caerían en la muesca o la punta: rectos, adentro de la parte ancha
-    const H = (shape().face * (shape().tall ?? 1)) / 2;
-    for (const l of onTheBand) if (l.type === 'text') Object.assign(l, { x: 0, y: l.y < 0 ? -0.55 * H : 0.55 * H, curve: 0, rot: 0, size: Math.min(l.size, 5) });
-  }
-  commit();
-  fit();
-  const small = shape().round && shape().face < 58 ? ' Revisa que los textos se lean.' : '';
-  if (hadFrame && !framesFit(id)) toast(`El corazón no lleva marco (queda guardado por si vuelves a otra forma)${onTheBand.length ? '; sus textos quedaron rectos, adentro' : ''}.`, undo);
-  else if (SHAPES[id].heart) toast('Corazón: el centro de arriba y la punta recortan más que un círculo. Mira las guías.', undo);
-  else toast(`Ahora ${SHAPES[id].label.toLowerCase()} de ${SHAPES[id].mm}.${small}`, undo);
-}
 
 $('[data-undo]').addEventListener('click', undo);
 $('[data-redo]').addEventListener('click', redo);
@@ -104,7 +40,8 @@ document.querySelectorAll<HTMLButtonElement>('[data-guides]').forEach((b) => {
     render();
   });
 });
-$('[data-open-print]').addEventListener('click', openPrint);
+const openOutput = () => (isButton(S.d.shape) ? openPrint() : openMake());
+$('[data-open-print]').addEventListener('click', openOutput);
 $('[data-share-current]').addEventListener('click', () => void shareCurrent());
 
 /* ---------- atajos de teclado ---------- */
@@ -148,16 +85,12 @@ moreMenu.addEventListener('click', (e) => {
 
 function syncTop() {
   if (document.activeElement !== nameInput) nameInput.value = S.d.name;
-  document.querySelectorAll<HTMLInputElement>('[name="forma"]').forEach((r) => (r.checked = r.value === S.d.shape));
-  const sh = SHAPES[S.d.shape];
-  $('[data-size]').textContent = sh.size;
-  $('[data-shape-name]').textContent = sh.label;
-  $('[data-shape-mm]').textContent = sh.mm;
-  shapeBtn.setAttribute('aria-label', `Forma y medida: ${sh.label} ${sh.mm}`);
-  if ($('[data-shape-ico]').dataset.id !== S.d.shape) {
-    $('[data-shape-ico]').innerHTML = shapeIcon(S.d.shape, 18 / sh.face);
-    $('[data-shape-ico]').dataset.id = S.d.shape;
-  }
+  const out = $('[data-open-print]');
+  out.textContent = isButton(S.d.shape) ? 'Imprimir' : 'Cortar';
+  out.title = isButton(S.d.shape) ? 'Imprimir (⌘P)' : 'Archivos y pasos para hacerlo (⌘P)';
+  $('[data-guides="safe"]').hidden = !isButton(S.d.shape);
+  $('[data-legend="safe"]').hidden = !S.guides.safe || !isButton(S.d.shape);
+  $('[data-legend-fold]').textContent = isButton(S.d.shape) ? 'se dobla' : 'borde del área';
   const h = history();
   $<HTMLButtonElement>('[data-undo]').disabled = !h.undo;
   $<HTMLButtonElement>('[data-redo]').disabled = !h.redo;
@@ -195,11 +128,12 @@ document.addEventListener('keydown', (e) => {
   else if (key === '0' && !mod) fit();
   else if (key === 't' && !mod) openPanel('texto');
   else if (e.key === '?') { e.preventDefault(); openKeys(); }
-  else if (key === 'p' && mod) { e.preventDefault(); openPrint(); }
+  else if (key === 'p' && mod) { e.preventDefault(); openOutput(); }
 });
 
 startPanels();
-void boot(() => newDesign()).then(() => {
+void boot(() => newDesign(), arrival()).then(() => {
+  on(['change', 'open'], forgetArrival);
   say('Listo.');
   receiveFromHash();
   // miniaturas para la portada de los botones guardados antes de que existieran

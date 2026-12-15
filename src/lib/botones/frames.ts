@@ -2,6 +2,7 @@
 // «ventana» del medio. Todo en mm, con el origen en el centro de la pieza. La banda va desde el borde de la cara
 // (y sangra hasta el corte, para que el doblez quede cubierto) hasta `width` mm hacia adentro.
 import { SHAPES, refOf, type ShapeId } from './config';
+import { isButton, shapeOf, type SurfaceId } from '../productos/superficies';
 import { mix } from './color';
 
 type Ctx = CanvasRenderingContext2D;
@@ -126,7 +127,7 @@ const gapsOf = (fr: Frame) => {
 };
 
 /** Los tamaños chicos usan el marco de su familia escalado entero (motivos, ancho y aire), como un dibujo. */
-export const frameUnit = (shape: ShapeId) => SHAPES[shape].face / SHAPES[refOf(shape)].face;
+export const frameUnit = (shape: SurfaceId) => (isButton(shape) ? SHAPES[shape].face / SHAPES[refOf(shape)].face : 1);
 
 function geo(fr: Frame, shape: ShapeId, k = 1): G {
   const u = frameUnit(shape);
@@ -154,7 +155,7 @@ export const frameInk = (fr: Frame): string => {
 /** Ancho real de la banda (algunos marcos lo ajustan para que sus cuadros calcen justo). */
 export const frameWidth = (shape: ShapeId, fr: Frame) => (FRAMES[fr.id] && !SHAPES[shape].heart ? geo(fr, shape).w * frameUnit(shape) : 0);
 /** El corazón no lleva marco: sus bandas siguen un círculo o un cuadrado. */
-export const framesFit = (shape: ShapeId) => !SHAPES[shape].heart;
+export const framesFit = (shape: SurfaceId): shape is Exclude<ShapeId, 'heart'> => isButton(shape) && !SHAPES[shape].heart;
 
 const windowOf = (g: G, id: FrameId): FrameWindow => {
   const own = PAINTERS[id]?.win?.(g);
@@ -164,9 +165,8 @@ const windowOf = (g: G, id: FrameId): FrameWindow => {
 };
 
 /** Ventana del marco (sin marco: la cara entera). Para ubicar el contenido de una plantilla. */
-export function frameWindow(shape: ShapeId, fr?: Frame): FrameWindow {
-  const { face, round } = SHAPES[shape];
-  const tall = SHAPES[shape].tall ?? 1;
+export function frameWindow(shape: SurfaceId, fr?: Frame): FrameWindow {
+  const { face, round, tall = 1 } = shapeOf(shape);
   if (!fr || !FRAMES[fr.id] || !framesFit(shape)) return { x: 0, y: 0, w: face, h: face * tall, round, r: (face * tall) / 2 };
   const u = frameUnit(shape), v = windowOf(geo(fr, shape), fr.id);
   return { ...v, x: v.x * u, y: v.y * u, w: v.w * u, h: v.h * u, r: v.r * u };
@@ -1114,7 +1114,7 @@ const PAINTERS: Record<FrameId, Painter> = {
 };
 
 /** Pinta el marco encima de todo. El contexto viene en mm con el origen arriba a la izquierda de la pieza. */
-export function paintFrame(ctx: Ctx, fr: Frame | undefined, shape: ShapeId) {
+export function paintFrame(ctx: Ctx, fr: Frame | undefined, shape: SurfaceId) {
   if (!fr || !PAINTERS[fr.id] || !framesFit(shape)) return;
   const m = ctx.getTransform(), u = frameUnit(shape);
   const g = geo(fr, shape, Math.hypot(m.a, m.b) * u);

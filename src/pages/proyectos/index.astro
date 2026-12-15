@@ -1,0 +1,74 @@
+---
+import '../../styles/proyectos.css';
+import Base from '../../layouts/Base.astro';
+import Fonts from '../../components/editor/Fonts.astro';
+import { base } from '../../lib/materials';
+import { fitsLabel, isAreaTemplate, type AnyTemplate } from '../../lib/botones/templates';
+import { PRODUCTS } from '../../lib/productos/catalogo';
+import { SHELVES } from '../../lib/proyectos';
+
+const KIND = { pareja: 'Pareja', familia: 'Grupo', set: 'Set' };
+const kindOf = (t: AnyTemplate) => (isAreaTemplate(t) ? t.product : 'boton');
+const whereOf = (t: AnyTemplate) => (isAreaTemplate(t) ? `${PRODUCTS[t.product].label}, ${fitsLabel(t).toLowerCase()}` : 'Botón o imán');
+const anchor = (o: string) => o.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const products = [['', 'Todo'], ['proyecto', 'Sets y parejas'], ['boton', 'Botones e imanes'], ['polo', 'Polos'], ['gorro', 'Gorros'], ['tomatodo', 'Tomatodos'], ['auto', 'Auto']];
+---
+
+<Base title="Proyectos" description="Plantillas, sets y parejas por ocasión: botones, imanes, polos, gorros, tomatodos y vinil para auto. Todo se abre en el editor.">
+  <Fonts />
+  <header class="proy-cabecera">
+    <a href={base()} class="proy-marca">qillqa</a>
+    <nav aria-label="Principal">
+      <a href={base('proyectos/')} aria-current="page">Proyectos</a>
+      <a href={base('botones/')}>Editor</a>
+    </nav>
+  </header>
+
+  <main id="contenido" class="proy">
+    <h1>Proyectos</h1>
+    <p class="proy-intro">Elige uno y se abre en el editor, con sus capas, para cambiarle todo.</p>
+    <fieldset class="proy-filtro" data-filter>
+      <legend class="visually-hidden">Qué mostrar</legend>
+      {products.map(([id, label]) => <label><input type="radio" name="que" value={id} checked={!id} />{label}</label>)}
+    </fieldset>
+    <nav class="proy-ocasiones" aria-label="Ocasiones">
+      {SHELVES.map((s) => <a href={`#${anchor(s.occasion)}`} data-jump={anchor(s.occasion)}>{s.occasion}</a>)}
+    </nav>
+
+    {SHELVES.map(({ occasion, projects, templates }) => (
+      <section id={anchor(occasion)} data-shelf aria-labelledby={`${anchor(occasion)}-t`}>
+        <h2 id={`${anchor(occasion)}-t`}>{occasion}</h2>
+        {projects.length > 0 && (
+          <ul class="sets" role="list">
+            {projects.map((p) => (
+              <li data-kind="proyecto">
+                <a href={base(`botones/?proyecto=${p.id}`)} class="set">
+                  <span class="set-piezas" data-project={p.id} style={`--n:${Math.min(4, p.pieces.length)}`} aria-hidden="true"></span>
+                  <span class="set-texto"><b>{p.name}</b><span>{p.about}</span><small>{KIND[p.kind]} de {p.pieces.length} piezas</small></span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+        {templates.length > 0 && (
+          <ul class="sueltas" role="list">
+            {templates.map((t) => (
+              <li data-kind={kindOf(t)}>
+                <a href={base(`botones/?plantilla=${t.id}`)} class="suelta">
+                  <span class="suelta-arte" data-template={t.id} aria-hidden="true"></span>
+                  <b>{t.name}</b><small>{whereOf(t)}</small>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+        <button class="boton secundario ver-mas" type="button" data-more hidden></button>
+      </section>
+    ))}
+    <p class="proy-vacio" data-empty hidden>No hay nada de ese producto todavía.</p>
+  </main>
+</Base>
+
+<script>
+  import '../../scripts/proyectos/galeria';
+</script>

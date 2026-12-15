@@ -1,6 +1,8 @@
 // Miniaturas que comparten paneles, inspector e imprimir: botones, fondos, figuras y fotos filtradas.
-import { SHAPES, shapeClass, shapePath } from '../../lib/botones/config';
-import { applyFilter, figurePath, figureSize, newDesign, paint, type Background, type Design, type Filter, type FigureId } from '../../lib/botones/model';
+import { shapePath } from '../../lib/botones/config';
+import { extent, shapeOf, surfaceClass } from '../../lib/productos/superficies';
+import { onProduct } from '../../lib/mockups/producto';
+import { applyFilter, figurePath, figureSize, newDesign, paintPiece, type Background, type Design, type Filter, type FigureId } from '../../lib/botones/model';
 import { S, bitmaps, ensureFonts, ensurePhotos, hooks, saved, sources, toBlob } from './state';
 import * as store from '../../lib/botones/store';
 
@@ -8,33 +10,37 @@ const dpr = () => window.devicePixelRatio || 1;
 
 /** El botón entero, recortado con su forma. */
 export function thumb(d: Design, px: number) {
-  const c = document.createElement('canvas');
-  c.width = c.height = Math.round(px * dpr());
+  return picture(d, Math.round(px * dpr()), shapeOf(d.shape).side);
+}
+
+/** El diseño recortado a su forma, mostrando `span` mm; `px` = lado largo. Una zona de producto conserva su proporción. */
+function picture(d: Design, px: number, span: number) {
+  const sh = shapeOf(d.shape), [w, h] = sh.family === 'area' ? extent(sh) : [span, span], k = px / Math.max(w, h);
+  const c = Object.assign(document.createElement('canvas'), { width: Math.round(w * k), height: Math.round(h * k) });
   const ctx = c.getContext('2d')!;
-  const sh = SHAPES[d.shape];
-  const { side } = sh;
   ctx.beginPath();
-  shapePath(ctx, sh, side, c.width / 2, c.width / 2, c.width / side);
+  shapePath(ctx, sh, sh.family === 'area' ? sh.face : span, c.width / 2, c.height / 2, k);
   ctx.clip();
-  paint(ctx, d, c.width / side, sources);
+  ctx.translate(((w - sh.side) / 2) * k, ((h - sh.side) / 2) * k);
+  paintPiece(ctx, d, k, sources);
   return c;
+}
+
+/** Puestos en su producto, de a uno: son varias capas grandes y la pantalla no debe trabarse. */
+let queue: Promise<unknown> = Promise.resolve();
+export function productThumb(d: Design, px: number): Promise<HTMLCanvasElement> {
+  const job = queue.then(async () => {
+    await Promise.all([ensurePhotos([d]), ensureFonts([d])]);
+    return onProduct(d, Math.round(px * dpr()), sources);
+  });
+  queue = job.catch(() => {});
+  return job;
 }
 
 /* ---------- miniaturas para la portada ---------- */
 
-/** Solo la cara (lo que se ve del botón armado), a `px` px fijos. */
-export function faceThumb(d: Design, px = 240) {
-  const c = Object.assign(document.createElement('canvas'), { width: px, height: px });
-  const ctx = c.getContext('2d')!;
-  const sh = SHAPES[d.shape];
-  const k = px / sh.face;
-  ctx.beginPath();
-  shapePath(ctx, sh, sh.face, px / 2, px / 2, k);
-  ctx.clip();
-  ctx.translate((-(sh.side - sh.face) / 2) * k, (-(sh.side - sh.face) / 2) * k);
-  paint(ctx, d, k, sources);
-  return c;
-}
+/** Lo que se ve del botón armado (solo la cara), a `px` px fijos; un producto, su área entera. */
+export const faceThumb = (d: Design, px = 240) => picture(d, px, shapeOf(d.shape).face);
 
 const saveThumb = async (d: Design) => {
   if (d.template || d.draft) return;
@@ -56,7 +62,7 @@ export async function backfillThumbs() {
 /** Solo un fondo, con la forma del botón abierto. */
 export function backThumb(bg: Background, shape: Design['shape'], px: number) {
   const c = thumb({ ...newDesign(shape), layers: [], bg }, px);
-  c.className = shapeClass(shape);
+  c.className = surfaceClass(shape);
   return c;
 }
 

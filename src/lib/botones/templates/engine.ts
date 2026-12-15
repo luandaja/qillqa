@@ -2,7 +2,9 @@
 import { SHAPES, refOf, type ShapeId } from '../config';
 import { scaleLayer } from '../group';
 import { uid, type Design, type Layer } from '../model';
-import type { Made, Template } from './kit';
+import { bg, type AnyTemplate, type AreaTemplate, type Made, type Template } from './kit';
+import { AREA_IDS, areaIn, areaOf, fitScale, shapeOf, type SurfaceId } from '../../productos/superficies';
+import { PRODUCTS } from '../../productos/catalogo';
 
 /** Letra más chica que se sigue leyendo en el botón armado, en mm (alto del cuerpo). */
 export const MIN_TEXT = 2.5;
@@ -20,12 +22,21 @@ export function scaleMade(m: Made, k: number): Made {
   return { ...m, bg: { ...m.bg, tile: Math.round(m.bg.tile * k * 100) / 100 }, layers };
 }
 
-/** El diseño de `t` para la forma `s`: su variante, o el de la referencia de la familia escalado. */
-export function build(t: Template, s: ShapeId): Made {
+export const isAreaTemplate = (t: AnyTemplate): t is AreaTemplate => 'product' in t;
+
+/** El diseño de `t` para la superficie `s`: su variante, o el de referencia escalado. */
+export const build = (t: AnyTemplate, s: SurfaceId): Made => (isAreaTemplate(t) ? buildArea(t, s) : buildButton(t, s as ShapeId));
+
+function buildButton(t: Template, s: ShapeId): Made {
   const own = t.variants?.[s];
   if (own) return own(s);
   const ref = refOf(s);
   return scaleMade(t.make(ref), SHAPES[s].face / SHAPES[ref].face);
+}
+function buildArea(t: AreaTemplate, s: SurfaceId): Made {
+  const ref = areaIn(t.product, undefined, t.zone), { face, tall = 1 } = shapeOf(ref);
+  const made = t.make({ w: face, h: face * tall });
+  return scaleMade({ layers: made.layers, bg: made.bg ?? bg({ kind: 'none' }) }, fitScale(ref, s));
 }
 
 /** Las manuscritas necesitan más cuerpo para leerse. */
@@ -44,24 +55,28 @@ export function legible(m: Made) {
   });
 }
 
-const fitsCache = new Map<Template, ShapeId[]>();
-/** Formas donde funciona `t`, en el orden de SHAPES. */
-export function fitsOf(t: Template): ShapeId[] {
+const fitsCache = new Map<AnyTemplate, SurfaceId[]>();
+/** Superficies donde funciona `t`, en el orden del catálogo. */
+export function fitsOf(t: Template): ShapeId[];
+export function fitsOf(t: AnyTemplate): SurfaceId[];
+export function fitsOf(t: AnyTemplate): SurfaceId[] {
   let f = fitsCache.get(t);
-  if (!f) {
-    const own = Object.keys(t.variants ?? {}) as ShapeId[];
-    f = t.fits ? [...t.fits] : AUTO.filter((s) => s === 'square' || s === 'round' || own.includes(s) || legible(build(t, s)));
-    for (const s of own) if (!f.includes(s)) f.push(s);
-    const order = Object.keys(SHAPES);
-    f.sort((a, b) => order.indexOf(a) - order.indexOf(b));
-    fitsCache.set(t, f);
-  }
+  if (!f) fitsCache.set(t, (f = isAreaTemplate(t) ? areasFor(t) : shapesFor(t)));
   return f;
 }
-export const fitsIn = (t: Template, s: ShapeId) => fitsOf(t).includes(s);
+const areasFor = (t: AreaTemplate) => AREA_IDS.filter((id) => { const a = areaOf(id)!; return a.product.id === t.product && a.zoneId === t.zone; });
+function shapesFor(t: Template): ShapeId[] {
+  const own = Object.keys(t.variants ?? {}) as ShapeId[];
+  const f = t.fits ? [...t.fits] : AUTO.filter((s) => s === 'square' || s === 'round' || own.includes(s) || legible(build(t, s)));
+  for (const s of own) if (!f.includes(s)) f.push(s);
+  const order = Object.keys(SHAPES);
+  return f.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+}
+export const fitsIn = (t: AnyTemplate, s: SurfaceId) => fitsOf(t).includes(s);
 
-/** Dónde funciona, en corto: «58 · 37 mm», «Solo corazón»… Vacío si va en todas las medidas comunes. */
-export function fitsLabel(t: Template): string {
+/** Dónde funciona, en corto: «58 · 37 mm», «Solo corazón», «Espalda»… Vacío si va en todas las medidas comunes. */
+export function fitsLabel(t: AnyTemplate): string {
+  if (isAreaTemplate(t)) return PRODUCTS[t.product].zones[t.zone];
   const f = fitsOf(t);
   if (AUTO.every((s) => f.includes(s))) return f.includes('heart') ? 'También corazón' : '';
   if (f.length === 1 && f[0] === 'heart') return 'Solo corazón';
@@ -74,12 +89,13 @@ export function fitsLabel(t: Template): string {
 }
 
 /** Diseño nuevo a partir de una plantilla de fábrica o de una guardada. */
-export function fromTemplate(t: Template | Design, shape: ShapeId): Design {
-  const made = 'make' in t
-    ? { ...build(t, shape), shape }
-    : structuredClone({ bg: t.bg, layers: t.layers, shape: t.shape, ...(t.frame ? { frame: t.frame } : {}) });
+export function fromTemplate(t: AnyTemplate | Design, shape: SurfaceId): Design {
+  const made = 'make' in t ? { ...build(t, shape), shape, ...(isAreaTemplate(t) ? { base: t.base, ...(t.tech ? { tech: t.tech } : {}) } : {}) } : copyOf(t);
   made.layers.forEach((l) => (l.id = uid()));
   return { id: uid(), name: t.name, qty: 1, updated: Date.now(), ...made };
 }
+/** Lo que se ve de un diseño guardado, sin su identidad. */
+const copyOf = ({ bg, layers, shape, frame, base, tech }: Design) =>
+  structuredClone({ bg, layers, shape, ...(frame ? { frame } : {}), ...(base ? { base } : {}), ...(tech ? { tech } : {}) });
 
-export type { Template };
+export type { AnyTemplate, AreaTemplate, Template };

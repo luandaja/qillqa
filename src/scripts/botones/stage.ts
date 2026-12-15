@@ -1,6 +1,7 @@
 // Lienzo: zoom, paneo, seleccionar, mover con imán, escalar y girar con manijas.
-import { SHAPES, print, shapePath } from '../../lib/botones/config';
-import { paint, paintGuides, type Layer } from '../../lib/botones/model';
+import { print, shapePath } from '../../lib/botones/config';
+import { extent } from '../../lib/productos/superficies';
+import { paintGuides, paintPiece, type Layer } from '../../lib/botones/model';
 import { S, commit, emit, layer, on, picked, pickedIds, say, select, selectMany, shape, sources } from './state';
 import { boundsOf, groupIds, moveLayer, rotateLayer, scaleLayer } from '../../lib/botones/group';
 import { assetOf, isAssetRef } from '../../lib/botones/assets';
@@ -14,14 +15,17 @@ const ctx = canvas.getContext('2d')!;
 
 /** Vista: px de pantalla por mm y dónde cae la esquina de la pieza. */
 export const view = { zoom: 6, ox: 0, oy: 0, fitted: true };
+/** Zoom con que la pieza entra entera: los límites del zoom salen de ahí (un botón mide 60 mm; una luneta, 600). */
+let fitZoom = 6;
 let dpr = window.devicePixelRatio || 1;
 let snapLines: { x?: number; y?: number } = {};
 let hover: string | null = null;
 
 export function fit() {
-  const { side } = shape();
+  const sh = shape(), { side } = sh, [pw, ph] = extent(sh);
   const w = host.clientWidth, h = host.clientHeight;
-  view.zoom = Math.max(1, Math.min(w, h) * 0.82 / side);
+  fitZoom = Math.max(0.2, Math.min(w / pw, h / ph) * 0.82);
+  view.zoom = fitZoom;
   view.ox = (w - side * view.zoom) / 2;
   view.oy = (h - side * view.zoom) / 2;
   view.fitted = true;
@@ -30,7 +34,7 @@ export function fit() {
 }
 
 export function zoomBy(k: number, at: Pt = [host.clientWidth / 2, host.clientHeight / 2]) {
-  const z = Math.max(1.5, Math.min(60, view.zoom * k));
+  const z = Math.max(Math.min(1.5, fitZoom / 2), Math.min(60, view.zoom * k));
   const r = z / view.zoom;
   view.ox = at[0] - (at[0] - view.ox) * r;
   view.oy = at[1] - (at[1] - view.oy) * r;
@@ -143,7 +147,7 @@ function syncMat() {
 function draw() {
   if (!S.d) return;
   syncMat();
-  const sh = SHAPES[S.d.shape];
+  const sh = shape();
   const { side } = sh;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -165,7 +169,7 @@ function draw() {
   piece();
   ctx.clip();
   ctx.translate(view.ox, view.oy);
-  paint(ctx, S.d, z, sources);
+  paintPiece(ctx, S.d, z, sources);
   if (S.guides.fold || S.guides.safe) paintGuides(ctx, S.d, z, S.guides);
   ctx.restore();
 
@@ -396,7 +400,7 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 const sizeOf = (l: Layer): Record<string, number> =>
-  l.type === 'text' ? { size: l.size, outline: l.outline } : l.type === 'image' ? { w: l.w } : { w: l.w, h: l.h, stroke: l.stroke };
+  l.type === 'text' ? { size: l.size, outline: l.outline, ...(l.maxW ? { maxW: l.maxW } : {}) } : l.type === 'image' ? { w: l.w } : { w: l.w, h: l.h, stroke: l.stroke };
 
 canvas.addEventListener('pointermove', (e) => {
   const p = local(e);
@@ -479,7 +483,7 @@ canvas.addEventListener('pointermove', (e) => {
     const k = Math.max(0.05, d1 / d0);
     const b = drag.base;
     const r = (v: number) => Math.round(v * 10) / 10;
-    if (l.type === 'text') { l.size = Math.max(1.5, r(b.size * k)); l.outline = r(b.outline * k); }
+    if (l.type === 'text') { l.size = Math.max(1.5, r(b.size * k)); l.outline = r(b.outline * k); if (b.maxW) l.maxW = r(b.maxW * k); }
     else if (l.type === 'image') l.w = Math.max(3, r(b.w * k));
     else if (drag.handle.length === 1) {
       // lados: estira en un solo eje (en coordenadas de la figura)

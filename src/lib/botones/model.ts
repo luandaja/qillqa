@@ -1,5 +1,7 @@
 // Un botón: fondo + capas (imágenes, textos y formas). Todo en mm, con el origen en el centro de la pieza.
-import { SHAPES, print, shapePath, type ShapeId } from './config';
+import { print, shapePath } from './config';
+import { areaOf, shapeOf, type SurfaceId } from '../productos/superficies';
+import type { TechId } from '../productos/catalogo';
 import { luma, mix } from './color';
 import { filterPixels } from './filters';
 import { FRAMES, frameWindow, paintFrame, type Frame } from './frames';
@@ -102,6 +104,8 @@ export interface TextLayer extends Base {
   spacing: number; curve: number; outline: number; outlineColor: string; shadow: number; shadowColor: string;
   /** Sombra desplazada en mm (si alguno existe, reemplaza a la sombra clásica). Con shadowBlur 0 queda nítida, como de imprenta. */
   shadowX?: number; shadowY?: number; shadowBlur?: number;
+  /** Ancho máximo en mm: si el texto no cabe, la letra se achica sola (un nombre largo no se sale del área). */
+  maxW?: number;
 }
 export const FIGURES = {
   circle: 'Círculo', rect: 'Rectángulo', rounded: 'Redondeado', rombo: 'Rombo', star: 'Estrella',
@@ -140,12 +144,17 @@ export interface ShapeLayer extends Base {
   inner?: number;
   /** Relleno con tejido o foto (el degradado de siempre sigue en `gradient`); `grain` = textura (0–1). */
   surface?: Surface; grain?: number;
+  /** Dibujo propio en vez de la figura. */
+  drawing?: Drawing;
 }
+/** Trazo SVG con su caja, centrada en el origen; se estira al `w × h` de la capa. `holes`: lo de adentro queda calado. */
+export interface Drawing { d: string; box: [w: number, h: number]; holes?: boolean }
 export type Layer = ImageLayer | TextLayer | ShapeLayer;
 export type LayerType = Layer['type'];
 
 export interface Background {
-  kind: 'solid' | 'gradient' | 'pattern'; a: string; b: string; angle: number; pattern: PatternId; tile: number;
+  /** `none`: sin fondo (vinil, estampado suelto): se ve el color del producto. */
+  kind: 'none' | 'solid' | 'gradient' | 'pattern'; a: string; b: string; angle: number; pattern: PatternId; tile: number;
   /** Tercer color (acento) de algunos motivos (`PATTERNS_C`); sin él se deriva de a y b. */
   c?: string;
   /** Giro del motivo en grados, alrededor del centro de la pieza. */
@@ -157,9 +166,15 @@ export interface Background {
 }
 
 export interface Design {
-  id: string; name: string; shape: ShapeId; qty: number; bg: Background; layers: Layer[]; updated: number; template?: boolean;
+  id: string; name: string; shape: SurfaceId; qty: number; bg: Background; layers: Layer[]; updated: number; template?: boolean;
   /** Marco decorativo encima de las capas (opcional). */
   frame?: Frame;
+  /** Color del producto (polo, vaso, auto…) donde va el diseño. Los botones no lo usan. */
+  base?: string;
+  /** Con qué se hace, si no es la técnica de siempre del producto. */
+  tech?: TechId;
+  /** Piezas de un mismo proyecto (set, pareja): se abren juntas. */
+  project?: { id: string; name: string; /** Orden en el proyecto. */ at: number };
   /** Recién abierto y sin cambios: vive solo en memoria hasta el primer cambio. */
   draft?: boolean;
 }
@@ -168,15 +183,32 @@ export const uid = () => Math.random().toString(36).slice(2, 10);
 
 export const newFilter = (): Filter => ({ bright: 0, contrast: 0, sat: 0, mode: 'color', dark: '#18211d', light: '#f4cc2e', levels: 4 });
 
-export const newDesign = (shape: ShapeId = 'square'): Design => ({
-  id: uid(),
-  name: 'Botón nuevo',
-  shape,
-  qty: 1,
-  bg: { kind: 'solid', a: '#b3124c', b: '#f6dbe3', angle: 90, pattern: 'rombos', tile: 8 },
-  layers: [newText('qillqa')],
-  updated: Date.now(),
-});
+export function newDesign(shape: SurfaceId = 'square'): Design {
+  const product = areaOf(shape)?.product, s = shapeOf(shape);
+  const word = newText('qillqa');
+  if (product) Object.assign(word, { size: Math.min(s.face * 0.2, s.face * (s.tall ?? 1) * 0.5), color: inkOn(areaOf(shape)!.zone.ground ?? product.colors[0][0]) });
+  return {
+    id: uid(),
+    name: product ? product.fresh : 'Botón nuevo',
+    shape,
+    qty: 1,
+    bg: { kind: product ? 'none' : 'solid', a: '#b3124c', b: '#f6dbe3', angle: 90, pattern: 'rombos', tile: 8 },
+    layers: [word],
+    updated: Date.now(),
+    ...(product ? { base: product.colors[0][0] } : {}),
+  };
+}
+
+/** Tinta que se lee sobre `ground`. */
+export const inkOn = (ground: string) => (luma(ground) > 150 ? '#18211d' : '#ffffff');
+/** Color del producto donde va el diseño. */
+export const baseOf = (d: Pick<Design, 'shape' | 'base'>) => d.base ?? areaOf(d.shape)?.product.colors[0][0] ?? '#ffffff';
+/** Lo que se ve detrás de las capas: el fondo del botón o el color del producto. */
+export const groundOf = (d: Pick<Design, 'shape' | 'base' | 'bg'>) => (d.bg.kind !== 'none' ? d.bg.a : areaOf(d.shape)?.zone.ground ?? baseOf(d));
+export const techOf = (d: Pick<Design, 'shape' | 'tech'>): TechId => {
+  const techs = areaOf(d.shape)?.product.techs;
+  return !techs ? 'impreso' : d.tech && techs.includes(d.tech) ? d.tech : techs[0];
+};
 
 export function newText(text = 'Texto'): TextLayer {
   return {
@@ -604,6 +636,7 @@ function paintGrain(ctx: CanvasRenderingContext2D, side: number, grain: number) 
 }
 
 export function paintBackground(ctx: CanvasRenderingContext2D, bg: Background, side: number) {
+  if (bg.kind === 'none') return;
   if (bg.kind === 'gradient') {
     const a = ((bg.angle - 90) * Math.PI) / 180;
     const r = side / 2;
@@ -929,7 +962,38 @@ function figureShade(ctx: CanvasRenderingContext2D, f: FigureId, w: number, h: n
   return true;
 }
 
+const drawings = new Map<string, Path2D>();
+/** El dibujo de la capa a su tamaño (los trazos no engordan al estirarlo). */
+function drawingPath(l: ShapeLayer, { d, box }: Drawing) {
+  let raw = drawings.get(d);
+  if (!raw) {
+    if (drawings.size > 400) drawings.clear();
+    drawings.set(d, (raw = new Path2D(d)));
+  }
+  const p = new Path2D();
+  p.addPath(raw, new DOMMatrix([l.w / box[0], 0, 0, l.h / box[1], 0, 0]));
+  return p;
+}
+
+function paintDrawing(ctx: CanvasRenderingContext2D, l: ShapeLayer, dr: Drawing, photoOf?: PhotoOf) {
+  const p = drawingPath(l, dr), rule = dr.holes ? 'evenodd' : 'nonzero';
+  if (l.filled) {
+    // el relleno (liso, degradado, tejido, foto) es el de un rectángulo recortado por el dibujo
+    ctx.save();
+    ctx.clip(p, rule);
+    paintShape(ctx, { ...l, drawing: undefined, figure: 'rect', stroke: 0 }, photoOf);
+    ctx.restore();
+  }
+  if (l.stroke) {
+    Object.assign(ctx, { strokeStyle: l.strokeColor, lineWidth: l.stroke, lineJoin: 'round', lineCap: 'round' });
+    if (l.dash) ctx.setLineDash([l.dash, l.dash + l.stroke]);
+    ctx.stroke(p);
+    ctx.setLineDash([]);
+  }
+}
+
 function paintShape(ctx: CanvasRenderingContext2D, l: ShapeLayer, photoOf?: PhotoOf) {
+  if (l.drawing) return paintDrawing(ctx, l, l.drawing, photoOf);
   figurePath(ctx, l.figure, l.w, l.h, l);
   if (l.filled) {
     if (l.gradient) {
@@ -1037,7 +1101,16 @@ function arcPlaces(l: TextLayer, line: string, yo: number) {
   });
 }
 
-function paintText(ctx: CanvasRenderingContext2D, l: TextLayer) {
+/** La capa con la letra ya achicada a su `maxW` (la misma si cabe o si no tiene tope). */
+export function fitted(l: TextLayer): TextLayer {
+  if (!l.maxW) return l;
+  const w = Math.max(0.1, ...l.text.split('\n').map((t) => advances(l, t).reduce((sum, c) => sum + c.w, 0) - l.spacing));
+  const k = l.maxW / w;
+  return k >= 1 ? l : { ...l, size: l.size * k, spacing: l.spacing * k, outline: l.outline * k };
+}
+
+function paintText(ctx: CanvasRenderingContext2D, raw: TextLayer) {
+  const l = fitted(raw);
   const { lines, h } = textLines(ctx, l);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -1088,9 +1161,10 @@ function paintText(ctx: CanvasRenderingContext2D, l: TextLayer) {
 
 /* ---------- caja de cada capa (para tocarla y moverla) ---------- */
 
-export function layerBox(l: Layer, aspect = 1): { w: number; h: number; cx?: number; cy?: number } {
-  if (l.type === 'image') return { w: l.w, h: l.w / aspect };
-  if (l.type === 'shape') return { w: l.w + l.stroke, h: l.h + l.stroke };
+export function layerBox(raw: Layer, aspect = 1): { w: number; h: number; cx?: number; cy?: number } {
+  if (raw.type === 'image') return { w: raw.w, h: raw.w / aspect };
+  if (raw.type === 'shape') return { w: raw.w + raw.stroke, h: raw.h + raw.stroke };
+  const l = fitted(raw);
   const ctx = scratch();
   // medir a 10× y volver a mm: el canvas redondea tamaños de fuente pequeños
   const big = { ...l, size: l.size * 10, spacing: l.spacing * 10 };
@@ -1131,9 +1205,19 @@ export interface Sources {
   photo?: PhotoOf;
 }
 
+/** La pieza como se ve en el lienzo: el color del producto debajo (si no tiene fondo propio) y el diseño. */
+export function paintPiece(ctx: CanvasRenderingContext2D, d: Design, scale: number, src: Sources) {
+  if (d.bg.kind === 'none') {
+    const { side } = shapeOf(d.shape);
+    ctx.fillStyle = groundOf(d);
+    ctx.fillRect(0, 0, side * scale, side * scale);
+  }
+  paint(ctx, d, scale, src);
+}
+
 /** Pinta el botón completo en mm × scale, con el origen arriba a la izquierda de la pieza. */
 export function paint(ctx: CanvasRenderingContext2D, d: Design, scale: number, src: Sources) {
-  const { side } = SHAPES[d.shape];
+  const { side } = shapeOf(d.shape);
   ctx.save();
   ctx.scale(scale, scale);
   paintBackgroundCached(ctx, d.bg, side);
@@ -1182,7 +1266,7 @@ export function paint(ctx: CanvasRenderingContext2D, d: Design, scale: number, s
 
 /** Líneas de ayuda: doblez (lo que se ve) y zona segura, cada una si se pide. Solo en pantalla. */
 export function paintGuides(ctx: CanvasRenderingContext2D, d: Design, scale: number, show = { fold: true, safe: true }) {
-  const sh = SHAPES[d.shape];
+  const sh = shapeOf(d.shape), button = sh.family !== 'area';
   const { side, face } = sh;
   const c = (side / 2) * scale;
   const ring = (size: number) => {
@@ -1203,15 +1287,14 @@ export function paintGuides(ctx: CanvasRenderingContext2D, d: Design, scale: num
   };
   ctx.save();
   if (show.fold) {
-    // fuera de la cara: se dobla hacia atrás
+    // fuera de la cara: se dobla hacia atrás (en un producto, la línea es el borde del área)
     ctx.beginPath();
     ctx.rect(0, 0, side * scale, side * scale);
     shapePath(ctx, sh, face, c, c, scale);
-    ctx.fillStyle = 'rgb(236 238 232 / 0.55)';
-    ctx.fill('evenodd');
+    if (button) { ctx.fillStyle = 'rgb(236 238 232 / 0.55)'; ctx.fill('evenodd'); }
     dashed(face, 'rgb(24 33 29)');
   }
-  if (show.safe) dashed(face - print.safe * 2, 'rgb(179 18 76)');
+  if (show.safe && button) dashed(face - print.safe * 2, 'rgb(179 18 76)');
   ctx.restore();
 }
 

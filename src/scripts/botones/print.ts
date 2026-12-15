@@ -1,9 +1,10 @@
 // Imprimir: copias por botón, vista de las hojas, PDF A4, corte Cricut y PNG.
-import { SHAPES, heartMargin, print, setHeartMargin, shapeClass, shapePath, type ShapeId } from '../../lib/botones/config';
+import { SHAPES, heartMargin, print, setHeartMargin, shapeClass, type ShapeId } from '../../lib/botones/config';
+import { shapeOf, isButton } from '../../lib/productos/superficies';
 import { paint, type Design } from '../../lib/botones/model';
 import { cricutDownload, cutDownload, drawSheet, perCricut, perSheet, sheetsOf, sheetsPdf, type Press, type Stamp } from '../../lib/botones/sheet';
-import { pngWithDpi } from '../../lib/print/png';
-import { S, buttons, commit, emit, downloadBlob, ensureFonts, ensurePhotos, esc, on, removeWithUndo, sources, toBlob } from './state';
+import { S, buttons, commit, emit, downloadBlob, ensurePhotos, esc, on, removeWithUndo, sources } from './state';
+import { busy, downloadPng, ready } from './downloads';
 import { thumb } from './thumbs';
 import * as store from '../../lib/botones/store';
 
@@ -17,12 +18,12 @@ const press: Press = { cut: true, tone: true, fold: true, safe: false, shift: [0
 
 const listOf = () => buttons().filter((x) => x.shape === kind && x.qty > 0);
 const stampsOf = (list: Design[]): Stamp[] =>
-  list.flatMap((x) => Array.from({ length: x.qty }, () => ({ shape: SHAPES[x.shape], paint: (ctx: CanvasRenderingContext2D, s: number) => paint(ctx, x, s, sources) })));
+  list.flatMap((x) => Array.from({ length: x.qty }, () => ({ shape: shapeOf(x.shape), paint: (ctx: CanvasRenderingContext2D, s: number) => paint(ctx, x, s, sources) })));
 const FILE: Record<ShapeId, string> = { square: 'cuadrados', round: 'circulares-58', round37: 'circulares-37', round25: 'circulares-25', heart: 'corazones' };
 const fileBase = () => `qillqa-botones-${FILE[kind]}`;
 
 export function openPrint() {
-  kind = S.d.shape;
+  if (isButton(S.d.shape)) kind = S.d.shape;
   page = 0;
   // una hoja por forma: solo salen las formas que tienen botones (y la del abierto)
   const used = new Set([kind, ...buttons().map((x) => x.shape)]);
@@ -51,7 +52,7 @@ function draw() {
     const li = document.createElement('li');
     li.className = 'copia';
     const pic = thumb(x, 40);
-    pic.className = shapeClass(x.shape);
+    pic.className = shapeClass(kind);
     li.innerHTML = `<span class="copia-nombre">${esc(x.name)}</span>
       <span class="paso"><button type="button" data-step="-1" aria-label="Una copia menos de ${esc(x.name)}">−</button>
       <input type="number" min="0" max="240" value="${x.qty}" inputmode="numeric" aria-label="Copias de ${esc(x.name)}" />
@@ -150,16 +151,6 @@ $('[data-fill]', dlg).addEventListener('click', () => {
   draw();
 });
 
-const busy = async (btn: HTMLButtonElement, label: string, job: () => Promise<void>) => {
-  const before = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = label;
-  try { await job(); } catch (err) { console.error(err); alert('El navegador no pudo crear el archivo. Prueba desde la computadora.'); }
-  btn.textContent = before;
-  btn.disabled = false;
-};
-const ready = async (list: Design[]) => { await ensurePhotos(list); await ensureFonts(list); await document.fonts.ready; };
-
 $('[data-pdf]', dlg).addEventListener('click', (e) => busy(e.currentTarget as HTMLButtonElement, 'Armando hojas…', async () => {
   const list = listOf();
   await ready(list);
@@ -177,18 +168,4 @@ $('[data-cricut]', dlg).addEventListener('click', (e) => busy(e.currentTarget as
   downloadBlob(blob, name);
 }));
 
-/** PNG a 300 dpi del botón abierto. */
-export async function downloadPng() {
-  await ready([S.d]);
-  const sh = SHAPES[S.d.shape];
-  const { side } = sh;
-  const scale = print.dpi / print.inch;
-  const c = Object.assign(document.createElement('canvas'), { width: Math.round(side * scale), height: Math.round(side * scale) });
-  const ctx = c.getContext('2d')!;
-  ctx.beginPath(); shapePath(ctx, sh, side, c.width / 2, c.width / 2, scale); ctx.clip();
-  paint(ctx, S.d, scale, sources);
-  const slug = S.d.name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'boton';
-  const png = pngWithDpi(new Uint8Array(await (await toBlob(c, 'image/png')).arrayBuffer()), print.dpi);
-  downloadBlob(new Blob([png as BlobPart], { type: 'image/png' }), `${slug}.png`);
-}
 $('[data-png]', dlg).addEventListener('click', (e) => busy(e.currentTarget as HTMLButtonElement, 'Creando…', downloadPng));

@@ -3,12 +3,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SHAPES, type ShapeId } from '../src/lib/botones/config';
 import type { Template } from '../src/lib/botones/templates/kit';
-import { build as made, fitsOf, legible } from '../src/lib/botones/templates/engine';
+import { build as made, fitsOf, isAreaTemplate, legible } from '../src/lib/botones/templates/engine';
 import { loadTemplates } from '../tools/load-templates';
 import { decodeDesigns, encodeDesigns, shareable } from '../src/lib/botones/share';
 import { uid, type Design } from '../src/lib/botones/model';
 
-const all: Template[] = await loadTemplates();
+// las de productos se prueban en proyectos.test.ts
+const all: Template[] = (await loadTemplates()).filter((t): t is Template => !isAreaTemplate(t));
 const plain = (d: Design) => JSON.parse(JSON.stringify(shareable(d)));
 const build = (t: Template, shape: ShapeId): Design => ({ id: uid(), name: t.name, qty: 1, updated: 0, ...made(t, shape), shape });
 

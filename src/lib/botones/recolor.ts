@@ -17,8 +17,8 @@ function slots(d: Design): Slot[] {
   const add = <T extends object>(o: T, k: keyof T) => {
     if (isHex(o[k])) out.push({ get: () => o[k] as string, set: (c) => { (o[k] as unknown as string) = c; } });
   };
-  add(d.bg, 'a');
-  if (d.bg.kind !== 'solid') add(d.bg, 'b');
+  if (d.bg.kind !== 'none') add(d.bg, 'a');
+  if (d.bg.kind === 'gradient' || d.bg.kind === 'pattern') add(d.bg, 'b');
   if (d.bg.kind === 'pattern') add(d.bg, 'c');
   for (const l of d.layers) {
     if (l.type === 'text') {
@@ -79,12 +79,11 @@ export function recolor(d: Design, palette: string[], variant = 0) {
   const apart = (o: Record<string, unknown>, x: string, y: string) => {
     if (isHex(o[x]) && o[x] === o[y]) o[y] = pal.find((c) => c !== o[x] && Math.abs(luminance(c) - luminance(o[x] as string)) > 0.15) ?? o[y];
   };
-  if (d.bg.kind !== 'solid') apart(d.bg as unknown as Record<string, unknown>, 'a', 'b');
+  if (d.bg.kind === 'gradient' || d.bg.kind === 'pattern') apart(d.bg as unknown as Record<string, unknown>, 'a', 'b');
   if (d.frame) apart(d.frame as unknown as Record<string, unknown>, 'a', 'b');
   return d;
 }
 
-/** Los colores del diseño (para mostrar su paleta actual). */
 /**
  * Los colores del botón para pintar una foto (modo «paleta»): de oscuro a claro, como mucho `max`,
  * repartidos en luminosidad. Sin contar los que la propia foto ya tenga por su filtro.
@@ -99,4 +98,11 @@ export function paletteInks(d: Design, layerId: string, max = PALETTE_INKS): str
   return list;
 }
 
+/** Cambia cada color del diseño (en el lugar). */
+export function mapColors(d: Design, fn: (color: string) => string) {
+  slots(d).forEach((s) => s.set(fn(norm(s.get()))));
+  return d;
+}
+
+/** Los colores del diseño, de oscuro a claro. */
 export const colorsOf = (d: Design) => [...new Set(slots(d).map((s) => norm(s.get())))].sort((a, b) => luminance(a) - luminance(b));

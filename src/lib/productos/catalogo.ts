@@ -1,0 +1,146 @@
+// Qué se puede diseñar: producto → medidas → zonas, con la técnica de cada uno. Un producto nuevo es una entrada aquí
+// (y su escena en `lib/mockups`). El botón y el imán viven en `botones/config` (formas con corte y doblez propios).
+// Medidas aproximadas (mm): la guía pide confirmarlas con wincha antes de cortar.
+
+export type ProductId = 'polo' | 'gorro' | 'tomatodo' | 'auto';
+export type TechId = 'textil' | 'impreso' | 'vinil' | 'exterior';
+
+/** Dónde va el diseño: tamaño y centro en mm desde el origen de la escena (ver generadores/mockups/README.md). */
+export interface Zone {
+  w: number; h: number; x: number; y: number;
+  /** Grados en que se pega girado (el nombre del tomatodo se lee de abajo hacia arriba). */
+  rot?: number;
+  /** Malla de la escena si no es la principal. */
+  mesh?: string;
+  /** Color de lo que hay detrás si no es el del producto (el vidrio de la luneta). */
+  ground?: string;
+}
+export interface Size {
+  id: string; label: string;
+  /** Ancho real de referencia de la escena (pecho, diámetro, panel, luneta o auto), por malla. */
+  ref: { main: number } & Record<string, number>;
+  zones: Record<string, Zone>;
+  /** Escena por zona si no es la del producto. */
+  scene: Record<string, string>;
+  kid?: boolean;
+}
+export interface Product {
+  id: ProductId; label: string;
+  /** «Nuevo polo», «Nueva pegatina»… */
+  fresh: string;
+  sizeLabel: string;
+  zones: Record<string, string>;
+  sizes: Size[];
+  /** Técnicas posibles; la primera es la de siempre. */
+  techs: TechId[];
+  colorLabel: string;
+  colors: readonly (readonly [hex: string, label: string])[];
+}
+
+/** Reglas por técnica: lo que revisa el editor. `cap` = mayúscula mínima (mm); `line` = trazo mínimo; `inks` = colores. */
+export interface Tech {
+  label: string; short: string; cap: number; line: number; inks: number;
+  /** Solo colores planos: ni fotos, ni degradados, ni transparencias. */
+  flat: boolean;
+  /** Se corta en espejo. */
+  mirror: boolean;
+}
+export const TECHS: Record<TechId, Tech> = {
+  textil: { label: 'Vinil textil (HTV)', short: 'Vinil textil', cap: 6, line: 1.2, inks: 2, flat: true, mirror: true },
+  impreso: { label: 'Impreso (DTF o sublimación)', short: 'Impreso', cap: 3, line: 0.4, inks: 99, flat: false, mirror: false },
+  vinil: { label: 'Vinil permanente', short: 'Vinil', cap: 6, line: 0.8, inks: 2, flat: true, mirror: false },
+  exterior: { label: 'Vinil para exterior', short: 'Vinil exterior', cap: 20, line: 2.5, inks: 2, flat: true, mirror: false },
+};
+
+/** Viniles de color parejo que se consiguen siempre. */
+export const VINYLS = {
+  blanco: '#f8f8f6', negro: '#161616', dorado: '#cfa449', plata: '#b9bcc1', rojo: '#c3242f', rosado: '#ef8fb1',
+  naranja: '#ea7b2e', amarillo: '#f3d23b', verde: '#1f8a4c', menta: '#9ed8c3', azul: '#2763b3', marino: '#1f2b4d',
+  morado: '#6a3d9a', marron: '#6b4a32',
+} as const;
+
+const centered = (w: number, h: number, top: number): Zone => ({ w, h, x: 0, y: top + h / 2 });
+const shirt = (id: string, label: string, chest: number, front: [number, number], badge: number, back: [number, number], kid = false): Size => ({
+  id, label, kid, ref: { main: chest },
+  zones: {
+    frente: centered(...front, kid ? 50 : 75),
+    // pecho izquierdo de quien lo usa: a la derecha en la vista de frente
+    pecho: { w: badge, h: badge, x: 0.2 * chest, y: (kid ? 40 : 55) + badge / 2 },
+    espalda: centered(...back, kid ? 50 : 60),
+  },
+  scene: { frente: 'polo-frente', pecho: 'polo-frente', espalda: 'polo-espalda' },
+});
+const cap = (id: string, label: string, scene: string, panel: number, w: number, h: number, kid = false): Size => ({
+  id, label, kid, ref: { main: panel }, zones: { frente: { w, h, x: 0, y: 0 } }, scene: { frente: scene },
+});
+const cup = (id: string, label: string, scene: string, diameter: number, front: [number, number], name: [number, number]): Size => ({
+  id, label, ref: { main: diameter },
+  zones: { frente: { w: front[0], h: front[1], x: 0, y: 0 }, nombre: { w: name[0], h: name[1], x: 0, y: 0, rot: -90 } },
+  scene: { frente: scene, nombre: scene },
+});
+const GLASS = '#30383c';
+/** `glass` = luneta visible [ancho abajo, alto al centro]. */
+const car = (id: string, label: string, scene: string, width: number, glass: [number, number], band: [number, number], corner: number, bumper: [number, number]): Size => ({
+  id, label, ref: { main: glass[0], parachoques: width },
+  zones: {
+    banda: { w: band[0], h: band[1], x: 0, y: -glass[1] + 45 + band[1] / 2, ground: GLASS },
+    esquina: { w: corner, h: corner, x: glass[0] * 0.3, y: -glass[1] * 0.5, ground: GLASS },
+    parachoques: { w: bumper[0], h: bumper[1], x: 0, y: 0, mesh: 'parachoques' },
+  },
+  scene: { banda: scene, esquina: scene, parachoques: scene },
+});
+
+export const PRODUCTS: Record<ProductId, Product> = {
+  polo: {
+    id: 'polo', label: 'Polo', fresh: 'Nuevo polo', sizeLabel: 'Talla', techs: ['textil', 'impreso'],
+    zones: { frente: 'Frente', pecho: 'Pecho', espalda: 'Espalda' },
+    sizes: [
+      shirt('s', 'S', 470, [230, 280], 90, [260, 330]),
+      shirt('m', 'M', 500, [250, 300], 90, [280, 360]),
+      shirt('l', 'L', 530, [270, 320], 95, [300, 380]),
+      shirt('xl', 'XL', 560, [290, 340], 100, [310, 400]),
+      shirt('n8', 'Niño 8', 380, [180, 220], 70, [200, 250], true),
+      shirt('n12', 'Niño 12', 420, [200, 250], 80, [230, 290], true),
+    ],
+    colorLabel: 'Color del polo',
+    colors: [['#f4f2ec', 'Blanco'], ['#24272b', 'Negro'], ['#8e9399', 'Gris'], ['#1f3b6e', 'Azul'], ['#b3202a', 'Rojo'], ['#e9b9c4', 'Rosado'], ['#2f5d4a', 'Verde'], ['#d9c7a3', 'Arena']],
+  },
+  gorro: {
+    id: 'gorro', label: 'Gorro', fresh: 'Nuevo gorro', sizeLabel: 'Tipo', techs: ['textil', 'impreso'],
+    zones: { frente: 'Frente' },
+    sizes: [
+      cap('gorra', 'Gorra', 'gorro-gorra', 170, 100, 55),
+      cap('trucker', 'Trucker', 'gorro-trucker', 175, 110, 60),
+      cap('nino', 'Gorra de niño', 'gorro-gorra', 150, 85, 45, true),
+      cap('bucket', 'Pescador', 'gorro-bucket', 180, 90, 40),
+    ],
+    colorLabel: 'Color del gorro',
+    colors: [['#24272b', 'Negro'], ['#f4f2ec', 'Blanco'], ['#1f3b6e', 'Azul'], ['#c9b48a', 'Beige'], ['#b3202a', 'Rojo'], ['#2f5d4a', 'Verde']],
+  },
+  tomatodo: {
+    id: 'tomatodo', label: 'Tomatodo', fresh: 'Nuevo tomatodo', sizeLabel: 'Modelo', techs: ['vinil'],
+    zones: { frente: 'Frente', nombre: 'Nombre' },
+    sizes: [
+      cup('q40', 'Con asa, 40 oz', 'tomatodo-asa', 94.5, [76, 110], [130, 30]),
+      cup('q30', 'Con asa, 30 oz', 'tomatodo-asa', 90, [70, 95], [115, 28]),
+      cup('ice', 'Botella, 30 oz', 'tomatodo-ice', 92, [76, 120], [140, 30]),
+      cup('recto', 'Recto, 750 ml', 'tomatodo-recto', 73, [60, 150], [160, 25]),
+    ],
+    colorLabel: 'Color del vaso',
+    colors: [['#9ec7c0', 'Menta'], ['#e8a3b5', 'Rosado'], ['#f3efe6', 'Crema'], ['#2a2c30', 'Negro'], ['#3d5a80', 'Azul'], ['#b9a5cf', 'Lila'], ['#c9ccd1', 'Acero']],
+  },
+  auto: {
+    id: 'auto', label: 'Auto', fresh: 'Nuevo vinil de auto', sizeLabel: 'Modelo', techs: ['exterior'],
+    zones: { banda: 'Luneta', esquina: 'Esquina', parachoques: 'Parachoques' },
+    sizes: [
+      car('coolray', 'Geely Coolray', 'auto-suv', 1800, [1080, 400], [580, 100], 150, [300, 90]),
+      car('gx3', 'Geely GX3 Pro', 'auto-suv', 1760, [1050, 390], [560, 100], 150, [280, 90]),
+      car('azkarra', 'Geely Azkarra', 'auto-suv', 1831, [1100, 420], [600, 110], 160, [300, 90]),
+      car('okavango', 'Geely Okavango', 'auto-suv', 1900, [1140, 440], [620, 110], 160, [320, 100]),
+      car('emgrand', 'Geely Emgrand', 'auto-sedan', 1820, [1150, 420], [600, 90], 140, [300, 90]),
+    ],
+    colorLabel: 'Color del auto',
+    colors: [['#e9eaec', 'Blanco'], ['#a9adb3', 'Plata'], ['#25282d', 'Negro'], ['#8f1d27', 'Rojo'], ['#27446f', 'Azul'], ['#5d6167', 'Gris']],
+  },
+};
+export const PRODUCT_IDS = Object.keys(PRODUCTS) as ProductId[];
