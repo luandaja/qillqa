@@ -22,16 +22,26 @@ const sameKind = (t: AnyTemplate) => {
   return isAreaTemplate(t) ? t.product === product : !product;
 };
 const shelf = () => TEMPLATES.filter(sameKind);
+/** Con pocas se ven todas de un vistazo: filtrarlas estorba. */
+const FEW = 24;
+/** Los productos tienen menos que los botones: ahí solo se filtra por ocasión, y si hay para filtrar. */
+const filters = () => {
+  if (isButton(S.d.shape)) return { byOccasion: true, byStyle: true };
+  return { byOccasion: shelf().filter((t) => showAll || fitsIn(t, S.d.shape)).length > FEW, byStyle: false };
+};
 
 /** Solo los filtros que tienen algo para la forma actual (con «Ver las que no caben», todos); el elegido siempre queda. */
 function drawFilters() {
+  const { byOccasion, byStyle } = filters();
+  if (!byOccasion) occasion = ALL;
+  if (!byStyle) style = ALL;
   const here = shelf().filter((t) => showAll || fitsIn(t, S.d.shape));
   const keep = (all: string[], used: Set<string | undefined>, now: string) => all.filter((v) => used.has(v) || v === now);
   const occs = keep(OCCASIONS, new Set(here.filter((t) => style === ALL || t.style === style).map((t) => t.occasion)), occasion);
   const styles = keep(STYLES, new Set(here.filter((t) => occasion === ALL || t.occasion === occasion).map((t) => t.style)), style);
   $('[data-template-styles]').replaceChildren(
-    ...(occs.length ? [chipRow({ label: 'Ocasión', values: occs, current: occasion, scope: 'plantillas', pick: (v) => { occasion = v; drawTemplates(); } })] : []),
-    chipRow({ label: 'Estilo', values: styles, current: style, scope: 'plantillas', pick: (v) => { style = v; drawTemplates(); } }),
+    ...(byOccasion && occs.length ? [chipRow({ label: 'Ocasión', values: occs, current: occasion, scope: 'plantillas', pick: (v) => { occasion = v; drawTemplates(); } })] : []),
+    ...(byStyle ? [chipRow({ label: 'Estilo', values: styles, current: style, scope: 'plantillas', pick: (v) => { style = v; drawTemplates(); } })] : []),
   );
 }
 
@@ -96,7 +106,10 @@ export function drawTemplates() {
   drawHead(fitting, rest);
   const groups = $('[data-templates]');
   groups.replaceChildren();
-  for (const st of style === ALL ? STYLES : [style]) {
+  if (!filters().byStyle) {
+    const list = pool.filter((t) => showAll || fitsIn(t, S.d.shape));
+    if (list.length) groups.append(gridOf(list.map(templateCard)));
+  } else for (const st of style === ALL ? STYLES : [style]) {
     const list = pool.filter((t) => t.style === st && (showAll || fitsIn(t, S.d.shape)));
     if (!list.length) continue;
     if (style === ALL) groups.append(Object.assign(document.createElement('h3'), { textContent: st }));
