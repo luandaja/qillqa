@@ -1,0 +1,9 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>polo-espalda</title>
+<script type="module">
+  // Polo de algodón visto por la espalda: cuello alto y cinta del cuello pespunteada.
+  import { POLO } from '../comun/tela-polo.js';
+  import { telaEscena } from '../comun/tela-escena.js';
+  window.escena = telaEscena({ ...POLO, sim: { ...POLO.sim, semilla: 23 }, espalda: true, dominio: [-0.46, -0.02, 0.46, 1.36], grilla: [28, 40] });
+</script>

@@ -1,0 +1,9 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>polo-frente</title>
+<script type="module">
+  // Polo de algodón de cuello redondo, de frente.
+  import { POLO } from '../comun/tela-polo.js';
+  import { telaEscena } from '../comun/tela-escena.js';
+  window.escena = telaEscena({ ...POLO, espalda: false, dominio: [-0.46, -0.02, 0.46, 1.2], grilla: [28, 36] });
+</script>
