@@ -15,8 +15,9 @@ export const SHARE_VERSION = 1;
 export const CODE_PREFIX = 'qillqa-botones:';
 /** Largo máximo de un enlace que WhatsApp y los navegadores abren sin cortar. */
 export const LINK_MAX = 8000;
-const CODE_MAX = 200_000;
-const JSON_MAX = 512 * 1024;
+/** Alcanzan para `DESIGNS_MAX` piezas de las más dibujadas (los lugares del Perú pesan hasta 55 KB cada una). */
+const CODE_MAX = 800_000;
+const JSON_MAX = 2 * 1024 * 1024;
 const LAYERS_MAX = 60;
 const DESIGNS_MAX = 24;
 
