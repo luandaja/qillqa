@@ -1,27 +1,32 @@
-// Octógono de advertencia de los envases peruanos: una sola plantilla, se le cambia el texto («CHISME», «SUEÑO»…).
-import { bg, dims, drawing, shape, text, type Template } from '../kit';
-import { scaleMade } from '../engine';
+// Octógono de advertencia, como pin: negro hasta el borde, filete claro y dos líneas. Una sola plantilla: se cambia «DRAMA».
+import { bg, dims, drawing, text, type Template } from '../kit';
+
+const NEGRO = '#0f0f0f', PLATA = '#e6e4dc';
 
 /** Octógono regular de `w` mm de ancho. */
 const octogono = (w: number) => {
   const r = w / 2, c = r * Math.tan(Math.PI / 8), p = [[-c, -r], [c, -r], [r, -c], [r, c], [c, r], [-c, r], [-r, c], [-r, -c]];
   return `M${p.map((xy) => xy.map((n) => n.toFixed(2)).join(' ')).join('L')}Z`;
 };
-const placa = (w: number, fill: string, name: string) => drawing(octogono(w), [w, w], { name, fill, y: -5, group: 'octogono' });
 
 const plantilla: Template = {
   order: 1,
   style: 'Gráfico', occasion: 'Memes', id: 'reacciones-octogono', name: 'Alto en… (octógono)',
-  make: (s) => scaleMade({
-    bg: bg({ a: '#ffffff' }),
-    layers: [
-      placa(40, '#111111', 'Octógono'), placa(37.6, '#ffffff', 'Filete'), placa(36, '#111111', 'Centro'),
-      text('ALTO EN', { name: 'Alto en', font: 'Archivo Black', size: 5.6, color: '#ffffff', y: -11.4, maxW: 27 }),
-      text('DRAMA', { name: 'Qué', font: 'Archivo Black', size: 9.4, color: '#ffffff', y: -2, maxW: 32.5 }),
-      shape('rect', 35, { name: 'Franja', h: 5.6, y: 19.2, fill: '#111111' }),
-      text('EVITAR SU CONSUMO EXCESIVO', { name: 'Advertencia', font: 'Archivo Black', size: 2.1, color: '#ffffff', y: 19.2, maxW: 32.6 }),
-    ],
-  }, dims(s).F / 58),
+  make: (s) => {
+    const { F, round } = dims(s);
+    // en el redondo mandan las puntas, que no pueden pasar del borde; en el cuadrado, los lados
+    const w = F * (round ? 0.87 : 0.91), k = w / 50;
+    const placa = (size: number, fill: string, name: string) => drawing(octogono(size), [size, size], { name, fill, group: 'octogono' });
+    const letra = { font: 'Fredoka Variable', weight: 600, color: PLATA } as const;
+    return {
+      bg: bg({ a: NEGRO }),
+      layers: [
+        placa(w, PLATA, 'Filete'), placa(w - 6 * k, NEGRO, 'Centro'),
+        text('ALTO EN', { ...letra, name: 'Alto en', size: 6.8 * k, spacing: 0.35 * k, y: -4.9 * k, maxW: 36 * k }),
+        text('DRAMA', { ...letra, name: 'Qué', size: 10.6 * k, spacing: 0.45 * k, y: 4.1 * k, maxW: 39 * k }),
+      ],
+    };
+  },
 };
 
 export default plantilla;
