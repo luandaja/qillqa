@@ -8,72 +8,117 @@ import { fitsLabel, isAreaTemplate, type AnyTemplate } from '../../lib/botones/t
 import { PRODUCTS } from '../../lib/productos/catalogo';
 import { slug } from '../../lib/texto';
 import { SHELVES, templateById, type Project } from '../../lib/proyectos';
-import { byDate, dayLabel, nextOf, waitLabel } from '../../lib/proyectos/fechas';
+import { byDate, dayLabel, leftLabel, longLabel, nextOf } from '../../lib/proyectos/fechas';
 
 const KIND = { pareja: 'Pareja', familia: 'Grupo', set: 'Set' };
 const kindOf = (t: AnyTemplate) => (isAreaTemplate(t) ? t.product : 'boton');
 const whereOf = (t: AnyTemplate) => (isAreaTemplate(t) ? `${PRODUCTS[t.product].label}, ${fitsLabel(t).toLowerCase()}` : 'Botón o imán');
+const makesOf = (p: Project) => [...new Set(p.pieces.map((x) => kindOf(templateById(x.template)!)))];
 /** «Grupo de 4 polos»; si trae de todo, «Set de 4 piezas». */
 function sizeOf(p: Project) {
-  const kinds = new Set(p.pieces.map((x) => kindOf(templateById(x.template)!))), [only] = kinds, n = p.pieces.length;
-  const what = kinds.size > 1 ? 'piezas' : only === 'boton' ? 'botones' : PRODUCTS[only as keyof typeof PRODUCTS].plural.toLowerCase();
-  return `${KIND[p.kind]} de ${n} ${what}`;
+  const kinds = makesOf(p), [only] = kinds;
+  const what = kinds.length > 1 ? 'piezas' : only === 'boton' ? 'botones' : PRODUCTS[only as keyof typeof PRODUCTS].plural.toLowerCase();
+  return `${KIND[p.kind]} de ${p.pieces.length} ${what}`;
 }
 const today = new Date();
 // el orden y los días se ajustan al abrir la página (scripts/proyectos/galeria): lo publicado puede tener semanas
-const shelves = byDate(SHELVES, (s) => s.occasion, today).map((s) => ({ ...s, next: nextOf(s.occasion, today) }));
-const products = [['', 'Todo'], ['familia', 'Grupos'], ['pareja', 'Parejas'], ['set', 'Sets'], ['boton', 'Botones e imanes'], ...Object.values(PRODUCTS).map((p) => [p.id, p.plural])];
+const shelves = byDate(SHELVES, (s) => s.occasion, today).map((s) => ({ ...s, id: slug(s.occasion), next: nextOf(s.occasion, today) }));
+const [first] = shelves;
+const products = [['', 'Todo'], ['boton', 'Botones'], ...Object.values(PRODUCTS).map((p) => [p.id, p.plural])];
+const company = [['familia', 'Grupos'], ['pareja', 'Parejas'], ['set', 'Sets']];
 ---
 
-<Base title="Proyectos" description="Plantillas, sets y parejas por ocasión: botones, imanes, polos, gorros, tomatodos y vinil para auto. Todo se abre en el editor.">
+<Base title="Proyectos" description="Plantillas, sets y parejas para las fechas del Cusco: botones, imanes, polos, gorros, tomatodos y vinil para auto. Todo se abre en el editor.">
   <Fonts />
   <Cabecera current="proyectos/" />
 
-  <main id="contenido" class="proy">
-    <h1>Proyectos</h1>
-    <p class="proy-intro">Elige uno y se abre en el editor, con sus capas, para cambiarle todo.</p>
-    <fieldset class="proy-filtro" data-filter>
-      <legend class="visually-hidden">Qué mostrar</legend>
-      {products.map(([id, label]) => <label><input type="radio" name="que" value={id} checked={!id} />{label}</label>)}
-    </fieldset>
-    <nav class="proy-ocasiones" aria-label="Ocasiones, de la fecha más próxima a la más lejana">
-      {shelves.map(({ occasion, next }) => (
-        <a href={`#${slug(occasion)}`} data-jump={slug(occasion)}><b>{occasion}</b>{next && <small data-when={occasion}>{dayLabel(next.date)}</small>}</a>
-      ))}
-    </nav>
-
-    {shelves.map(({ occasion, next, projects, templates }) => (
-      <section id={slug(occasion)} data-shelf={occasion} aria-labelledby={`${slug(occasion)}-t`}>
-        <h2 id={`${slug(occasion)}-t`}>{occasion}{next && <span data-wait={occasion}>{dayLabel(next.date)}, {waitLabel(next.days)}</span>}</h2>
-        {projects.length > 0 && (
-          <ul class="sets" role="list">
-            {projects.map((p) => (
-              <li data-kind="proyecto" data-set={p.kind}>
-                <a href={base(`botones/?proyecto=${p.id}`)} class="set">
-                  <span class="set-piezas" data-project={p.id} style={`--n:${Math.min(4, p.pieces.length)}`} aria-hidden="true"></span>
-                  <span class="set-texto"><b>{p.name}</b><span>{p.about}</span><small>{sizeOf(p)}</small></span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-        {templates.length > 0 && (
-          <ul class="sueltas" role="list">
-            {templates.map((t) => (
-              <li data-kind={kindOf(t)}>
-                <a href={base(`botones/?plantilla=${t.id}`)} class="suelta">
-                  <span class="suelta-arte" data-template={t.id} aria-hidden="true"></span>
-                  <b>{t.name}</b><small>{whereOf(t)}</small>
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
-        <button class="boton secundario ver-mas" type="button" data-more hidden></button>
+  <main id="contenido" class="proy" data-gallery data-mode="ocasion">
+    <div class="proy-lado">
+      <h1>Proyectos</h1>
+      <div class="buscar" role="search">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m13 13 4 4" /></svg>
+        <input type="search" id="buscar" data-search aria-label="Buscar en todas las ocasiones" placeholder="mamá, yunza, gorro…" autocomplete="off" />
+      </div>
+      <section class="sigue" data-resume aria-labelledby="sigue-t" hidden>
+        <h2 id="sigue-t">Sigue con</h2>
+        <ul role="list"></ul>
       </section>
-    ))}
-    <p class="proy-vacio" data-empty hidden>No hay nada de ese producto todavía.</p>
+      <nav class="agenda" aria-label="Ocasiones, de la fecha más próxima a la más lejana" data-agenda>
+        <ol role="list" data-dated>
+          {shelves.filter((s) => s.next).map(({ occasion, id, next }) => (
+            <li><a href={`#${id}`} data-go={id} aria-current={id === first.id ? 'true' : undefined}><span data-when={occasion}>{dayLabel(next!.date)}</span><b>{occasion}</b></a></li>
+          ))}
+        </ol>
+        <ul role="list" aria-label="En cualquier fecha">
+          {shelves.filter((s) => !s.next).map(({ occasion, id }) => <li><a href={`#${id}`} data-go={id}><b>{occasion}</b></a></li>)}
+          <li><a href="#todo" data-go="todo"><b>Ver todo</b></a></li>
+        </ul>
+      </nav>
+    </div>
+
+    <div class="proy-mesa" data-table tabindex="-1">
+      <section class="escenario tapete" data-stage aria-labelledby="escenario-t">
+        <div class="escenario-texto">
+          <h2 id="escenario-t" data-stage-title>{first.occasion}</h2>
+          <p class="escenario-fecha" data-stage-date>{first.next && [longLabel(first.next.date), leftLabel(first.next.days)].map((x) => <span>{x}</span>)}</p>
+          <div class="escenario-obra" data-stage-text>
+            <h3 data-stage-name></h3>
+            <p data-stage-about></p>
+            <a class="boton" data-stage-open href={base('botones/')}></a>
+          </div>
+        </div>
+        <div class="escenario-piezas" data-stage-pieces></div>
+      </section>
+
+      <div class="filtro" data-filter>
+        <fieldset>
+          <legend class="visually-hidden">Producto</legend>
+          {products.map(([id, label]) => <label><input type="radio" name="que" value={id} checked={!id} />{label}</label>)}
+        </fieldset>
+        <fieldset>
+          <legend class="visually-hidden">En conjunto</legend>
+          {company.map(([id, label]) => <label><input type="radio" name="que" value={id} />{label}</label>)}
+        </fieldset>
+      </div>
+      <p class="proy-cuenta" data-count role="status"></p>
+
+      {shelves.map(({ occasion, id, next, projects, templates }, i) => (
+        <section class="ocasion" data-shelf={occasion} data-id={id} aria-label={occasion} hidden={i > 0}>
+          <h2 class="ocasion-t"><a href={`#${id}`}>{occasion}</a>{next && <span data-when={occasion}>{dayLabel(next.date)}</span>}</h2>
+          {projects.length > 0 && (
+            <ul class="conjuntos" role="list">
+              {projects.map((p) => (
+                <li data-item="proyecto" data-set={p.kind} data-makes={makesOf(p).join(' ')} data-size={p.pieces.length}>
+                  <a href={base(`botones/?proyecto=${p.id}`)}>
+                    <span class="conjunto-piezas" data-project={p.id} data-kind={p.kind} style={`--n:${Math.min(4, p.pieces.length)}`} aria-hidden="true"></span>
+                    <b>{p.name}</b><small>{sizeOf(p)}</small><span class="conjunto-sobre">{p.about}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+          {templates.length > 0 && (
+            <ul class="sueltas" role="list">
+              {templates.map((t) => (
+                <li data-item="plantilla" data-makes={kindOf(t)}>
+                  <a href={base(`botones/?plantilla=${t.id}`)}>
+                    <span class="suelta-arte" data-template={t.id} aria-hidden="true"></span>
+                    <b>{t.name}</b><small>{whereOf(t)}</small>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+
+      <div class="proy-vacio" data-empty hidden>
+        <p data-empty-text></p>
+        <button class="boton secundario" type="button" data-clear></button>
+      </div>
+    </div>
   </main>
+  <noscript><style is:inline>.proy .ocasion[hidden] { display: block !important; } .proy .escenario, .proy .filtro, .proy .buscar { display: none; } .proy .ocasion-t { display: flex; }</style></noscript>
 </Base>
 
 <script>

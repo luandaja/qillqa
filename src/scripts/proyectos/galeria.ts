@@ -1,24 +1,33 @@
-// Galería de proyectos: filtra por producto y pinta cada miniatura recién cuando se acerca a la pantalla.
+// Galería de proyectos: una ocasión a la vez (o todo, o lo que se busca), con su proyecto principal en el tapete.
+import { fromTemplate } from '../../lib/botones/templates/engine';
 import type { Design } from '../../lib/botones/model';
 import { hasScene, type Crop } from '../../lib/mockups/producto';
 import { surfaceClass } from '../../lib/productos/superficies';
-import { byDate, dayLabel, nextOf, waitLabel } from '../../lib/proyectos/fechas';
+import { byDate, dayLabel, leftLabel, longLabel, nextOf } from '../../lib/proyectos/fechas';
 import { homeOf, openPiece, openProject, projectById, templateById } from '../../lib/proyectos';
+import { plain } from '../../lib/texto';
 import { ensureFonts, ensurePhotos, rasterAssets } from '../botones/state';
 import { faceThumb, productThumb } from '../botones/thumbs';
+import { resume } from './sigue';
 
+const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll<T>(s)];
+const main = $('[data-gallery]'), stage = $('[data-stage]'), search = $<HTMLInputElement>('[data-search]');
 
 /* ---------- calendario ---------- */
 
 const today = new Date();
 for (const el of $$('[data-when]')) el.textContent = dayLabel(nextOf(el.dataset.when!, today)!.date);
-for (const el of $$('[data-wait]')) { const n = nextOf(el.dataset.wait!, today)!; el.textContent = `${dayLabel(n.date)}, ${waitLabel(n.days)}`; }
-// si pasó una fecha desde que se publicó, su estante baja: se reordena solo entonces, para no mover la página
-const shelves = $$('[data-shelf]'), sorted = byDate(shelves, (x) => x.dataset.shelf!, today);
+// si pasó una fecha desde que se publicó, se va al final de la lista
+let shelves = $$('[data-shelf]');
+const sorted = byDate(shelves, (x) => x.dataset.shelf!, today);
 if (sorted.some((x, i) => x !== shelves[i])) {
-  const nav = document.querySelector('.proy-ocasiones')!, end = document.querySelector('[data-empty]')!;
-  for (const x of sorted) { end.before(x); nav.append(document.querySelector(`[data-jump="${x.id}"]`)!); }
+  shelves = sorted;
+  for (const x of sorted) {
+    $('[data-empty]').before(x);
+    const row = $(`[data-go="${x.dataset.id}"]`).closest('li')!;
+    if (nextOf(x.dataset.shelf!, today)) $('[data-dated]').append(row);
+  }
 }
 
 /* ---------- miniaturas ---------- */
@@ -29,18 +38,17 @@ async function picture(d: Design, px: number, crop?: Crop): Promise<HTMLCanvasEl
   await Promise.all([ensurePhotos([d]), ensureFonts([d])]);
   const worn = hasScene(d) && (await productThumb(d, px, undefined, crop).catch(() => undefined));
   const c = worn || faceThumb(d, Math.round(px * Math.min(2, devicePixelRatio)));
-  c.className = worn ? 'puesto' : surfaceClass(d.shape);
+  c.className = worn ? `puesto ${d.shape.split(':')[0]}` : surfaceClass(d.shape);
   return c;
 }
+const piecesOf = (id: string) => openProject(projectById(id)!, templateById).slice(0, 4);
+const single = (id: string) => { const t = templateById(id)!; return openPiece(t, { on: homeOf(t) }); };
+
 async function paint(el: HTMLElement) {
-  const project = el.dataset.project ? projectById(el.dataset.project) : undefined;
-  if (project) {
-    // en un grupo todos llevan lo mismo: se muestra de cerca lo que cambia. En un set, qué productos trae
-    const pieces = openProject(project, templateById), crop = project.kind === 'familia' ? 'tight' : undefined;
-    return el.replaceChildren(...(await Promise.all(pieces.slice(0, 4).map((d) => picture(d, 220, crop)))));
-  }
-  const t = templateById(el.dataset.template ?? '');
-  if (t) el.replaceChildren(await picture(openPiece(t, { on: homeOf(t) }), 220));
+  const { project, template, kind } = el.dataset;
+  // en un grupo todos llevan lo mismo: se muestra de cerca lo que cambia. En un set, qué productos trae
+  if (project) el.replaceChildren(...(await Promise.all(piecesOf(project).map((d) => picture(d, 220, kind === 'familia' ? 'tight' : undefined)))));
+  else if (template) el.replaceChildren(await picture(single(template), 260));
 }
 const seen = new IntersectionObserver((hits) => {
   for (const { isIntersecting, target } of hits) {
@@ -48,42 +56,122 @@ const seen = new IntersectionObserver((hits) => {
     seen.unobserve(target);
     void paint(target as HTMLElement);
   }
-}, { rootMargin: '500px 0px' });
+}, { rootMargin: '400px 0px' });
 $$('[data-project], [data-template]').forEach((el) => seen.observe(el));
 
-/* ---------- filtro por producto ---------- */
+/* ---------- qué se muestra ---------- */
 
-/** Plantillas a la vista por ocasión antes de «Ver más». */
-const FIRST = 10;
-const open = new Set<string>();
-let only = '';
+const ALL = 'todo';
+let at = '', only = '', words: string[] = [];
+const items = $$('[data-item]');
 
-function apply() {
-  let any = false;
-  for (const shelf of $$('[data-shelf]')) {
-    const items = $$('li[data-kind]', shelf), full = open.has(shelf.id);
-    const match = (li: HTMLElement) => !only || li.dataset.kind === only || li.dataset.set === only;
-    // el límite es de las que pasan el filtro, no de las primeras de la lista
-    const sets = items.filter((li) => li.dataset.kind === 'proyecto'), singles = items.filter((li) => li.dataset.kind !== 'proyecto').filter(match);
-    sets.forEach((li) => (li.hidden = !match(li)));
-    items.filter((li) => li.dataset.kind !== 'proyecto').forEach((li) => (li.hidden = !singles.includes(li) || (!full && singles.indexOf(li) >= FIRST)));
-    const more = shelf.querySelector<HTMLButtonElement>('[data-more]')!, left = singles.length - FIRST;
-    more.hidden = left <= 0;
-    more.textContent = full ? 'Ver menos' : `Ver ${left} más`;
-    more.setAttribute('aria-expanded', String(full));
-    shelf.hidden = !sets.some(match) && !singles.length;
-    document.querySelector<HTMLElement>(`[data-jump="${shelf.id}"]`)!.hidden = shelf.hidden;
-    any ||= !shelf.hidden;
+/** Todo lo que dice un proyecto o plantilla, también lo escrito en el diseño. Se arma con la primera búsqueda. */
+let index: Map<HTMLElement, string> | undefined;
+const indexed = () => (index ??= new Map(items.map((li) => {
+  const art = $('[data-project], [data-template]', li), shelf = li.closest<HTMLElement>('[data-shelf]')!.dataset.shelf;
+  const ids = art.dataset.template ? [art.dataset.template] : projectById(art.dataset.project!)!.pieces.map((p) => p.template);
+  const written = [...new Set(ids)].flatMap((id) => { const t = templateById(id)!; return fromTemplate(t, homeOf(t)).layers.map((l) => (l.type === 'text' ? l.text : '')); });
+  return [li, plain([li.textContent, shelf, li.dataset.makes, ...written].join(' '))];
+})));
+
+const fits = (li: HTMLElement, what: string) => !what || li.dataset.set === what || li.dataset.makes!.split(' ').includes(what);
+const said = (li: HTMLElement) => words.every((w) => indexed().get(li)!.includes(w));
+const labelOf = (what: string) => $(`[data-filter] input[value="${what}"]`).parentElement!.textContent!.trim().toLowerCase();
+
+let painting = 0;
+/** El tapete: el primer proyecto de la ocasión; si no hay, tres plantillas. Devuelve lo que ya no hace falta repetir abajo. */
+function setStage(shelf: HTMLElement, shown: HTMLElement[]): HTMLElement[] {
+  const next = nextOf(shelf.dataset.shelf!, today), star = shown.find((li) => li.dataset.item === 'proyecto');
+  const cast = star ? [star] : shown.slice(0, 3);
+  $('[data-stage-title]').textContent = shelf.dataset.shelf!;
+  $('[data-stage-date]').replaceChildren(...(next ? [longLabel(next.date), leftLabel(next.days)] : ['En cualquier fecha']).map((textContent) => Object.assign(document.createElement('span'), { textContent })));
+  $('[data-stage-text]').hidden = !star;
+  if (star) {
+    $('[data-stage-name]').textContent = $('b', star).textContent;
+    $('[data-stage-about]').textContent = $('.conjunto-sobre', star).textContent;
+    const open = $<HTMLAnchorElement>('[data-stage-open]');
+    open.href = $('a', star).getAttribute('href')!;
+    open.textContent = `Abrir las ${star.dataset.size} piezas`;
   }
-  document.querySelector<HTMLElement>('[data-empty]')!.hidden = any;
+  const turn = ++painting, pieces = $('[data-stage-pieces]');
+  pieces.replaceChildren();
+  void Promise.all(cast.flatMap((li) => {
+    const art = $('[data-project], [data-template]', li), href = $('a', li).getAttribute('href')!, name = $('b', li).textContent!;
+    const designs = art.dataset.project ? piecesOf(art.dataset.project) : [single(art.dataset.template!)];
+    return designs.map(async (d) => ({ c: await picture(d, 420), href, name }));
+  })).then((all) => {
+    if (turn !== painting) return; // ya se eligió otra ocasión
+    pieces.dataset.n = String(all.length);
+    pieces.replaceChildren(...all.map(({ c, href, name }, i) => {
+      const a = Object.assign(document.createElement('a'), { href });
+      a.style.setProperty('--i', String(i));
+      // el enlace del proyecto ya está al lado, con su nombre
+      if (star) { a.tabIndex = -1; a.ariaHidden = 'true'; } else a.ariaLabel = name;
+      a.append(c);
+      return a;
+    }));
+  });
+  return star ? [star] : [];
 }
-document.querySelector('[data-filter]')!.addEventListener('change', (e) => { only = (e.target as HTMLInputElement).value; apply(); });
-document.addEventListener('click', (e) => {
-  const shelf = (e.target as HTMLElement).closest('[data-more]')?.closest<HTMLElement>('[data-shelf]');
-  if (!shelf) return;
-  if (!open.delete(shelf.id)) open.add(shelf.id);
-  apply();
+
+function show() {
+  const searching = words.length > 0, whole = searching || at === ALL, here = shelves.find((x) => x.dataset.id === at);
+  const pool = (searching ? items.filter(said) : whole ? items : items.filter((li) => here!.contains(li)));
+  const shown = pool.filter((li) => fits(li, only));
+  main.dataset.mode = searching ? 'busca' : whole ? 'todo' : 'ocasion';
+  stage.hidden = whole;
+  const onStage = whole ? [] : setStage(here!, shown.length ? shown : pool);
+  const visible = new Set(shown.filter((li) => !onStage.includes(li)));
+  for (const li of items) li.hidden = !visible.has(li);
+  for (const x of shelves) x.hidden = !$$('[data-item]', x).some((li) => visible.has(li));
+  for (const ul of $$('.conjuntos, .sueltas')) ul.hidden = ![...ul.children].some((li) => visible.has(li as HTMLElement));
+  for (const a of $$('[data-go]')) if (!searching && a.dataset.go === at) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+  for (const input of $$<HTMLInputElement>('[data-filter] input')) input.disabled = !input.checked && !pool.some((li) => fits(li, input.value));
+
+  $('[data-count]').textContent = !whole ? '' : searching ? (shown.length === 1 ? '1 resultado' : `${shown.length} resultados`) : `${shown.length} proyectos y plantillas`;
+  $('[data-empty]').hidden = shown.length > 0;
+  if (!shown.length) {
+    const what = only && labelOf(only), query = search.value.trim();
+    $('[data-empty-text]').textContent = searching
+      ? `No hay ${what || 'nada'} con «${query}». Prueba con la ocasión, el producto o una palabra del diseño.`
+      : `Todavía no hay ${what} para ${here!.dataset.shelf}.`;
+    $('[data-clear]').textContent = only ? `Quitar «${what}»` : 'Borrar la búsqueda';
+  }
+}
+
+/** La ocasión viene en la dirección: así «atrás» vuelve a ella y el enlace se puede guardar. */
+function fromAddress() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  return id === ALL || shelves.some((x) => x.dataset.id === id) ? id : shelves[0].dataset.id!;
+}
+/** Deja a la vista la ocasión elegida. En el teléfono la agenda es una fila que tapa arriba: devuelve su alto. */
+function reveal() {
+  const list = $('[data-agenda]'), row = $(`[data-go="${at}"]`).getBoundingClientRect(), box = list.getBoundingClientRect();
+  if (list.scrollWidth > list.clientWidth) { list.scrollBy({ left: row.left - box.left - 16 }); return list.offsetHeight; }
+  if (row.top < box.top || row.bottom > box.bottom) list.scrollBy({ top: row.top - box.top - box.height / 2 });
+  return 0;
+}
+function go() {
+  at = fromAddress();
+  words = []; search.value = '';
+  show();
+  const bar = reveal();
+  const top = $('[data-table]').getBoundingClientRect().top + scrollY - (bar ? bar + 8 : 16);
+  if (scrollY > top) scrollTo({ top });
+}
+
+addEventListener('hashchange', go);
+$('[data-filter]').addEventListener('change', (e) => { only = (e.target as HTMLInputElement).value; show(); });
+search.addEventListener('input', () => { words = plain(search.value).split(/\s+/).filter(Boolean); show(); });
+$('[data-clear]').addEventListener('click', () => {
+  if (only) { only = ''; $<HTMLInputElement>('[data-filter] input[value=""]').checked = true; } else { search.value = ''; words = []; search.focus(); }
+  show();
 });
-// al volver atrás el navegador recuerda el filtro marcado
-only = document.querySelector<HTMLInputElement>('[data-filter] input:checked')?.value ?? '';
-apply();
+
+// al volver atrás el navegador recuerda el filtro y lo escrito
+only = $<HTMLInputElement>('[data-filter] input:checked')?.value ?? '';
+words = plain(search.value).split(/\s+/).filter(Boolean);
+at = fromAddress();
+show();
+reveal();
+void resume($('[data-resume]'), items).then(reveal);

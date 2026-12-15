@@ -59,6 +59,12 @@ export function nextOf(occasion: string, today: Date): Next | undefined {
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 /** «25 dic». */
 export const dayLabel = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+const long = new Intl.DateTimeFormat('es-PE', { weekday: 'long', day: 'numeric', month: 'long' });
+/** «viernes 25 de diciembre». */
+export const longLabel = (d: Date) => long.format(d).replace(',', '');
+/** «Faltan 10 días». */
+export const leftLabel = (days: number) =>
+  days === 0 ? 'Es hoy' : days === 1 ? 'Es mañana' : days < 60 ? `Faltan ${days} días` : `Faltan ${Math.round(days / 30.4)} meses`;
 /** «hoy», «mañana», «en 10 días», «en 2 meses». */
 export const waitLabel = (days: number) =>
   days === 0 ? 'hoy' : days === 1 ? 'mañana' : days < 60 ? `en ${days} días` : `en ${Math.round(days / 30.4)} meses`;
