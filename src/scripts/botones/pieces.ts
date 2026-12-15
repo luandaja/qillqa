@@ -25,21 +25,21 @@ function build(list: Design[]) {
   title.innerHTML = esc(list[0].project!.name);
   // a un grupo se le suman personas; una pareja es de dos y un set es de productos
   const people = projectById(list[0].project!.from ?? '')?.kind === 'familia';
-  strip.replaceChildren(title, ...list.map(button), ...(people ? [peopleButton()] : []), needsButton());
+  strip.replaceChildren(title, ...list.map((d) => button(d, people)), ...(people ? [peopleButton()] : []), needsButton());
 }
 const needsButton = () => {
   const b = Object.assign(document.createElement('button'), { type: 'button', className: 'piezas-lista', textContent: 'Lo que necesitas' });
   b.dataset.needs = '';
   return b;
 };
-function button(d: Design) {
+function button(d: Design, people: boolean) {
   const b = Object.assign(document.createElement('button'), { type: 'button', title: d.name, className: 'pieza' }), label = pieceLabel(d);
   b.dataset.piece = d.id;
   b.setAttribute('aria-label', `Pieza ${label}, ${areaOf(d.shape)?.product.label ?? shapeOf(d.shape).label}`);
   const pic = thumb(d, 40);
   pic.className = surfaceClass(d.shape);
   b.append(pic, Object.assign(document.createElement('span'), { textContent: label }));
-  if (hasScene(d)) void productThumb(d, 48, () => pic.isConnected).then((c) => pic.replaceWith(c)).catch(() => {});
+  if (hasScene(d)) void productThumb(d, 48, () => pic.isConnected, people ? 'tight' : 'close').then((c) => pic.replaceWith(c)).catch(() => {});
   // un botón se vuelve a pintar cuando ya están sus dibujos y letras
   else void Promise.all([ensurePhotos([d]), ensureFonts([d])]).then(() => { const c = thumb(d, 40); c.className = pic.className; pic.replaceWith(c); });
   b.addEventListener('click', () => open(b.dataset.piece!));

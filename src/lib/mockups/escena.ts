@@ -37,8 +37,8 @@ function meshOf(scene: Scene, zone: Zone) {
   return { key, mesh };
 }
 
-/** La escena de cerca: la zona y lo justo alrededor (`air` veces su tamaño), con la proporción de siempre. */
-export function closeUp(scene: Scene, zone: Zone, ref: Size['ref'], air: number): View {
+/** La escena de cerca: la zona y lo justo alrededor (`air` veces su tamaño), con la proporción de siempre o la pedida (ancho / alto). */
+export function closeUp(scene: Scene, zone: Zone, ref: Size['ref'], air: number, shape?: number): View {
   const { key, mesh } = meshOf(scene, zone), [nx, ny] = mesh.grid, [u0, v0, u1, v1] = mesh.domain, unit = ref[key];
   const a = ((zone.rot ?? 0) * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a);
   const at = (sx: number, sy: number) => {
@@ -50,9 +50,9 @@ export function closeUp(scene: Scene, zone: Zone, ref: Size['ref'], air: number)
   };
   const pts = [at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)], xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
   const [W, H] = scene.size, left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
-  const w = Math.max((right - left) * air, (bottom - top) * air * (W / H), W * 0.22);
-  if (w > W * 0.85) return whole(scene);
-  const h = (w * H) / W, fit = (c: number, len: number, max: number) => Math.min(max - len, Math.max(0, c - len / 2));
+  const ratio = shape ?? W / H, w = Math.max((right - left) * air, (bottom - top) * air * ratio, W * 0.22);
+  if (w > W * 0.85 || w / ratio > H) return whole(scene);
+  const h = w / ratio, fit = (c: number, len: number, max: number) => Math.min(max - len, Math.max(0, c - len / 2));
   return { x: fit((left + right) / 2, w, W), y: fit((top + bottom) / 2, h, H), w, h };
 }
 

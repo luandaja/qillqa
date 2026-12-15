@@ -1,6 +1,6 @@
 // Galería de proyectos: filtra por producto y pinta cada miniatura recién cuando se acerca a la pantalla.
 import type { Design } from '../../lib/botones/model';
-import { hasScene } from '../../lib/mockups/producto';
+import { hasScene, type Crop } from '../../lib/mockups/producto';
 import { surfaceClass } from '../../lib/productos/superficies';
 import { byDate, dayLabel, nextOf, waitLabel } from '../../lib/proyectos/fechas';
 import { homeOf, openPiece, openProject, projectById, templateById } from '../../lib/proyectos';
@@ -25,16 +25,20 @@ if (sorted.some((x, i) => x !== shelves[i])) {
 
 rasterAssets(420);
 
-async function picture(d: Design, px: number): Promise<HTMLCanvasElement> {
+async function picture(d: Design, px: number, crop?: Crop): Promise<HTMLCanvasElement> {
   await Promise.all([ensurePhotos([d]), ensureFonts([d])]);
-  const worn = hasScene(d) && (await productThumb(d, px).catch(() => undefined));
+  const worn = hasScene(d) && (await productThumb(d, px, undefined, crop).catch(() => undefined));
   const c = worn || faceThumb(d, Math.round(px * Math.min(2, devicePixelRatio)));
   c.className = worn ? 'puesto' : surfaceClass(d.shape);
   return c;
 }
 async function paint(el: HTMLElement) {
   const project = el.dataset.project ? projectById(el.dataset.project) : undefined;
-  if (project) { el.replaceChildren(...(await Promise.all(openProject(project, templateById).slice(0, 4).map((d) => picture(d, 220))))); return; }
+  if (project) {
+    // en un grupo todos llevan lo mismo: se muestra de cerca lo que cambia. En un set, qué productos trae
+    const pieces = openProject(project, templateById), crop = project.kind === 'familia' ? 'tight' : undefined;
+    return el.replaceChildren(...(await Promise.all(pieces.slice(0, 4).map((d) => picture(d, 220, crop)))));
+  }
   const t = templateById(el.dataset.template ?? '');
   if (t) el.replaceChildren(await picture(openPiece(t, { on: homeOf(t) }), 220));
 }
@@ -58,7 +62,7 @@ function apply() {
   let any = false;
   for (const shelf of $$('[data-shelf]')) {
     const items = $$('li[data-kind]', shelf), full = open.has(shelf.id);
-    const match = (li: HTMLElement) => !only || li.dataset.kind === only;
+    const match = (li: HTMLElement) => !only || li.dataset.kind === only || li.dataset.set === only;
     // el límite es de las que pasan el filtro, no de las primeras de la lista
     const sets = items.filter((li) => li.dataset.kind === 'proyecto'), singles = items.filter((li) => li.dataset.kind !== 'proyecto').filter(match);
     sets.forEach((li) => (li.hidden = !match(li)));

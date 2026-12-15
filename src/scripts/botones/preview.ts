@@ -29,7 +29,7 @@ async function draw() {
   const box = open ? big : mini, dpr = Math.min(2, window.devicePixelRatio || 1);
   try {
     await Promise.all([ensurePhotos([S.d]), ensureFonts([S.d])]);
-    const c = await onProduct(S.d, (open ? Math.min(host.clientWidth, host.clientHeight * 1.5) : 168) * dpr, sources, !open);
+    const c = await onProduct(S.d, (open ? Math.min(host.clientWidth, host.clientHeight * 1.5) : 168) * dpr, sources, open ? 'whole' : 'close');
     if (turn === wanted) box.replaceChildren(c);
   } catch (err) {
     // sin el render (sin conexión, sin WebGL) se sigue diseñando en el lienzo

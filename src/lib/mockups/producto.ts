@@ -59,12 +59,19 @@ const SHARP = 1.2;
 /** Donde el diseño es chico frente al producto, la miniatura se acerca: cuánto se ve alrededor, en veces su tamaño. */
 const airOf = ({ product, zoneId }: Area) => (product.id === 'auto' ? 1.3 : zoneId === 'pecho' ? 2.4 : 0);
 
-/** `d` puesto en su producto, a `width` px. `close`: de cerca, para que en una miniatura se lea el diseño. */
-export async function onProduct(d: Design, width: number, src: Sources, close = false): Promise<HTMLCanvasElement> {
+/**
+ * Cuánto se ve. `close`: se acerca a los diseños chicos, para que en una miniatura se lean. `tight`: solo lo estampado,
+ * parado, para una fila de personas con el mismo producto, donde importa qué cambia de una a otra.
+ */
+export type Crop = 'whole' | 'close' | 'tight';
+
+/** `d` puesto en su producto, a `width` px. */
+export async function onProduct(d: Design, width: number, src: Sources, crop: Crop = 'whole'): Promise<HTMLCanvasElement> {
   const area = areaOf(d.shape);
   if (!area) throw new Error('un botón no tiene escena');
   const loaded = await sceneFor(area.size.scene[area.zoneId]), px = Math.round(width);
-  const air = close ? airOf(area) : 0, view = air ? closeUp(loaded.scene, area.zone, area.size.ref, air) : whole(loaded.scene);
+  const air = crop === 'whole' ? 0 : airOf(area);
+  const view = crop === 'tight' ? closeUp(loaded.scene, area.zone, area.size.ref, 1.16, 0.8) : air ? closeUp(loaded.scene, area.zone, area.size.ref, air) : whole(loaded.scene);
   return compose({ scene: loaded.scene, layers: layersAt(loaded, px, view), view, base: baseOf(d), zone: area.zone, ref: area.size.ref, design: flat(d, px * SHARP, src) }, px);
 }
 

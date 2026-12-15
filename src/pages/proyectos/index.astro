@@ -7,16 +7,22 @@ import { base } from '../../lib/materials';
 import { fitsLabel, isAreaTemplate, type AnyTemplate } from '../../lib/botones/templates';
 import { PRODUCTS } from '../../lib/productos/catalogo';
 import { slug } from '../../lib/texto';
-import { SHELVES } from '../../lib/proyectos';
+import { SHELVES, templateById, type Project } from '../../lib/proyectos';
 import { byDate, dayLabel, nextOf, waitLabel } from '../../lib/proyectos/fechas';
 
 const KIND = { pareja: 'Pareja', familia: 'Grupo', set: 'Set' };
 const kindOf = (t: AnyTemplate) => (isAreaTemplate(t) ? t.product : 'boton');
 const whereOf = (t: AnyTemplate) => (isAreaTemplate(t) ? `${PRODUCTS[t.product].label}, ${fitsLabel(t).toLowerCase()}` : 'Botón o imán');
+/** «Grupo de 4 polos»; si trae de todo, «Set de 4 piezas». */
+function sizeOf(p: Project) {
+  const kinds = new Set(p.pieces.map((x) => kindOf(templateById(x.template)!))), [only] = kinds, n = p.pieces.length;
+  const what = kinds.size > 1 ? 'piezas' : only === 'boton' ? 'botones' : PRODUCTS[only as keyof typeof PRODUCTS].plural.toLowerCase();
+  return `${KIND[p.kind]} de ${n} ${what}`;
+}
 const today = new Date();
 // el orden y los días se ajustan al abrir la página (scripts/proyectos/galeria): lo publicado puede tener semanas
 const shelves = byDate(SHELVES, (s) => s.occasion, today).map((s) => ({ ...s, next: nextOf(s.occasion, today) }));
-const products = [['', 'Todo'], ['proyecto', 'Sets y parejas'], ['boton', 'Botones e imanes'], ...Object.values(PRODUCTS).map((p) => [p.id, p.plural])];
+const products = [['', 'Todo'], ['familia', 'Grupos'], ['pareja', 'Parejas'], ['set', 'Sets'], ['boton', 'Botones e imanes'], ...Object.values(PRODUCTS).map((p) => [p.id, p.plural])];
 ---
 
 <Base title="Proyectos" description="Plantillas, sets y parejas por ocasión: botones, imanes, polos, gorros, tomatodos y vinil para auto. Todo se abre en el editor.">
@@ -42,10 +48,10 @@ const products = [['', 'Todo'], ['proyecto', 'Sets y parejas'], ['boton', 'Boton
         {projects.length > 0 && (
           <ul class="sets" role="list">
             {projects.map((p) => (
-              <li data-kind="proyecto">
+              <li data-kind="proyecto" data-set={p.kind}>
                 <a href={base(`botones/?proyecto=${p.id}`)} class="set">
                   <span class="set-piezas" data-project={p.id} style={`--n:${Math.min(4, p.pieces.length)}`} aria-hidden="true"></span>
-                  <span class="set-texto"><b>{p.name}</b><span>{p.about}</span><small>{KIND[p.kind]} de {p.pieces.length} piezas</small></span>
+                  <span class="set-texto"><b>{p.name}</b><span>{p.about}</span><small>{sizeOf(p)}</small></span>
                 </a>
               </li>
             ))}

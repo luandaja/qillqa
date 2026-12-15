@@ -52,7 +52,9 @@ El mismo editor de los botones (capas, textos, fuentes, formas, paletas, grupos,
 
 ## Proyectos
 
-**https://luandaja.github.io/qillqa/proyectos/** · las 311 plantillas (216 de botón y 95 de productos; 67 con hueco para foto) por ocasión y por producto, con 44 **sets, parejas y familias**: piezas que se completan entre sí. Abrir uno trae todas sus piezas al editor, con sus capas (se guardan con el primer cambio), y una tira arriba del lienzo para pasar de una a otra. Volver a abrirlo retoma las tuyas («Crear otro» hace una copia nueva).
+**https://luandaja.github.io/qillqa/proyectos/** · las 345 plantillas (230 de botón y 115 de productos; 75 con hueco para foto) por producto y por ocasión, **ordenadas por la fecha que viene primero** (`src/lib/proyectos/fechas.ts`, calendario del Perú), con 63 **sets, parejas y grupos**: piezas que van juntas. Abrir uno trae todas sus piezas al editor, con sus capas (se guardan con el primer cambio), y una tira arriba del lienzo para pasar de una a otra. Volver a abrirlo retoma las tuyas («Crear otro» hace una copia nueva).
+
+**Máster y piezas.** En un proyecto, las capas que las piezas tienen en común son el máster: cambiar una la cambia en todas, a la escala de cada talla. El nombre, el número o la foto de cada uno son solo de su pieza. «Capas» las muestra en dos listas y, con una capa elegida, «En todas / Solo esta» la pasa de un lado al otro; «Misma letra y color en todas» iguala el estilo sin tocar los nombres. Lo que en una pieza ya era distinto (otro color) se respeta. En los grupos, «Personas» suma una pieza por cada nombre que escribas. Deshacer alcanza a todas las piezas. Código en `src/lib/proyectos/maestro.ts`.
 
 Código: catálogo de productos, medidas y colores en `src/lib/productos/catalogo.ts`; corte en `src/lib/corte/`; vista en el producto en `src/lib/mockups/`. Plantillas de productos, **una por archivo**, en `src/lib/proyectos/plantillas/<carpeta>/`; proyectos en `src/lib/proyectos/colecciones/`. Las imágenes de los productos son propias: se calculan con `node generadores/mockups/render.mjs <escena>` (ver `generadores/mockups/README.md`).
 

@@ -1,7 +1,7 @@
 // Miniaturas que comparten paneles, inspector e imprimir: botones, fondos, figuras y fotos filtradas.
 import { shapePath } from '../../lib/botones/config';
 import { extent, isButton, shapeOf, surfaceClass } from '../../lib/productos/superficies';
-import { onProduct } from '../../lib/mockups/producto';
+import { onProduct, type Crop } from '../../lib/mockups/producto';
 import { applyFilter, figurePath, figureSize, newDesign, paintPiece, type Background, type Design, type Filter, type FigureId } from '../../lib/botones/model';
 import { S, bitmaps, ensureFonts, ensurePhotos, hooks, saved, sources, toBlob } from './state';
 import * as store from '../../lib/botones/store';
@@ -31,18 +31,18 @@ let queue: Promise<unknown> = Promise.resolve();
 /** Las últimas, por contenido: los paneles se rearman a cada rato con las mismas. */
 const made = new Map<string, HTMLCanvasElement>();
 const KEEP = 80;
-const look = (d: Design, px: number) => JSON.stringify([px, d.shape, d.base, d.bg, d.layers], (k, v) => (k === 'id' ? undefined : v));
+const look = (d: Design, px: number, crop: Crop) => JSON.stringify([px, crop, d.shape, d.base, d.bg, d.layers], (k, v) => (k === 'id' ? undefined : v));
 
 /** `wanted` se pregunta al llegar su turno: si el panel ya cambió, no se pinta. */
-export function productThumb(d: Design, px: number, wanted = () => true): Promise<HTMLCanvasElement> {
-  const key = look(d, px);
+export function productThumb(d: Design, px: number, wanted = () => true, crop: Crop = 'close'): Promise<HTMLCanvasElement> {
+  const key = look(d, px, crop);
   const job = queue.then(async () => {
     const hit = made.get(key);
     // siempre una copia: un lienzo no puede estar en dos tarjetas a la vez
     if (hit) return copy(hit);
     if (!wanted()) throw new Error('miniatura que ya no hace falta');
     await Promise.all([ensurePhotos([d]), ensureFonts([d])]);
-    const c = await onProduct(d, Math.round(px * dpr()), sources, true);
+    const c = await onProduct(d, Math.round(px * dpr()), sources, crop);
     made.set(key, copy(c));
     if (made.size > KEEP) made.delete(made.keys().next().value!);
     return c;
