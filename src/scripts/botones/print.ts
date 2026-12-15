@@ -7,6 +7,9 @@ import { S, buttons, commit, emit, downloadBlob, ensurePhotos, esc, on, removeWi
 import { busy, downloadPng, ready } from './downloads';
 import { thumb } from './thumbs';
 import * as store from '../../lib/botones/store';
+import { cricutMatrix, cutMatrix, sheetMatrix } from '../../lib/calibracion/ajuste';
+import { calibration } from '../../lib/calibracion/guardado';
+import { showCalibration } from './calibracion';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
 const dlg = $<HTMLDialogElement>('[data-print]');
@@ -14,7 +17,7 @@ let kind: ShapeId = 'square';
 let page = 0;
 
 const PRESS_KEY = 'qillqa:botones:hoja';
-const press: Press = { cut: true, tone: true, fold: true, safe: false, shift: [0, 0], ...JSON.parse(localStorage.getItem(PRESS_KEY) ?? '{}') };
+const press: Press = { cut: true, tone: true, fold: true, safe: false, ...JSON.parse(localStorage.getItem(PRESS_KEY) ?? '{}') };
 
 const listOf = () => buttons().filter((x) => x.shape === kind && x.qty > 0);
 const stampsOf = (list: Design[]): Stamp[] =>
@@ -34,9 +37,9 @@ export function openPrint() {
   $<HTMLInputElement>('[data-heart-margin]', dlg).value = String(heartMargin());
   dlg.querySelectorAll<HTMLInputElement>('[data-press]').forEach((el) => {
     const k = el.dataset.press!;
-    if (k === 'x' || k === 'y') el.value = String(press.shift[k === 'x' ? 0 : 1]);
-    else el.checked = press[k as 'cut' | 'tone' | 'fold' | 'safe'];
+    el.checked = press[k as 'cut' | 'tone' | 'fold' | 'safe'];
   });
+  showCalibration(dlg);
   void ensurePhotos(buttons()).then(draw);
   draw();
   dlg.showModal();
@@ -125,10 +128,7 @@ dlg.addEventListener('change', (e) => {
 });
 dlg.querySelectorAll<HTMLInputElement>('[data-press]').forEach((el) => el.addEventListener('input', () => {
   const k = el.dataset.press!;
-  if (k === 'x' || k === 'y') {
-    const v = Math.max(-print.reach, Math.min(print.reach, Number(el.value) || 0));
-    press.shift = k === 'x' ? [v, press.shift[1]] : [press.shift[0], v];
-  } else press[k as 'cut' | 'tone' | 'fold' | 'safe'] = el.checked;
+  press[k as 'cut' | 'tone' | 'fold' | 'safe'] = el.checked;
   localStorage.setItem(PRESS_KEY, JSON.stringify(press));
   sheet();
 }));
@@ -154,17 +154,17 @@ $('[data-fill]', dlg).addEventListener('click', () => {
 $('[data-pdf]', dlg).addEventListener('click', (e) => busy(e.currentTarget as HTMLButtonElement, 'Armando hojas…', async () => {
   const list = listOf();
   await ready(list);
-  downloadBlob(await sheetsPdf(stampsOf(list), press), `${fileBase()}.pdf`);
+  downloadBlob(await sheetsPdf(stampsOf(list), press, sheetMatrix(calibration())), `${fileBase()}.pdf`);
 }));
 $('[data-svg]', dlg).addEventListener('click', () => {
-  const { name, blob } = cutDownload(stampsOf(listOf()), press.shift, fileBase());
+  const { name, blob } = cutDownload(stampsOf(listOf()), fileBase(), cutMatrix(calibration().cut));
   downloadBlob(blob, name);
 });
 
 $('[data-cricut]', dlg).addEventListener('click', (e) => busy(e.currentTarget as HTMLButtonElement, 'Creando…', async () => {
   const list = listOf();
   await ready(list);
-  const { name, blob } = await cricutDownload(stampsOf(list), press, fileBase());
+  const { name, blob } = await cricutDownload(stampsOf(list), press, fileBase(), cricutMatrix(calibration()));
   downloadBlob(blob, name);
 }));
 

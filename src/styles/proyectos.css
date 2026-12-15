@@ -1,9 +1,4 @@
 /* Galería de proyectos */
-.proy-cabecera { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4); padding: var(--s4) clamp(1rem, 4vw, 3rem); }
-.proy-marca { font-weight: 780; font-size: 1.3rem; letter-spacing: -0.03em; text-decoration: none; }
-.proy-cabecera nav { display: flex; gap: var(--s5); font-weight: 600; }
-.proy-cabecera nav a { text-decoration: none; padding: 6px 0; }
-.proy-cabecera nav a[aria-current] { box-shadow: 0 2px 0 var(--cantuta); }
 
 .proy { padding: var(--s5) clamp(1rem, 4vw, 3rem) var(--s8); }
 .proy h1 { font-size: clamp(2rem, 4.4vw, 3.2rem); font-weight: 720; }

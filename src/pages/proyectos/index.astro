@@ -1,6 +1,7 @@
 ---
 import '../../styles/proyectos.css';
 import Base from '../../layouts/Base.astro';
+import Cabecera from '../../components/Cabecera.astro';
 import Fonts from '../../components/editor/Fonts.astro';
 import { base } from '../../lib/materials';
 import { fitsLabel, isAreaTemplate, type AnyTemplate } from '../../lib/botones/templates';
@@ -16,13 +17,7 @@ const products = [['', 'Todo'], ['proyecto', 'Sets y parejas'], ['boton', 'Boton
 
 <Base title="Proyectos" description="Plantillas, sets y parejas por ocasión: botones, imanes, polos, gorros, tomatodos y vinil para auto. Todo se abre en el editor.">
   <Fonts />
-  <header class="proy-cabecera">
-    <a href={base()} class="proy-marca">qillqa</a>
-    <nav aria-label="Principal">
-      <a href={base('proyectos/')} aria-current="page">Proyectos</a>
-      <a href={base('botones/')}>Editor</a>
-    </nav>
-  </header>
+  <Cabecera current="proyectos/" />
 
   <main id="contenido" class="proy">
     <h1>Proyectos</h1>

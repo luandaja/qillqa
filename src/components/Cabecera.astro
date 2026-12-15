@@ -1,0 +1,22 @@
+---
+// Cabecera de las páginas sueltas (proyectos, calibrar).
+import { base } from '../lib/materials';
+
+interface Props { current: string }
+const links = [['proyectos/', 'Proyectos'], ['botones/', 'Editor'], ['calibrar/', 'Calibrar']];
+---
+
+<header>
+  <a href={base()} class="marca">qillqa</a>
+  <nav aria-label="Principal">
+    {links.map(([path, label]) => <a href={base(path)} aria-current={path === Astro.props.current ? 'page' : undefined}>{label}</a>)}
+  </nav>
+</header>
+
+<style>
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s4); padding: var(--s4) clamp(1rem, 4vw, 3rem); }
+  .marca { font-weight: 780; font-size: 1.3rem; letter-spacing: -0.03em; text-decoration: none; }
+  nav { display: flex; gap: clamp(var(--s3), 3vw, var(--s5)); font-weight: 600; }
+  nav a { text-decoration: none; padding: 6px 0; }
+  nav a[aria-current] { box-shadow: 0 2px 0 var(--cantuta); }
+</style>

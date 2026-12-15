@@ -13,7 +13,6 @@ export const print = {
   // líneas de guía impresas (doblez y zona segura): trazos blancos y de color alternados, se ven sobre cualquier fondo
   guide: { width: 0.2, dash: [1, 1], fold: ['#ffffff', '#18211d'], safe: ['#ffffff', '#b3124c'] },
   tone: { gamma: 1.45, shadows: 2, luma: [54, 183, 19], strip: 256 },
-  reach: 5,
   // «Imprimir y cortar» de Design Space: 6,75 × 9,25 in entra en cualquier impresora y papel (A4 admite algo más,
   // pero no a lo ancho y a lo alto a la vez). Cada PNG para Cricut cabe aquí.
   cricut: { width: 171.45, height: 234.95 },

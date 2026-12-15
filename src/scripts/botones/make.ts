@@ -1,6 +1,8 @@
 // «Cortar» un producto: revisión, archivos para la Cricut o la imprenta, y los pasos. Los botones usan «Imprimir».
 import { fitted, techOf, type Design } from '../../lib/botones/model';
 import { cutSvg } from '../../lib/corte/svg';
+import { cutScale } from '../../lib/calibracion/ajuste';
+import { calibration } from '../../lib/calibracion/guardado';
 import { separate } from '../../lib/corte/tintas';
 import { TECHS } from '../../lib/productos/catalogo';
 import { guideFor } from '../../lib/productos/guia';
@@ -8,6 +10,7 @@ import { review } from '../../lib/productos/revision';
 import { areaOf, extent, shapeOf, type Area } from '../../lib/productos/superficies';
 import { S, downloadBlob, esc, select, flatSources } from './state';
 import { aspectOf } from './ops';
+import { showCalibration } from './calibracion';
 import { busy, downloadPng, ready, fileName } from './downloads';
 
 const dlg = document.querySelector<HTMLDialogElement>('[data-make]')!;
@@ -29,6 +32,7 @@ function draw(area: Area) {
   $('[data-make-cut]').hidden = !t.flat;
   $('[data-make-mirror]').hidden = !t.mirror;
   $('[data-make-png]').className = `boton ${t.flat ? 'secundario' : 'acento'}`;
+  showCalibration(dlg);
   drawIssues();
   $('[data-make-inks]').replaceChildren();
 }
@@ -58,7 +62,7 @@ function drawInks() {
 
 $('[data-make-cut]').addEventListener('click', (e) => busy(e.currentTarget as HTMLButtonElement, 'Trazando…', async () => {
   await ready([S.d]);
-  const svg = cutSvg(inksOf(S.d), extent(shapeOf(S.d.shape)), { title: S.d.name, mirror: TECHS[techOf(S.d)].mirror });
+  const svg = cutSvg(inksOf(S.d), extent(shapeOf(S.d.shape)), { title: S.d.name, mirror: TECHS[techOf(S.d)].mirror, scale: cutScale(calibration().cut) });
   downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), `${fileName(S.d.name)}-corte.svg`);
 }));
 $('[data-make-png]').addEventListener('click', (e) => busy(e.currentTarget as HTMLButtonElement, 'Creando…', downloadPng));

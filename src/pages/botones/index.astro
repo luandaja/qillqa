@@ -2,6 +2,7 @@
 import '../../styles/editor-productos.css';
 import Base from '../../layouts/Base.astro';
 import Fonts from '../../components/editor/Fonts.astro';
+import Calibracion from '../../components/editor/Calibracion.astro';
 import MakeDialog from '../../components/editor/MakeDialog.astro';
 import SurfaceMenu from '../../components/editor/SurfaceMenu.astro';
 import { VERSION } from '../../lib/version';
@@ -231,14 +232,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
           <p class="nota aviso-fotos">Corazón: el molde no publica la medida del corte. Imprime uno de prueba, ármalo y ajusta cuánto papel queda alrededor de la cara para doblar.</p>
           <label class="campo">Papel para doblar (mm) <input type="number" min={HEART_MARGIN.min} max={HEART_MARGIN.max} step="0.5" data-heart-margin /></label>
         </div>
-        <details class="calibrar">
-          <summary>Mover lo impreso (mm)</summary>
-          <p class="nota">Cada impresora deja su propio borde. Imprime una hoja, córtala y pon cuánto se corrió el corte (positivo: a la derecha o más abajo). Mueve el PDF y el SVG juntos.</p>
-          <div class="fila">
-            <label class="campo">A la derecha <input type="number" min={-print.reach} max={print.reach} step="0.5" data-press="x" /></label>
-            <label class="campo">Hacia abajo <input type="number" min={-print.reach} max={print.reach} step="0.5" data-press="y" /></label>
-          </div>
-        </details>
+        <Calibracion />
         <div class="descargas">
           <button class="boton acento" type="button" data-pdf>PDF para imprimir</button>
           <button class="boton secundario" type="button" data-cricut>PNG para Cricut (imprimir y cortar)</button>
@@ -246,7 +240,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
           <button class="boton secundario" type="button" data-png>PNG del botón (300 dpi)</button>
         </div>
         <p class="nota" data-cricut-tally></p>
-        <p class="nota"><strong>PDF + SVG:</strong> imprime el PDF al 100 %, sin «ajustar a la página». En Design Space sube el SVG sin cambiarle el tamaño, usa «Adjuntar» y pon la hoja en la esquina de arriba a la izquierda del tapete.</p>
+        <p class="nota"><strong>PDF + SVG:</strong> imprime el PDF al 100 %, sin «ajustar a la página» (o con las mismas opciones con que calibraste). En Design Space sube el SVG sin cambiarle el tamaño, usa «Adjuntar» y pon la hoja en la esquina de arriba a la izquierda del tapete.</p>
         <p class="nota"><strong>Imprimir desde Design Space:</strong> sube el PNG para Cricut como imagen de «Imprimir y cortar», pon el ancho que dice el nombre del archivo (con el candado cerrado) y Design Space corta el contorno de cada botón. Si son varias imágenes llegan en un .zip.</p>
       </div>
     </div>
@@ -866,9 +860,6 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .paso input { width: 3rem; border: 0; text-align: center; font: inherit; font-size: 0.9rem; background: transparent; -moz-appearance: textfield; }
   .paso input::-webkit-inner-spin-button { -webkit-appearance: none; }
   .descargas { display: grid; gap: var(--s2); }
-  .calibrar summary { cursor: pointer; font-size: 0.86rem; font-weight: 560; }
-  .calibrar[open] { display: grid; gap: var(--s2); }
-  .calibrar .campo input { width: 6rem; }
 
   /* compartir */
   .compartir { width: min(520px, 94vw); }

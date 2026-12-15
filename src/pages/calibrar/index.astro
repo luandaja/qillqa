@@ -1,0 +1,115 @@
+---
+import '../../styles/calibrar.css';
+import Base from '../../layouts/Base.astro';
+import Cabecera from '../../components/Cabecera.astro';
+import { CRICUT, CUT_SIDE, LIMITS, SHEET } from '../../lib/calibracion/ajuste';
+
+// los dos caminos de «imprimir y cortar» se calibran igual; cambian los archivos, los pasos y las distancias
+const routes = [
+  {
+    id: 'sheet', frame: SHEET, name: 'Imprimo el PDF', about: 'y la Cricut corta la hoja en el tapete',
+    files: [['pdf', 'PDF de prueba', true], ['svg', 'SVG de corte', false]] as const,
+    print: 'Imprime el PDF con la impresora, el papel y las opciones que usas siempre, aunque no sea al 100 %.',
+    cut: 'En Design Space sube el SVG sin cambiarle el tamaño, elige «Adjuntar» y pon la hoja en la esquina de arriba a la izquierda del tapete, como siempre.',
+  },
+  {
+    id: 'cricut', frame: CRICUT, name: 'Imprimo desde Design Space', about: 'con «Imprimir y cortar»',
+    files: [['png', 'PNG de prueba', true]] as const,
+    print: 'Haz primero la calibración de «Imprimir y cortar» que trae Design Space. Después sube este PNG como imagen de «Imprimir y cortar», ponle 17 cm de ancho e imprime.',
+    cut: 'Corta la hoja sin moverla del tapete entre un paso y otro.',
+  },
+];
+const num = { type: 'number', step: '0.1', inputmode: 'decimal' } as const;
+---
+
+<Base title="Calibrar" description="Haz que lo impreso caiga justo donde corta la Cricut: una hoja de prueba, una foto y listo.">
+  <Cabecera current="calibrar/" />
+  <main id="contenido" class="calibra" data-calibra>
+    <h1>Calibrar</h1>
+    <p class="intro">Haz que lo impreso caiga justo donde corta la Cricut. Se hace una vez y corrige todo lo que descargues después en este navegador.</p>
+
+    <div class="estado" data-state>
+      <p data-state-text role="status"></p>
+      <button class="boton chico secundario" type="button" data-share hidden>Copiar enlace</button>
+      <button class="boton chico secundario" type="button" data-clear hidden>Quitar</button>
+    </div>
+
+    <fieldset class="camino">
+      <legend class="visually-hidden">Qué quieres calibrar</legend>
+      {routes.map((r, i) => <label><input type="radio" name="camino" value={r.id} checked={!i} /><b>{r.name}</b><span>{r.about}</span></label>)}
+      <label><input type="radio" name="camino" value="cut" /><b>Solo corto</b><span>el tamaño del vinil y de todo corte</span></label>
+    </fieldset>
+
+    {routes.map((r) => (
+      <form class="ruta" novalidate data-route={r.id} hidden={r.id !== 'sheet'}>
+        <ol class="pasos">
+          <li>
+            <h2>Imprime la hoja de prueba</h2>
+            <div class="descargas">{r.files.map(([file, label, main]) => <button class={`boton ${main ? 'acento' : 'secundario'}`} type="button" data-file={file}>{label}</button>)}</div>
+            <label class="check" data-corrected-row hidden><input type="checkbox" data-corrected /> Con la corrección puesta, para comprobarla</label>
+            <p>{r.print}</p>
+          </li>
+          <li>
+            <h2>Córtala</h2>
+            <p>{r.cut}</p>
+            <p>Saca los cinco círculos que quedan sueltos en el centro de los aros.{r.id === 'sheet' && ' Si en Design Space no mide 18,15 × 27,1 cm, corrígele el tamaño antes de cortar.'}</p>
+          </li>
+          <li>
+            <h2>Tómale una foto</h2>
+            <p>Pon la hoja plana sobre algo oscuro y tómala desde arriba, entera y con buena luz. La foto no sale de tu equipo.</p>
+            <label class="foto" data-drop><input type="file" accept="image/*" data-photo class="visually-hidden" /><span class="boton secundario">Elegir foto</span><span class="nota" data-photo-note role="status">o arrástrala aquí</span></label>
+            <ul class="lupas" data-close role="list" aria-label="Los aros medidos" hidden></ul>
+          </li>
+          <li>
+            <h2>Revisa los números y guarda</h2>
+            <p>Salen de la foto. También los puedes medir tú con una regla en una hoja sin corregir.</p>
+            <fieldset class="numeros">
+              <legend>En el aro de arriba a la izquierda, el hueco cae</legend>
+              <label class="campo">A la derecha <span><input {...num} min={-LIMITS.move} max={LIMITS.move} data-fit="dx" /> mm</span></label>
+              <label class="campo">Más abajo <span><input {...num} min={-LIMITS.move} max={LIMITS.move} data-fit="dy" /> mm</span></label>
+              <p class="nota">Cada rayita celeste es 1 mm. Si cae a la izquierda o más arriba, ponlo con signo menos.</p>
+            </fieldset>
+            <fieldset class="numeros">
+              <legend>De centro a centro de los aros, en el papel</legend>
+              <label class="campo">A lo ancho <span><input {...num} min={r.frame.wide * (1 - LIMITS.stretch)} max={r.frame.wide * (1 + LIMITS.stretch)} data-fit="wide" /> mm</span></label>
+              <label class="campo">A lo alto <span><input {...num} min={r.frame.tall * (1 - LIMITS.stretch)} max={r.frame.tall * (1 + LIMITS.stretch)} data-fit="tall" /> mm</span></label>
+              <label class="campo">Giro <span><input {...num} min={-LIMITS.turn} max={LIMITS.turn} data-fit="turn" /> °</span></label>
+              <p class="nota">Debería dar {r.frame.wide} y {r.frame.tall} mm. El giro es difícil de ver a ojo: déjalo en 0 si mides con regla.</p>
+            </fieldset>
+            <p class="resultado" data-summary role="status"></p>
+            <p class="aviso" data-warn hidden></p>
+            <button class="boton acento" type="submit">Guardar</button>
+          </li>
+        </ol>
+        <figure class="vista">
+          <canvas data-view role="img"></canvas>
+          <figcaption>Así cae el corte hoy, según estos números.</figcaption>
+        </figure>
+      </form>
+    ))}
+
+    <form class="ruta" novalidate data-route="cut" hidden>
+      <ol class="pasos">
+        <li>
+          <h2>Corta un cuadrado de {CUT_SIDE / 10} cm</h2>
+          <div class="descargas"><button class="boton acento" type="button" data-file="square">SVG del cuadrado</button></div>
+          <p>Súbelo a Design Space sin cambiarle el tamaño y córtalo en cualquier papel.</p>
+        </li>
+        <li>
+          <h2>Mídelo y guarda</h2>
+          <fieldset class="numeros">
+            <legend>El cuadrado cortado mide</legend>
+            <label class="campo">A lo ancho <span><input {...num} min={CUT_SIDE * (1 - LIMITS.stretch)} max={CUT_SIDE * (1 + LIMITS.stretch)} data-cut="wide" /> mm</span></label>
+            <label class="campo">A lo alto <span><input {...num} min={CUT_SIDE * (1 - LIMITS.stretch)} max={CUT_SIDE * (1 + LIMITS.stretch)} data-cut="tall" /> mm</span></label>
+          </fieldset>
+          <p class="resultado" data-summary role="status"></p>
+          <button class="boton acento" type="submit">Guardar</button>
+        </li>
+      </ol>
+    </form>
+  </main>
+</Base>
+
+<script>
+  import '../../scripts/calibrar/main';
+</script>

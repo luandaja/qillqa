@@ -13,7 +13,7 @@ test('piezas por hoja', () => {
 
 test('el corte del corazón: un trazado por pieza, dentro de la hoja y sin cruzarse', () => {
   const s = SHAPES.heart;
-  const svg = cutSvg(Array.from({ length: perSheet(s) }, () => ({ shape: s, paint: () => {} })), [0, 0]);
+  const svg = cutSvg(Array.from({ length: perSheet(s) }, () => ({ shape: s, paint: () => {} })));
   const paths = [...svg.matchAll(/<path d="([^"]+)"/g)].map((m) => m[1].match(/-?\d+(\.\d+)?/g)!.map(Number));
   assert.equal(paths.length, 8);
   const boxes = paths.map((v) => {
