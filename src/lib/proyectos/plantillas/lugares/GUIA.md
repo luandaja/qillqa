@@ -32,6 +32,24 @@ Además de los cuatro dibujos, cada ciudad lleva:
 
 El dibujo queda por encima de y = 12 y no choca con los medios motivos. Los cuatro deben verse de una misma mano: la misma familia de fondos, la misma manera de construir (todos escena o todos objeto, no mitad y mitad) y los mismos filos. Se revisa con `pnpm tsx tools/armar.ts id,id/id,id --out ruta.png`, que los pega como en la refri; con `--nombre id`, el nombre queda solo en esa pieza.
 
+### Pasar una ciudad al rompecabezas
+
+1. En su ayudante: `union()`, `conFoto(p: Pieza): Made` y `titulo(): Made`. Los nombres de capa empiezan así: el motivo lateral y el de arriba y abajo llevan «… de unión»; la franja de abajo, `Zócalo…` (una de ellas, `Zócalo`, es el relleno); el nombre, `NOMBRE`; la otra franja, `FRANJA`; el marco, `Marco…`; las letras grandes, `TITULO`.
+2. `pnpm -s tsx tools/lugar.ts <ciudad> --crear _ayudante` escribe los seis archivos de la foto y el título.
+3. En los cuatro dibujos: fuera la faja y el nombre viejos, `...union()` antes de `...pie(...)`, y el dibujo acomodado encima de y = 12.
+4. `pnpm -s tsx tools/lugar.ts <ciudad> a,b,c,d --out carpeta` revisa y pinta tres hojas: los dibujos en grande, el cuadro con el nombre en todas y el cuadro con el título. Se miran las tres.
+
+Lo que ya nos pasó:
+
+- **Las capas se funden.** Los ayudantes juntan en una sola capa lo que tiene el mismo estilo y no se pisa, y se pierde el nombre. El zócalo, el nombre y la franja van en un pintor aparte (`losa(1)`, `pila()`…).
+- **Azar y textura.** La unión es idéntica en todas: semilla fija, y lo que cruza un corte es un trazo corrido 50 mm, no dos parecidos. Una textura del zócalo (puntada, veta, losetas) se repite cada 50 mm.
+- **El motivo de unión se lee sobre cualquier fondo** de la ciudad: trae su propio filo o su propio campo. Tiene forma clara y tamaño de protagonista chico (unos 9 × 12 mm a los lados); no es un punto ni una rayita.
+- **Nada choca con él:** ni el dibujo, ni el rótulo, ni la cantonera. Si el dibujo llegaba hasta el borde, se achica o se corre; no se tapa a medias.
+- **La franja sin nombre** se ve tan terminada como la del nombre: un motivo de la técnica, de 5 a 6 mm de alto, con paso que divide 50 mm, centrado para que el corte pase entre dos o por la mitad exacta de uno.
+- **El marco** es de la técnica, no un filete genérico: cabe en los 5 mm entre la foto y el corte y se ve completo en las cinco piezas.
+- **El título** llena su campo (unos 36 × 27 mm, de y = −18 a y = 11) con las letras del nombre en grande, en uno o dos renglones, partiendo por sílaba si hace falta. Las letras largas no se aprietan ni se pisan. Alrededor, poco adorno y sin chocar con los motivos de unión.
+- **Mismo pueblo, misma mano:** un solo color de zócalo en las diez piezas y fondos de una misma familia, que se turnan en el cuadro como un damero.
+
 Un punto especial (un santuario, una parada en la ruta) no es una ciudad: va con una sola pieza, la más propia del sitio, y no lleva unión.
 
 ## Revisión antes de entregar

@@ -4,13 +4,13 @@
 import { bg, type Template } from '../../../botones/templates/kit';
 import { contorno, type Nodo, type Pt } from './_dibujo';
 import { pie } from './_pie';
-import { banco, caja, espina, nombre, ovalo, type Especie } from './_parque';
+import { banco, espina, ovalo, union, type Especie } from './_parque';
 
 export default { order: 24, id: 'lug-pucallpa-yarina', name: 'Pucallpa, la yarina', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const b = banco(41);
-    espina(b, 'Piso', 3.6, (i, j, s) => s ? 'capirona' : (i + j) % 3 ? 'marupa' : 'capirona', 16);
-    b.pieza('Banda', 'estoraque', caja(-28, 15.4, 28, 28), { tipo: 'recta', g: 0, paso: 1.5 });
+    espina(b, 'Piso', 3.6, (i, j, s) => s ? 'capirona' : (i + j) % 3 ? 'marupa' : 'capirona', 13);
+    b.lleva(0.86, 0, -0.85);
     // hojas: listón doblado y tablillas a los dos lados
     const pluma = (grupo: string, pts: Nodo[], an: number, k: number, A: Especie, B: Especie) => {
       const c = contorno(pts, true, 16), q = c.length - 1, en = (t: number): [Pt, Pt] => { const i = Math.min(q - 1, Math.floor(t * q)), a = c[i], d = c[i + 1], f = t * q - i, l = Math.hypot(d[0] - a[0], d[1] - a[1]) || 1; return [[a[0] + (d[0] - a[0]) * f, a[1] + (d[1] - a[1]) * f], [(d[0] - a[0]) / l, (d[1] - a[1]) / l]]; };
@@ -23,7 +23,7 @@ export default { order: 24, id: 'lug-pucallpa-yarina', name: 'Pucallpa, la yarin
     const par = (g: string, pts: Nodo[], an: number, k: number, A: Especie, B: Especie) => { pluma(g, pts, an, k, A, B); pluma(g, pts.map(([x, y, e]): Nodo => e ? [-x, y, 1] : [-x, y]), an, k, A, B); };
     pluma('Hoja del medio', [[0, 6], [0.2, -6], [-0.2, -20.8]], 3.6, 10, 'tahuariOscuro', 'tahuari');
     par('Hojas altas', [[1, 6], [5.4, -6], [10, -13], [15, -15.6]], 3.6, 10, 'tahuari', 'tahuariOscuro');
-    par('Hojas bajas', [[1.6, 6.4], [9.4, -1.6], [16, -4], [21.6, 0.6]], 3.3, 10, 'tahuariOscuro', 'tahuari');
+    par('Hojas bajas', [[1.6, 6.4], [9.4, -1.6], [16, -4], [21, -1]], 3.3, 10, 'tahuariOscuro', 'tahuari');
     // cabezas erizadas
     const cabeza = (x: number, y: number, R: number, f: number) => { const k = 17; b.pieza('Cabezas', 'estoraque', Array.from({ length: k * 2 }, (_, i): Nodo => { const a = (i / (k * 2)) * 2 * Math.PI + f, q = i % 2 ? R : R * 1.24; return [x + Math.cos(a) * q, y + Math.sin(a) * q, 1]; }), null);
       for (const [q, m] of [[0.78, 10], [0.4, 5]] as const) for (let i = 0; i < m; i++) { const a = (i / m) * 2 * Math.PI + q * 3 + f, X = x + Math.cos(a) * R * q, Y = y + Math.sin(a) * R * q, u = R * 0.2; b.pieza('Cabezas, puntas', 'caoba', [[X - u * 0.8, Y + u * 0.7, 1], [X, Y - u * 1.1, 1], [X + u * 0.8, Y + u * 0.7, 1], [X, Y + u * 0.3, 1]]); } };
@@ -34,6 +34,5 @@ export default { order: 24, id: 'lug-pucallpa-yarina', name: 'Pucallpa, la yarin
     for (let i = 0; i < 5; i++) { const a = -90 + i * 72, c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180); b.pieza('Semillas', 'marupa', ovalo(X + c * 2.15, Y + s * 2.15, 1.3, 1.05, a, 7), { tipo: 'recta', g: a, paso: 0.6 }); }
     // tronco corto, con las huellas de las hojas caídas
     b.pieza('Tronco', 'caoba', [[-2.9, 15.4, 1], [-2.5, 10], [-2.9, 5, 1], [0, 3.6], [2.9, 5, 1], [2.5, 10], [2.9, 15.4, 1]], { tipo: 'arco', g: -90, paso: 0.9, agudo: 0.5 });
-    nombre(b, 17.2, 4.4, 1, 'estoraque');
-    return { bg: bg({ a: '#7c2a20' }), layers: [...b.capas(), ...pie('Yarina', '#f4e6c3', { cantonera: '#7c2a20', filo: '#24100b' })] };
+    return { bg: bg({ a: '#4a2618' }), layers: [...b.capas(), ...union(), ...pie('Yarina', '#f4e6c3', { cantonera: '#4a2618', filo: '#24100b' })] };
   } } satisfies Template;

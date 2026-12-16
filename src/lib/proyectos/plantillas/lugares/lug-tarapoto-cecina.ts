@@ -2,7 +2,7 @@
 // con achiote, secado al aire y ahumado con ramas de guayaba (Slow Food). Va en una kallana negra, el engobe de fondo menos común de Chazuta, con quingos en el borde.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { pie } from './_pie';
-import { barro, E, lleva } from './_lamas';
+import { barro, E, lleva, union } from './_lamas';
 import type { Nodo, Pt } from './_dibujo';
 
 const CX = 0, CY = -15.6, polar = (g: number, R: number): Pt => [CX + Math.sin((g * Math.PI) / 180) * R, CY + Math.cos((g * Math.PI) / 180) * R];
@@ -11,11 +11,13 @@ const bola: Nodo[] = [[-1.2, -5.9], [0.6, -6.5], [2.4, -5.7], [4.3, -4.9], [5, -
 export default { order: 25, id: 'lug-tarapoto-cecina', name: 'Tarapoto, tacacho con cecina', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = barro(58), r = l.r; l.vetas('#bd4730', 8, -30, 14, 30, 28);
+    l.acomoda(0.95, 0, -5.2);
     const disco = (R: number): Pt[] => Array.from({ length: 70 }, (_, i): Pt => polar((i / 70) * 360, R));
     l.echa('Filo de la kallana', E.negro, [disco(32.6)]); l.echa('Borde de la kallana', E.blanco, [disco(31.8)]); l.echa('Fondo de la kallana', E.negro, [disco(27)]);
     // quingos del borde, de punta, de a tres
     const arco = (R: number, a: number, w: number): Pt[] => l.trazo(Array.from({ length: 41 }, (_, i): Nodo => [...polar(-100 + i * 5, R + (i % 2 ? a : -a)), 1]), w, [1, 1], 2);
     l.echa('Quingos del borde', E.negro, [arco(30.5, 0.75, 0.5), arco(28.3, 0.75, 0.5)]); l.echa('Quingo rojo del borde', E.rojo, [arco(29.4, 0.75, 0.72)]);
+    l.acomoda(0.83, 0, -3.4);
     // la rama de guayaba con que se ahúma
     const H: Nodo[] = [[0, 0, 1], [1.6, -1.5], [3.8, -1.4], [6, 0, 1], [3.8, 1.4], [1.6, 1.4]], tallo: Nodo[] = [[19.4, -1.6], [15.6, 1.2], [11.4, 3.2], [7.2, 4.4]];
     const hojas = [[18, -0.4, 96, 0.42], [17, 0.2, -150, 0.5], [13.4, 2.4, 80, 0.5], [12.4, 2.8, -176, 0.56], [7.2, 4.4, 168, 0.78], [9.6, 3.8, 72, 0.5]] as const;
@@ -39,6 +41,5 @@ export default { order: 25, id: 'lug-tarapoto-cecina', name: 'Tarapoto, tacacho 
     const reparte = (k: number, a: number, b: number, dx = 0, dy = 0) => T.flatMap(([x, y, s]) => Array.from({ length: k }, (_, i) => { const t = i * 2.4 + x, R = 5.1 * Math.sqrt((i + 0.6) / k) * s; return grumo(x + dx + Math.cos(t) * R, y + dy + Math.sin(t) * R, r(a, b)); }));
     l.echa('Machacado', E.pardo, T.flatMap(([x, y, s, g]) => ([[-4.4, -1.6, -2.2, -3.4], [-1, -4.4, 1.6, -3.2], [2.6, -2.4, 4.4, -0.2], [-3.8, 2, -1.6, 0.6], [0.2, -0.8, 1.6, 1.2], [3.6, 2, 1.6, 3.8], [-2.2, 4, 0.2, 3]] as const).map(([a, b, c, d]) => l.trazo(lleva([[a, b], [(a + c) / 2 + 0.3, (b + d) / 2 - 0.5], [c, d]], x, y, g, s), 0.5, [0.7, 0.3], 4))));
     l.echa('Plátano a la luz', E.miel, reparte(10, 0.8, 1.35, -0.4, -0.5)); l.echa('Chicharrón', E.rojo, reparte(6, 0.55, 0.95, 0.3, 0)); l.echa('Plátano blanco', E.blanco, reparte(6, 0.28, 0.5, -0.5, -0.9));
-    l.nombre(20.8, 4.1, E.blanco, E.tierra);
-    return { bg: bg({ a: E.rojo }), layers: [...l.capas, ...pie('Tacacho con cecina', E.blanco)] };
+    return { bg: bg({ a: E.rojo }), layers: [...l.capas, ...union(), ...pie('Tacacho con cecina', E.blanco)] };
   } } satisfies Template;

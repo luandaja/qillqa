@@ -4,18 +4,19 @@
 import { bg, type Template } from '../../../botones/templates/kit';
 import { n, poly, type Nodo, type Pt } from './_dibujo';
 import { curva, lienzo, pincelada, punto, type Lienzo } from './_retablo';
-import { hojaMonte, llanchama, margen, puntos, TINTE as T } from './_llanchama';
+import { lleva } from './_cushma';
+import { hojaMonte, llanchama, margen, puntos, TINTE as T, union } from './_llanchama';
 import { pie } from './_pie';
 
 /** Aguaje: tronco con anillos y hojas en abanico. */
 const aguaje = (l: Lienzo, x: number, y: number, pie: number, e: number) => {
-  l.pinta('Aguaje, tronco, huito', T.huito, pincelada([[x, y, 1.5], [x + 0.3, (y + pie) / 2, 1.6], [x, pie, 1.9]])); l.pinta('Aguaje, tronco', T.barro, pincelada([[x, y, 0.9], [x + 0.3, (y + pie) / 2, 1], [x, pie, 1.3]]));
+  l.raya('Aguaje, ramas', T.huito, 0.5); l.cubre('Aguaje, tronco', T.barro, T.huito, 0.3, pincelada([[x, y, 1.2], [x + 0.3, (y + pie) / 2, 1.3], [x, pie, 1.6]]));
   l.raya('Aguaje, anillos', T.huito, 0.24, ...Array.from({ length: Math.floor((pie - y - 2) / 1.3) }, (_, i) => `M${n(x - 0.28)} ${n(y + 2 + i * 1.3)}q0.45 0.35 0.9 0`));
   // los dos abanicos de atrás primero; después los tres de adelante
   [[-130, 4.2], [-50, 4.2], [-168, 3.6], [-12, 3.6], [-90, 4.4]].forEach(([g, d], i) => { const a = (g * Math.PI) / 180, cx = x + Math.cos(a) * d * e, cy = y + Math.sin(a) * d * e * 0.9, k = 9, atras = i < 2, nombre = atras ? 'Aguaje, hojas de atrás' : 'Aguaje, hojas';
-    l.pinta('Aguaje, tronco, huito', T.huito, pincelada([[x, y, 0.5], [cx, cy, 0.4]]));
+    l.raya('Aguaje, ramas', T.huito, 0.5, `M${n(x)} ${n(y)}L${n(cx)} ${n(cy)}`);
     const b: Nodo[] = [[cx - Math.cos(a) * 0.8, cy - Math.sin(a) * 0.8, 1]]; for (let j = 0; j < k; j++) { const t = a - 1.75 + (j / (k - 1)) * 3.5, r = 2.9 * e; b.push([cx + Math.cos(t) * r, cy + Math.sin(t) * r, 1]); if (j < k - 1) b.push([cx + Math.cos(t + 0.22) * r * 0.58, cy + Math.sin(t + 0.22) * r * 0.58, 1]); }
-    l.pinta(nombre, atras ? T.monte : T.hoja, curva(b)); if (!atras) l.raya(`${nombre}, rayas`, T.monte, 0.22, ...Array.from({ length: k }, (_, j) => { const t = a - 1.75 + (j / (k - 1)) * 3.5; return `M${n(cx)} ${n(cy)}L${n(cx + Math.cos(t) * 2.2 * e)} ${n(cy + Math.sin(t) * 2.2 * e)}`; })); l.raya(`${nombre}, huito`, T.huito, 0.26, curva(b)); });
+    l.cubre(nombre, atras ? T.monte : T.hoja, T.huito, 0.26, curva(b)); if (!atras) l.raya(`${nombre}, rayas`, T.monte, 0.22, ...Array.from({ length: k - 4 }, (_, j) => { const t = a - 1.75 + ((j + 2) / (k - 1)) * 3.5; return `M${n(cx)} ${n(cy)}L${n(cx + Math.cos(t) * 2.2 * e)} ${n(cy + Math.sin(t) * 2.2 * e)}`; })); });
 };
 
 export default { order: 23, id: 'lug-iquitos-casa-de-fierro', name: 'Iquitos, la Casa de Fierro', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
@@ -64,6 +65,6 @@ export default { order: 23, id: 'lug-iquitos-casa-de-fierro', name: 'Iquitos, la
     l.pinta('Motocarro', T.guisador, curva(cabina), curva(toldo)); l.pinta('Motocarro, moto', T.achiote, curva(moto), curva([M(1.4, -2.8, 1), M(4.2, -2.9, 1), M(4.8, -4.8), M(4.1, -4.9), M(3.4, -3.8), M(1.4, -3.7)])); l.raya('Puntos de la losa y el motocarro', T.achiote, 0.42, ...losa, puntos([en(0.4, -2.2), en(4.9, -2.3)], 0.8), puntos([en(-0.4, -6), en(5.2, -6)], 0.8));
     l.raya('Motocarro, huito', T.huito, 0.3, curva(cabina), curva(toldo), curva(moto)); l.pinta('Motocarro, llantas', T.huito, punto(...en(-4.6, -0.7), 1.15), punto(...en(3.6, -0.7), 1.15)); l.pinta('Motocarro, aros', T.clara, punto(...en(-4.6, -0.7), 0.6), punto(...en(3.6, -0.7), 0.6));
     // plantas al pie
-    hojaMonte(l, [-16, 14.6], [-20.4, 9.4], 1.4, 0.6, 'hoja', 4); hojaMonte(l, [-15.4, 14.6], [-15, 9.6], 1.2, 0.4, 'hoja', 4); hojaMonte(l, [-14.6, 14.6], [-9.8, 11], 1.3, -0.6, 'hoja', 4); hojaMonte(l, [17.8, 14.4], [20.8, 9.8], 1.2, 0.5, 'hoja', 4);
-    return { bg: bg({ a: T.fibra }), layers: [...llanchama(63, 20), ...margen(21, '#26343a', 15.6, 'linea', 22.8, { lado: 'izquierda', arriba: 11.3, costado: 11.4 }), ...l.capas(), ...pie('Casa de Fierro', T.clara)] };
+    hojaMonte(l, [-16, 14.6], [-20.4, 9.4], 1.4, 0.6, 'hoja', 3); hojaMonte(l, [-15.4, 14.6], [-15, 9.6], 1.2, 0.4, 'hoja', 3); hojaMonte(l, [-14.6, 14.6], [-9.8, 11], 1.3, -0.6, 'hoja', 3); hojaMonte(l, [17.8, 14.4], [20.8, 9.8], 1.2, 0.5, 'hoja', 3);
+    return { bg: bg({ a: T.fibra }), layers: [...llanchama(63, 20), ...margen(21, { lado: 'izquierda', arriba: 11.3, costado: 11.4 }), ...lleva(l.capas(), 0.86, 0, -1.2), ...union(), ...pie('Casa de Fierro', T.clara)] };
   } } satisfies Template;

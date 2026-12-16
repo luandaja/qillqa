@@ -5,7 +5,7 @@
 // talleres de Tumbes también se trabajó Anadara.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { pie } from './_pie';
-import { disco, enHileras, enPedazos, cinta, mosaico, orilla, RESINA, rotulo, suave, VALVA as V, type Celda, type Curva } from './_mullu';
+import { disco, enHileras, enPedazos, cinta, mosaico, orilla, RESINA, suave, UNION, union, VALVA as V, type Celda, type Curva } from './_mullu';
 import { contorno, type Nodo, type Pt } from './_dibujo';
 
 const BORDE: Nodo[] = [[-5.4, -5.7], [-7.8, -2.8], [-8.1, 1], [-6.7, 4.7], [-3.4, 7.2], [1, 8], [5.4, 7], [8.4, 3.9], [9.1, 0.1], [7.9, -3.5], [5.2, -5.9]], PICO: Pt = [-1.2, -7.2];
@@ -19,9 +19,10 @@ const abanico = (en: Curva, costillas: number, vs: readonly number[]): Celda[] =
 
 export default { order: 22, id: 'lug-tumbes-conchas', name: 'Tumbes, las conchas negras', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
-    const m = mosaico(23), A = valva(-8.2, -8.6, 1.36, -14), B = valva(9.2, 3.2, 1.2, 12, true), C = valva(-12.6, 8.4, 0.72, 10), lima: Pt = [12.3, -12.6], R = 4.6;
+    const m = mosaico(23, 0.84, 14.6, 11.1), A = valva(-8.2, -8.6, 1.36, -14), B = valva(9.2, 3.2, 1.2, 12, true), C = valva(-12.6, 8.4, 0.72, 10), lima: Pt = [12.3, -12.6], R = 4.6;
     const fig = [A.silueta, B.silueta, C.silueta, disco(...lima, R, R, 26)];
-    m.nivel('Fondo').pega(enPedazos(-26, -26, 26, 16.6, 2.9, 5, fig.map((s) => orilla(s, 0.4))), (_, z) => z() < 0.8 ? V.lila : V.nacar, { tapa: fig });
+    const reales = [...fig.map(m.mide), ...UNION];
+    m.libre().nivel('Fondo').pega(enPedazos(-26, -26, 26, 12.6, 2.7, 5, reales.map((s) => orilla(s, 0.4))), (_, z) => z() < 0.04 ? V.coral : z() < 0.72 ? V.rojo : V.naranja, { tapa: reales }).encaja();
     // limón: cáscara, hollejo y nueve gajos
     m.cama('Cama del limón', [fig[3]], 0.42);
     const anillo = (r0: number, r1: number, k: number, o = 0): Celda[] => Array.from({ length: k }, (_, i) => { const t = (j: number) => ((i + j) / k) * Math.PI * 2 + o, p = (r: number, j: number): Pt => [lima[0] + Math.cos(t(j)) * r, lima[1] + Math.sin(t(j)) * r]; return { f: r0 < 1 ? [p(r0, 0.5), p(r1 * 0.92, 0), p(r1, 0.28), p(r1, 0.72), p(r1 * 0.92, 1)] : [p(r0, 0), p(r1, 0), p(r1, 0.5), p(r1, 1), p(r0, 1), p(r0, 0.5)], u: 0, v: 0, i, j: 0 }; });
@@ -44,7 +45,6 @@ export default { order: 22, id: 'lug-tumbes-conchas', name: 'Tumbes, las conchas
     m.cama('Pie, cama', [pie1], 0.35).nivel('Pie de la concha').pega(enHileras(eje.en, eje.largo, 2, 3.4, 52), V.naranja.slice(0, 2), { figura: pie1 });
     // un ají entero
     const entero = cinta([[-5.4, 10.9, 0.5], [-3.8, 12.5, 1.05], [-0.6, 13.5, 1], [2.8, 13.6, 0.55], [5, 12.9, 0.12]], 6), rabo = cinta([[-5.2, 11.2, 0.5], [-5.9, 9.8, 0.3], [-5.4, 8.5, 0.36]], 4);
-    m.cama('Ají, cama', [entero.silueta, rabo.silueta], 0.36).nivel('Ají').pega(enHileras(entero.en, entero.largo, 2, 1.7, 70), (c) => c.i ? V.rojo.slice(1, 2) : V.rojo.slice(0, 1)).pega(enHileras(rabo.en, rabo.largo, 1, 1.4, 71), V.verde);
-    rotulo(m, [V.nacar, V.naranja, V.agua, V.nacar, V.rojo]);
-    return { bg: bg({ a: RESINA }), layers: [...m.capas(), ...pie('Conchas negras', RESINA, { esquina: 'arriba-derecha', cantonera: V.nacar[0], filo: RESINA })] };
+    m.cama('Ají, cama', [entero.silueta, rabo.silueta], 0.36).nivel('Ají').pega(enHileras(entero.en, entero.largo, 2, 1.7, 70), (c) => c.i ? V.naranja.slice(0, 1) : V.naranja.slice(1, 2)).pega(enHileras(rabo.en, rabo.largo, 1, 1.4, 71), V.verde);
+    return { bg: bg({ a: RESINA }), layers: [...m.capas(), ...union(), ...pie('Conchas negras', RESINA, { esquina: 'arriba-derecha', cantonera: V.nacar[0], filo: RESINA })] };
   } } satisfies Template;

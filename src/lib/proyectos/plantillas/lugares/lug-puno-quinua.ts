@@ -2,7 +2,7 @@
 // hoja, de rombo dentado, es raso que abre desde la nervadura.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { azar, contorno, type Nodo, type Pt } from './_dibujo';
-import { HILO as H, TELA, acolchado, cordoncillo, hebras, pasos, puntos, rotulo, sobre, terciopelo } from './_bordado';
+import { HILO as H, TELA, achica, acolchado, cordoncillo, hebras, pasos, puntos, sobre, union } from './_bordado';
 import { pie } from './_pie';
 
 /** Glomérulos: racimos disparejos que se aprietan alrededor del eje; la panoja engorda cerca de la base, suelta ramitas a los lados y se afina
@@ -26,10 +26,11 @@ const grano = (nombre: string, pts: readonly Pt[], sombra: string, color: string
 
 export default { order: 15, id: 'lug-puno-quinua', name: 'Puno, la quinua', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => ({ bg: bg({ a: TELA.morado }), layers: [
-    ...terciopelo('#4a2260', 4),
-    ...cordoncillo('Tallos', [contorno([[0, 14.2], ...MEDIO], true, 4), contorno([[-0.6, 13.8], [-5.4, 9.4], ...IZQ], true, 4), contorno([[0.6, 13.8], [5.4, 9.8], ...DER], true, 4)], 1, ['#3c5210', H.lima, '#f4fbb8']),
-    ...acolchado('Hojas, relleno', '#0c4a2c', HOJAS.map((h) => h.forma)), ...hebras('Hojas, puntada', H.verde, 0.34, HOJAS.flatMap((h) => h.puntadas)), ...hebras('Hojas, brillo', '#8fe0a0', 0.2, HOJAS.flatMap((h) => h.puntadas.filter((_, i) => i % 3 === 0).map(([p, q]): Pt[] => [[p[0] + (q[0] - p[0]) * 0.3, p[1] + (q[1] - p[1]) * 0.3], [p[0] + (q[0] - p[0]) * 0.7, p[1] + (q[1] - p[1]) * 0.7]]))), ...hebras('Nervaduras', H.lima, 0.5, HOJAS.map((h) => h.nervio)),
-    ...grano('Panoja naranja', panoja(IZQ, 2.9, 3), '#7a2a08', H.naranja, '#ffd9a8'), ...grano('Panoja dorada', panoja(DER, 2.8, 9), H.bronce, H.oro, '#fff6d4'), ...grano('Panoja rosada', panoja(MEDIO, 3.8, 5), '#6b0d3c', H.fucsia, '#ffd3e8'),
-    ...rotulo('PUNO', -11.6, 17.2, 4.3, 6.6, H.turquesa, 1.4),
+    ...achica([
+      ...cordoncillo('Tallos', [contorno([[0, 14.2], ...MEDIO], true, 4), contorno([[-0.6, 13.8], [-5.4, 9.4], ...IZQ], true, 4), contorno([[0.6, 13.8], [5.4, 9.8], ...DER], true, 4)], 1, ['#3c5210', H.lima, '#f4fbb8']),
+      ...acolchado('Hojas, relleno', '#0c4a2c', HOJAS.map((h) => h.forma)), ...hebras('Hojas, puntada', H.verde, 0.34, HOJAS.flatMap((h) => h.puntadas)), ...hebras('Hojas, brillo', '#8fe0a0', 0.2, HOJAS.flatMap((h) => h.puntadas.filter((_, i) => i % 3 === 0).map(([p, q]): Pt[] => [[p[0] + (q[0] - p[0]) * 0.3, p[1] + (q[1] - p[1]) * 0.3], [p[0] + (q[0] - p[0]) * 0.7, p[1] + (q[1] - p[1]) * 0.7]]))), ...hebras('Nervaduras', H.lima, 0.5, HOJAS.map((h) => h.nervio)),
+      ...grano('Panoja naranja', panoja(IZQ, 2.9, 3), '#7a2a08', H.naranja, '#ffd9a8'), ...grano('Panoja dorada', panoja(DER, 2.8, 9), H.bronce, H.oro, '#fff6d4'), ...grano('Panoja rosada', panoja(MEDIO, 3.8, 5), '#6b0d3c', H.fucsia, '#ffd3e8'),
+    ], 0.84, 0, -2),
+    ...union(),
     ...pie('Quinua', H.luz),
   ] }) } satisfies Template;

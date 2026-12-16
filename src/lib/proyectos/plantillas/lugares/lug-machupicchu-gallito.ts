@@ -1,9 +1,10 @@
 // Machu Picchu, fauna: el tunqui, gallito de las rocas (Rupicola peruvianus), macho: rojo naranja, la cresta en disco que casi le tapa
 // el pico, ala y cola negras, el parche gris perla sobre el ala, ojo claro y patas amarillas. De perfil, como los pájaros de los queros,
-// hecho de plumas cortadas una por una. Vaso de dos paneles: arriba el nombre con su faja, abajo el monte de fondo verde.
+// hecho de plumas cortadas una por una.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { contorno, type Pt } from './_dibujo';
-import { MADERA, caja, campo, curva, disco, incision, lamina, letras, mellas, mueve, pasta, tocapus, veta } from './_quero';
+import { achica } from './_bordado';
+import { MADERA, caja, campo, curva, disco, incision, lamina, mellas, mueve, pasta, PASTA, union, UNION } from './_quero';
 import { pie } from './_pie';
 
 const CUERPO = curva([-12, 3.6], [-9.4, -2], [-4.8, -3.6], [-1.2, -1.8], [2.6, 0.4], [6.6, 4], [9.6, 8.6], [8.4, 11.8], [4, 13.6], [-1.6, 13.8], [-6.8, 12], [-10.6, 8.2]);
@@ -18,23 +19,25 @@ const COLA = [[[8.6, 10.6], [18, 17.2], [16.6, 18.8], [7, 13]], [[7.6, 12], [16,
 // plumas del pecho y del lomo: filas de escamas en U, cada una en su corte
 const U = (x: number, y: number, g: number, s = 1): Pt[] => mueve([[-1.15, -0.7], [-0.95, 0.5], [0, 1.1], [0.95, 0.5], [1.15, -0.7]], x, y, g, s);
 const PLUMAS = [[-8.6, 7.4, 12], [-5.9, 6.8, 0], [-3.4, 5.8, -12], [-7.4, 9.5, 8], [-4.7, 9.1, -4], [-2.4, 8, -16], [-5.9, 11.2, 4], [-3.4, 11.1, -8], [-1.1, 10.2, -20], [-1.9, 12.6, -10], [0.6, 12, -24], [3, 12.5, -34], [-2, 0.2, -50], [0.9, 1.1, -52], [-3.4, 2.6, -30]].map(([x, y, g]) => U(x, y, g));
-const RAMA = contorno([[-28, 13.6], [-18, 15], [-8, 16.2], [0, 16.4], [8, 18.4], [18, 22.4], [28, 24]], true, 4), RAMITAS: Pt[][] = [contorno([[-17, 15], [-19.4, 9], [-20, 4.6]], true, 4), contorno([[19, 22.6], [20.4, 14], [19.4, 8]], true, 4)];
+const RAMA = contorno([[-20.6, 14.4], [-16, 15.2], [-8, 16.2], [0, 16.4], [8, 18.4], [15, 21], [21, 23.4]], true, 4), RAMITAS: Pt[][] = [contorno([[-18, 14.8], [-19.4, 9], [-20, 4.6]], true, 4), contorno([[18.4, 22.4], [20.4, 14], [19.4, 8]], true, 4)];
 const garra = (x: number, y: number): Pt[][] => [[[x, 13], [x + 0.1, y - 0.6]], [[x + 0.1, y - 0.6], [x - 1.4, y + 0.7]], [[x + 0.1, y - 0.6], [x + 0.1, y + 1.1]], [[x + 0.1, y - 0.6], [x + 1.5, y + 0.9]]];
 const PATAS = [...garra(-3.6, 16), ...garra(1, 16.4)];
 const HOJAS = [lamina([-19.6, 9], [-13.6, 8.6], 2.8), lamina([-19.8, 6.4], [-23.2, 1.2], 2.6), lamina([-20, 5], [-19, -3], 2.6), lamina([20.2, 15], [14.2, 11], 3), lamina([20, 11.4], [23, 5.2], 2.8), lamina([19.5, 8.6], [13.6, 4.4], 3), lamina([19.4, 8.4], [18.2, 0.4], 3), lamina([-12, 15.8], [-16.6, 19.6], 2.8), lamina([-6, 16.4], [-7, 20.6], 2.6), lamina([4, 17.2], [2.6, 22.8], 2.6)];
-const LETRERO = [caja(-29, 20.2, 28.5, 9), caja(-29, 16, 14, 12)];
-const libre = [CUERPO, CABEZA, PICO, ALA, ...COLA, ...HOJAS.flatMap((h) => h.mitades), RAMA, ...RAMITAS, ...PATAS, ...LETRERO];
+/** El dibujo entra entre las uniones. */
+const K = 0.86, DY = -9.4, entra = (fs: readonly (readonly Pt[])[]) => fs.map((f) => f.map(([x, y]): Pt => [x * K, y * K + DY]));
+const libre = [...entra([CUERPO, CABEZA, PICO, ALA, ...COLA, ...HOJAS.flatMap((h) => h.mitades), RAMA, ...RAMITAS, ...PATAS]), ...UNION, caja(3, -29, 26, 9), caja(18, -29, 11, 18)];
 
 export default { order: 6, id: 'lug-machupicchu-gallito', name: 'Machu Picchu, el gallito de las rocas', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
-  make: () => ({ bg: bg({ a: MADERA }), layers: [
-    ...veta(23), ...pasta('Faja del nombre', 'amarillo', [caja(-29, -29, 58, 13)]), ...tocapus('Tocapus', [5, 2, 4, 1, 3, 0, 2, 5, 4, 1, 3, 0, 2, 5].map((t, i) => [-25.2 + i * 3.6, -15.5, t] as const), 3.6),
-    ...pasta('Fondo del monte', 'verde', [caja(-29, -11.3, 58, 41)]), ...campo(14, [-23, -10.6, 23, 23], libre, ['crema', 'amarillo', 'guinda'], 36, 0.6),
-    ...incision('Rama, filo', null, 2, [RAMA]), ...incision('Ramitas', null, 1, RAMITAS), ...incision('Rama', 'ocre', 1.2, [RAMA]),
-    ...pasta('Hojas, un lado', 'turquesa', HOJAS.map((h) => h.mitades[0])), ...pasta('Hojas, otro lado', 'crema', HOJAS.map((h) => h.mitades[1])),
-    ...pasta('Cola', 'negro', COLA), ...incision('Patas, filo', null, 1.3, PATAS), ...incision('Patas', 'amarillo', 0.75, PATAS),
-    ...pasta('Filo del cuerpo', 'rojo', [CUERPO, CABEZA], 0.9), ...pasta('Cuerpo', 'rojo', [CUERPO, CABEZA], 0), ...incision('Plumas', null, 0.36, PLUMAS), ...pasta('Ala', 'negro', [ALA], 0.5), ...pasta('Parche gris', 'crema', PARCHE, 0.4), ...incision('Remeras', 'ocre', 0.3, [[[2, 8], [6.4, 10.6], [11.6, 12.6]], [[0.4, 6.8], [4.4, 10], [8.8, 12.2]]]),
-    ...incision('Raya de la cresta', null, 0.4, [ARCO, ...BARBAS]), ...pasta('Pico', 'amarillo', [PICO]),
-    ...pasta('Ojo', 'crema', [disco(-8.6, 0.6, 1.3, 14)], 0.4), ...pasta('Pupila', 'negro', [disco(-8.6, 0.6, 0.62, 10)], 0),
-    ...mellas(33, 110, LETRERO), ...letras('MACHU PICCHU', 0, -21.6, 4, 'guinda'),
-    ...pie('Gallito de las rocas', MADERA, { esquina: 'abajo-izquierda', corre: 6.7 }),
+  make: () => ({ bg: bg({ a: PASTA.crema }), layers: [
+    ...campo(14, [-22.6, -22, 22.6, 11.6], libre, ['amarillo', 'ocre', 'turquesa', 'guinda'], 40, 0.6),
+    ...achica([
+      ...incision('Rama, filo', null, 2, [RAMA]), ...incision('Ramitas', null, 1, RAMITAS), ...incision('Rama', 'ocre', 1.2, [RAMA]),
+      ...pasta('Hojas, un lado', 'turquesa', HOJAS.map((h) => h.mitades[0])), ...pasta('Hojas, otro lado', 'verde', HOJAS.map((h) => h.mitades[1])),
+      ...pasta('Cola', 'negro', COLA), ...incision('Patas, filo', null, 1.3, PATAS), ...incision('Patas', 'amarillo', 0.75, PATAS),
+      ...pasta('Filo del cuerpo', 'rojo', [CUERPO, CABEZA], 0.9), ...pasta('Cuerpo', 'rojo', [CUERPO, CABEZA], 0), ...incision('Plumas', null, 0.36, PLUMAS), ...pasta('Ala', 'negro', [ALA], 0.5), ...pasta('Parche gris', 'crema', PARCHE, 0.4), ...incision('Remeras', 'ocre', 0.3, [[[2, 8], [6.4, 10.6], [11.6, 12.6]], [[0.4, 6.8], [4.4, 10], [8.8, 12.2]]]),
+      ...incision('Raya de la cresta', null, 0.4, [ARCO, ...BARBAS]), ...pasta('Pico', 'amarillo', [PICO]),
+      ...pasta('Ojo', 'crema', [disco(-8.6, 0.6, 1.3, 14)], 0.4), ...pasta('Pupila', 'negro', [disco(-8.6, 0.6, 0.62, 10)], 0),
+    ], K, 0, DY),
+    ...mellas(33, 70), ...union(),
+    ...pie('Gallito de las rocas', MADERA, { esquina: 'arriba-derecha', corre: -3 }),
   ] }) } satisfies Template;

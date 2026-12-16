@@ -8,7 +8,11 @@
 //  4. cada material trae varios tonos, porque cada valva es distinta: mullu rojo, naranja y coral; mullu violeta; nácar; Anadara negra y
 //     parda; piedra verde azul;
 //  5. las sartas de cuentas (disco con su agujero) separan el nombre, que va también en plaquitas.
-import { azar, contorno, type Nodo, type Pt } from './_dibujo';
+import type { Layer, ShapeLayer } from '../../../botones/model';
+import { bg, drawing, type Made } from '../../../botones/templates/kit';
+import { conTitulo, FRANJA, NOMBRE, TITULO } from '../../rotulo';
+import { azar, capa, contorno, n, trazo, type Nodo, type Pt } from './_dibujo';
+import { alrededor, contornoFoto, foto, frase, type Pieza } from './_marco';
 import { dentro, enCapas, type Puesta } from './_negativo';
 
 export const RESINA = '#1c1315';
@@ -61,17 +65,20 @@ export const enPedazos = (x0: number, y0: number, x1: number, y1: number, paso: 
 /** Distancia de un punto a un contorno. */
 const lejos = ([x, y]: Pt, f: readonly Pt[]) => Math.min(...f.map(([ax, ay], i) => { const [bx, by] = f[(i + 1) % f.length], l = (bx - ax) ** 2 + (by - ay) ** 2 || 1, t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / l)); return Math.hypot(x - ax - (bx - ax) * t, y - ay - (by - ay) * t); }));
 /** Hoja en cuatro plaquitas (o dos): la junta del medio es el nervio. */
-export const enHoja = ([ax, ay]: Pt, [bx, by]: Pt, w: number, partes = 2): Celda[] => { const L = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / L, ny = (bx - ax) / L, g = (t: number) => w * Math.sin(Math.PI * Math.min(1, 0.03 + t * 0.97)) ** 0.8, en = (u: number, t: number): Pt => [ax + (bx - ax) * t + nx * g(t) * u, ay + (by - ay) * t + ny * g(t) * u], q = 4;
+export const enHoja = ([ax, ay]: Pt, [bx, by]: Pt, w: number, partes = 2): Celda[] => { const L = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / L, ny = (bx - ax) / L, g = (t: number) => w * Math.sin(Math.PI * Math.min(1, 0.03 + t * 0.97)) ** 0.8, en = (u: number, t: number): Pt => [ax + (bx - ax) * t + nx * g(t) * u, ay + (by - ay) * t + ny * g(t) * u], q = 3;
   return [-1, 1].flatMap((u) => Array.from({ length: partes }, (_, j): Celda => { const a = j / partes, b = (j + 1) / partes, ts = Array.from({ length: q + 1 }, (_, i) => a + ((b - a) * i) / q); return { f: [en(0, a), en(0, b), ...ts.reverse().map((t) => en(u, t))], u, v: (a + b) / 2, i: u, j }; })); };
 export const siluetaHoja = (a: Pt, b: Pt, w: number): Pt[] => { const c = enHoja(a, b, w, 1); return [...c[0].f.slice(2), ...c[1].f.slice(2).reverse()]; };
 
 /** Contorno corrido `d` mm. */
 export const orilla = (f: readonly Pt[], d: number): Pt[] => desgasta(f.filter((p, i) => { const z = f[(i + f.length - 1) % f.length]; return Math.hypot(p[0] - z[0], p[1] - z[1]) > 0.05; }), -d);
 
-/** `k` encoge el dibujo hacia el piso `y0`, para abrirle aire a la esquina del texto; `libre()` vuelve a la medida real. */
-export const mosaico = (semilla: number, k = 1, y0 = 14, junta = 0.2) => {
-  const r = azar(semilla), ps: Puesta[] = [], pon = (f: readonly Pt[], color: string, name: string) => ps.push({ m: [k === 1 ? f : f.map(([x, y]): Pt => [x * k, (y - y0) * k + y0])], color, name, orden }); let nivel = '', orden = 0;
+/** `k` encoge el dibujo hacia su piso `y0`, que queda a la altura `piso`, y `dx` lo corre: así deja libres el zócalo y las conchas de unión.
+ *  `mide` lleva una silueta a su medida final, y entre `libre()` y `encaja()` se pega en esa medida: es para el fondo, que rodea las figuras. */
+export const mosaico = (semilla: number, k = 1, y0 = 0, piso = y0, dx = 0, junta = 0.2) => {
+  const mide = (f: readonly Pt[]) => f.map(([x, y]): Pt => [x * k + dx, (y - y0) * k + piso]); let suelto = false;
+  const r = azar(semilla), ps: Puesta[] = [], pon = (f: readonly Pt[], color: string, name: string) => ps.push({ m: [suelto ? f : mide(f)], color, name, orden }); let nivel = '', orden = 0;
   const m = {
+    mide, libre: () => { suelto = true; return m; }, encaja: () => { suelto = false; return m; },
     /** Empieza una capa de plaquitas encima de lo anterior. */
     nivel: (name: string) => { nivel = name; orden++; return m; },
     /** Cama de resina: la silueta, crecida `d` mm. */
@@ -81,24 +88,18 @@ export const mosaico = (semilla: number, k = 1, y0 = 14, junta = 0.2) => {
       const j = (o.junta ?? junta) / 2;
       for (const c of cs) { const t = typeof tonos === 'function' ? tonos(c, () => r()) : tonos, z = r(); if (!t) continue; let f = desgasta(c.f, j); if (!sirve(f, c.f)) continue;
         if (o.figura) { f = corta(o.figura, f); if (f.length < 3 || Math.abs(area(f)) < 0.16) continue; }
-        if (f.every(([x, y]) => Math.abs(x) > 28 / k || Math.abs((y - y0) * k + y0) > 28) || o.tapa?.some((s) => f.every((p) => dentro(p, s)))) continue;
+        // lo que cae en el sangrado de más, o debajo del zócalo, no se pega
+        if ((suelto ? f : mide(f)).every(([x, y]) => Math.abs(x) > 28 || y < -28 || y > 12.5) || o.tapa?.some((s) => f.every((p) => dentro(p, s)))) continue;
         const color = t[z < 0.55 ? 0 : z < 0.82 || cs.length < 70 ? 1 % t.length : 2 % t.length]; pon(f, color, `${nivel}, ${material(color)}`); }
       return m; },
     /** Piezas sueltas, ya con su forma. */
     suelta: (fs: readonly (readonly Pt[])[], tonos: Tonos) => { fs.forEach((f, i) => pon(f, tonos[i % tonos.length], `${nivel}, ${material(tonos[i % tonos.length])}`)); return m; },
     /** Lo que quedó entero debajo de una cama de resina no se guarda. */
-    libre: () => { k = 1; return m; },
     capas: () => { const camas = ps.filter((p) => p.color === RESINA), tapada = (p: Puesta) => { const f = p.m[0], c = centro(f), e = camas.filter((k) => k.orden > p.orden); const m = f.flatMap((a, i): Pt[] => { const b = f[(i + 1) % f.length]; return [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]]; }); return [c, ...m, ...[0.3, 0.6, 0.85].flatMap((t) => m.map(([x, y]): Pt => [c[0] + (x - c[0]) * t, c[1] + (y - c[1]) * t]))].every((q) => e.some((k) => dentro(q, k.m[0]))); }; return enCapas(ps.filter((p) => !tapada(p)), 0.035); },
   };
   return m;
 };
 const material = (c: string) => Object.entries(VALVA).find(([, v]) => v.includes(c))?.[0] ?? 'pieza';
-
-/** Sarta de cuentas: disco con su agujero, unas rojas, otras blancas, violetas o negras, como las de Cabeza de Vaca. */
-export const rotulo = (m: ReturnType<typeof mosaico>, cuentas: readonly Tonos[]) => { m.libre().cama('Franja', [[[-30, 15.6], [30, 15.6], [30, 30], [-30, 30]]], 0); sarta(m, 16.4, cuentas); nombre(m, 20.7, VALVA.nacar); };
-const sarta = (m: ReturnType<typeof mosaico>, y: number, de: readonly Tonos[], r = 0.95, x0 = -27) => { const k = Math.ceil((-2 * x0) / (r * 2.16)); const xs = Array.from({ length: k + 1 }, (_, i) => x0 + i * r * 2.16);
-  m.nivel('Cuentas'); de.forEach((t, j) => m.suelta(xs.filter((_, i) => i % de.length === j).map((x) => disco(x, y, r * 0.94, r * (j % 2 ? 1 : 0.92), 9)), [t[0]]));
-  m.cama('Cuentas, agujero', xs.map((x) => disco(x, y, r * 0.32, r * 0.32, 5)), 0); };
 
 // ---- el nombre: cada letra, armada con plaquitas cortadas para ella
 const LETRA: Record<string, { w: number; p: Pt[][] }> = {
@@ -109,6 +110,57 @@ const LETRA: Record<string, { w: number; p: Pt[][] }> = {
   E: { w: 0.68, p: [[[-0.34, -0.5], [-0.12, -0.5], [-0.12, -0.03], [-0.34, 0.02]], [[-0.34, 0.05], [-0.12, 0], [-0.12, 0.5], [-0.34, 0.5]], [[-0.09, -0.5], [0.34, -0.5], [0.32, -0.28], [-0.09, -0.29]], [[-0.09, -0.11], [0.26, -0.11], [0.27, 0.1], [-0.09, 0.1]], [[-0.09, 0.29], [0.33, 0.28], [0.34, 0.5], [-0.09, 0.5]]] },
   S: { w: 0.72, p: [[[0.14, -0.5], [0.34, -0.4], [0.25, -0.2], [0.1, -0.29]], [[-0.1, -0.5], [0.11, -0.5], [0.07, -0.3], [-0.04, -0.29]], [[-0.13, -0.49], [-0.07, -0.28], [-0.1, -0.2], [-0.2, -0.04], [-0.35, -0.15], [-0.35, -0.34]], [[-0.07, -0.19], [0.2, -0.07], [0.11, 0.12], [-0.17, -0.02]], [[0.23, -0.06], [0.36, 0.08], [0.36, 0.32], [0.17, 0.48], [0.1, 0.29], [0.14, 0.14]], [[-0.1, 0.29], [0.07, 0.3], [0.14, 0.5], [-0.12, 0.5]], [[-0.36, 0.36], [-0.25, 0.18], [-0.13, 0.28], [-0.15, 0.5]]] },
 };
-const nombre = (m: ReturnType<typeof mosaico>, y: number, tonos: Tonos, o: { alto?: number; aire?: number } = {}) => { const { alto = 5, aire = 0.2 } = o, cs = [...'TUMBES'], total = cs.reduce((s, c) => s + LETRA[c].w, 0) + aire * 5; let x = -total / 2; const todas: Pt[][] = [];
-  for (const c of cs) { const l = LETRA[c], cx = x + l.w / 2; x += l.w + aire; todas.push(...l.p.map((f) => f.map(([a, b]): Pt => [(cx + a) * alto, y + b * alto]))); }
-  m.nivel('Tumbes').suelta(todas, [tonos[0], tonos[1], tonos[0], tonos[2], tonos[0]]); };
+const palabra = (t: string, y: number, alto: number, aire = 0.2): Pt[][] => { const cs = [...t]; let x = -(cs.reduce((s, c) => s + LETRA[c].w, 0) + aire * (cs.length - 1)) / 2;
+  return cs.flatMap((c) => { const l = LETRA[c], cx = x + l.w / 2; x += l.w + aire; return l.p.map((f) => f.map(([a, b]): Pt => [(cx + a) * alto, y + b * alto])); }); };
+
+// ---- lo que encaja
+/** Van capa por capa, para que cada una conserve su nombre. */
+const suelta = (name: string, color: string, fs: readonly (readonly Pt[])[]): Layer[] => enCapas([{ m: fs, color, name, orden: 1 }]);
+const conFilo = (name: string, fill: string, color: string, w: number, ...d: string[]): Layer => drawing(d.join(''), [56, 56], { name, fill, stroke: w, strokeColor: color } as Partial<ShapeLayer>);
+const linea = (f: readonly Pt[]) => `M${f.map(([x, y]) => `${n(x)} ${n(y)}`).join('L')}`;
+/** Cuenta, o su agujero: un punto del ancho de la línea. */
+const cuenta = (x: number, y: number) => `M${n(x)} ${n(y)}h.01`;
+const LADOS = [-25, 25], Y = 3.2, corre = (f: readonly Pt[], x: number, y: number) => f.map(([a, b]): Pt => [a + x, b + y]);
+
+// una valva de mullu vista de frente, con una espina en cada costilla
+const COSTILLAS = 9, valva = (u: number, v: number): Pt => { const t = (u * 154 * Math.PI) / 180; return [Math.sin(t) * 4.5 * v, -4.5 + (4.5 + 0.5 + Math.cos(t) * 4.6) * v]; };
+/** El filo de una costilla: se redondea y termina en su espina. */
+const filo = (a: number, w: number): Pt[] => [valva(a + w, 1), valva(a + w * 0.78, 1.055), valva(a + w / 2, 1.14), valva(a + w * 0.22, 1.055), valva(a, 1)];
+const VALVAS = Array.from({ length: COSTILLAS }, (_, i) => { const w = 2 / COSTILLAS, a = -1 + i * w, q = i % 2 ? 0.035 : -0.035;
+  return [[0.2, 0.46 + q], [0.46 + q, 0.73 - q], [0.73 - q, 1]].map(([v, h], j): Pt[] => [valva(a, v), valva(a + w, v), ...(j > 1 ? filo(a, w) : [valva(a + w, h), valva(a, h)])]); });
+const OREJA: Pt[] = [[-2.1, -5.5], [2.1, -5.5], [1.5, -4.35], [0.5, -3.95], [-0.5, -3.95], [-1.5, -4.35]];
+const CONCHA = [...Array.from({ length: COSTILLAS }, (_, i): Pt[] => filo(-1 + (2 * i) / COSTILLAS, 2 / COSTILLAS).reverse().slice(0, 4)).flat(), valva(1, 1), [2.1, -4.6], [2.1, -5.5], [-2.1, -5.5], [-2.1, -4.6]] as Pt[];
+const SARTA = `h9a2.6 2.6 0 0 1 0 5.2h-9a2.6 2.6 0 0 1 0-5.2z`;
+/** Lo que ocupan los motivos de unión: el fondo de cada pieza los rodea, como a cualquier otra figura. */
+export const UNION: readonly (readonly Pt[])[] = [...LADOS.map((x) => corre(orilla(CONCHA, 0.8), x, Y)), [[-7.4, -29], [7.4, -29], [7.4, -23.4], [5.6, -22], [-5.6, -22], [-7.4, -23.4]]];
+/** ¿Toca un motivo de unión? Ahí no va nácar, que se confunde con su filo. */
+export const juntoAUnion = ({ u, v }: Celda) => v < -19 ? Math.abs(u) < 9.5 : Math.abs(u) > 16.5 && v > -6;
+
+/** Lo que se repite igual en las piezas de Tumbes para que encajen en cuadrícula: en cada costado, media valva de mullu con sus espinas, en su
+ *  propia cama de resina; arriba y abajo, media sarta de cuentas largas y un disco; abajo, el zócalo de resina con la fila de cuentas (una cada
+ *  2 mm, y los colores se repiten cada 10) y el nombre en plaquitas. */
+export const union = (): Layer[] => {
+  const en = (fs: readonly (readonly Pt[])[]) => LADOS.flatMap((x) => fs.map((f) => corre(f, x, Y))), hilo = (de: readonly number[]) => Array.from({ length: 6 }, (_, i) => de.map((k) => cuenta(-29 + i * 10 + k * 2, 14))).flat(), letras = palabra('TUMBES', 18.85, 4.6);
+  const pico = (s: 1 | -1) => Array.from({ length: 13 }, (_, i): Pt[] => { const x = -30 + i * 5 + (s > 0 ? 0 : 2.5), a = 18.9 + s * 2.6, b = 18.9 - s * 2.5; return [[x - 2.3, a], [x + 2.3, a], [x + 0.15, b], [x - 0.15, b]]; });
+  return [
+    ...[conFilo('Concha de unión, cama', RESINA, VALVA.nacar[0], 0.5, ...en([orilla(CONCHA, 0.55)]).map((f) => `${linea(f)}z`)), ...suelta('Concha de unión, nácar', VALVA.nacar[0], en([OREJA, ...VALVAS.map((c) => desgasta(c[0], 0.1))])), ...suelta('Concha de unión, coral', VALVA.naranja[1], en(VALVAS.map((c) => desgasta(c[1], 0.1)))), ...suelta('Concha de unión, mullu', VALVA.rojo[0], en(VALVAS.map((c) => desgasta(c[2], 0.1))))],
+    capa('Zócalo', RESINA, 'M-29 12.4H29V29H-29z'), trazo('Zócalo, cuentas de nácar', VALVA.nacar[0], 1.85, ...hilo([0, 2, 4])), trazo('Zócalo, cuentas de mullu', VALVA.naranja[0], 1.85, ...hilo([1])), trazo('Zócalo, cuentas verdes', VALVA.agua[0], 1.85, ...hilo([3])), trazo('Zócalo, agujeros', RESINA, 0.6, ...hilo([0, 1, 2, 3, 4])),
+    conFilo('Sarta de unión, cama', RESINA, VALVA.nacar[0], 0.45, ...LADOS.map((y) => `M-4.5 ${n(y - 2.6)}${SARTA}`)), trazo('Sarta de unión, cuentas largas', VALVA.agua[0], 2.7, ...LADOS.flatMap((y) => [-1, 1].map((s) => `M${s * 3.7} ${y}H${s * 5}`))), trazo('Sarta de unión, disco', VALVA.rojo[0], 3.7, ...LADOS.map((y) => cuenta(0, y))), trazo('Sarta de unión, agujero', RESINA, 1.1, ...LADOS.map((y) => cuenta(0, y))),
+    ...suelta(NOMBRE, VALVA.nacar[0], letras.filter((_, i) => i % 3 !== 1)), ...suelta(`${NOMBRE}, otro tono`, VALVA.nacar[2], letras.filter((_, i) => i % 3 === 1)),
+    // en su lugar, dientes encontrados, una plaquita cada uno
+    ...[...suelta(FRANJA, VALVA.rojo[0], pico(1)), ...suelta(`${FRANJA}, verde`, VALVA.agua[0], pico(-1))].map((l) => ({ ...l, hidden: true })),
+  ];
+};
+/** La foto con marco: una hilera de plaquitas de mullu cortadas a mano, ninguna igual a la de al lado. */
+export const conFoto = (p: Pieza): Made => {
+  const r = azar(9), sitios = alrededor(p, 2.7), j = () => r(-0.12, 0.12), tonos = [VALVA.rojo[0], VALVA.naranja[0], VALVA.coral[0], VALVA.rojo[1], VALVA.nacar[2]];
+  const placas = sitios.map(({ x, y, g, esquina }, i) => { const [a, b] = esquina || g === 90 ? [1.4, esquina ? 1.4 : 1.12] : [1.12, 1.4], cx = esquina ? Math.sign(x) * (Math.abs(x) + 0.5) : x, cy = esquina ? y - 0.5 : y; return { t: (i * 2 + (i % 3)) % 5, f: [[cx - a + j(), cy - b + j()], [cx + a + j(), cy - b + j()], [cx + a + j(), cy + b + j()], [cx - a + j(), cy + b + j()]] as Pt[], esquina: !!esquina, x, y }; });
+  const libres = placas.filter((a) => a.esquina || !placas.some((b) => b.esquina && Math.abs(a.x - b.x) < 2.1 && Math.abs(a.y - b.y) < 2.1));
+  return { bg: bg({ a: RESINA }), layers: [...tonos.flatMap((c, t) => suelta(`Marco, ${['mullu', 'naranja', 'coral', 'mullu oscuro', 'nácar'][t]}`, c, libres.filter((q) => q.t === t).map((q) => q.f))), ...union(), trazo('Marco, filo', VALVA.nacar[0], 0.6, ...contornoFoto(p, 0.3).map(linea)), foto(p), ...frase(p, VALVA.nacar[0], RESINA)] };
+};
+/** Solo el título: las letras grandes, un renglón de nácar y otro de coral, sobre un campo de Anadara negra. */
+export const titulo = (): Made => {
+  const m = mosaico(61), a = palabra('TUM', -11.4, 11.4, 0.17), b = palabra('BES', 2.7, 12.2, 0.2);
+  m.nivel('Fondo').pega(enPedazos(-26, -26, 26, 12.4, 3.1, 12, UNION), (_, z) => z() < 0.75 ? VALVA.concha : VALVA.negra, { tapa: UNION }).cama('Cama de las letras', [...a, ...b], 0.55);
+  return { bg: bg({ a: RESINA }), layers: [...m.capas(), ...suelta(TITULO, VALVA.nacar[0], a), ...suelta(`${TITULO}, segundo renglón`, VALVA.coral[0], b), ...conTitulo(union())] };
+};

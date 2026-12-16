@@ -3,7 +3,7 @@
 // El cuerpo es un rollo de barro: el lomo lo ennegrece el humo y la panza es lo que se tapó con arcilla.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { pie } from './_pie';
-import { aro, BARRO as B, bola, crece, hilo, llena, lunar, nombre, pieza, rollo, type Masa } from './_negativo';
+import { aro, BARRO as B, bola, crece, hilo, llena, lunar, pieza, rollo, union, type Masa } from './_negativo';
 import type { Nodo, Pt } from './_dibujo';
 
 const pasos = (a: number, b: number, k: number) => Array.from({ length: k + 1 }, (_, i) => a + ((b - a) * i) / k);
@@ -11,7 +11,7 @@ const ola = (y: number, alto: number, largo: number, fase: number): Pt[] => paso
 
 export default { order: 11, id: 'lug-piura-ballena', name: 'Piura, la ballena jorobada', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
-    const p = pieza(0.96, 14), c = rollo([[9.8, 20, 9.4], [9.4, 12, 9.2], [7.6, 4, 9.2], [4, -3.4, 8.9], [-1.6, -9.8, 7.9], [-8.2, -14.4, 5.9], [-13.6, -17, 3.5], [-15.6, -17.8, 2.2]], 0.3), en = c.en;
+    const p = pieza(0.86, 14, 11), c = rollo([[9.8, 20, 9.4], [9.4, 12, 9.2], [7.6, 4, 9.2], [4, -3.4, 8.9], [-1.6, -9.8, 7.9], [-8.2, -14.4, 5.9], [-13.6, -17, 3.5], [-15.6, -17.8, 2.2]], 0.3), en = c.en;
     // el agua que levantó: lunares que siguen el lomo, cada vez más chicos
     p.echa('Gotas en el aire', B.siena, [1.36, 1.72, 2.1].flatMap((d, j) => pasos(0.2, 0.93, 15 - j * 2).map((v) => { const a = en(0, v), b = en(1, v), r = 0.62 - j * 0.13 - v * 0.14, q: Pt = [a[0] + (b[0] - a[0]) * d, a[1] + (b[1] - a[1]) * d]; return bola(q[0], q[1], r, r, 9); }).filter((m) => m[0][0][1] > -22 && m[0][0][0] > -9)));
     // aleta de atrás, por el lomo
@@ -38,10 +38,9 @@ export default { order: 11, id: 'lug-piura-ballena', name: 'Piura, la ballena jo
     // fila de lunares del lomo
     const lomo = pasos(0.175, 0.59, 5).map((v, i) => ({ v, d: 0.036 - i * 0.0012 }));
     p.reserva('Lunares del lomo', B.arena, lomo.map(({ v, d }) => lunar(en, 0.6, v, 0.2, d, 20)), 0.24).echa('Aros del lomo', B.siena, lomo.flatMap(({ v, d }) => [aro(en, 0.6, v, 0.115, d * 0.58, 0.36, 14), lunar(en, 0.6, v, 0.026, d * 0.14, 8)]));
-    // mar
+    // el mar
     const capaOla = (y: number, a: number, l: number, f: number): Masa => [[...ola(y, a, l, f), [32, 30], [-32, 30]]];
     p.reserva('Espuma', B.crema, [capaOla(13.6, 1.5, 4.6, 0), ...[[-1.2, 11.8, 1.9], [1.4, 12, 1.8], [17, 11.8, 1.9], [19.6, 13, 1.7], [-4, 12.4, 1.3]].map(([x, y, r]) => bola(x, y, r, r, 18))], 0.3);
-    p.echa('Ola', B.ocre, [capaOla(14.9, 1.2, 4.6, 2.3)]).echa('Mar', B.humo, [capaOla(16, 1.2, 4.6, 0)]);
-    nombre(p, 20.2);
-    return { bg: bg({ a: B.terracota }), layers: [...p.capas(), ...pie('Ballena jorobada', B.crema)] };
+    p.echa('Ola', B.ocre, [capaOla(14.9, 1.2, 4.6, 2.3)]);
+    return { bg: bg({ a: B.terracota }), layers: [...p.capas(), ...union(), ...pie('Ballena jorobada', B.crema)] };
   } } satisfies Template;

@@ -95,6 +95,9 @@ function setStage(shelf: HTMLElement, shown: HTMLElement[]): HTMLElement[] {
     open.href = star.dataset.more ?? $('a', star).getAttribute('href')!;
     open.textContent = star.dataset.more ? `Agregar ${star.dataset.add!.toLowerCase()}` : star.dataset.add && star.dataset.whole === undefined ? 'Empezar la colección' : `Abrir las ${star.dataset.size} piezas`;
   }
+  const other = star && $<HTMLAnchorElement>('.conjunto-otra', star), link = $<HTMLAnchorElement>('[data-stage-other]');
+  link.hidden = !other;
+  if (other) { link.href = other.getAttribute('href')!; link.textContent = other.textContent; link.ariaLabel = other.ariaLabel; }
   const turn = ++painting, pieces = $('[data-stage-pieces]');
   pieces.replaceChildren();
   void Promise.all(cast.flatMap((li) => {

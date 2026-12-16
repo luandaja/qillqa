@@ -6,20 +6,26 @@
 //  3. el muro tiene hiladas y juntas, y dos tonos según a dónde mira (la luz viene de arriba a la izquierda);
 //  4. cada andén remata en un canto claro; el piso lleva el color de lo que se siembra o el de la figura;
 //  5. no hay línea de contorno ni bisel: el bulto lo dan el muro, el canto y la sombra en el suelo.
+import type { Layer } from '../../../botones/model';
+import { bg, type Made } from '../../../botones/templates/kit';
+import { conTitulo, FRANJA, NOMBRE, TITULO } from '../../rotulo';
 import { pasos } from './_bordado';
+import { contornoFoto, foto, frase, type Pieza } from './_marco';
 import { pliegos } from './_pliegos';
-import { azar, contorno, type Nodo, type Pt } from './_dibujo';
+import { contorno, type Nodo, type Pt } from './_dibujo';
 
 export type Muro = readonly [cara: string, sombra: string, junta: string];
 export const PIEDRA: Muro = ['#9f917a', '#6d6153', '#50463c'], BARRO: Muro = ['#95482b', '#6b2f1e', '#4b1f15'], PIZARRA: Muro = ['#5f6b74', '#3f474f', '#2c3238'], MONTE: Muro = ['#4b612d', '#344722', '#243218'], MIGA: Muro = ['#b98228', '#8a5b1a', '#633f12'];
-export const CIMIENTO = '#b8ac95';
+const CIMIENTO = '#b8ac95';
+/** Los dos suelos de los dibujos, con el color de sus surcos. */
+export const SUELO = { teja: ['#a9502f', '#8a3d25'], ichu: ['#dcae4a', '#b98a34'] } as const;
 export const CANTO = '#f0e7d2', AGUA = ['#1b5f6e', '#2e9fb0', '#a7e3df'] as const;
 export const PISO = { pasto: '#8aa548', tierno: '#b3c45c', monte: '#5d7c3c', ichu: '#dcae4a', roca: '#cabda4', teja: '#cc6238', ceniza: '#8f9ba2', humo: '#a9b3b6' } as const;
 
 const area = (f: readonly Pt[]) => f.reduce((s, [x, y], i) => { const [u, v] = f[(i + 1) % f.length]; return s + x * v - u * y; }, 0);
 export const giro = (f: readonly Pt[]): Pt[] => area(f) < 0 ? [...f].reverse() : [...f];
 export const terreno = (pts: readonly Nodo[], fino = 4): Pt[] => giro(contorno(pts, false, fino));
-export const losa = (x: number, y: number, u: number, v: number): Pt[] => [[x, y], [u, y], [u, v], [x, v]];
+const losa = (x: number, y: number, u: number, v: number): Pt[] => [[x, y], [u, y], [u, v], [x, v]];
 export const ruedo = (x: number, y: number, rx: number, ry = rx * 0.72, k = 26): Pt[] => Array.from({ length: k }, (_, i): Pt => [x + Math.cos((i / k) * 6.2832) * rx, y + Math.sin((i / k) * 6.2832) * ry]);
 /** El andén de arriba: el mismo contorno, `w` más adentro y `sube` más alto. */
 export const sube = (f: readonly Pt[], w: number, h: number): Pt[] => {
@@ -30,6 +36,11 @@ export const sube = (f: readonly Pt[], w: number, h: number): Pt[] => {
 /** Una cinta de terreno: camino largo de ancho parejo, y los surcos que la recorren. */
 export const cinta = (eje: readonly Nodo[], w: number): { f: Pt[]; s: Pt[][] } => { const c = pasos(contorno(eje, true, 6), 0.9), va = (d: number) => c.map(({ x, y, nx, ny }): Pt => [x + nx * d, y + ny * d]); return { f: giro([...va(w), ...va(-w).reverse()]), s: [va(w * 0.36), va(-w * 0.36)] }; };
 export const poner = (pts: readonly Nodo[], x: number, y: number, g = 0, s = 1, espejo = false): Nodo[] => { const a = (g * Math.PI) / 180, c = Math.cos(a) * s, q = Math.sin(a) * s; return pts.map(([u0, v, e]): Nodo => { const u = espejo ? -u0 : u0, X = x + u * c - v * q, Y = y + u * q + v * c; return e ? [X, Y, 1] : [X, Y]; }); };
+
+const LETRA: Record<string, Nodo[][]> = {
+  A: [[[0, 1], [0.06, 0.42], [0.4, 0], [0.74, 0.42], [0.8, 1]], [[0.05, 0.62], [0.75, 0.62]]], B: [[[0, 0], [0, 1], [0.56, 1], [0.76, 0.84], [0.76, 0.62], [0.56, 0.48], [0.7, 0.34], [0.7, 0.14], [0.52, 0], [0, 0]], [[0, 0.48], [0.56, 0.48]]],
+  N: [[[0, 1], [0, 0], [0.76, 1], [0.76, 0]]], C: [[[0.76, 0.14], [0.56, 0], [0.2, 0], [0, 0.2], [0, 0.8], [0.2, 1], [0.56, 1], [0.76, 0.86]]], Y: [[[0, 0], [0.38, 0.5], [0.76, 0]], [[0.38, 0.5], [0.38, 1]]],
+};
 
 export const maqueta = () => {
   const P = pliegos(), acolchado = P.masa, hebras = P.raya;
@@ -53,8 +64,8 @@ export const maqueta = () => {
     },
     /** `paso: 0` deja el muro liso; `junta: false` solo le quita las juntas. Canal labrado: labio claro abajo, hondura arriba y agua al fondo. */
     canal: (n: string, ls: readonly (readonly Nodo[])[], w = 0.9, labio: string = CANTO, fino = 5) => {
-      const c = ls.map((l) => contorno(l, true, fino)), va = (d: number, e = d): Pt[][] => c.map((l) => l.map(([x, y]): Pt => [x + d, y + e]));
-      hebras(`${n}, labio`, labio, w + 0.3, va(0.2, 0.3)); hebras(`${n}, hondura`, '#17414c', w + 0.22, va(0)); hebras(`${n}, agua`, AGUA[1], w * 0.6, va(0.18, 0.26));
+      const q = Math.max(1, w / 1.3), c = ls.map((l) => contorno(l, true, fino)), va = (d: number, e = d): Pt[][] => c.map((l) => l.map(([x, y]): Pt => [x + d, y + e]));
+      hebras(`${n}, labio`, labio, w + 0.3, va(0.2 * q, 0.3 * q)); hebras(`${n}, hondura`, '#17414c', w + 0.22, va(0)); hebras(`${n}, agua`, AGUA[1], w * 0.6, va(0.18 * q, 0.26 * q));
       return m;
     },
     /** Lo sembrado: matitas en fila que siguen el borde del andén, `w` adentro. `donde` deja libre lo que tapa otra figura. */
@@ -80,11 +91,40 @@ export const maqueta = () => {
       const t = (f: readonly Pt[]) => cs.map(([x, y, s]) => f.map(([a, b]): Pt => [x + a * s, y + b * s]));
       acolchado('Casas, costado', PIEDRA[1], t([[0.9, -1.5], [3, -2.3], [3, -0.7], [0.9, 0]])); acolchado('Casas, frente', CIMIENTO, t([[-1.1, -1.5], [-0.1, -2.9], [0.9, -1.5], [0.9, 0], [-1.1, 0]])); acolchado('Casas, techo', PISO.ichu, t([[-0.1, -3.1], [2.1, -3.8], [3.3, -2.3], [1.1, -1.4]])); acolchado('Casas, vano', PIEDRA[2], t([[-0.35, -1.2], [0.2, -1.2], [0.35, 0], [-0.5, 0]])); return m;
     },
-    /** El suelo: lomos bajos de la misma roca y hoyitos labrados. */
-    suelo: (claro: string, oscuro: string, semilla: number, k = 30) => { const r = azar(semilla), q: Pt[][] = []; for (let i = 0; i < 7; i++) { const x = r(-26, 26), y = r(-26, 26), s = r(3, 7); q.push(contorno(Array.from({ length: 8 }, (_, j): Nodo => [x + Math.cos(j * 0.785) * s * r(0.7, 1.5), y + Math.sin(j * 0.785) * s * r(0.35, 0.7)]), false, 3)); } acolchado('Suelo, vetas', claro, q); const p: Pt[][] = []; for (let i = 0; i < k; i++) { const x = r(-26, 26), y = r(-26, 26), s = r(0.15, 0.4); p.push([[x - s, y], [x, y - s * 0.7], [x + s, y], [x, y + s * 0.7]]); } acolchado('Suelo, picado', oscuro, p); return m; },
-    /** El nombre: cada letra es un canal con agua. */
-    nombre: (y: number, alto = 5, labio: string = CANTO) => { const L: Record<string, Nodo[][]> = { A: [[[0, 1, 1], [0.06, 0.42, 1], [0.4, 0, 1], [0.74, 0.42, 1], [0.8, 1, 1]], [[0.05, 0.62, 1], [0.75, 0.62, 1]]], B: [[[0, 0, 1], [0, 1, 1], [0.56, 1, 1], [0.76, 0.84, 1], [0.76, 0.62, 1], [0.56, 0.48, 1], [0.7, 0.34, 1], [0.7, 0.14, 1], [0.52, 0, 1], [0, 0, 1]], [[0, 0.48, 1], [0.56, 0.48, 1]]], N: [[[0, 1, 1], [0, 0, 1], [0.76, 1, 1], [0.76, 0, 1]]], C: [[[0.76, 0.14, 1], [0.56, 0, 1], [0.2, 0, 1], [0, 0.2, 1], [0, 0.8, 1], [0.2, 1, 1], [0.56, 1, 1], [0.76, 0.86, 1]]], Y: [[[0, 0, 1], [0.38, 0.5, 1], [0.76, 0, 1]], [[0.38, 0.5, 1], [0.38, 1, 1]]] };
-      const a = alto * 0.9, paso = a * 0.8 + 1.75, x0 = -(6 * paso + a * 0.8) / 2; return m.canal('Abancay', [...'ABANCAY'].flatMap((c, i) => L[c].map((t) => t.map(([u, v]): Nodo => [x0 + i * paso + u * a, y + v * alto, 1]))), 1.1, labio, 1); },
+    /** Letras que son canales con agua, centradas; `a` es el ancho de una, `aire` lo que hay de una a otra y `w` el del canal. */
+    letras: (n: string, t: string, y: number, alto: number, a: number, aire: number, w: number) => { const ancho = (c: string) => Math.max(...LETRA[c].flat().map((p) => p[0])) * a; let x = -[...t].reduce((q, c) => q + ancho(c) + aire, -aire) / 2;
+      return m.canal(n, [...t].flatMap((c) => { const x0 = x; x += ancho(c) + aire; return LETRA[c].map((l) => l.map(([u, v]): Nodo => [x0 + u * a, y + v * alto, 1])); }), w, CANTO, 1); },
+    /** Surcos del suelo: siguen la ladera, a los lados del dibujo y lejos del rótulo y de las uniones. */
+    surcos: (color: string, ls: readonly (readonly Nodo[])[]) => m.mata('Surcos', color, ls.map((l) => contorno(l, true, 6))),
   };
   return m;
+};
+
+/** Lo que se repite igual en las piezas de Abancay para que encajen en cuadrícula. El agua las une: en cada costado, medio cerrito de andenes con
+ *  su poza, que desagua por un canal en el acueducto del zócalo, y el acueducto sigue de una pieza a la otra; arriba y abajo, media poza. */
+export const union = (): Layer[] => {
+  const lados = [-25, 25], m = maqueta(), t = maqueta(), b = maqueta();
+  m.anden('Andén de unión', lados.map((x) => ruedo(x, 5.2, 5.4, 4.5, 32)), { piso: PISO.pasto, h: 1.6, junta: false }).anden('Segundo andén de unión', lados.map((x) => ruedo(x, 4, 3.7, 2.9, 28)), { piso: PISO.tierno, h: 1.3, paso: 0 });
+  m.masa('Zócalo', CIMIENTO, [losa(-29, 12.4, 29, 29)]).anden('Zócalo, acueducto', [losa(-30, 12.4, 30, 14.7)], { piso: PISO.roca, h: 1.1, paso: 2.5, filo: 0.5 });
+  m.canal('Zócalo, canal', [[[-30, 13.6], [30, 13.6]], ...lados.map((x): Nodo[] => [[x, 5, 1], [x, 13.6, 1]])], 1.1);
+  m.masa('Poza de unión, piedra', PIEDRA[0], lados.map((y) => ruedo(0, y, 3.4, 2.7))).pozas('Poza de unión', [...lados.map((x) => [x, 3.4, 1.9] as const), ...lados.map((y) => [0, y, 2.2] as const)]);
+  t.letras(NOMBRE, 'ABANCAY', 17, 3.9, 4.5, 1.75, 1);
+  // en su lugar, un canal en zigzag como los labrados en la piedra
+  b.canal(FRANJA, [[-25, -15, -5, 5, 15, 25].flatMap((x): Nodo[] => [[x - 2.5, 20.7, 1], [x - 2.5, 17.7, 1], [x + 2.5, 17.7, 1], [x + 2.5, 20.7, 1]])], 1, CANTO, 1);
+  return [...m.capas(), ...t.capas(), ...b.capas().map((l) => ({ ...l, hidden: true }))];
+};
+/** La foto con marco: un canal que la rodea y baja a los andenes de los lados. */
+export const conFoto = (p: Pieza): Made => {
+  const marco = maqueta(), filo = maqueta(), eje = (k: number) => contornoFoto(p, k).map((l) => l.map(([x, y]): Nodo => [x, y === 12.05 ? 5 : y, 1]));
+  marco.canal('Marco, canal', eje(2.4), 1.2, CANTO, 1);
+  // el canto sigue por debajo de la foto; en la partida de lado, tapa el desagüe del corte
+  const iz = p === 'derecha' ? -29 : -19.95, de = p === 'izquierda' ? 29 : 19.95;
+  filo.raya('Marco, filo', CANTO, 0.8, contornoFoto(p, 0.35)); if (p !== 'arriba') filo.raya('Marco, hondura del canal', '#17414c', 0.5, [[[iz, 13.05], [de, 13.05]]]).masa('Marco, canto de abajo', CANTO, [losa(iz, 11.95, de, 12.9)]);
+  return { bg: bg({ a: CIMIENTO }), layers: [...marco.capas(), ...union(), ...filo.capas(), foto(p), ...frase(p, '#17414c', CIMIENTO)] };
+};
+/** Solo el título: la ciudad en dos renglones de canales anchos. */
+export const titulo = (): Made => {
+  const m = maqueta();
+  m.letras(TITULO, 'ABAN', -17, 11, 8, 3.2, 2.3).letras(`${TITULO}, segundo renglón`, 'CAY', -1.2, 11, 10.6, 4, 2.3);
+  return { bg: bg({ a: SUELO.teja[0] }), layers: [...m.capas().map((l) => l.name === `${TITULO}, agua` ? { ...l, name: TITULO } : l), ...conTitulo(union())] };
 };

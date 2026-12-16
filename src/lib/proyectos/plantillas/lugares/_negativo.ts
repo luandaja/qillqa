@@ -8,9 +8,11 @@
 //  4. colores: humo, tostado, crema, terracota, siena y ocre;
 //  5. motivos vistos en fotos de piezas: lunar grande con aro y punto, red de lunares, flor de ocho puntos, triángulos en fila y ondas.
 import type { Layer, ShapeLayer } from '../../../botones/model';
-import { drawing } from '../../../botones/templates/kit';
+import { bg, drawing, type Made } from '../../../botones/templates/kit';
+import { conTitulo, FRANJA, NOMBRE, TITULO } from '../../rotulo';
 import { CAJA, escribe } from './_azulejo';
-import { contorno, type Nodo, type Pt } from './_dibujo';
+import { capa, contorno, n, trazo as linea, type Nodo, type Pt } from './_dibujo';
+import { alrededor, contornoFoto, foto, frase, type Pieza as Parte } from './_marco';
 
 export const BARRO = { humo: '#1f1512', tostado: '#6b3219', crema: '#f3e5c6', terracota: '#b64f2a', siena: '#86361c', ocre: '#dd9b3d', arena: '#edc589' };
 export type Masa = readonly (readonly Pt[])[];
@@ -89,16 +91,15 @@ export const enCapas = (ps: readonly Puesta[], tol = 0.026): Layer[] => {
     for (const s of escribe(ya.flatMap((i) => ps[i].m), tol)) { if (d.length + s.length > 7800) sale(); d += s; } sale(); });
   return capas; };
 
-/** `k` encoge el dibujo hacia el piso `y0`, para abrirle aire a la esquina del texto; `libre()` vuelve a la medida real. */
-export const pieza = (k = 1, y0 = 14) => { const ps: Puesta[] = [], mide = (m: Masa): Masa => k === 1 ? m : m.map((f) => f.map(([x, y]): Pt => [x * k, (y - y0) * k + y0])); let orden = 0;
+/** `k` encoge el dibujo hacia su piso `y0`, que queda a la altura `piso`, y `dx` lo corre: así deja libres el zócalo y los lunares de unión. */
+export const pieza = (k = 1, y0 = 0, piso = y0, dx = 0) => { const ps: Puesta[] = [], mide = (m: Masa): Masa => m.map((f) => f.map(([x, y]): Pt => [x * k + dx, (y - y0) * k + piso])); let orden = 0;
   const p = { echa: (name: string, color: string, ms: readonly Masa[]) => { orden++; ps.push(...ms.map((m) => ({ m: mide(m), color, name, orden }))); return p; },
     /** Lo que se tapó con arcilla: el filo tostado y, encima, el color que se salvó del humo. */
     reserva: (name: string, color: string, ms: readonly Masa[], filo = 0.3, borde = BARRO.tostado) => p.echa(`${name}, filo`, borde, ms.map((m) => crece(m, filo))).echa(name, color, ms),
-    libre: () => { k = 1; return p; },
-    capas: () => enCapas(ps) };
+    capas: (tol?: number) => enCapas(ps, tol) };
   return p; };
 
-// ---- el nombre: cinco lunares reservados y la letra en humo dentro de cada uno
+// ---- el nombre: un lunar reservado por letra, y la letra en humo adentro
 const LETRA: Record<string, Masa[]> = {
   P: [trazo([[-0.27, -0.46], [-0.25, 0], [-0.27, 0.46]], 0.24), trazo([[-0.25, -0.42, 1], [0.08, -0.43], [0.31, -0.2], [0.08, 0.06], [-0.22, 0.06, 1]], 0.2)],
   I: [trazo([[0, -0.46], [0.015, 0], [0, 0.46]], 0.25)],
@@ -106,8 +107,43 @@ const LETRA: Record<string, Masa[]> = {
   R: [trazo([[-0.28, -0.46], [-0.26, 0], [-0.28, 0.46]], 0.24), trazo([[-0.26, -0.42, 1], [0.06, -0.43], [0.28, -0.21], [0.06, 0.03], [-0.22, 0.03, 1]], 0.2), trazo([[-0.02, 0.05], [0.14, 0.2], [0.33, 0.46]], 0.2, 0.24)],
   A: [trazo([[-0.37, 0.46], [-0.17, -0.06], [0, -0.45]], 0.23, 0.2), trazo([[0.37, 0.46], [0.17, -0.06], [0, -0.45]], 0.23, 0.2), trazo([[-0.22, 0.17], [0.22, 0.17]], 0.17)],
 };
-export const nombre = (p: ReturnType<typeof pieza>, y: number, o: { paso?: number; r?: number; alto?: number; arco?: number; color?: string; letra?: string } = {}) => {
-  const { paso = 7.2, r = 3.15, alto: h = 4.2, arco = 0, color = BARRO.crema, letra = BARRO.humo } = o, cs = [...'PIURA'].map((c, i) => ({ c, x: (i - 2) * paso, y: y + arco * (i - 2) ** 2, g: -Math.atan2(-2 * arco * (i - 2), paso) * 57.3 }));
-  p.libre().reserva('Lunares del nombre', color, cs.map(({ x, y: b }, i) => bola(x, b, r * (1 + 0.02 * Math.sin(i * 4)), r * (1 - 0.02 * Math.cos(i * 3)), 26)), 0.32);
-  p.echa('Piura', letra, cs.flatMap(({ c, x, y: b, g }) => LETRA[c].map((m) => poner(m, x, b, g, h))));
+const enLunar = ([c, x, y]: readonly [string, number, number], r: number) => LETRA[c].map((m) => poner(m, x, y, 0, r * 1.34));
+
+// ---- lo que encaja
+/** Va suelto, capa por capa, para que cada una conserve su nombre. */
+const suelta = (name: string, color: string, ms: readonly Masa[]): Layer[] => enCapas([{ m: ms.flat(), color, name, orden: 1 }]);
+/** Lunar de un solo arco. */
+const oval = (x: number, y: number, rx: number, ry = rx): string => `M${n(x - rx)} ${n(y)}a${n(rx)} ${n(ry)} 0 1 1 ${n(rx * 2)} 0a${n(rx)} ${n(ry)} 0 1 1 ${n(-rx * 2)} 0z`;
+/** Toque de pincel: un punto, del ancho de la línea. */
+const toque = (x: number, y: number) => `M${n(x)} ${n(y)}h.01`;
+const conFilo = (name: string, fill: string, color: string, w: number, ...d: string[]): Layer => drawing(d.join(''), [56, 56], { name, fill, stroke: w, strokeColor: color } as Partial<ShapeLayer>);
+const LADOS = [-25, 25], MEDIO = 3;
+/** Lo que se repite igual en las piezas de Piura para que encajen en cuadrícula: en cada costado, medio lunar grande de los de la tinaja, con
+ *  su aro, su punto y una vuelta de lunares chicos; arriba y abajo, media hilera de flores de ocho puntos; abajo, el zócalo de humo con la
+ *  cenefa de triángulos (uno cada 2,5 mm) y el nombre, una letra por lunar. */
+export const union = (): Layer[] => {
+  const lados = (f: (x: number) => string[]) => LADOS.flatMap(f), flores = LADOS.flatMap((y) => [-5, 0, 5].map((x): Pt => [x, y])), fila = Array.from({ length: 10 }, (_, i) => -28.125 + i * 6.25), nombre = [...'PIURA'].map((c, i) => [c, (i - 2) * 6.8, 19] as const);
+  const vuelta = (x: number, y: number, rx: number, ry: number, k: number) => Array.from({ length: k }, (_, i) => { const t = ((i + 0.5) / k) * Math.PI * 2; return toque(x + Math.cos(t) * rx, y + Math.sin(t) * ry); });
+  return [
+    conFilo('Lunar de unión', BARRO.humo, BARRO.arena, 0.5, ...lados((x) => [oval(x, MEDIO, 5, 6.4)])), capa('Lunar de unión, reserva', BARRO.crema, ...lados((x) => [oval(x, MEDIO, 2.75, 3.95)])), linea('Lunar de unión, puntos', BARRO.crema, 0.92, ...lados((x) => vuelta(x, MEDIO, 3.85, 5.15, 16))),
+    conFilo('Lunar de unión, aro', BARRO.crema, BARRO.terracota, 0.75, ...lados((x) => [oval(x, MEDIO, 1.6, 2.65)])), capa('Lunar de unión, corazón', BARRO.terracota, ...lados((x) => [oval(x, MEDIO, 0.5, 0.95)])),
+    capa('Zócalo', BARRO.humo, 'M-29 12.4H29V29H-29z'), capa('Zócalo, cenefa', BARRO.terracota, 'M-29 12.7H29V15.1H-29z'), capa('Zócalo, triángulos', BARRO.crema, `M-28.6 14.85${'l1.1-1.9 1.1 1.9h.3'.repeat(23)}z`),
+    conFilo('Flores de unión, humo', BARRO.humo, BARRO.arena, 0.4, ...flores.map(([x, y]) => oval(x, y, 2.2))), linea('Flores de unión', BARRO.crema, 0.95, ...flores.flatMap(([x, y]) => [toque(x, y), ...vuelta(x, y, 1.38, 1.38, 8)])),
+    capa(`${NOMBRE}, lunares`, BARRO.crema, ...nombre.map(([, x, y], i) => oval(x, y, 2.85 + 0.06 * Math.sin(i * 4), 2.85 - 0.06 * Math.cos(i * 3)))), ...suelta(NOMBRE, BARRO.humo, nombre.flatMap((l) => enLunar(l, 2.85))),
+    // en su lugar, la fila de lunares de la tinaja, ocho por pieza: entre uno y otro pasa el corte
+    ...[capa(FRANJA, BARRO.arena, ...fila.map((x) => oval(x, 19, 2.45, 2.75))), linea(`${FRANJA}, aros`, BARRO.siena, 0.62, ...fila.map((x) => oval(x, 19, 1.35, 1.6))), linea(`${FRANJA}, puntos`, BARRO.siena, 0.95, ...fila.map((x) => toque(x, 19)))].map((l) => ({ ...l, hidden: true })),
+  ];
+};
+const abierta = (f: readonly Pt[]) => `M${f.map(([x, y]) => `${n(x)} ${n(y)}`).join('L')}`;
+/** La foto con marco: la cenefa de triángulos de la pollera, que da la vuelta. */
+export const conFoto = (p: Parte): Made => ({ bg: bg({ a: BARRO.humo }), layers: [
+  linea('Marco, cenefa', BARRO.terracota, 2.6, ...contornoFoto(p, 2.7).map(abierta)),
+  ...suelta('Marco, triángulos', BARRO.crema, alrededor(p, 2.7).filter((a) => !a.esquina).map(({ x, y, g }) => g === 90 ? recta([x - Math.sign(x), y - 1.1], [x - Math.sign(x), y + 1.1], [x + Math.sign(x) * 0.95, y]) : recta([x - 1.1, y + 1], [x, y - 0.95], [x + 1.1, y + 1]))),
+  ...union(), linea('Marco, filo', BARRO.crema, 0.7, ...contornoFoto(p, 0.3).map(abierta)), foto(p), ...frase(p, BARRO.crema, BARRO.humo)] });
+/** Solo el título: cada letra en su lunar grande, en dos renglones que se acomodan como los lunares de una vasija. */
+export const titulo = (): Made => {
+  const p = pieza(), letras = [['P', -13, -9.8], ['I', 0, -9.8], ['U', 13, -9.8], ['R', -6.5, 1.5], ['A', 6.5, 1.5]] as const;
+  p.reserva('Lunares del título', BARRO.crema, letras.map(([, x, y], i) => bola(x, y, 5.9 + 0.1 * Math.sin(i * 4), 5.9 - 0.1 * Math.cos(i * 3), 34)), 0.42, BARRO.terracota);
+  p.reserva('Flores', BARRO.arena, [...florPuntos(-16, 2.4, 1.9), ...florPuntos(16, 2.4, 1.9)], 0.14);
+  return { bg: bg({ a: BARRO.humo }), layers: [...p.capas(), ...suelta(TITULO, BARRO.humo, letras.flatMap((l) => enLunar(l, 5.9))), ...conTitulo(union())] };
 };

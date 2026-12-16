@@ -1,8 +1,9 @@
 // Abancay, fauna: el cola-espina de Apurímac (Synallaxis courseni), que solo vive en las laderas del valle del Apurímac y es el ave
 // bandera del Santuario Nacional de Ampay. Gris entero, con la corona y el ala rojizas, y la cola tan larga como el cuerpo, de plumas
-// en punta. Aquí es un cerro de andenes parado en un acueducto: el ojo es una poza, el plumaje va sembrado y la cola son escaleras.
+// en punta. Aquí es un cerro de andenes parado en una lomita sembrada: el ojo es una poza, el plumaje va sembrado y la cola son escaleras.
 import { bg, type Template } from '../../../botones/templates/kit';
-import { BARRO, CIMIENTO, losa, maqueta, PISO, PIZARRA, sube, terreno } from './_sayhuite';
+import { achica } from './_bordado';
+import { BARRO, CANTO, maqueta, PISO, PIZARRA, sube, SUELO, terreno, union } from './_sayhuite';
 import { contorno, type Nodo, type Pt } from './_dibujo';
 import { pie } from './_pie';
 
@@ -19,16 +20,15 @@ const pluma = (x: number, y: number, u: number, v: number, w: number, k: number,
 
 export default { order: 3, id: 'lug-abancay-cola-espina', name: 'Abancay, el cola-espina de Apurímac', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
-    const m = maqueta(), P = [pluma(-2, -2.6, -20.4, -4, 0.8, 13, 0.6), pluma(-2, -2, -19.4, -0.6, 0.8, 12, -0.3), pluma(-2, -3.6, -22.6, -10.6, 0.95, 17, 1.1), pluma(-2, -3, -23, -6.4, 0.95, 17, 0.8)], T = '#b98a34';
-    const surco = (d: number): Pt[] => contorno([[-30, 1 - d], [-16, 3.4 - d], [-8, 5.2 - d], [-1, 7 - d]], true, 6);
-    m.mata('Surcos', T, [surco(-5), surco(-2.4), contorno([[20, 1], [24, 3], [30, 4]], true, 5), contorno([[18.4, 3.6], [22, 5.4], [30, 6.6]], true, 5), contorno([[17, 6.4], [22, 8], [30, 9]], true, 5)]);
+    const suelo = maqueta(), m = maqueta(), P = [pluma(-2, -2.6, -20.4, -4, 0.8, 13, 0.6), pluma(-2, -2, -19.4, -0.6, 0.8, 12, -0.3), pluma(-2, -3.6, -22.6, -10.6, 0.95, 17, 1.1), pluma(-2, -3, -23, -6.4, 0.95, 17, 0.8)], T = SUELO.teja[1];
+    suelo.surcos(T, [[[6, -22], [10.6, -18.6], [14.6, -16.4], [17.6, -14]]]);
     // laderas de andenes: el cañón, a la derecha
-    const bajo = [terreno([[10.4, -30, 1], [13, -24.6], [16.6, -21], [20.4, -18.6], [22.4, -14.4], [23.4, -9.6], [30, -6, 1], [30, -30, 1]])];
-    m.anden('Ladera baja', bajo, { piso: PISO.tierno, h: 1.6, sombra: T }).mata('Sembrío tierno', '#7d9440', [contorno([[13, -27], [15.4, -23.6], [18.8, -20.8], [21.8, -18], [23.8, -14], [24.8, -9.6]], true, 5)], 1.6);
-    const alto = [terreno([[15.4, -30, 1], [17.6, -26], [21.4, -22.4], [24.6, -18.6], [25.6, -14], [30, -10, 1], [30, -30, 1]])];
-    m.anden('Ladera alta', alto, { piso: PISO.pasto, h: 1.5 }).siembra('Sembrío maduro', '#4f6a2c', alto);
-    m.masa('Cimiento', CIMIENTO, [losa(-30, 13, 30, 30)]);
-    m.anden('Acueducto', [losa(-30, 10.2, 30, 13)], { piso: PISO.roca, h: 2.6, sombra: false, paso: 2.8 }).canal('Canal', [[[-30, 11.6], [30, 11.6]]], 1.1);
+    const bajo = [terreno([[11.4, -30, 1], [13.4, -25.4], [16.8, -22], [20.4, -19.6], [22.6, -15.4], [23.6, -10.6], [30, -7, 1], [30, -30, 1]])];
+    suelo.anden('Ladera baja', bajo, { piso: PISO.tierno, h: 1.6, junta: false }).mata('Sembrío tierno', '#7d9440', [contorno([[13.6, -28], [15.8, -24.6], [19, -21.8], [22, -19], [24, -15], [25, -10.6]], true, 5)], 1.6);
+    const alto = [terreno([[16, -30, 1], [18, -27], [21.6, -23.4], [24.8, -19.6], [25.8, -15], [30, -11, 1], [30, -30, 1]])];
+    suelo.anden('Ladera alta', alto, { piso: PISO.pasto, h: 1.5, junta: false }).siembra('Sembrío maduro', '#4f6a2c', alto);
+    // el cerrito en que se para
+    m.anden('Cerrito', [terreno([[-13, 12.6], [-9, 10.2], [0, 9], [10, 8.8], [18, 10.2], [21.4, 12.6], [17, 15], [8, 16], [-2, 16], [-10, 15]], 5)], { piso: PISO.pasto, h: 1.6, paso: 2.8, sombra: T }).mata('Sembrío del cerrito', '#6c8a3c', [contorno([[-9, 12.4], [-5, 11.2], [0, 10.8]], true, 5), contorno([[-6, 14.2], [2, 14.6], [10, 14.4], [16, 13]], true, 5)], 1.7);
     const patas: Pt[][] = [[[4.4, 5.4], [3, 8.4], [4, 11]], [[9.4, 5.4], [8.4, 8.4], [9.4, 11]]], dedos = [4, 9.4].flatMap((x): Pt[][] => [[[x, 10.9], [x + 2.5, 11.3]], [[x, 10.9], [x + 1.6, 12.3]], [[x, 10.9], [x - 1.7, 11.6]]]);
     m.raya('Patas', '#3a4347', 0.75, [...patas, ...dedos]);
     m.anden('Cola', P.map((p) => p.f), { piso: '#8b979f', h: 1, muro: PIZARRA, sombra: T, paso: 0 });
@@ -36,13 +36,12 @@ export default { order: 3, id: 'lug-abancay-cola-espina', name: 'Abancay, el col
     m.anden('Pico', [terreno([[16.2, -8.4, 1], [18.4, -7.6], [21, -5.9, 1], [18.4, -5.7], [16.2, -5.6, 1]], 2)], { piso: '#46515a', h: 0.6, muro: PIZARRA, paso: 0 });
     const c = terreno(CUERPO, 5), c2 = sube(c, 1.6, 1), c3 = sube(c2, 1.7, 0.9), libre = (x: number, y: number) => !(x > 2 && y < -7) && !(x < 11.4 && y < 2.6 && y > -8);
     m.anden('Cuerpo', [c], { piso: '#7d8a93', h: 1.8, muro: PIZARRA });
-    m.anden('Cuerpo, segundo andén', [c2], { piso: PISO.ceniza, h: 1.2, muro: PIZARRA, junta: false }).siembra('Plumaje de abajo', '#5d6972', [c2], { donde: libre, w: 0.85 });
+    m.anden('Cuerpo, segundo andén', [c2], { piso: PISO.ceniza, h: 1.2, muro: PIZARRA, paso: 0 }).siembra('Plumaje de abajo', '#5d6972', [c2], { donde: libre, w: 0.85 });
     m.anden('Cuerpo, tercer andén', [c3], { piso: PISO.humo, h: 1.1, muro: PIZARRA, paso: 0 }).siembra('Plumaje de arriba', '#75828a', [c3, sube(c3, 1.5, 0)], { donde: libre, w: 0.9 });
-    m.anden('Corona', [terreno(CORONA, 5)], { piso: PISO.teja, h: 1.1, muro: BARRO });
+    m.anden('Corona', [terreno(CORONA, 5)], { piso: PISO.teja, h: 1.1, muro: BARRO, paso: 0 });
     const a1 = terreno(ALA, 5), a2 = terreno(ALA2, 5);
     m.anden('Ala', [a1], { piso: '#a8482a', h: 1.5, muro: BARRO }).siembra('Ala sembrada', '#7a2f1a', [a1], { w: 0.9, paso: 1.25, donde: (x, y) => y > -2.2 && x > -4 });
     m.anden('Ala, andén de arriba', [a2], { piso: PISO.teja, h: 1.2, muro: BARRO, paso: 0 });
     m.pozas('Ojo', [[13.4, -6.5, 1.05]]); m.masa('Pupila', '#12171a', [[[12.8, -6.4], [13.4, -7.1], [14, -6.4], [13.4, -5.8]]]);
-    m.nombre(16.9);
-    return { bg: bg({ a: PISO.ichu }), layers: [...m.capas(), ...pie('Cola-espina de Apurímac', '#4b1f15', { corre: 6.5 })] };
+    return { bg: bg({ a: SUELO.teja[0] }), layers: [...suelo.capas(), ...achica(m.capas(), 0.82, -0.7, -3), ...union(), ...pie('Cola-espina de Apurímac', CANTO, { corre: 1.5 })] };
   } } satisfies Template;

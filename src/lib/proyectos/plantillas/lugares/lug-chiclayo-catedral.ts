@@ -2,20 +2,17 @@
 // nov. 2026): dos pisos de seis columnas blancas, tres puertas abajo y cinco vanos arriba, frontón bajo con estatua, dos torres iguales de
 // campanario ochavado, cúpula y linterna de casquete rojo. El reloj es uno solo, en la torre derecha; la izquierda lleva ventana de arco.
 // En la lámina, el amarillo es oro, el blanco es concha y el reloj es turquesa.
-import { bg, type Template } from '../../../botones/templates/kit';
-import { copa, type Nodo, type Pt } from './_dibujo';
-import { CINABRIO, cinta, CONCHA, LAPIS, ORO, RESINA, rueda, SPONDYLUS, taller, TURQUESA, vano } from './_orfebre';
+import type { Template } from '../../../botones/templates/kit';
+import type { Pt } from './_dibujo';
+import { cinta, CONCHA, fondo, mosaico, ORO, RESINA, rueda, SPONDYLUS, taller, TURQUESA, union, vano } from './_orfebre';
 import { pie } from './_pie';
-import { bloque, figura, lleva } from './_sillar';
+import { bloque, figura } from './_sillar';
 
 export default { order: 10, id: 'lug-chiclayo-catedral', name: 'Chiclayo, la Catedral', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const t = taller(17), LADOS = [-1, 1] as const, T = 15.9;
     const concha = (n: string, f: readonly (readonly Pt[])[], paso = 0, cama = 0.2) => t.incrusta(n, f, CONCHA, { paso, cama });
-    // cielo de lapislázuli en plaquitas a escuadra, como el mosaico de las orejeras, y al pie el cinabrio con su filete y sus discos
-    t.plaquitas('Lapislázuli', [-28, -28, 28, 14.4], 4.4, 2.5, LAPIS, (x, y) => (Math.abs(x) < 13.6 && y > -1.6) || (Math.abs(x) < 7 && y > -6) || (x < -22 && y < -11) || (x < -9 && y < -22));
-    t.echa('Cinabrio', CINABRIO, [bloque(-29, 14.4, 29, 29)]);
-    t.encaja(0.83, 0, 14);
+    t.encaja(0.78, 0, 4.4);
     // toda la lámina de oro de atrás: muro alto, torres, campanarios, cúpulas, linternas
     t.repuja('Lámina', [bloque(-12.4, -13, 12.4, -8), ...LADOS.flatMap((s) => [bloque(s * T - 4.5, 1.2, s * T + 4.5, 14.4), bloque(s * T - 4.2, -9.4, s * T + 4.2, 1), bloque(s * T - 3.5, -16.2, s * T + 3.5, -10), bloque(s * T - 0.85, -21.5, s * T + 0.85, -19.75)])], { w: 0.5 });
     t.repuja('Cúpulas', LADOS.map((s) => figura([[s * T - 2.95, -16.7, 1], [s * T - 2.7, -18], [s * T - 1.6, -19.3], [s * T, -19.8], [s * T + 1.6, -19.3], [s * T + 2.7, -18], [s * T + 2.95, -16.7, 1]], 5)), { w: 0.7 });
@@ -44,14 +41,5 @@ export default { order: 10, id: 'lug-chiclayo-catedral', name: 'Chiclayo, la Cat
     t.repuja('Pedestal', [bloque(-3, -14.1, 3, -12.8), bloque(-1.4, -15.3, 1.4, -14)], { w: 0.35 });
     concha('Estatua', [figura([[-1.35, -15.4, 1], [-1.2, -16.6], [-1.5, -18], [-1.1, -19.3], [-0.95, -20.4], [0, -21.1], [0.95, -20.4], [1.1, -19.3], [1.5, -18], [1.2, -16.6], [1.35, -15.4, 1]], 4)], 0, 0.22);
     t.echa('Estatua, pliegues', CONCHA[1], [figura([[-0.55, -19.9], [0, -20.5], [0.55, -19.9], [0.45, -19.2], [0, -18.9], [-0.45, -19.2]], 3)]); t.echa('Estatua, surcos', ORO[3], [cinta([[-1.3, -18], [-0.3, -17.6], [0, -15.5]], 0.2), cinta([[1.3, -18], [0.3, -17.6], [0.2, -17.2]], 0.2), cinta([[0.8, -17], [0.75, -15.5]], 0.18)]);
-    // árboles del parque, en turquesa
-    const HOJITA: Nodo[] = [[-0.95, -0.5, 1], [0.95, -0.5, 1], [0.8, 0.4], [0, 1], [-0.8, 0.4]], AR = LADOS.map((s) => [s * 27.2, 5.4] as const);
-    t.repuja('Troncos', AR.map(([x]) => bloque(x - 0.7, 9, x + 0.7, 14.2)), { w: 0.35 });
-    t.engasta('Árboles del parque', AR.map(([x, y], i) => copa(x, y, 4.7, 5.6, 5 + i * 4, 9, 0.09)), TURQUESA[1], { aro: 0.34 });
-    t.echa('Árboles, hojas', TURQUESA[2], AR.flatMap(([x, y]) => [[0, -4], [-1.7, -2.2], [1.7, -2.2], [-3, -0.2], [0, -0.2], [3, -0.2], [-1.7, 1.8], [1.7, 1.8], [0, 3.7]].map(([a, b]) => figura(lleva(HOJITA, x + a, y + b, 0, 0.95), 2))));
-    t.encaja(1);
-    // zócalo: filete de doble línea con puntos, discos que penden y el nombre recortado
-    t.lamina([bloque(-29, 14, 29, 15.9)], 0.62); t.puntos(Array.from({ length: 33 }, (_, i): Pt => [-24 + i * 1.5, 14.95]), 0.27);
-    t.letrero('CHICLAYO', 0, 20.1, 3.9, 1);
-    return { bg: bg({ a: RESINA }), layers: [...t.capas(), ...pie('Catedral de Chiclayo', ORO[0], { cantonera: CINABRIO, filo: ORO[1] })] };
+    return { bg: fondo('lapis'), layers: [...mosaico('lapis'), ...t.capas(), ...union(), ...pie('Catedral de Chiclayo', ORO[0], { cantonera: RESINA, filo: ORO[1], corre: -2.2 })] };
   } } satisfies Template;

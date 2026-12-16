@@ -10,7 +10,10 @@
 // consentimiento de la comunidad, mención y parte del beneficio (El Peruano, suplemento Jurídica, «Kené y derechos colectivos»;
 // es una propuesta, no ley). Si se quiere kené, lo suyo es encargárselo a una artista shipibo-konibo.
 import type { Layer } from '../../../botones/model';
+import { bg, type Made } from '../../../botones/templates/kit';
+import { conTitulo, FRANJA, NOMBRE as ROTULO, TITULO } from '../../rotulo';
 import { azar, contorno, type Nodo, type Pt } from './_dibujo';
+import { alrededor, contornoFoto, foto, frase, type Pieza } from './_marco';
 import { curva, lienzo, ligero } from './_retablo';
 
 /** Cada especie: [madera, veta]. */
@@ -52,9 +55,14 @@ export const banco = (semilla: number) => {
     for (let u = s0 - al; u < s1 + al; u += paso * 2.1 * r(0.75, 1.25)) out.push(...recorta(Array.from({ length: 17 }, (_, i) => { const w = -1 + i / 8; return pon(u + al * (1 - Math.abs(w) ** 1.6), m + w * an * 1.15); }), f));
     return out;
   };
+  let talla = 1, dx = 0, dy = 0;
+  const va = <T extends readonly (Pt | Nodo)[]>(f: T) => f.map(([x, y, e]) => e ? [x * talla + dx, y * talla + dy, e] : [x * talla + dx, y * talla + dy]) as unknown as T;
+  const vaVeta = (v: Veta): Veta => !v || (talla === 1 && !dx && !dy) ? v : v.tipo === 'guia' ? { tipo: 'guia', curvas: v.curvas.map((c) => va(c)) } : v.tipo === 'anillo' ? { ...v, x: v.x * talla + dx, y: v.y * talla + dy, paso: (v.paso ?? 1) * talla } : { ...v, paso: (v.paso ?? 1) * talla };
   const b = {
+    /** Lo que sigue se achica y se corre. */
+    lleva: (s: number, x: number, y: number) => { talla = s; dx = x; dy = y; return b; },
     /** Una pieza: especie, contorno y veta. */
-    pieza: (grupo: string, m: Especie, pts: readonly Nodo[], v: Veta = null) => { const q = de(grupo), f = contorno(pts, false, 5); q.piezas.push({ m, d: curva(pts) }); for (const t of veta(f, v)) if (largo(t) > 1.1) q.vetas.push({ m, d: traza(t) }); return b; },
+    pieza: (grupo: string, m: Especie, p0: readonly Nodo[], v0: Veta = null) => { const pts = va(p0), v = vaVeta(v0), q = de(grupo), f = contorno(pts, false, 5); q.piezas.push({ m, d: curva(pts) }); for (const t of veta(f, v)) if (largo(t) > 1.7) q.vetas.push({ m, d: traza(t) }); return b; },
     /** Ancho de la junta de un grupo. */
     junta: (grupo: string, w: number) => { de(grupo).junta = w; return b; },
     azar: r,
@@ -75,7 +83,7 @@ export const espina = (b: Banco, grupo: string, a: number, elige: (i: number, j:
   for (let i = -16; i < 16; i++) for (let j = -5; j < 5; j++) for (const s of [0, 1] as const) {
     const u = i * a + j * L + (s ? L : 0) - (s ? 0 : 0), v = i * a - j * L, q = s ? [pon(u, v - L + a), pon(u + a, v - L + a), pon(u + a, v + a), pon(u, v + a)] : [pon(u, v), pon(u + L, v), pon(u + L, v + a), pon(u, v + a)];
     const X = q.map((p) => p[0]), Y = q.map((p) => p[1]); if (Math.max(...X) < -26 || Math.min(...X) > 26 || Math.max(...Y) < -26 || Math.min(...Y) > hasta) continue;
-    b.pieza(grupo, elige(i, j, s), q, { tipo: b.azar() < 0.24 ? 'arco' : 'recta', g: s ? 135 : 45, paso: a * 0.5 });
+    b.pieza(grupo, elige(i, j, s), q, { tipo: b.azar() < 0.24 ? 'arco' : 'recta', g: s ? 135 : 45, paso: a * 0.8 });
   }
 };
 
@@ -88,9 +96,52 @@ const LETRA: Record<string, [ancho: number, lleno: Nodo[], ojo?: Nodo[]]> = {
   L: [0.6, [[0, 0, 1], [0.27, 0, 1], [0.27, 0.76, 1], [0.6, 0.76, 1], [0.6, 1, 1], [0, 1, 1]]],
 };
 /** El nombre embutido: `y` es el borde de arriba. */
-export const nombre = (b: Banco, y: number, alto: number, aire: number, sobre: Especie = 'shihuahuaco', madera: Especie = 'marupa', s = 'PUCALLPA', cx = 0) => {
-  let x = cx - [...s].reduce((q, c) => q + LETRA[c][0] * alto + aire, -aire) / 2;
+const nombre = (b: Banco, y: number, alto: number, aire: number, s = 'PUCALLPA', capa = ROTULO) => {
+  let x = -[...s].reduce((q, c) => q + LETRA[c][0] * alto + aire, -aire) / 2;
   const en = (pts: readonly Nodo[]) => pts.map(([u, v, e]): Nodo => e ? [x + u * alto, y + v * alto, 1] : [x + u * alto, y + v * alto]);
-  b.junta('Pucallpa', 0.12).junta('Pucallpa, ojos', 0.01);
-  for (const c of s) { const [w, lleno, ojo] = LETRA[c]; b.pieza('Pucallpa', madera, en(lleno), { tipo: 'recta', g: 90, paso: 1.25 }); if (ojo) b.pieza('Pucallpa, ojos', sobre, en(ojo)); x += w * alto + aire; }
+  b.junta(capa, 0.12).junta(`${capa}, ojos`, 0.01);
+  for (const c of s) { const [w, lleno, ojo] = LETRA[c]; b.pieza(capa, 'marupa', en(lleno), { tipo: 'recta', g: 90, paso: 1.25 }); if (ojo) b.pieza(`${capa}, ojos`, 'shihuahuaco', en(ojo)); x += w * alto + aire; }
+};
+
+const dura = (...p: Pt[]): Nodo[] => p.map(([x, y]): Nodo => [x, y, 1]);
+/** Lo que se repite igual en las piezas de Pucallpa para que encajen en cuadrícula. Las une lo mismo que une dos tablas en la carpintería: la
+ *  llave de mariposa, ancha en las puntas y ceñida en la junta, embutida mitad en cada pieza, a los costados y arriba y abajo. El zócalo es
+ *  una sola tabla de shihuahuaco, con la veta que se repite cada 50 mm, un cordoncillo de tablillas al sesgo y el nombre. */
+export const union = (): Layer[] => {
+  const l = lienzo(), r = azar(71), j = JUNTA;
+  const llave = (en: string, f: (p: Pt) => Pt, x: number, y: number, largo: number, punta: number, cintura: number, filete: number) => {
+    const m = (q: number): Pt[] => { const a = largo - q, k = (punta - cintura) / largo, c = cintura - q * Math.hypot(1, k), e = c + k * a; return [[-a, -e], [0, -c], [a, -e], [a, e], [0, c], [-a, e]]; }, pon = (p: Pt): Pt => { const [u, v] = f(p); return [x + u, y + v]; };
+    l.cubre(`${en}, filete`, MADERA.amarillo[0], j, 0.3, curva(dura(...m(0).map(pon)))); l.cubre(en, MADERA.pumaquiro[0], j, 0.22, curva(dura(...m(filete).map(pon))));
+    const t = cintura - filete * 1.2, b = largo - filete; for (const [k, a] of [[-0.62, 0.86], [0, 0.62], [0.62, 0.8]]) l.raya(`${en}, veta`, MADERA.pumaquiro[1], 0.2, curva(([[-b * a, k * t * 1.75], [0, k * t * 0.8], [b * a, k * t * 1.75]] as Pt[]).map(pon), true));
+  };
+  for (const x of [-25, 25]) llave('Llave de unión', (p) => p, x, 5.5, 4.8, 5, 2.5, 0.95);
+  l.cubre('Zócalo', MADERA.shihuahuaco[0], j, 0.3, curva(dura([-29, 12.4], [29, 12.4], [29, 29], [-29, 29])));
+  for (let y = 15.6; y < 25; y += r(1, 1.8)) { const a = r(-25, 25), k = r(16, 36), h = r(0.08, 0.22), q = r(0, 6); for (const d of [-50, 0, 50]) if (a + d < 28 && a + d + k > -28) l.raya('Zócalo, veta', MADERA.shihuahuaco[1], 0.14, curva([0, 0.25, 0.5, 0.75, 1].map((t): Nodo => [a + d + k * t, y + h * Math.sin(q + t * 7)]), true)); }
+  for (let i = -12; i < 12; i++) { const x = i * 2.5; l.cubre(i % 2 ? 'Zócalo, cordoncillo rojo' : 'Zócalo, cordoncillo claro', MADERA[i % 2 ? 'pumaquiro' : 'marupa'][0], j, 0.2, curva(dura([x - 0.6, 14.9], [x + 0.6, 13.1], [x + 3.1, 13.1], [x + 1.9, 14.9]))); }
+  for (const y of [-25, 25]) llave('Llave chica de unión', ([u, v]) => [v, u], 0, y, 2.9, 4.4, 2.2, 0.7);
+  const t = banco(5); nombre(t, 16.7, 4.3, 1);
+  // en su lugar, parqué en cesto: cuadros de tres tablillas, una vez echadas y otra paradas
+  const b = banco(6).junta(FRANJA, 0.2);
+  for (let i = -6; i < 6; i++) for (let q = 0; q < 3; q++) { const x = i * 5, u = (q * 5) / 3, m: Especie = i % 2 ? (['caoba', 'estoraque', 'caoba'] as const)[q] : (['capirona', 'amarillo', 'capirona'] as const)[q]; b.pieza(FRANJA, m, i % 2 ? caja(x + u, 16.4, x + u + 5 / 3, 21.4) : caja(x, 16.4 + u, x + 5, 16.4 + u + 5 / 3)); }
+  return [...l.capas(), ...t.capas(), ...b.capas().map((x) => ({ ...x, hidden: true }))];
+};
+/** La foto con marco: un cordoncillo de tablillas al sesgo, con un taco en cada esquina, y un filo de mashonaste. */
+export const conFoto = (p: Pieza): Made => {
+  const marco = lienzo(), filo = lienzo();
+  for (const { x, y, g, esquina } of alrededor(p, 2.9)) {
+    const s = Math.sign(x);
+    if (esquina) { marco.cubre('Marco, tacos', MADERA.amarillo[0], JUNTA, 0.2, curva(dura([s * 21.2, -21.5], [s * 23.5, -21.5], [s * 23.5, -19.2], [s * 21.2, -19.2]))); continue; }
+    if (g === 90 && y > -0.5) continue; // ahí va la llave
+    const i = Math.round(((g === 90 ? y : x) + 28.75) / 2.5) % 2, t: Pt[] = [[-1.75, 1], [-0.65, -1], [1.75, -1], [0.65, 1]];
+    marco.cubre(i ? 'Marco, tablillas rojas' : 'Marco, tablillas claras', MADERA[i ? 'pumaquiro' : 'marupa'][0], JUNTA, 0.2, curva(dura(...t.map(([u, v]): Pt => g === 90 ? [x - s * v, y + u] : [x + u, y + v]))));
+  }
+  for (const t of contornoFoto(p, 0.35)) filo.raya('Marco, filo', MADERA.amarillo[0], 0.75, curva(dura(...t), true));
+  return { bg: bg({ a: MADERA.shihuahuaco[0] }), layers: [...marco.capas(), ...union(), ...filo.capas(), foto(p), ...frase(p, MADERA.marupa[0], MADERA.shihuahuaco[0])] };
+};
+/** Solo el título: la ciudad por sílabas, en marupá, embutidos en un piso oscuro en espina. */
+export const titulo = (): Made => {
+  const b = banco(23), PISO: Especie[] = ['shihuahuaco', 'quinilla', 'estoraque'];
+  espina(b, 'Piso', 3.6, (i, j, s) => PISO[(((i + j * 2 + s) % 3) + 3) % 3], 13);
+  nombre(b, -17.6, 7.9, 2.4, 'PU', TITULO); nombre(b, -8.5, 9.4, 2.2, 'CALL', TITULO); nombre(b, 2.1, 7.9, 2.4, 'PA', TITULO);
+  return { bg: bg({ a: MADERA.shihuahuaco[0] }), layers: [...b.capas().map((x) => x.name === `${TITULO}, marupá` ? { ...x, name: TITULO } : x), ...conTitulo(union())] };
 };

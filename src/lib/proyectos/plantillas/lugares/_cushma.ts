@@ -8,9 +8,12 @@
 //   · el rojo del achiote no tiñe la tela: acá entra poco, como acento.
 // Los chamanes dicen que esos dibujos los dan los Sangariite, espíritus guardianes (Shepard). La geometría de acá es propia: no copia
 // ninguna cushma ni dice nada de lo que significan las suyas.
-import type { Layer } from '../../../botones/model';
+import type { Layer, ShapeLayer } from '../../../botones/model';
+import { bg, type Made } from '../../../botones/templates/kit';
+import { conTitulo, FRANJA, NOMBRE, TITULO } from '../../rotulo';
 import { azar, type Pt } from './_dibujo';
 import { acolchado, hebras, puntos } from './_bordado';
+import { contornoFoto, foto, frase, type Pieza } from './_marco';
 
 export const CUSHMA = { algodon: '#ecdfc2', blanco: '#fbf5e6', corteza: '#7c3822', pardo: '#b06d3c', barro: '#211713', raiz: '#e8a72c', achiote: '#d23c1c' } as const;
 const C = CUSHMA;
@@ -19,7 +22,7 @@ const derecha = (f: readonly Pt[]) => f.reduce((s, [x, y], i) => { const [u, v] 
 export const pano = (nombre: string, color: string, formas: readonly (readonly Pt[])[], canto?: string, w = 0.5): Layer[] => acolchado(nombre, color, formas.map(derecha)).map((l) => canto ? ({ ...l, stroke: w, strokeColor: canto }) as Layer : l);
 export const raya = (nombre: string, color: string, w: number, lineas: readonly (readonly Pt[])[], dash = 0): Layer[] => lineas.length ? hebras(nombre, color, w, lineas, dash) : [];
 export const semillas = (nombre: string, color: string, w: number, pts: readonly Pt[]): Layer[] => puntos(nombre, color, w, pts);
-export const caja = (x: number, y: number, w: number, h: number): Pt[] => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+const caja = (x: number, y: number, w: number, h: number): Pt[] => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
 export const cierra = (f: readonly Pt[]): Pt[] => [...f, f[0], f[1]];
 export const mueve = (f: readonly Pt[], x: number, y: number, g = 0, s = 1, espejo = false): Pt[] => { const a = (g * Math.PI) / 180, c = Math.cos(a) * s, q = Math.sin(a) * s; return f.map(([u, v]): Pt => { const U = espejo ? -u : u; return [x + U * c - v * q, y + U * q + v * c]; }); };
 export const espejo = (f: readonly Pt[]): Pt[] => f.map(([x, y]): Pt => [-x, y]);
@@ -54,6 +57,41 @@ const L: Record<string, [number, Pt[][]]> = {
   Q: [4.2, [[[1.2, 0], [3, 0], [4.2, 1.5], [4.2, 4.5], [3, 6], [1.2, 6], [0, 4.5], [0, 1.5], [1.2, 0], [1.6, 0]], [[2.5, 4], [4.4, 6.7]]]], U: [3.8, [[[0, 0], [0, 4.6], [1.1, 6], [2.7, 6], [3.8, 4.6], [3.8, 0]]]], I: [0, [[[0, 0], [0, 6]]]], L: [2.9, [[[0, 0], [0, 6], [2.9, 6]]]],
   A: [4.2, [[[0, 6], [0, 2.4], [2.1, 0], [4.2, 2.4], [4.2, 6]], [[0, 4], [4.2, 4]]]], B: [3.7, [[[0, 3], [2.6, 3], [3.5, 2.2], [3.5, 0.9], [2.6, 0], [0, 0], [0, 6], [2.7, 6], [3.7, 5.1], [3.7, 3.9], [2.6, 3]]]], M: [4.8, [[[0, 6], [0, 0], [2.4, 3], [4.8, 0], [4.8, 6]]]],
 };
-export const nombre = (s: string, cx: number, y: number, h: number, { w = 0.95, color = C.barro as string, sep = 2 } = {}): Layer[] => { // dos palos parados juntos piden más aire que una L con una A
-  const k = h / 6, aire = (i: number) => sep + ({ UI: 0.6, IL: 0.6, LA: 0.1, LL: 0, AM: 0.4, BA: 0.2, MB: 0.4 }[s.slice(i, i + 2)] ?? 0), total = [...s].reduce((a, c, i) => a + L[c][0] + (i < s.length - 1 ? aire(i) : 0), 0) * k; let x = cx - total / 2;
-  return barro(s, w, [...s].flatMap((c, i) => { const x0 = x; x += (L[c][0] + aire(i)) * k; return L[c][1].map((f) => f.map(([a, b]): Pt => [x0 + a * k, y + b * k])); }), color); };
+/** Las líneas de un nombre centrado; `fina` angosta la letra. */
+const letras = (s: string, y: number, h: number, sep = 2, fina = 1): Pt[][] => { // dos palos parados juntos piden más aire que una L con una A
+  const q = h / 6, k = q * fina, aire = (i: number) => sep + ({ UI: 0.6, IL: 0.6, LA: 0.1, LL: 0, AM: 0.4, BA: 0.2, MB: 0.4 }[s.slice(i, i + 2)] ?? 0), total = [...s].reduce((a, c, i) => a + L[c][0] + (i < s.length - 1 ? aire(i) : 0), 0) * k; let x = -total / 2;
+  return [...s].flatMap((c, i) => { const x0 = x; x += (L[c][0] + aire(i)) * k; return L[c][1].map((f) => f.map(([a, b]): Pt => [x0 + a * k, y + b * q])); }); };
+
+/** Las mismas capas, achicadas y corridas. */
+export const lleva = (ls: readonly Layer[], s: number, dx = 0, dy = 0): Layer[] => (ls as ShapeLayer[]).map((l) => ({ ...l, w: 56 * s, h: 56 * s, x: dx, y: dy, stroke: Math.round(l.stroke * s * 100) / 100 }));
+
+const ROMBO: Pt[] = [[-4.8, 0], [-2.7, -5.2], [2.7, -5.2], [4.8, 0], [2.7, 5.2], [-2.7, 5.2]], CHICO: Pt[] = [[-4.6, 0], [-2.5, -2.8], [2.5, -2.8], [4.6, 0], [2.5, 2.8], [-2.5, 2.8]];
+const en = (f: readonly Pt[], ps: readonly Pt[]) => ps.map(([x, y]) => mueve(f, x, y));
+/** Línea quebrada de borde a borde: un diente cada 2,5 mm, así sigue igual en la pieza de al lado. */
+const quiebre = (arriba: number, abajo: number): Pt[] => Array.from({ length: 47 }, (_, i): Pt => [-28.75 + i * 1.25, i % 2 ? arriba : abajo]);
+/** Lo que se repite igual en las piezas de Quillabamba para que encajen en cuadrícula: en cada costado medio rombo de líneas que repiten a la
+ *  línea, y otro más chico arriba y abajo. El zócalo es una franja de barro negro con una cinta de algodón en quiebres y el nombre. */
+export const union = (): Layer[] => {
+  const lados: Pt[] = [[-25, 5.5], [25, 5.5]], techo: Pt[] = [[0, -25], [0, 25]], anillos = (nombre: string, f: Pt[], ps: Pt[], ds: readonly (readonly [number, string])[]) => [...pano(nombre, C.barro, en(f, ps), C.raiz, 0.5), ...ds.flatMap(([d, c], i) => pano(`${nombre}, vuelta ${i + 1}`, c, en(eco(f, d), ps)))];
+  const hueco = [...pano(FRANJA, C.corteza, [caja(-29, 16.4, 58, 5.2)]), ...barro(`${FRANJA}, quiebres`, 0.5, traba(16.9, 21.1, -30, 30, 5).map((l) => l.map(([x, y]): Pt => [y, x])), C.algodon)];
+  return [
+    ...anillos('Rombo de unión', ROMBO, lados, [[0.95, C.algodon], [1.75, C.barro], [2.35, C.corteza], [3.2, C.raiz]]),
+    ...pano('Zócalo', C.barro, [caja(-29, 12.4, 58, 17)]), ...pano('Zócalo, cinta', C.algodon, [caja(-29, 12.9, 58, 2.4)]), ...barro('Zócalo, quiebres', 0.55, [quiebre(13.4, 14.7)]), ...raya('Zócalo, filo', C.raiz, 0.5, [[[-29, 12.4], [29, 12.4]]]),
+    ...anillos('Rombo chico de unión', CHICO, techo, [[0.75, C.algodon], [1.35, C.corteza]]),
+    ...barro(NOMBRE, 0.74, letras('QUILLABAMBA', 17, 3.6, 2.15), C.blanco),
+    ...hueco.map((l) => ({ ...l, hidden: true })),
+  ];
+};
+/** La foto con marco: la línea quebrada de la cushma, con su raíz amarilla, da la vuelta a la foto. */
+export const conFoto = (p: Pieza): Made => {
+  const i = p !== 'derecha', d = p !== 'izquierda', K = (n: number) => (n % 2 ? 3.6 : 1.5), tope = p === 'abajo' ? -23 : -14;
+  // los dientes van en múltiplos de 1,25: la cuenta sigue en la otra mitad. Al costado paran antes del rombo
+  const baja = (s: number): Pt[] => Array.from({ length: -tope }, (_, j): Pt => { const n = tope + j; return [s * (19.6 + K(Math.abs(n))), n * 1.25]; }), arriba: Pt[] = Array.from({ length: 47 }, (_, j) => j - 23).filter((n) => (n >= -16 || !i) && (n <= 16 || !d)).map((n): Pt => [n * 1.25, -17.6 - K(Math.abs(n))]);
+  const lineas: Pt[][] = p === 'abajo' ? [baja(-1), baja(1)] : [[...(i ? [...baja(-1).reverse(), [-22.8, -20.8] as Pt] : []), ...arriba, ...(d ? [[22.8, -20.8] as Pt, ...baja(1)] : [])]];
+  return { bg: bg({ a: C.barro }), layers: [...barro('Marco, quiebres', 0.65, lineas, C.algodon), ...union(), ...raya('Marco, filo', C.raiz, 0.7, contornoFoto(p, 0.35)), foto(p), ...frase(p, C.blanco, C.barro)] };
+};
+/** Solo el título: dos renglones de línea quebrada sobre la cushma toda parda, la «de venado». */
+export const titulo = (): Made => {
+  const ls = [...letras('QUILLA', -16.8, 9.6, 2.5, 0.67), ...letras('BAMBA', -3, 9.6, 2.5, 0.67)];
+  return { bg: bg({ a: C.corteza }), layers: [...tela([], true, '#8f4a30', 5), ...raya(`${TITULO}, borde`, C.barro, 3, ls), ...raya(`${TITULO}, raíz amarilla`, C.raiz, 2.2, ls), ...raya(TITULO, C.blanco, 1.5, ls), ...conTitulo(union())] };
+};

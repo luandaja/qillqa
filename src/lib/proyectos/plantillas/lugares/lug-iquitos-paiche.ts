@@ -4,7 +4,8 @@
 import { bg, type Template } from '../../../botones/templates/kit';
 import { contorno, n, type Nodo, type Pt } from './_dibujo';
 import { curva, lienzo, punto } from './_retablo';
-import { aguas, fondoVivo, hojaMonte, linea, llanchama, margen, pececito, puntos, TINTE as T } from './_llanchama';
+import { lleva } from './_cushma';
+import { aguas, fondoVivo, hojaMonte, linea, llanchama, margen, pececito, puntos, TINTE as T, union } from './_llanchama';
 import { pie } from './_pie';
 
 // el lomo del pez: de la cola (0) al hocico (1)
@@ -29,17 +30,16 @@ export default { order: 23, id: 'lug-iquitos-paiche', name: 'Iquitos, el paiche'
     const ALETA = (v: 1 | -1): Nodo[] => [[...en(0.3, v, -0.6), 1], en(0.25, v, 1), en(0.17, v, 2.2), en(0.11, v, 2.9), en(0.06, v, 2.7), [...en(0.03, v, 1.3), 1], [...en(0.02, v, -0.6), 1]];
     const cola: Nodo[] = [[...en(0.03, -0.95), 1], [-17.2, 3.4], [-19.2, 3.6], [-20.2, 5.4], [-20.2, 7.8], [-19.1, 9.6], [-17.2, 9.8], [...en(0.03, 0.95), 1]];
     const pelvica: Nodo[] = [[...en(0.36, 0.9), 1], en(0.32, 1, 1.6), en(0.28, 1, 2.6), en(0.32, 1, 2.7), [...en(0.41, 0.9), 1]], pectoral: Nodo[] = [[...en(0.75, 0.7), 1], en(0.73, 1, 1.4), en(0.66, 1, 4.6), en(0.615, 1, 5.2), en(0.63, 1, 2.6), [...en(0.69, 0.72), 1]];
-    l.pinta('Aletas', T.achiote, curva(ALETA(-1)), curva(ALETA(1)), curva(cola), curva(pelvica));
+    l.cubre('Aletas', T.achiote, T.huito, 0.42, curva(ALETA(-1)), curva(ALETA(1)), curva(cola), curva(pelvica));
     l.raya('Aletas, rayas', T.huito, 0.22, ...[0.05, 0.09, 0.13, 0.17, 0.21].flatMap((t) => ([-1, 1] as const).map((v) => curva([en(t + 0.03, v), en(t, v, 2.1 - t * 4)], true))), ...[[-18.7, 4.7], [-19.5, 6.6], [-18.6, 8.5]].map(([x, y]) => curva([[-16.2, 6.6], [x, y]], true)), ...[0, 0.03].map((d) => curva([en(0.385 - d, 1, 0.2), en(0.33 - d, 1, 2)], true)));
-    l.raya('Aletas, huito', T.huito, 0.42, ...[ALETA(-1), ALETA(1), cola, pelvica].map((f) => curva(f)));
     // cuerpo
     const ts = [0, 0.1, 0.25, 0.42, 0.58, 0.72, 0.82, 0.9, 0.96], borde: Nodo[] = [...ts.map((t): Nodo => en(t, -1)), en(1, -0.7), en(1.0, 0.75), ...[...ts].reverse().map((t): Nodo => en(t, 1))];
     l.pinta('Paiche', T.agua, curva(borde));
     l.pinta('Paiche, panza', T.clara, curva([en(0.2, 0.62), en(0.4, 0.6), en(0.6, 0.62), en(0.74, 0.7), en(0.74, 1), en(0.58, 1), en(0.42, 1), en(0.25, 1)]));
     // escamas: la orilla de atrás, y el achiote por dentro
-    const filas = 7, cols = 18;
+    const filas = 6, cols = 16;
     for (let i = 0; i < cols; i++) for (let j = 0; j < filas; j++) {
-      const t = 0.008 + (i * 0.72) / cols, v = -0.86 + ((j + (i % 2 ? 0.5 : 0)) * 1.72) / (filas - 0.5), dv = 0.86 / (filas - 0.5), dt = 0.037; if (v > 0.98) continue;
+      const t = 0.008 + (i * 0.72) / cols, v = -0.86 + ((j + (i % 2 ? 0.5 : 0)) * 1.72) / (filas - 0.5), dv = 0.86 / (filas - 0.5), dt = 0.042; if (v > 0.98) continue;
       const u = (m: number, f: number, g: number) => { const a = en(t + dt * f, v - dv * g), b = en(t - 0.004 + m, v), c = en(t + dt * f, v + dv * g), x = (b[0] - (a[0] + c[0]) / 2) * 1.33, y = (b[1] - (a[1] + c[1]) / 2) * 1.33; return `M${n(a[0])} ${n(a[1])}C${n(a[0] + x)} ${n(a[1] + y)} ${n(c[0] + x)} ${n(c[1] + y)} ${n(c[0])} ${n(c[1])}`; };
       l.raya('Escamas', T.huito, 0.22, u(0, 1, 1)); if (t < 0.52 - (0.1 - v) * 0.3) l.raya('Escamas, achiote', T.achiote, 0.46, u(0.011, 0.75, 0.66));
     }
@@ -51,5 +51,5 @@ export default { order: 23, id: 'lug-iquitos-paiche', name: 'Iquitos, el paiche'
     l.pinta('Aleta pectoral', T.achiote, curva(pectoral)); l.raya('Aleta pectoral, rayas', T.huito, 0.22, ...[0, 0.03].map((d) => curva([en(0.715 - d, 0.95), en(0.655 - d, 1, 3.6)], true))); l.pinta('Aleta pectoral, huito', T.huito, linea(pectoral, 0.44, 33, true));
     const [ox, oy] = en(0.9, -0.2); l.pinta('Ojo, aro', T.huito, punto(ox, oy, 1.15)); l.pinta('Ojo', T.guisador, punto(ox, oy, 0.82)); l.pinta('Ojo, huito', T.huito, punto(ox, oy, 0.4));
     l.raya('Cabeza, puntos', T.guisador, 0.42, puntos([en(0.8, 0.1), en(0.86, 0.3), en(0.91, 0.36)], 0.95));
-    return { bg: bg({ a: T.fibra }), layers: [...llanchama(12, -20), ...margen(3, undefined, 14.2, 'nada', 19), ...l.capas(), ...pie('Paiche', T.clara)] };
+    return { bg: bg({ a: T.fibra }), layers: [...llanchama(12, -20), ...margen(3, { lado: 'izquierda', arriba: 11, costado: 8, radio: 14.6 }), ...lleva(l.capas(), 0.87, 0.2, -0.7), ...union(), ...pie('Paiche', T.clara)] };
   } } satisfies Template;

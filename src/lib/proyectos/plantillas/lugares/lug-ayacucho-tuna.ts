@@ -2,8 +2,8 @@
 // lados de un eje. Las pencas son pinceladas de verde que se abren en pelos; encima, la flor amarilla y los frutos; en las pencas,
 // los copos blancos de la cochinilla, que se cría sobre la tuna y tiñe de rojo.
 import { bg, type Template } from '../../../botones/templates/kit';
-import { azar, type Nodo } from './_dibujo';
-import { acanto, ANILINA as C, curva, espejo, filo, flor, gota, letras, lienzo, pelos, petalo, punto, zarcillo, type Lienzo } from './_retablo';
+import { azar, n, type Nodo } from './_dibujo';
+import { acanto, ANILINA as C, cajon, curva, espejo, flor, lienzo, pelos, petalo, punto, talla, union, zarcillo, type Lienzo } from './_retablo';
 import { pie } from './_pie';
 
 /** Una penca: `x`,`y` es el pie; crece en el ángulo `g`. */
@@ -17,7 +17,7 @@ const penca = (l: Lienzo, x: number, y: number, g: number, alto: number, ancho: 
   return en;
 };
 /** Las espinas salen de a tres de su botón. */
-const espinas = (l: Lienzo, en: (u: number, v: number) => [number, number], g: number, pts: readonly (readonly [number, number])[]) => { for (const [u, v] of pts) { const [x, y] = en(u, v); for (const [d, r] of [[-46, 1.7], [4, 2.1], [40, 1.6]] as const) { const a = ((g + d) * Math.PI) / 180; l.pinta('Espinas', C.blanco, gota([x + Math.cos(a) * r, y + Math.sin(a) * r], [x, y], 0.3)); } l.pinta('Espinas, botón', C.amarillo, punto(x, y, 0.42)); } };
+const espinas = (l: Lienzo, en: (u: number, v: number) => [number, number], g: number, pts: readonly (readonly [number, number])[]) => { for (const [u, v] of pts) { const [x, y] = en(u, v); for (const [d, r] of [[-46, 1.7], [4, 2.1], [40, 1.6]] as const) { const a = ((g + d) * Math.PI) / 180; l.raya('Espinas', C.blanco, 0.3, `M${n(x)} ${n(y)}L${n(x + Math.cos(a) * r)} ${n(y + Math.sin(a) * r)}`); } l.pinta('Espinas, botón', C.amarillo, punto(x, y, 0.42)); } };
 const fruto = (l: Lienzo, x: number, y: number, g: number, s = 1) => { const a = (g * Math.PI) / 180;
   l.pinta('Frutos', C.guinda, petalo(x, y, a, -0.3 * s, 4.1 * s, 3 * s, 'redondo')); l.pinta('Frutos, luz', C.rojo, petalo(x, y, a, 0.5 * s, 3.5 * s, 2 * s, 'redondo')); l.pinta('Frutos, corona', C.amarillo, petalo(x, y, a, 3.5 * s, 4.25 * s, 2.3 * s, 'redondo'));
   l.pinta('Frutos, pelos', C.rosa, pelos(x, y, a, 0.5 * s, 2.5 * s, 1.5 * s, 3, Math.round(90 + x * 3))); };
@@ -25,11 +25,11 @@ const fruto = (l: Lienzo, x: number, y: number, g: number, s = 1) => { const a =
 export default { order: 14, id: 'lug-ayacucho-tuna', name: 'Ayacucho, la tuna', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = lienzo();
-    // follaje de la puerta, en espejo: hojas marinas abajo, flor de cuatro pétalos arriba y zarcillos que nacen de los tallos
+    // follaje de la puerta, en espejo: hojas marinas abajo, flor de cuatro pétalos arriba y zarcillos que salen de ella
     espejo((s) => {
       const [o, c] = acanto([5 * s, 13.4], [18.8 * s, 6], 3.7, -2.4 * s, 4); l.pinta('Follaje', C.marino, o); l.pinta('Follaje, luz', C.morado, c);
       const e = (g: number) => s > 0 ? g : 180 - g;
-      l.pinta('Zarcillos', C.rojo, zarcillo(1.4 * s, 14.4, e(4), 19.7, 26 * s, -400 * s, 0.6, 0.62), zarcillo(15 * s, -14.2, e(80), 12.6, 20 * s, 330 * s, 0.5, 0.6), zarcillo(14.8 * s, -14.8, e(-150), 8.6, -10 * s, 400 * s, 0.5, 0.55));
+      l.pinta('Zarcillos', C.rojo, zarcillo(15 * s, -14.2, e(80), 12.6, 20 * s, 330 * s, 0.5, 0.6), zarcillo(14.8 * s, -14.8, e(-150), 8.6, -10 * s, 400 * s, 0.5, 0.55));
       flor(l, 'Flor chica', 14.8 * s, -14.6, [{ k: 4, r0: 0.3, r1: 4.1, w: 3.3, tipo: 'punta', fase: 0.5, color: C.morado, luz: C.rosa }], [[1.1, C.amarillo], [0.45, C.rojo]]);
     });
     // pencas de los lados, pie y corona
@@ -46,7 +46,6 @@ export default { order: 14, id: 'lug-ayacucho-tuna', name: 'Ayacucho, la tuna', 
     const pelusa = azar(5);
     for (const [x, y, r] of [[-2.5, 9.5, 1], [-1.7, 10.7, 0.65], [3.5, 3.3, 0.95], [-10, -2.6, 0.85], [-10, 0.5, 0.6], [10, -1.4, 0.85], [2.2, -1.7, 0.85]] as const) l.pinta('Cochinilla, copo', C.blanco, ...[0, 1, 2, 3, 4].map((i) => { const t = i * 1.2566 + x, k = r * pelusa(0.42, 0.62); return punto(x + Math.cos(t) * r * 0.62, y + Math.sin(t) * r * 0.42, k, k * 0.9); }), punto(x, y, r * 0.5));
     for (const [x, y] of [[-1.2, 8.4], [-3.2, 8.1], [-0.9, 12.7], [2, 2.2], [1.9, 4.6], [-8.4, 1.4], [-8.9, 2.3], [9.6, 0.5], [8.2, 3.4], [0.9, -1]] as const) l.pinta('Cochinilla, insecto', C.guinda, punto(x, y, 0.42, 0.3));
-    l.pinta('Filo rojo', C.rojo, filo(-20.7, -20.6, 20.7, 15.4, 7));
-    l.pinta('AYACUCHO', C.blanco, letras('AYACUCHO', 0, 17.1, 4.4, 0.95, 4.7));
-    return { bg: bg({ a: C.blanco }), layers: [...l.capas(), ...pie('Tuna y cochinilla', C.blanco, { entra: 2.75 })] };
+    const m = lienzo(); cajon(m);
+    return { bg: bg({ a: C.blanco }), layers: [...talla(l.capas(), 0.9, -1.5), ...m.capas(), ...union(), ...pie('Tuna y cochinilla', C.blanco, { entra: 2.6 })] };
   } } satisfies Template;

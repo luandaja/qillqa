@@ -3,7 +3,7 @@
 // (a veces cinco), que al madurar se pone negra y guarda una semilla por celda. La panza de las vasijas de Chazuta lleva un tallo en S con roleos: aquí es el bejuco.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { pie } from './_pie';
-import { barro, E, lleva } from './_lamas';
+import { barro, E, lleva, union } from './_lamas';
 import type { Nodo } from './_dibujo';
 
 /** Hoja: el pecíolo entra por el origen, entre los dos lóbulos, y la punta mira a +x. */
@@ -14,9 +14,9 @@ const SEMILLA: Nodo[] = [[0, -1.75], [1.2, -0.9], [1.3, 0.5], [0, 1.6], [-1.3, 0
 
 export default { order: 25, id: 'lug-tarapoto-sacha-inchi', name: 'Tarapoto, el sacha inchi', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
-    const l = barro(41); l.vetas(E.veta, 34);
-    // el bejuco: entra por abajo a la izquierda, da la vuelta a la cápsula grande y sale por la derecha
-    const B: Nodo[][] = [[[-27, 14.2], [-21, 14.8], [-14, 13.4], [-11.6, 8], [-13, 1.4], [-11.6, -5.4], [-6.4, -10.6], [0.6, -13], [8.4, -12], [13.8, -7.4], [15, -0.6], [13.4, 6.4], [17.4, 11.6], [23, 12.6], [28, 10]]];
+    const l = barro(41); l.vetas(E.miel, 34); l.acomoda(0.86, 0, -2.3);
+    // el bejuco: sube del zócalo por la izquierda, da la vuelta a la cápsula grande y se enrolla a la derecha
+    const B: Nodo[][] = [[[-15.4, 17], [-12.4, 12.6], [-11.4, 7.6], [-13, 1.4], [-11.6, -5.4], [-6.4, -10.6], [0.6, -13], [8.4, -12], [13.8, -7.4], [15, -0.6], [13.4, 6.4], [16.6, 11], [20, 9.4], [20.4, 6.8], [18.2, 6.4]]];
     l.echa('Bejuco', E.negro, B.map((b) => l.trazo(b, 1.05, [1, 1], 8)));
     // hojas con su pecíolo: [raíz en el bejuco, sitio de la hoja, giro, tamaño, roja]
     const hs: [number, number, number, number, number, number, 0 | 1][] = [[-13, 2.6, -17.9, 2.4, -106, 0.84, 1], [-8.4, -8.8, -8.9, -12.2, -100, 0.74, 0], [2.4, -13, 5.6, -17.5, -4, 0.8, 1], [14.6, -3.6, 19.6, -3.4, -86, 0.76, 0], [-12.8, 11.2, -14.8, 9.6, 196, 0.72, 0], [-11.7, 8.4, -8.6, 11, 8, 0.8, 1], [13.6, 7.4, 11.2, 9.4, 164, 0.74, 0]];
@@ -37,6 +37,5 @@ export default { order: 25, id: 'lug-tarapoto-sacha-inchi', name: 'Tarapoto, el 
     l.echa('Pedúnculos tiernos', E.negro, ch.map(([x, y, , , a, b]) => l.trazo([[a, b], [(a + x) / 2, (b + y) / 2 - 1], [x, y]], 0.62, [1, 0.8], 4)));
     l.echa('Cápsulas tiernas', E.naranja, ch.map(([x, y, s, a]) => l.mancha(lleva(estrella(4, s, s * 0.5), x, y, a), 5, 0.02)));
     l.echa('Costuras tiernas', E.negro, ch.flatMap(([x, y, s, a]) => [0, 1, 2, 3].map((i) => l.trazo(lleva([[0, -0.4], [0, -s * 0.8]], x, y, a + i * 90), 0.42, [0.9, 0.4], 2))));
-    l.nombre(20.4, 4.3, E.negro, E.rojo);
-    return { bg: bg({ a: E.blanco }), layers: [...l.capas, ...pie('Sacha inchi', E.negro, { esquina: 'arriba-derecha' })] };
+    return { bg: bg({ a: E.tierra }), layers: [...l.capas, ...union(), ...pie('Sacha inchi', E.negro, { esquina: 'arriba-derecha' })] };
   } } satisfies Template;

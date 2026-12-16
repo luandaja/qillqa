@@ -3,12 +3,11 @@
 import { bg, type Template } from '../../../botones/templates/kit';
 import { capa, masa, poly, trazo, type Nodo, type Pt } from './_dibujo';
 import { pie } from './_pie';
-import { aligera, barro, cuadros, gasto, linea, MURAL as M, placa, reflejo, ronda, rotulo } from './_friso';
+import { aligera, barro, CRUCE, cuadros, encoge, gasto, linea, llano, MURAL as M, placa, reflejo, ronda, T, union } from './_friso';
 
-const CY = -3, R = 1.16;
+const CY = -3, R = 1.16, S = 0.805;
 const rombo = (k: number, x = 0, y = CY): Pt[] => [[x, y - k], [x + k * R, y], [x, y + k], [x - k * R, y]];
 const aro = (k: number, j: number, x = 0, y = CY) => poly(rombo(k, x, y)) + poly([...rombo(j, x, y)].reverse());
-const adentro = (x: number, y: number) => Math.abs(x) / R + Math.abs(y - CY);
 
 // la cabeza almenada, en cuadros de adobe, con sus dos ojos; de ella salen dos cuellos que se quiebran por el filo de la banda
 const CABEZA = ['#.#.#.#', '#######', '#######', '.#####.'], C = 0.52;
@@ -48,31 +47,27 @@ const rizo = (x: number, y: number, a: number, s: number, g: 1 | -1): Nodo[] => 
 const RIZOS: [number, number, number, number, 1 | -1][] = [[1.9, -6, -1.75, 0.98, 1], [4.5, -5.7, -0.95, 0.95, 1], [6.1, -3.4, -0.3, 0.95, 1], [6.4, 3.1, 0, 0.8, -1], [4.6, 5.6, 0.95, 0.75, -1], [1.9, 6.2, 1.75, 0.95, -1]];
 
 export default { order: 9, id: 'lug-trujillo-luna', name: 'Trujillo, Huaca de la Luna', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
-  make: () => ({ bg: bg({ a: M.rojo }), layers: [...aligera([
+  make: () => ({ bg: bg({ a: M.rojo }), layers: [...encoge([
     capa('Rojo gastado', '#973220', ...[[-20, -16, 5], [17, -19, 6], [21, 7, 5], [-19, 9, 6]].map(([x, y, r], i) => poly(barro([[x - r, y], [x - r * 0.3, y - r * 0.5], [x + r, y - r * 0.2], [x + r * 0.5, y + r * 0.5], [x - r * 0.4, y + r * 0.4]], i + 5, 0.2)))),
     // los rombos vecinos asoman en las esquinas
-    capa('Rombos vecinos', M.negro, ...cuartos((s, t) => [poly([[s * 60, CY], [s * 60, CY + t * 60], [0, CY + t * 60], [0, CY + t * 25.6], [s * 25.6 * R, CY]] as Pt[])])),
+    capa('Rombos vecinos', M.negro, ...cuartos((s, t) => [poly([[s * 90, CY], [s * 90, CY + t * 90], [0, CY + t * 90], [0, CY + t * 25.6], [s * 25.6 * R, CY]] as Pt[])])),
     trazo('Filete vecino', M.blanco, 1.2, ...cuartos((s, t) => [linea([[s * 25.8 * R, CY, 1], [0, CY + t * 25.8, 1]])])),
     // el rombo
     capa('Sombra del rombo', M.hondo, poly(rombo(19.6, 0.5, CY + 0.6))), capa('Filete blanco', M.blanco, poly(rombo(19.4))), capa('Banda negra', M.negro, poly(rombo(FUERA))),
     trazo('Cuellos quebrados', M.ocre, 0.56, ...cuartos((s, t) => CUELLOS.map((l) => linea(l.map(([x, y, e]): Nodo => { const [a, b] = gira(x, y, s, t); return e ? [a, b, 1] : [a, b]; }))))),
     trazo('Cuellos vecinos', M.ocre, 0.8, ...cuartos((s, t) => s < 0 && t > 0 ? [] : CUELLOS_LEJOS.map((l) => linea(l.map(([x, y]): Nodo => [...gira(x, y, s, t), 1] as Nodo))))),
-    ...placa('Cabezas almenadas', [...puestos.flatMap(([x, y, t]) => cabeza(x, y, t)), ...esquinas.flatMap(([x, y], i) => cabeza(x, y, i < 1 ? 1 : -1, 0.72))], 0.2, { cara: M.ocre, luz: M.ocre, canto: '#9c6a18', sombra: '#120c0b' }),
-    capa('Ojos de las cabezas', M.rojo, ...ojos.map(([x, y, r]) => poly(ronda(x, y, r, r, 9)))), capa('Ojos de las cabezas, blanco', M.blanco, ...ojos.map(([x, y, r]) => poly(ronda(x, y, r * 0.48, r * 0.48, 7)))),
+    ...placa('Cabezas almenadas', [...puestos.flatMap(([x, y, t]) => cabeza(x, y, t)), ...esquinas.flatMap(([x, y], i) => cabeza(x, y, i < 1 ? 1 : -1, 0.72))], 0.3, { ...T.ocre, luz: M.ocre, sombra: T.ocre.canto }),
+    capa('Ojos de las cabezas', M.rojo, ...ojos.map(([x, y, r]) => poly(ronda(x, y, r, r, 8)))), capa('Ojos de las cabezas, blanco', M.blanco, ...ojos.map(([x, y, r]) => poly(ronda(x, y, r * 0.48, r * 0.48, 6)))),
     capa('Filete rojo', M.rojo, aro(DENTRO, 11.9)), capa('Campo blanco', M.blanco, poly(rombo(11.9))),
     // la cara
     trazo('Rizos', M.negro, 0.82, ...RIZOS.flatMap(([x, y, a, s, g]) => { const p = rizo(x, y, a, s, g); return [linea(en(p)), linea(en(p.map(([u, v]): Nodo => [-u, v])))]; })),
-    ...placa('Orejas', [-1, 1].flatMap((s) => [[7.1, -0.9], [7.2, 1.5]].map(([x, y]) => barro(en(ronda(s * x, y, 1.25, 1.2, 10)), 8, 0.03))), 0.3, { cara: M.rojo, luz: M.rojo, canto: M.hondo, sombra: M.negro }),
+    ...placa('Orejas', [-1, 1].flatMap((s) => [[7.1, -0.9], [7.2, 1.5]].map(([x, y]) => barro(en(ronda(s * x, y, 1.25, 1.2, 10)), 8, 0.03))), 0.3, llano(T.rojo)),
     capa('Orejas, centro', M.blanco, ...[-1, 1].flatMap((s) => [[7.1, -0.9], [7.2, 1.5]].map(([x, y]) => poly(ronda(s * x * 0.96, CY + 0.1 + y * 0.96, 0.5, 0.5, 9))))),
-    ...placa('Cara', [barro(en(CARA), 2, 0.04)], 0.45, { cara: M.rojo, luz: '#c65a3c', canto: M.hondo, sombra: M.negro }),
+    ...placa('Cara', [barro(en(CARA), 2, 0.04)], 0.45, T.rojo),
     capa('Pómulos', M.ocre, masa(...doble(POMULO))), capa('Cejas', M.negro, masa(...doble(CEJA))),
     capa('Cuencas', M.negro, masa(...doble(OJO.map(([x, y, e]): Nodo => { const a = 3.3 + (x - 3.3) * 1.12, b = -2.45 + (y + 2.45) * 1.28; return e ? [a, b, 1] : [a, b]; })))), capa('Ojos', M.blanco, masa(...doble(OJO))),
-    capa('Iris', M.gris, masa(...[-1, 1].map((s) => ronda(s * 3.05, CY - 2.4, 1.15, 1.15)))), capa('Pupilas', M.negro, masa(...[-1, 1].map((s) => ronda(s * 3.05, CY - 2.4, 0.68, 0.68)))),
-    capa('Bigote', M.gris, poly(barro(en(BIGOTE), 6, 0.03))), capa('Labio', M.blanco, poly(barro(en(BOCA.map(([x, y, e]): Nodo => e ? [x * 1.06, 4.2 + (y - 4.2) * 1.2, 1] : [x * 1.06, 4.2 + (y - 4.2) * 1.2])), 7, 0.03))), capa('Boca', '#c9452e', poly(barro(en(BOCA), 7, 0.03))),
+    capa('Iris', '#7f9097', masa(...[-1, 1].map((s) => ronda(s * 3.05, CY - 2.4, 1.15, 1.15)))), capa('Pupilas', M.negro, masa(...[-1, 1].map((s) => ronda(s * 3.05, CY - 2.4, 0.68, 0.68)))),
+    capa('Bigote', '#7f9097', poly(barro(en(BIGOTE), 6, 0.03))), capa('Labio', M.blanco, poly(barro(en(BOCA.map(([x, y, e]): Nodo => e ? [x * 1.06, 4.2 + (y - 4.2) * 1.2, 1] : [x * 1.06, 4.2 + (y - 4.2) * 1.2])), 7, 0.03))), capa('Boca', '#c9452e', poly(barro(en(BOCA), 7, 0.03))),
     capa('Dientes', M.blanco, ...DIENTES.map(([x, y, w, h]) => poly(barro(en([[x, y, 1], [x + w, y, 1], [x + w, y + h, 1], [x, y + h, 1]]), 9, 0.04))), masa(...COLMILLO.flatMap(doble))),
-    ...placa('Nariz', [barro(en(NARIZ), 5, 0.03)], 0.28, { cara: M.rojo, luz: '#c65a3c', canto: M.hondo, sombra: M.hondo }), capa('Fosas', M.negro, ...[-1, 1].map((s) => poly(ronda(s * 1.05, CY + 1.45, 0.5, 0.34, 9)))),
-    // la base
-    capa('Base, filete', M.blanco, poly([[-28, 17.5], [28, 17.5], [28, 28], [-28, 28]])), capa('Base', M.negro, poly([[-28, 18.4], [28, 18.4], [28, 28], [-28, 28]])),
-    ...rotulo('TRUJILLO', 19.6, 0.6, { cara: M.ocre, luz: '#f3c65c', canto: '#9c6a18', sombra: '#120c0b' }, 0.35),
-    gasto('Barro a la vista', M.adobe, 21, 60, (x, y) => adentro(x, y) > 10 && Math.abs(x) < 25 && !(x < -9 && y < -9), 0.34),
-  ]), ...pie('Huaca de la Luna', M.blanco, { entra: 2.7, corre: 1.2 })] }) } satisfies Template;
+    ...placa('Nariz', [barro(en(NARIZ), 5, 0.03)], 0.28, { ...T.rojo, sombra: T.rojo.canto }), capa('Fosas', M.negro, ...[-1, 1].map((s) => poly(ronda(s * 1.05, CY + 1.45, 0.5, 0.34, 9)))),
+  ], S, 0, CRUCE - CY * S), ...aligera([gasto(21, 36, (x, y) => Math.abs(x) / R + Math.abs(y - CRUCE) > 8.5 && !(x < -8 && y < -8))]), ...union(), ...pie('Huaca de la Luna', M.blanco)] }) } satisfies Template;

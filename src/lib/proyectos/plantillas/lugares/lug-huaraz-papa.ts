@@ -3,7 +3,7 @@
 // abajo va rayado con bandas curvas. Acá la cara es la papa madre, con los ojos de la papa hechos ojos de Chavín; de las comisuras de su
 // boca salen los estolones, y en la punta de cada uno hay una papa. En Pamparomás (Áncash) se cosechan 198 variedades nativas.
 import { bg, type Template } from '../../../botones/templates/kit';
-import { aligera, capa, colmillo, disco, espejo, losa, masa, MINERAL as Q, picado, PIEDRA as P, poly, pon, rotulo, trazo, trozo, type Nodo } from './_chavin';
+import { aligera, capa, colmillo, disco, espejo, losa, masa, MINERAL as Q, picado, PIEDRA as P, poly, pon, campo, talla, trazo, union, trozo, type Nodo } from './_chavin';
 import { pie } from './_pie';
 
 const par = (f: readonly Nodo[]): Nodo[][] => [[...f], espejo(f)];
@@ -19,19 +19,18 @@ const flor = (r: number, hondo: number) => poly(losa(Array.from({ length: 5 }, (
 
 // la papa madre y, a los lados, las hijas: cada una partida en bandas
 const MADRE: Nodo[] = [[-8.5, 7.4], [-7.6, 3.8], [-4.2, 2.1], [0, 2.4], [4.4, 1.9], [7.9, 4], [8.4, 7.8], [8, 11.6], [5, 14.6], [0.6, 14.9], [-4.4, 14.4], [-7.9, 11.4]];
-const OJO: Nodo[] = [[-2.1, 0.2], [-1.5, -1.35], [1.5, -1.35], [2.1, 0.2], [1.4, 1.25], [-1.4, 1.25]], HIJO: Nodo[] = [[10.4, 6.6], [12, 4], [15.2, 3.3], [18.6, 4.6], [21.4, 6.2], [22.8, 9.4], [22, 13], [19.2, 14.7], [16, 13.4], [12.8, 12], [10.4, 9.6]];
+const OJO: Nodo[] = [[-2.1, 0.2], [-1.5, -1.35], [1.5, -1.35], [2.1, 0.2], [1.4, 1.25], [-1.4, 1.25]], HIJO: Nodo[] = [[9.9, 6.6], [11.4, 4], [14.4, 3.3], [17.6, 4.6], [20.2, 6.2], [21.5, 9.4], [20.8, 13], [18.2, 14.7], [15.2, 13.4], [12.2, 12], [9.9, 9.6]];
 const BOCA: Nodo[] = [[-5, 9], [-4.4, 8.4], [-2, 8.9], [0, 9.1], [2, 8.9], [4.4, 8.4], [5, 9], [5, 11.4], [4.2, 12.2], [0, 12.3], [-4.2, 12.2], [-5, 11.4]];
 const COLMILLOS = [-1, 1].flatMap((m) => [poly(colmillo(m * 2.9, 8.5, 1.15, 5, m * 0.25)), poly(colmillo(m * 4.1, 12.4, 1, -4.4, m * 0.1))]);
-const YEMAS: [number, number, number][] = [[15, 6.9, 1.15], [19.2, 9.2, 0.95], [15.4, 11.3, 0.65]]; // los ojos de cada papa, con su ceja
-const BANDAS: Nodo[][] = [[[11.9, 4.9, 1], [11.5, 7.2], [11.9, 10.2, 1]], [[22, 8.6, 1], [21.4, 11.2], [19.8, 13.8, 1]]];
+const YEMAS: [number, number, number][] = [[14.2, 6.9, 1.15], [18.2, 9.2, 0.95], [14.6, 11.3, 0.65]]; // los ojos de cada papa, con su ceja
+const BANDAS: Nodo[][] = [[[11.3, 4.9, 1], [10.9, 7.2], [11.3, 10.2, 1]], [[20.8, 8.6, 1], [20.2, 11.2], [18.8, 13.8, 1]]];
 
 export default { order: 17, id: 'lug-huaraz-papa', name: 'Huaraz, la papa nativa', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => { const hojas = HOJAS.flatMap(([x, y, g, l]) => par(pon(hoja(l), x, y, g))).map((h) => poly(losa(h))), hija = par(HIJO).map((h) => poly(losa(h))), ojo = (k: number) => par(pon(OJO, 3.5, 6, 0, k)).map((o) => poly(losa(o)));
-    return { bg: bg({ a: Q.limonita }), layers: [...aligera([
-      picado('Picado claro', '#e9b04a', 3, 90), picado('Picado oscuro', '#bf8320', 9, 80),
+    return { bg: bg({ a: Q.limonita }), layers: [...aligera(campo('amarillo')), ...talla(aligera([
       // la tierra es una quijada: labio claro y dientes hacia abajo
-      capa('Tierra', P.caliza, 'M-28 1.2H28V28H-28Z'), picado('Picado de la tierra', '#3a464d', 5, 90, (_, y) => y > 3), trazo('Labio de la tierra', P.granito, 0.8, 'M-29 1.2H29'), 
-      capa('Dientes de la tierra', P.granito, ...Array.from({ length: 8 }, (_, i) => 9.6 + i * 2.3).flatMap((x) => [-1, 1].map((m) => poly([[m * (x - 0.85), 1.2], [m * (x + 0.85), 1.2], [m * x, 3]])))),
+      capa('Tierra', P.caliza, 'M-34 1.2H34V28H-34Z'), picado('Picado de la tierra', '#3a464d', 5, 90, (_, y) => y > 3), trazo('Labio de la tierra', P.granito, 0.8, 'M-34 1.2H34'), 
+      capa('Dientes de la tierra', P.granito, ...Array.from({ length: 10 }, (_, i) => 9.6 + i * 2.3).flatMap((x) => [-1, 1].map((m) => poly([[m * (x - 0.85), 1.2], [m * (x + 0.85), 1.2], [m * x, 3]])))),
       // la planta
       capa('Hojas', Q.malaquita, ...hojas), trazo('Nervio de las hojas', Q.limonita, 0.36, ...HOJAS.flatMap(([x, y, g, l]) => par(pon([[0, -1.2, 1], [0, -l * 0.72, 1]], x, y, g))).map((v) => trozo(v))),
       trazo('Tallo y ramas, surco', Q.limonita, 0.8, ...RAMAS.flatMap(par).map((r) => poly(losa(r)))), capa('Tallo y ramas', Q.malaquita, masa(...RAMAS.flatMap(par).map((r) => losa(r)), losa([[-1.5, 3.4, 1], [-1.3, -8], [-0.9, -16, 1], [0.9, -16, 1], [1.3, -8], [1.5, 3.4, 1]]))),
@@ -47,5 +46,4 @@ export default { order: 17, id: 'lug-huaraz-papa', name: 'Huaraz, la papa nativa
       trazo('Boca, filo', P.caliza, 1.7, poly(losa(BOCA))), trazo('Labio', P.granito, 0.7, poly(losa(BOCA))), capa('Boca', P.cinabrio, poly(losa(BOCA))),
       capa('Dientes', P.granito, ...[-1.65, -0.55, 0.55, 1.65].map((x) => poly([[x - 0.45, 9.3], [x + 0.45, 9.3], [x + 0.42, 11.9], [x - 0.42, 11.9]]))), trazo('Mordida', P.caliza, 0.34, 'M-2.2 10.6H2.2'),
       trazo('Colmillos, filo', P.caliza, 0.5, ...COLMILLOS), capa('Colmillos', P.granito, ...COLMILLOS), capa('Nariz', P.caliza, ...[-1, 1].map((m) => disco(m * 0.75, 7.5, 0.4))),
-      ...rotulo('HUARAZ', 0, 18.1, 4.1, 1.5, P.granito, P.caliza, 5.7),
-    ]), ...pie('Papa nativa', P.caliza)] }; } } satisfies Template;
+    ]), 0.84, -1.4), ...aligera(union()), ...pie('Papa nativa', P.caliza)] }; } } satisfies Template;

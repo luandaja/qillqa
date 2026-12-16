@@ -5,14 +5,14 @@ import { bg, type Template } from '../../../botones/templates/kit';
 import type { Nodo } from './_dibujo';
 import { curva, punto } from './_retablo';
 import { pie } from './_pie';
-import { abanico, estera, FIBRA as F, franja, letrero, rueda, tejedora, type Horma, type Tinte } from './_tamshi';
+import { abanico, FIBRA as F, rueda, tejedora, union, type Horma, type Tinte } from './_tamshi';
 
 export default { order: 27, id: 'lug-maldonado-guacamayo', name: 'Puerto Maldonado, el guacamayo', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const t = tejedora();
-    const V = '#6d4a5c', CY = 7.6; // toda el ave, más abajo: arriba va el nombre
-    t.pano('Estera', abanico(66), [-18.6, 28, 1.55], [-38, 38, 2.1], (u, _v, _x, y) => y < -13.6 ? null : Math.abs(u - 13) < 2.3 ? 'palillo' : 'cruda', { varilla: F.tamshi, largo: 0.7, gv: 0.7 });
-    franja(t, -28, -12.6, '#74245f', 'sanipanga', true); t.ondas('Franja', 'sanipanga', estera, -12.7, 1.5, [-28, 28, 3.5], 0.7);
+    const V = '#6d4a5c', CY = 7.6;
+    t.pano('Estera', abanico(66), [-28, 28, 1.55], [-38, 38, 2.1], (u, _v, _x, y) => y > 13 ? null : Math.abs(u - 3) < 2.3 ? 'palillo' : 'cruda', { varilla: F.tamshi, largo: 0.7, gv: 0.7 });
+    t.lleva(0.88, 0, -9.9); // las alas quedan por encima de los cestos de unión
     for (const s of [1, -1] as const) {
       const A = 8, B = 92, h: Horma = (u, v) => rueda(s * 1.9, 3 + CY)(u, -90 + s * v), l = (v: number) => (18.4 + 3 * Math.sin(((v - A) / (B - A)) * Math.PI * 0.95)) / 21, hv: Horma = (u, v) => h(3.6 + (u - 3.6) * l(v), v);
       const arco = (u: number): Nodo[] => Array.from({ length: 7 }, (_, i): Nodo => { const [x, y] = hv(u, A - 1.5 + ((B - A + 3) * i) / 6); return i === 0 || i === 6 ? [x, y, 1] : [x, y]; });
@@ -37,6 +37,5 @@ export default { order: 27, id: 'lug-maldonado-guacamayo', name: 'Puerto Maldona
     t.fondo('Pico, abajo', '#171528', curva(baja([[3.2, -7.8, 1], [5, -7.4], [4.9, -5.7], [3.2, -5.9]])));
     t.fondo('Pico', F.paja, curva(baja([[3.9, -11.9, 1], [5.6, -11], [6.7, -8.8], [6.5, -6.1, 1], [5.5, -7.8], [4, -8.2, 1]])));
     t.fondo('Ojo', F.palillo, punto(...(pt(2.5, -10.2) as unknown as [number, number]), 0.8)); t.fondo('Pupila', F.huito, punto(...(pt(2.6, -10.2) as unknown as [number, number]), 0.4));
-    letrero(t, 'PUERTO', -21.6, 2, 0.8, 0.4, 'cruda', F.tamshi); letrero(t, 'MALDONADO', -18.2, 3.2, 0.95, 0.66, 'palillo', F.naranja);
-    return { bg: bg({ a: F.paja }), layers: [...t.capas(), ...pie('Guacamayo', F.cruda)] };
+    return { bg: bg({ a: F.paja }), layers: [...t.capas(), ...union(), ...pie('Guacamayo', F.cruda, { cantonera: '#1f1e38', filo: F.palillo })] };
   } } satisfies Template;

@@ -4,8 +4,8 @@
 // redondas: la silueta la hacen las ramillas, talladas en relieve como el resto de la maqueta (grueso en sombra abajo a la derecha);
 // el tronco es muro de barro, con sus hiladas.
 import { bg, type Template } from '../../../botones/templates/kit';
-import { BARRO, maqueta, PISO, terreno } from './_sayhuite';
-import { pasos } from './_bordado';
+import { BARRO, maqueta, PISO, SUELO, terreno, union } from './_sayhuite';
+import { achica, pasos } from './_bordado';
 import { azar, contorno, type Nodo, type Pt } from './_dibujo';
 import { pie } from './_pie';
 
@@ -27,17 +27,17 @@ type Mechon = readonly [x: number, y: number, g: number, abre: number, k: number
 
 export default { order: 3, id: 'lug-abancay-intimpa', name: 'Abancay, la intimpa', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
-    const m = maqueta(), r = azar(12);
+    const suelo = maqueta(), m = maqueta(), r = azar(12);
     const mechones = (ms: readonly Mechon[]) => ms.flatMap(([x, y, g, abre, k, largo]) => Array.from({ length: k }, (_, i) => { const a = ((g + (k > 1 ? (i / (k - 1) - 0.5) * abre : 0)) * Math.PI) / 180 + r(-0.1, 0.1), e = r(0.2, 1); return ramilla(x + Math.cos(a) * e, y + Math.sin(a) * e, a, largo * r(0.82, 1.12), r(2.1, 2.5)); }));
     /** El árbol entero, más angosto que alto. */
     const alto = (fs: readonly (readonly Pt[])[]) => fs.map((f) => f.map(([x, y]): Pt => [x * 0.85, y]));
     const baja = (fs: readonly Pt[][], d: number) => fs.map((f) => f.map(([x, y]): Pt => [x + d * 0.5, y + d]));
-    // andén donde crece, con su muro, y la ladera de abajo
-    m.masa('Ladera', PISO.ichu, [[[-29, 12], [29, 12], [29, 29], [-29, 29]]]);
-    m.anden('Andén', [terreno([[-30, 8.6, 1], [-20, 7.6], [-8, 8.4], [4, 7.6], [16, 6], [30, 4.8, 1], [30, 11.8, 1], [14, 12.8], [0, 13.2], [-14, 13], [-30, 12.2, 1]], 5)], { piso: PISO.pasto, h: 1.5, paso: 2.6 });
-    m.masa('Sombra del árbol', '#6c8a3c', [terreno([[-4, 11.8], [1, 10.4], [10, 9], [16, 8.4], [20.6, 9], [16, 10.6], [8, 11.8], [1, 12.7]], 5)]);
-    m.mata('Ichu', '#6c8a3c', [contorno([[-27, 10.8], [-18, 10.2], [-9, 11.2]], true, 5), contorno([[18, 12], [22, 11.2], [27, 10.6]], true, 5)], 1.7);
-    m.masa('Follaje de atrás', '#3f5427', alto(mechones([[1.91, -11.4, -90, 220, 8, 5.2], [-5.57, -8.4, -120, 190, 6, 4.4], [7.31, -8.6, -50, 190, 7, 4.6], [4.87, -12.4, -40, 120, 4, 4.4], [-8.18, -0.6, -170, 160, 4, 3.6], [8.5, -1.8, -30, 170, 4, 3.6]])));
+    suelo.surcos(SUELO.ichu[1], [[[8, -22], [15, -20], [20.8, -16], [24, -11]], [[14, -16], [18.4, -12.6], [21.6, -8]], [[-24, -8], [-21, -5], [-18.8, -1.8]]]);
+    // andén donde crece, con su muro
+    m.anden('Andén', [terreno([[-19, 10.4], [-14, 8], [-4, 7], [6, 7], [15, 8.2], [19.4, 10.6], [14, 12.8], [4, 13.6], [-6, 13.6], [-15, 12.6]], 5)], { piso: PISO.pasto, h: 1.5, paso: 2.6, sombra: SUELO.ichu[1] });
+    m.masa('Sombra del árbol', '#6c8a3c', [terreno([[-4, 11.8], [1, 10.4], [8, 9.4], [13, 9.2], [15.6, 10], [12, 11.2], [6, 12], [1, 12.7]], 5)]);
+    m.mata('Ichu', '#6c8a3c', [contorno([[-16, 10.6], [-11, 10], [-7, 10.6]], true, 5), contorno([[-13, 12], [-9, 12.2], [-6, 12.8]], true, 5)], 1.7);
+    m.masa('Follaje de atrás', '#3f5427', alto(mechones([[1.91, -11.4, -90, 220, 7, 5.2], [-5.57, -8.4, -120, 190, 5, 4.4], [7.31, -8.6, -50, 190, 6, 4.6], [4.87, -12.4, -40, 120, 4, 4.4], [-8.18, -0.6, -170, 160, 4, 3.6], [8.5, -1.8, -30, 170, 4, 3.6]])));
     // tronco corto que se parte bajo y sigue, torcido, dentro de la copa
     const bs = [
       brazo([[-1.2, 11.6], [-1, 9.2], [-2, 5.4], [-0.52, 1.4], [1.57, -3.4], [0.87, -8.4], [2.26, -13], [2.96, -17]], 5.4, 0.5), brazo([[-1.2, 7.2], [-4.6, 3.8], [-4.35, -0.6], [-6.26, -4.8], [-5.74, -10]], 3, 0.5),
@@ -50,6 +50,5 @@ export default { order: 3, id: 'lug-abancay-intimpa', name: 'Abancay, la intimpa
     const medio = alto(mechones([[2.44, -13.6, -90, 210, 7, 5], [-5.57, -9, -115, 180, 5, 4.2], [-8.53, -0.6, -155, 190, 5, 3.8], [-1.91, -11.6, -115, 120, 3, 3.8], [7.83, -9.2, -65, 190, 6, 4.4], [8.8, -2, -35, 170, 5, 3.4], [0.7, -6.4, -75, 220, 5, 3.6], [5.22, -14.4, -45, 100, 3, 3.8]]));
     const luz = alto(mechones([[1.74, -14.4, -105, 110, 4, 4.2], [-6.09, -8.8, -135, 90, 3, 3.6], [-8, -1.2, -135, 90, 3, 3.2], [7.31, -9.6, -100, 100, 3, 3.8], [8.53, -2.4, -85, 90, 2, 3.2], [0.35, -6.4, -110, 100, 3, 3]]));
     m.masa('Follaje, grueso', '#344722', baja(medio, 0.9)).masa('Follaje', '#6f8f3d', medio).masa('Follaje a la luz, grueso', '#4b612d', baja(luz, 0.6)).masa('Follaje a la luz', PISO.tierno, luz);
-    m.nombre(16.9);
-    return { bg: bg({ a: '#c4dcd6' }), layers: [...m.capas(), ...pie('Intimpa del Ampay', '#344722')] };
+    return { bg: bg({ a: SUELO.ichu[0] }), layers: [...suelo.capas(), ...achica(m.capas(), 0.88, 0, -1.8), ...union(), ...pie('Intimpa del Ampay', '#344722')] };
   } } satisfies Template;

@@ -6,9 +6,11 @@
 //  4. se llena el paño: tallos que se cruzan y encierran, hojas lobuladas, rosetas, veneras; nada se apoya en el aire;
 //  5. el fondo va hundido y pintado, como los muros del monasterio de Santa Catalina: añil, almagre u ocre, con las hiladas a la vista.
 import type { Layer, ShapeLayer } from '../../../botones/model';
-import { drawing } from '../../../botones/templates/kit';
+import { bg, drawing, type Made } from '../../../botones/templates/kit';
+import { conTitulo, FRANJA, NOMBRE, TITULO } from '../../rotulo';
 import { CAJA, escribe } from './_azulejo';
-import { azar, contorno, type Nodo, type Pt } from './_dibujo';
+import { azar, contorno, n, trazo, type Nodo, type Pt } from './_dibujo';
+import { contornoFoto, foto, frase, type Pieza } from './_marco';
 
 /** Cinco tonos por material, de la cara que mira a la luz a la que le da la espalda; el del medio es la tapa plana. */
 export type Piedra = readonly [string, string, string, string, string];
@@ -127,5 +129,84 @@ export const nombre = (s: string, alto: number, aire: number, pon: (x: number, y
   for (const c of s) { const [w, ...ps] = LETRA[c]; ps.forEach((p, i) => (i ? huecos : llenos).push(derecho(p.map(([a, b]) => pon(x + a * alto, (b - 0.5) * alto))))); x += w * alto + aire; }
   return { llenos, huecos };
 };
-/** Letra labrada: relieve bajo con su corte, y los ojos abiertos hasta el fondo. */
-export const cartela = (l: ReturnType<typeof losa>, s: string, alto: number, aire: number, pon: (x: number, y: number) => Pt, p: Piedra, hueco: string) => { const { llenos, huecos } = nombre(s, alto, aire, pon); l.talla('Arequipa', llenos, { p, cortes: [0.16], sombra: 0.34, sobre: hueco }); l.echa('Arequipa, ojos', hueco, huecos); };
+
+// ---- lo que encaja con la pieza vecina
+/** Alto de hilada: siete en 50 mm, contadas desde el zócalo. */
+const HILADA = 50 / 7, SUELO = 12.4;
+/** El mismo trazo con la mitad de finura, 0,08 mm: en el imán no se nota y ocupa un cuarto menos. */
+const grueso = (l: Layer): Layer => { if (l.type !== 'shape' || !l.drawing) return l;
+  const d = l.drawing.d.split('M').slice(1).map((s) => { const v = s.match(/-?\d+/g)!.map(Number); let x = v[0], y = v[1], X = Math.round(x / 2), Y = Math.round(y / 2), o = `M${X} ${Y}l`, k = 0;
+    for (let i = 2; i < v.length; i += 2) { x += v[i]; y += v[i + 1]; const a = Math.round(x / 2) - X, b = Math.round(y / 2) - Y; if (!a && !b) continue; o += `${k++ && a >= 0 ? ' ' : ''}${a}${b < 0 ? '' : ' '}${b}`; X += a; Y += b; }
+    return k > 1 ? `${o}z` : ''; }).join('');
+  return { ...l, drawing: { ...l.drawing, d, box: [CAJA / 2, CAJA / 2] } }; };
+/** Muro de Arequipa: las hiladas caen a la misma altura en todas las piezas y ningún bloque termina en el corte, así el muro sigue en la
+ *  pieza vecina. `liso`: dónde empieza el bloque sin juntas de la esquina de arriba, para escribir; negativo a la izquierda. Devuelve la
+ *  losa para tallar encima: todo sale `s` veces más chico y lo que está en y = `piso` queda en el zócalo. */
+export const muro = (color: keyof typeof MURO, semilla: number, { liso = 0, s = 1, piso = SUELO } = {}) => {
+  const l = losa(color, semilla, 0), r = azar(semilla), juntas: string[] = [], manchas: Pt[][] = [], a = liso < 0 ? liso : -28, b = liso > 0 ? liso : 28;
+  for (let i = 0; i < 6; i++) { const y = SUELO - HILADA * i, tapa = liso && y < -10; if (i) juntas.push(`M${tapa ? a : -28} ${n(y)}H${tapa ? b : 28}`);
+    for (let x = -21.5 + (i % 2 ? 6 : 0.5) + r(0, 2); x < 21.5; x += r(10, 14)) if (!(liso && y < -3) || (x > a + 3 && x < b - 3)) juntas.push(`M${n(x)} ${n(y - HILADA)}V${n(y)}`); }
+  if (liso) juntas.push(`M${liso} -28V${n(SUELO - HILADA * 3)}`);
+  for (let i = 0; i < 4; i++) { const x = r(-18, 18), y = r(-8, 9), q = r(2, 4); manchas.push(contorno(Array.from({ length: 8 }, (_, j): Nodo => [x + Math.cos(j * 0.785) * q * r(0.6, 1.4), y + Math.sin(j * 0.785) * q * r(0.3, 0.8)]), false, 1)); }
+  const pared = [capa('Pintura gastada', MURO[color][2], manchas), trazo('Juntas del muro', l.hondo, 0.24, ...juntas)];
+  const dy = SUELO - piso * s, pt = (f: readonly Pt[]) => f.map(([x, y]): Pt => [x * s, y * s + dy]), nodo = (f: readonly Nodo[]) => f.map(([x, y, e]): Nodo => (e ? [x * s, y * s + dy, e] : [x * s, y * s + dy]));
+  const m = {
+    fondo: l.fondo, hondo: l.hondo, capas: () => [...pared, ...l.capas().map(grueso)],
+    echa: (name: string, fill: string, fs: readonly (readonly Pt[])[]) => { l.echa(name, fill, fs.map(pt)); return m; },
+    talla: (name: string, fs: readonly (readonly Pt[])[], o: NonNullable<Parameters<typeof l.talla>[2]> = {}) => { l.talla(name, fs.map(pt), { ...o, cortes: (o.cortes ?? [0.5]).map((w) => w * s), sombra: o.sombra === false ? false : (o.sombra ?? 0.75) * s }); return m; },
+    canal: (name: string, ls: readonly (readonly Nodo[])[], w: number, p: Piedra = BLANCA, fino = 3) => { l.canal(name, ls.map(nodo), w * s, p, fino); return m; },
+    poros: (k: number, donde?: (x: number, y: number) => boolean) => { l.poros(k, donde); return m; },
+  };
+  return m;
+};
+/** Talla corta, de un solo corte: las caras a la luz y las que quedan en sombra. */
+const corte = (figs: readonly (readonly Pt[])[], w: number) => { const luz: Pt[][] = [], sombra: Pt[][] = [];
+  for (const f of figs) { const g = derecho(f), q = adentro(g, w), k = g.length, clara = g.map((a, i) => { const b = g[(i + 1) % k]; return (b[1] - a[1]) * LX - (b[0] - a[0]) * LY > 0; }), ini = Math.max(0, clara.findIndex((c, i) => c !== clara[(i + k - 1) % k]));
+    for (let i = 0; i < k;) { const c = clara[(ini + i) % k]; let n = 1; while (i + n < k && clara[(ini + i + n) % k] === c) n++; const ix = Array.from({ length: n + 1 }, (_, j) => (ini + i + j) % k); (c ? luz : sombra).push([...ix.map((j) => g[j]), ...ix.reverse().map((j) => q[j])]); i += n; } }
+  return { luz, sombra }; };
+const capa = (name: string, fill: string, fs: readonly (readonly Pt[])[]): Layer => drawing(escribe(fs, 0.04).join(''), [CAJA, CAJA], { name, w: 56, h: 56, fill } as Partial<ShapeLayer>);
+/** Sombra en el fondo, tapa, luz y sombra de unas figuras: una capa cada una. */
+const relieve = (name: string, figs: readonly (readonly Pt[])[], w: number, p: Piedra, [cae, color]: readonly [number, string]): Layer[] => { const c = corte(figs, w);
+  return [capa(`${name}, sombra`, color, figs.map((f) => f.map(([x, y]): Pt => [x + cae * 0.8, y + cae]))), capa(name, p[2], figs.map(derecho)), capa(`${name}, cara a la luz`, p[0], c.luz), capa(`${name}, cara en sombra`, p[4], c.sombra)]; };
+const k24 = (v: number) => Math.round(v * 24);
+/** Discos, y lo que vaya del mismo color en la misma capa. */
+const redondos = (name: string, fill: string, cs: readonly (readonly [number, number, number])[], mas = ''): Layer => drawing(cs.map(([x, y, r]) => `M${k24(x - r)} ${k24(y)}a${k24(r)} ${k24(r)} 0 1 0 ${k24(2 * r)} 0a${k24(r)} ${k24(r)} 0 1 0 ${-k24(2 * r)} 0z`).join('') + mas, [CAJA, CAJA], { name, w: 56, h: 56, fill } as Partial<ShapeLayer>);
+/** Punta: pétalo o diamante de dos vertientes, la de la luz y la de sombra. */
+const puntas = (cs: readonly (readonly [x: number, y: number, r: number])[], k: number, g: number, desde: number, w: number) => { const luz: Pt[][] = [], sombra: Pt[][] = [];
+  for (const [x, y, r] of cs) for (let i = 0; i < k; i++) { const a = ((g + (i * 360) / k) * Math.PI) / 180, en = (u: number, v: number): Pt => [x + (Math.cos(a) * u - Math.sin(a) * v) * r, y + (Math.sin(a) * u + Math.cos(a) * v) * r], lado = (s: number) => [en(desde, 0), en(0.55, s * w * 0.85), en(0.8, s * w), en(0.95, s * w * 0.65), en(1, 0)], claro = Math.sin(a) * LX - Math.cos(a) * LY > 0 ? -1 : 1;
+    luz.push(lado(claro)); sombra.push(lado(-claro)); }
+  return { luz, sombra }; };
+/** Medallón: aro de sillar, fondo de añil y una roseta tallada. Con su sombra van los dentículos del zócalo y, con su luz, el filo. */
+const medallones = (cs: readonly (readonly [x: number, y: number, r: number])[], denticulos: string, filo: string): Layer[] => { const N = 'Roseta de unión', f = puntas(cs.map(([x, y, r]) => [x, y, r * 0.76]), 8, 22.5, 0.2, 0.22);
+  return [redondos(`${N}, sombra`, BLANCA[4], cs.map(([x, y, r]) => [x + 0.4, y + 0.55, r]), denticulos), redondos(`${N}, filo a la luz`, BLANCA[0], cs, filo), redondos(`${N}, aro`, BLANCA[2], cs.map(([x, y, r]) => [x + 0.16, y + 0.2, r - 0.28])), redondos(`${N}, añil`, AZUL[2], cs.map(([x, y, r]) => [x, y, r * 0.83])),
+    grueso(capa(N, BLANCA[0], f.luz)), grueso(capa(`${N}, vertiente en sombra`, BLANCA[3], f.sombra)), redondos(`${N}, botón`, OCRE[2], cs.map(([x, y, r]) => [x, y, r * 0.17]))]; };
+/** Lo que se repite igual en las piezas de Arequipa para que encajen en cuadrícula, en cualquier orden: en cada costado, medio medallón con
+ *  la roseta de la portada; arriba y abajo, otro más chico; y el zócalo de sillar con sus dentículos y el nombre labrado en añil. */
+export const union = (): Layer[] => {
+  const lados = [-25, 25], t = nombre('AREQUIPA', 4, 1.2, (x, y) => [x, 17.9 + y]), cae = (fs: readonly (readonly Pt[])[], k: number) => fs.map((f) => f.map(([x, y]): Pt => [x + k * 0.75, y + k]));
+  // en lugar del nombre, rosetas y puntas de diamante: el corte pasa por el medio de una
+  const flor = puntas([-20, -10, 0, 10, 20].map((x) => [x, 17.9, 2.5] as const), 6, 0, 0.2, 0.22), punta = [-25, -15, -5, 5, 15, 25].map((x) => [[x - 2, 17.9], [x, 15.9], [x + 2, 17.9], [x, 19.9]] as Pt[]);
+  const luz = [...flor.luz, ...punta.map(([a, b, c]) => [a, b, c])], sombra = [...flor.sombra, ...punta.map(([a, , c, d]) => [a, c, d])];
+  return [
+    capa('Zócalo', BLANCA[2], [bloque(-29, SUELO, 29, 29)]),
+    ...medallones([...lados.map((x) => [x, 0, 5.2] as const), ...lados.map((y) => [0, y, 2.9] as const)], `M-704 ${k24(13)}${'v31h29v-28h31v-3'.repeat(24)}z`, `M-696 ${k24(SUELO)}h1392v15h-1392z`),
+    ...[capa(NOMBRE, AZUL[4], cae(t.llenos, 0.24)), capa(`${NOMBRE}, tapa`, AZUL[2], t.llenos), capa(`${NOMBRE}, ojos`, BLANCA[2], t.huecos)].map(grueso),
+    ...[capa(FRANJA, AZUL[4], cae(sombra, 0.24)), capa(`${FRANJA}, vertiente a la luz`, AZUL[1], luz), capa(`${FRANJA}, vertiente en sombra`, AZUL[3], sombra)].map((l) => ({ ...grueso(l), hidden: true })),
+  ];
+};
+/** La foto con marco: el zigzag de las columnas de la Compañía, blanco sobre almagre, en un muro de sillar. */
+export const conFoto = (p: Pieza): Made => {
+  const i = p !== 'derecha', d = p !== 'izquierda', arriba = p !== 'abajo', T = 1.25, K = 2.35, zig = (a: number, b: number, en: (u: number, k: number) => Pt) => { const pts: Nodo[] = []; for (let j = Math.round(a / T); j * T <= b + 0.01; j++) pts.push([...en(j * T, K + (j % 2 ? -0.75 : 0.75)), 1]); return tallo(pts, 0.95, [1, 1], 1); };
+  const bandas: Pt[][] = [], linea = (k: number) => contornoFoto(p, k).map((f) => f.map(([x, y], j) => `${j ? 'L' : 'M'}${x} ${y}`).join(''));
+  if (arriba) bandas.push(zig(i ? -18.75 : -30, d ? 18.75 : 30, (u, k) => [u, -17.6 - k]));
+  for (const s of [...(i ? [-1] : []), ...(d ? [1] : [])]) { bandas.push(zig(arriba ? -16.25 : -30, 30, (u, k) => [s * (19.6 + k), u])); if (arriba) bandas.push(...roseta(s * (19.6 + K), -17.6 - K, 1.5, 4, 0)); }
+  return { bg: bg({ a: BLANCA[2] }), layers: [
+    capa('Marco, hiladas', BLANCA[3], [1, 2, 3, 4, 5].map((k) => bloque(-28, SUELO - HILADA * k - 0.1, 28, SUELO - HILADA * k + 0.1))), trazo('Marco, canal en sombra', BLANCA[4], 3.5, ...linea(K)), trazo('Marco, canal', ROJA[2], 2.9, ...linea(K)),
+    ...relieve('Marco, zigzag', bandas, 0.24, BLANCA, [0.3, ROJA[4]]), trazo('Marco, filo', BLANCA[0], 0.7, ...linea(0.25)),
+    ...union(), foto(p), ...frase(p, AZUL[3], BLANCA[2])] };
+};
+/** Solo el título: la ciudad en dos renglones, labrada en blanco sobre el muro de añil. */
+export const titulo = (): Made => {
+  const l = muro('anil', 64), a = nombre('ARE', 12, 2.1, (x, y) => [x, -12.2 + y]), b = nombre('QUIPA', 8.4, 1.2, (x, y) => [x, 4.1 + y]);
+  return { bg: bg({ a: l.fondo }), layers: [...l.capas(), ...relieve(TITULO, [...a.llenos, ...b.llenos], 0.5, BLANCA, [0.9, l.hondo]), capa(`${TITULO}, ojos`, l.fondo, [...a.huecos, ...b.huecos]), ...conTitulo(union())] };
+};

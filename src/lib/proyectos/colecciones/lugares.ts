@@ -1,26 +1,23 @@
 import type { Project } from '../proyecto';
 
-/** Un lugar en cuatro piezas (turismo, gastronomía, flora y fauna), dibujadas con la técnica de ahí. */
-const lugar = (id: string, nombre: string, about: string, piezas: readonly (readonly [tema: string, label: string])[]): Project => ({
-  id: `lug-set-${id}`, name: `${nombre} en cuatro`, loose: true, occasion: 'Lugares del Perú', kind: 'set', about,
-  pieces: piezas.map(([tema, label]) => ({ template: `lug-${id}-${tema}`, label })),
-});
-/** Un lugar que se arma como rompecabezas, en un cuadro de tres por tres: los cuatro dibujos, una foto cuadrada, una horizontal y una
- *  vertical (de dos imanes cada una). Todas llevan las mismas uniones en los cuatro lados, así que también encajan en otro orden. */
-const encaja = (...[id, nombre, about, [a, b, c, d]]: Parameters<typeof lugar>): Project => ({
-  ...lugar(id, nombre, about, [a, b, ['foto-arriba', 'Foto vertical, arriba'], ['foto', 'Tu foto'], c, ['foto-abajo', 'Foto vertical, abajo'], ['foto-izquierda', 'Foto horizontal, izquierda'], ['foto-derecha', 'Foto horizontal, derecha'], d]),
-  name: `${nombre}, rompecabezas`, cuadro: 3,
+/** Un lugar en cuatro dibujos (turismo, gastronomía, flora y fauna), con la técnica de ahí, que se arma como rompecabezas en un cuadro de
+ *  tres por tres con una foto cuadrada, una horizontal y una vertical (de dos imanes cada una). Todas llevan las mismas uniones en los
+ *  cuatro lados, así que también encajan en otro orden. */
+const lugar = (id: string, nombre: string, about: string, [a, b, c, d]: readonly (readonly [tema: string, label: string])[]): Project => ({
+  id: `lug-set-${id}`, name: `${nombre}, rompecabezas`, loose: true, occasion: 'Lugares del Perú', kind: 'set', about, cuadro: 3,
+  pieces: [a, b, ['foto-arriba', 'Foto vertical, arriba'], ['foto', 'Tu foto'], c, ['foto-abajo', 'Foto vertical, abajo'], ['foto-izquierda', 'Foto horizontal, izquierda'], ['foto-derecha', 'Foto horizontal, derecha'], d].map(([tema, label]) => ({ template: `lug-${id}-${tema}`, label })),
 });
 /** El mismo cuadro, con una pieza que es solo el título en el centro y las demás sin nombre. */
 const conTitulo = (p: Project): Project => ({
   ...p, id: `${p.id}-titulo`, name: p.name.replace('rompecabezas', 'con el título al centro'), about: 'El nombre en grande, en una sola pieza. Alrededor, los cuatro dibujos y dos fotos, una horizontal y una vertical.', titulo: true,
-  pieces: p.pieces.map((x) => [x, x.template.replace(/-foto$/, '-titulo')] as const).map(([x, t]) => (t === x.template ? x : { template: t, label: 'Título' })).map((x, i, all) => all[[0, 1, 2, 4, 3, 5, 6, 7, 8][i]]),
+  // en el orden de `lugar`, la foto cuadrada es la cuarta y el tercer dibujo está al centro: ese dibujo pasa al sitio de la foto
+  pieces: p.pieces.map((x, i) => (i === 3 ? p.pieces[4] : i === 4 ? { template: p.pieces[3].template.replace(/-foto$/, '-titulo'), label: 'Título' } : x)),
 });
 
 const SETS: Project[] = [
-  lugar('cusco', 'Cusco', 'Tejido en cuadrícula, un cuadro por hilo, como se diagrama el pallay: los apus, el sol y el maíz en franjas de lana.',
+  lugar('cusco', 'Cusco', 'Tejido en cuadrícula, un cuadro por hilo, como se diagrama el pallay: la Compañía, el maíz, el qantu y el puma en lana.',
     [['turismo', 'La Compañía'], ['maiz', 'Choclo'], ['qantu', 'Qantu'], ['puma', 'Puma']]),
-  lugar('nazca', 'Nazca', 'Dos geoglifos trazados sobre la pampa y dos cuencos pintados a pincel, con las tierras de la cerámica nasca.',
+  lugar('nazca', 'Nazca', 'Dos geoglifos, los productos del valle y el camarón, pintados a pincel con las tierras de la cerámica nasca.',
     [['colibri', 'Colibrí'], ['aji', 'Ají y pallar'], ['arbol', 'Huarango'], ['camaron', 'Camarón de río']]),
   lugar('machupicchu', 'Machu Picchu', 'Pintado como un quero, el vaso ceremonial de madera: color plano incrustado, hileras de tocapu y flores sueltas en el aire.',
     [['ciudadela', 'La ciudadela'], ['cafe', 'Café'], ['wakanki', 'Wakanki'], ['gallito', 'Gallito de las rocas']]),
@@ -34,11 +31,11 @@ const SETS: Project[] = [
     [['luna', 'Huaca de la Luna'], ['shambar', 'Shámbar'], ['totora', 'Totora'], ['ardilla', 'Ardilla']]),
   lugar('huaraz', 'Huaraz', 'Con las reglas de la piedra de Chavín: ojos que miran hacia arriba, colmillos y figuras dentro de otras figuras.',
     [['cordillera', 'El Huascarán'], ['papa', 'Papa nativa'], ['puya', 'Puya de Raimondi'], ['condor', 'Cóndor']]),
-  lugar('ayacucho', 'Ayacucho', 'Como un retablo: cajón con puertas, pisos llenos de figuras y flores pintadas de una sola pincelada.',
+  lugar('ayacucho', 'Ayacucho', 'Como un retablo: el cajón rojo, los pisos con figuras y las flores pintadas de una sola pincelada.',
     [['arco', 'Arco del Triunfo'], ['puca-picante', 'Puca picante'], ['tuna', 'Tuna y cochinilla'], ['vicuna', 'Vicuña']]),
   lugar('iquitos', 'Iquitos', 'Pintado sobre llanchama, la corteza batida de la selva, con negro de huito, rojo de achiote y verde de hoja.',
     [['casa-de-fierro', 'Casa de Fierro'], ['juane', 'Juane'], ['victoria', 'Victoria regia'], ['paiche', 'Paiche']]),
-  encaja('cajamarca', 'Cajamarca', 'A pincel rápido sobre barro blanco, como la cerámica cursiva de la cultura Cajamarca: negro, rojo y espirales.',
+  lugar('cajamarca', 'Cajamarca', 'A pincel rápido sobre barro blanco, como la cerámica cursiva de la cultura Cajamarca: negro, rojo y espirales.',
     [['ventanillas', 'Ventanillas de Otuzco'], ['queso', 'Queso'], ['aguaymanto', 'Aguaymanto'], ['cometa', 'Cometa ventrigrís']]),
   lugar('ica', 'Ica', 'Bordado como un manto de Paracas: figuras repetidas de pie y de cabeza, con los colores que van rotando.',
     [['huacachina', 'Huacachina'], ['vid', 'La uva y la botija'], ['algodon', 'Algodón'], ['pinguino', 'Pingüino de Humboldt']]),
@@ -54,9 +51,9 @@ const SETS: Project[] = [
     [['tinajas', 'Siete Tinajas'], ['cacao', 'Cacao chuncho'], ['achiote', 'Achiote'], ['oso', 'Oso de anteojos']]),
   lugar('chiclayo', 'Chiclayo', 'En lámina de oro recortada con turquesa y concha engastadas, como la orfebrería de Sipán y Sicán.',
     [['catedral', 'Catedral de Chiclayo'], ['arroz-con-pato', 'Arroz con pato'], ['algodon', 'Algodón nativo'], ['pava', 'Pava aliblanca']]),
-  encaja('huancayo', 'Huancayo', 'Como los mates burilados de Cochas: la cáscara quemada, el dibujo claro y cada espacio lleno.',
+  lugar('huancayo', 'Huancayo', 'Como los mates burilados de Cochas: la cáscara quemada, el dibujo claro y cada espacio lleno.',
     [['torre-torre', 'Torre Torre'], ['huancaina', 'Papa a la huancaína'], ['tarwi', 'Tarwi en flor'], ['chiguanco', 'Zorzal chiguanco']]),
-  encaja('huanuco', 'Huánuco', 'Con las líneas incisas y los rellenos rojos y amarillos de la cerámica de Kotosh.',
+  lugar('huanuco', 'Huánuco', 'Con las líneas incisas y los rellenos rojos y amarillos de la cerámica de Kotosh.',
     [['manos', 'Manos Cruzadas'], ['locro', 'Locro de gallina'], ['quina', 'Flor de la quina'], ['guacharo', 'Guácharo']]),
   lugar('tumbes', 'Tumbes', 'En mosaico de concha y piedra, con los colores del mullu que se trabajaba en la costa norte.',
     [['manglares', 'Manglares'], ['conchas', 'Conchas negras'], ['mangle', 'Mangle rojo'], ['cocodrilo', 'Cocodrilo de Tumbes']]),
@@ -71,15 +68,15 @@ const SETS: Project[] = [
 ];
 // Cusco primero, que es la casa; los demás por orden alfabético, para encontrarlos
 SETS.sort((a, b) => Number(b.id === 'lug-set-cusco') - Number(a.id === 'lug-set-cusco') || a.name.localeCompare(b.name, 'es'));
-export default SETS.flatMap((p) => (p.cuadro ? [p, conTitulo(p)] : [p]));
+export default SETS.flatMap((p) => [p, conTitulo(p)]);
 const esFoto = (template: string) => /-foto(-|$)/.test(template);
-/** Cada ciudad con sus cuatro dibujos y, si las tiene, las fotos que encajan con ellos, para las colecciones de viajes. */
+/** Cada ciudad con sus cuatro dibujos y las fotos que encajan con ellos, para las colecciones de viajes. */
 const CIUDADES = SETS.map((p) => {
-  const foto = p.pieces.find((x) => esFoto(x.template)) && `${p.id.replace('lug-set-', 'lug-')}-foto`;
+  const foto = `${p.id.replace('lug-set-', 'lug-')}-foto`;
   return {
-    template: p.pieces[0].template, label: p.name.replace(/( en cuatro|, rompecabezas)$/, ''),
+    template: p.pieces[0].template, label: p.name.replace(', rompecabezas', ''),
     place: p.pieces.filter((x) => !esFoto(x.template)).map(({ template, label }) => ({ template, label })),
-    photos: foto ? [{ template: foto, label: 'Cuadrada' }, { template: `${foto}-izquierda`, label: 'Horizontal, 2 imanes', plus: `${foto}-derecha` }, { template: `${foto}-arriba`, label: 'Vertical, 2 imanes', plus: `${foto}-abajo` }] : undefined,
+    photos: [{ template: foto, label: 'Cuadrada' }, { template: `${foto}-izquierda`, label: 'Horizontal, 2 imanes', plus: `${foto}-derecha` }, { template: `${foto}-arriba`, label: 'Vertical, 2 imanes', plus: `${foto}-abajo` }],
   };
 });
 /** Puntos especiales: no son ciudades. Van con un solo dibujo, propio del sitio. */

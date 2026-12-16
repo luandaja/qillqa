@@ -1,16 +1,12 @@
-// Cusco, turismo. Se lee de arriba abajo como una lliclla: los apus (urqu puntas), la Compañía de Jesús en la Plaza de Armas y,
-// abajo, las murallas en zigzag de Saqsaywaman.
+// Cusco, turismo. Se lee de arriba abajo como una lliclla: la Compañía de Jesús en la Plaza de Armas, las murallas en
+// zigzag de Saqsaywaman y, en el zócalo, los apus (urqu puntas).
 import { bg, type Template } from '../../../botones/templates/kit';
-import { LANA, M, telar, conPie } from './_telar';
+import { LANA, conUnion, M, telar } from './_telar';
 import { pie } from './_pie';
 
 const tela = () => {
-  const t = telar('k');
-  t.franja(0, 5, 's'); t.franja(5, 1, 'y'); t.franja(6, 1, 'v');
-  t.franja(7, 9, 'r'); t.cerros(7, 9, ['c', 'f', 'k', 'n']);
-  t.franja(16, 1, 'y'); t.franja(17, 1, 'k');
+  const t = telar('f', 0, -5);
   // la Compañía: dos torres, portada retablo con remate curvo y cúpula detrás
-  t.franja(18, 36, 'f'); t.donde(18, 54, (x, y) => (x + y * 2) % 4 === 0 && y % 2 === 0 && 'r');
   const L = (x: number) => x; // mitad izquierda; lo demás es espejo
   t.masa([[34, 26], [36, 22], [39, 20], [45, 20], [48, 22], [50, 26]], 'a'); t.caja(41, 17, 2, 3, 'c'); // cúpula y linterna
   t.masa([[38, 26], [40, 22], [41, 22], [41, 26]], 'c', true);
@@ -28,17 +24,15 @@ const tela = () => {
   for (const x of [31, 35]) for (let y = 35; y < 54; y++) if (y !== 42) { t.p(x, y, y % 2 ? 'c' : 'y'); t.p(x + 1, y, 'c'); t.p(83 - x, y, y % 2 ? 'c' : 'y'); t.p(82 - x, y, 'c'); }
   t.figura(38, 35, ['.aaa', 'aakk', 'akkk', 'akkk', 'akkk', 'aaaa'], true);
   t.figura(38, 43, ['..yy', '.ykk', 'ykkk', 'ykkk', 'ykvv', 'ykvv', 'ykvv', 'ykvv', 'ykvv', 'ykvv', 'ykvv'], true);
-  // hanaq pacha: chaskas a los lados
-  t.figura(5, 24, ['...y...', '.y.c.y.', '..ccc..', 'yccrccy', '..ccc..', '.y.c.y.', '...y...'], true);
-  t.figura(5, 38, ['...c...', '.c.y.c.', '..yyy..', 'cyykyyc', '..yyy..', '.c.y.c.', '...c...'], true);
-  t.franja(54, 1, 'k'); t.franja(55, 1, 'y');
+  // hanaq pacha: chaskas en el cielo
+  t.figura(5, 32, ['y.c.y', '.ccc.', 'ccrcc', '.ccc.', 'y.c.y'], true);
+  t.franja(54, 1, 'k');
   // Saqsaywaman: dos de sus murallas en diente de sierra, con sus bloques y su sombra
-  t.franja(56, 12, 'v');
-  [56, 62].forEach((y, i) => t.donde(y, 68, (x, j) => {
+  t.franja(55, 10, 'v');
+  [55, 60].forEach((y, i) => t.donde(y, 65, (x, j) => {
     const u = (x - M + 601) % 14, top = y + Math.floor(Math.abs(u - 6.5) / 2), k = j - top;
     return k < 0 ? null : k === 0 ? 'c' : k === 4 ? 'k' : k > 4 ? (i ? 'g' : 'v') : k === 2 ? (u % 7 === 3 ? 'n' : 'c') : u % 7 === 0 ? 'n' : 'c'; }));
-  t.franja(68, 1, 'k'); t.franja(69, 1, 'y'); t.franja(70, 14, 's'); t.rotulo('CUSCO', 71, 'c');
-  t.franja(80, 1, 'y'); t.franja(81, 3, 'k');
+  t.punteado('r');
   return t.capas();
 };
-export default { order: 5, id: 'lug-cusco-turismo', name: 'Cusco, la Compañía', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'], make: () => ({ bg: bg({ a: LANA.k }), layers: conPie(tela(), pie('Templo de la Compañía', LANA.c, { cantonera: LANA.s, filo: LANA.y })) }) } satisfies Template;
+export default { order: 5, id: 'lug-cusco-turismo', name: 'Cusco, la Compañía', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'], make: () => ({ bg: bg({ a: LANA.f }), layers: conUnion(tela(), pie('La Compañía', LANA.c, { cantonera: LANA.s, filo: LANA.y, entra: 2.6 })) }) } satisfies Template;

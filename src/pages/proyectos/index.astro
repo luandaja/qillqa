@@ -7,7 +7,7 @@ import { base } from '../../lib/materials';
 import { fitsLabel, isAreaTemplate, type AnyTemplate } from '../../lib/botones/templates';
 import { PRODUCTS } from '../../lib/productos/catalogo';
 import { slug } from '../../lib/texto';
-import { SHELVES, templateById, type Project } from '../../lib/proyectos';
+import { SHELVES, projectById, templateById, type Project } from '../../lib/proyectos';
 import { byDate, dayLabel, leftLabel, longLabel, nextOf } from '../../lib/proyectos/fechas';
 
 const KIND = { pareja: 'Pareja', familia: 'Grupo', set: 'Set', serie: 'Colección' };
@@ -23,7 +23,7 @@ function sizeOf(p: Project) {
 }
 const today = new Date();
 // el orden y los días se ajustan al abrir la página (scripts/proyectos/galeria): lo publicado puede tener semanas
-const shelves = byDate(SHELVES, (s) => s.occasion, today).map((s) => ({ ...s, id: slug(s.occasion), next: nextOf(s.occasion, today) }));
+const shelves = byDate(SHELVES, (s) => s.occasion, today).map((s) => ({ ...s, projects: s.projects.filter((p) => !p.titulo), id: slug(s.occasion), next: nextOf(s.occasion, today) }));
 const [first] = shelves;
 const products = [['', 'Todo'], ['boton', 'Botones'], ...Object.values(PRODUCTS).map((p) => [p.id, p.plural])];
 const company = [['familia', 'Grupos'], ['pareja', 'Parejas'], ['set', 'Sets'], ['serie', 'Colecciones']];
@@ -70,6 +70,7 @@ const company = [['familia', 'Grupos'], ['pareja', 'Parejas'], ['set', 'Sets'], 
             <h3 data-stage-name></h3>
             <p data-stage-about></p>
             <a class="boton" data-stage-open href={base('botones/')}></a>
+            <a class="escenario-otra" data-stage-other href={base('botones/')} hidden></a>
           </div>
         </div>
         <div class="escenario-piezas" data-stage-pieces></div>
@@ -98,6 +99,8 @@ const company = [['familia', 'Grupos'], ['pareja', 'Parejas'], ['set', 'Sets'], 
                     <span class="conjunto-piezas" data-project={p.id} data-kind={p.kind} data-flush={p.serie?.flush ? '' : undefined} data-loose={p.loose ? '' : undefined} data-cuadro={p.cuadro} style={`--n:${p.cuadro ?? Math.min(4, p.pieces.length)}`} aria-hidden="true"></span>
                     <b>{p.name}</b><small>{sizeOf(p)}</small><span class="conjunto-sobre">{p.about}</span>
                   </a>
+                  {/* el mismo cuadro, con la otra pieza del centro */}
+                  {projectById(`${p.id}-titulo`) && <a class="conjunto-otra" href={base(`botones/?proyecto=${p.id}-titulo`)} aria-label={`Abrir ${projectById(`${p.id}-titulo`)!.name}`}>Con el título al centro</a>}
                 </li>
               ))}
             </ul>

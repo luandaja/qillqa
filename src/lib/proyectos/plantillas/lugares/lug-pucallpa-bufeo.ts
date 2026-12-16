@@ -4,7 +4,7 @@
 import { bg, type Template } from '../../../botones/templates/kit';
 import { contorno, type Nodo, type Pt } from './_dibujo';
 import { pie } from './_pie';
-import { banco, caja, nombre, ovalo, type Especie } from './_parque';
+import { banco, ovalo, union, type Especie } from './_parque';
 
 // de la cola (0) a la frente (1)
 const EJE = contorno([[-14.8, 6.5], [-11.8, 3.7], [-6.8, 0.1], [-0.6, -2.6], [5.4, -4], [10.6, -5.4]], true, 14);
@@ -23,9 +23,9 @@ export default { order: 24, id: 'lug-pucallpa-bufeo', name: 'Pucallpa, el bufeo 
     // agua: tablas anchas y oscuras con el canto ondeado; troncos inundados de pie
     const onda = (y: number, f: number): Nodo[] => [-28, -20, -12, -4, 4, 12, 20, 28].map((x, i): Nodo => [x, y + 0.7 * Math.sin(i * 1.3 + f)]);
     for (let i = 0; i < 8; i++) { const a = onda(-28.5 + i * 5.6, i * 2), c = onda(-22.9 + i * 5.6, i * 2 + 2), p = (q: Nodo[]): Nodo[] => q.map(([x, y], j): Nodo => j === 0 || j === 7 ? [x, y, 1] : [x, y]); b.pieza('Agua', i % 2 ? 'quinilla' : 'shihuahuaco', [...p(a), ...p(c).reverse()], { tipo: 'guia', curvas: [0.2, 0.42, 0.66, 0.86].map((f) => contorno(a.map(([x, y], j): Nodo => [x, y + (c[j][1] - y) * f + (j % 3) * 0.2]), true, 5).slice(Math.floor(b.azar(0, 12)), 36 - Math.floor(b.azar(0, 12)))) }); }
-    const tronco = (x: number, w: number, m: Especie, s: number) => b.pieza('Troncos', m, [[x - w, -28, 1], [x + w, -28, 1], [x + w * 0.9, -6], [x + w * 1.05, 6], [x + w * 1.5 + s, 12], [x + w * 2.3 + s, 15.4, 1], [x - w * 2.2 + s, 15.4, 1], [x - w * 1.4, 11.6], [x - w * 1.05, 5], [x - w * 0.95, -8]], { tipo: 'arco', g: -90, paso: 1.5, agudo: 4 });
-    tronco(-19, 2.1, 'tahuari', 0); tronco(-5.6, 1.5, 'tahuariOscuro', 0.3); tronco(7.4, 2.4, 'tahuari', 0); tronco(22.4, 1.7, 'tahuariOscuro', -0.4);
-    b.pieza('Banda', 'shihuahuaco', caja(-28, 15.4, 28, 28), { tipo: 'recta', g: 0, paso: 1.5 });
+    const tronco = (x: number, w: number, m: Especie, s: number) => b.pieza('Troncos', m, [[x - w, -28, 1], [x + w, -28, 1], [x + w * 0.9, -6], [x + w * 1.05, 3], [x + w * 1.45 + s, 9], [x + w * 2.1 + s, 12.4, 1], [x - w * 2 + s, 12.4, 1], [x - w * 1.35, 8.6], [x - w * 1.05, 2], [x - w * 0.95, -8]], { tipo: 'arco', g: -90, paso: 1.5, agudo: 4 });
+    tronco(-15.4, 2.1, 'tahuari', 0); tronco(-6.4, 1.4, 'tahuariOscuro', 0.3); tronco(6.6, 2.3, 'tahuari', 0); tronco(16.6, 1.6, 'tahuariOscuro', -0.4);
+    b.lleva(0.88, 0, -2.2);
     // cresta y aleta de atrás
     b.pieza('Cresta', 'caoba', [[...en(0.2, -0.8), 1], en(0.3, -1, 0.8), en(0.42, -1, 1.5), en(0.52, -1, 1), [...en(0.6, -0.8), 1]], { tipo: 'recta', g: -32, paso: 0.7 });
     b.pieza('Aleta de atrás', 'caoba', [[5, 0, 1], [8, 0.4], [10.6, 3], [11.4, 6.4], [9.6, 7.4], [6.6, 5], [4, 2, 1]], { tipo: 'recta', g: 50, paso: 0.8 });
@@ -40,6 +40,5 @@ export default { order: 24, id: 'lug-pucallpa-bufeo', name: 'Pucallpa, el bufeo 
     b.pieza('Ojo', 'capirona', ovalo(10, -6.9, 0.78, 0.62, -20)); b.pieza('Pupila', 'shihuahuaco', ovalo(10.1, -6.9, 0.42));
     // aleta de adelante, como remo
     b.pieza('Aleta', 'cedro', [[1.2, 0.2, 1], [4.4, -0.4], [5.6, 1.6], [4.8, 5], [2.4, 9.4], [0, 11.6], [-2, 11], [-1.8, 7.6], [-0.4, 3.6]], { tipo: 'arco', g: 108, paso: 0.9, agudo: 1.6 });
-    nombre(b, 17.2, 4.4, 1);
-    return { bg: bg({ a: '#4a2618' }), layers: [...b.capas(), ...pie('Bufeo colorado', '#f4e6c3', { cantonera: '#4a2618', filo: '#24100b' })] };
+    return { bg: bg({ a: '#4a2618' }), layers: [...b.capas(), ...union(), ...pie('Bufeo colorado', '#f4e6c3', { cantonera: '#4a2618', filo: '#24100b' })] };
   } } satisfies Template;

@@ -1,10 +1,10 @@
 // Quillabamba, flora: el achiote (Bixa orellana), la semilla del rojo; Cusco es la región que más lo siembra y
 // La Convención lo cultiva (Peruvian J. of Agronomy, 2020; tesis UNSAAC sobre La Convención, 2011-2015). Cápsula roja llena
-// de púas que se abre en dos valvas; flor rosada de cinco pétalos; hoja en corazón. Cushma de hombre, con el dibujo en las franjas.
+// de púas que se abre en dos valvas; flor rosada de cinco pétalos; hoja en corazón. Cushma de hombre, con las franjas a los lados.
 import { bg, type Template } from '../../../botones/templates/kit';
 import type { Pt } from './_dibujo';
 import { pie } from './_pie';
-import { CUSHMA as C, barro, caja, cierra, eco, mueve, nombre, pano, raya, semillas, tela, traba } from './_cushma';
+import { CUSHMA as C, barro, cierra, eco, lleva, mueve, pano, raya, semillas, tela, union } from './_cushma';
 
 // cápsula: contorno de púas, cuerpo y costura; la punta mira para arriba
 const CUERPO: Pt[] = [[0, -5.2], [2, -3], [3.2, 0], [2.8, 2.8], [1.2, 4.2], [-1.2, 4.2], [-2.8, 2.8], [-3.2, 0], [-2, -3]];
@@ -24,14 +24,12 @@ const ho = (f: readonly Pt[]) => HOJAS.map(([x, y, g, s]) => mueve(f, x, y, g, s
 
 export default { order: 12, id: 'lug-quillabamba-achiote', name: 'Quillabamba, el achiote', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => ({ bg: bg({ a: C.algodon }), layers: [
-    ...tela([[-28, 3, 'corteza'], [25, 3, 'corteza'], [-21.4, 1.4, 'corteza'], [20, 1.4, 'corteza'], [-18.4, 0.8, 'pardo'], [17.6, 0.8, 'pardo']], true, '#d8c7a3', 21),
-    ...barro('Franjas, dibujo', 0.5, [...traba(-25, -21.4, -28, 17, 5), ...traba(21.4, 25, -28, 17, 5)]),
-    ...barro('Ramas', 1, [[[0, 8], [0, -11]], [[0, -2.6], [-5, -6.4], [-6.8, -9.6]], [[0, -2.6], [5, -6.4], [6.8, -9.8]], [[0, 2.6], [-3.4, 1], [-6, -0.4]], [[0, 5.6], [5, 5], [9, 4.4]], [[0, 5], [-2.4, 7.2], [-5, 7]], [[0, 5.2], [2.4, 7.2], [5, 7]]]),
+    ...tela([[-18.2, 1.4, 'corteza'], [16.8, 1.4, 'corteza'], [-19.6, 0.7, 'pardo'], [18.9, 0.7, 'pardo']], true, '#d8c7a3', 21),
+    ...lleva([...barro('Ramas', 1, [[[0, 8], [0, -11]], [[0, -2.6], [-5, -6.4], [-6.8, -9.6]], [[0, -2.6], [5, -6.4], [6.8, -9.8]], [[0, 2.6], [-3.4, 1], [-6, -0.4]], [[0, 5.6], [5, 5], [9, 4.4]], [[0, 5], [-2.4, 7.2], [-5, 7]], [[0, 5.2], [2.4, 7.2], [5, 7]]]),
     ...pano('Hojas', C.pardo, ho(HOJA), C.barro, 0.85), ...raya('Hojas, venas', C.barro, 0.45, HOJAS.flatMap(([x, y, g, s]) => ([[[0, 0.6], [0, 12.4]], [[-4, 2.4], [0, 1.4], [4, 2.4]], [[-4.2, 5.4], [0, 3.6], [4.2, 5.4]], [[-3, 8.4], [0, 6.4], [3, 8.4]], [[-1.6, 10.8], [0, 9.2], [1.6, 10.8]]] as Pt[][]).map((l) => mueve(l, x, y, g, s)))),
     ...pano('Púas', C.corteza, cap(PUAS)), ...pano('Cápsulas', C.achiote, cap(CUERPO), C.barro, 0.55), ...barro('Costura', 0.5, cap([[0, -4.6], [0, 3.6]])), ...raya('Cápsulas, pelos', C.raiz, 0.34, PELOS.flatMap(cap)),
     ...raya('Púas de la abierta', C.corteza, 0.6, puasV), ...pano('Cápsula abierta', C.algodon, valvas, C.achiote, 1), ...raya('Valvas, línea', C.barro, 0.35, valvas.map((v) => cierra(eco(v, -0.55)))), ...semillas('Semillas', C.achiote, 1.25, SEM), ...semillas('Semillas, ojo', C.corteza, 0.4, SEM),
     ...pano('Flor', C.blanco, FLOR, C.barro, 0.6), ...raya('Flor, línea rosada', '#dc8a78', 0.5, FLOR.map((f) => cierra(eco(f, 0.8)))),
-    ...semillas('Estambres', C.achiote, 0.55, Array.from({ length: 16 }, (_, i): Pt => { const a = i * 2.4, r = 0.45 * Math.sqrt(i); return [FX + Math.cos(a) * r, FY + Math.sin(a) * r]; })),
-    ...pano('Orilla', C.algodon, [caja(-28, 16.4, 56, 12)]), ...barro('Orilla, línea', 0.6, [[[-28, 16.4], [28, 16.4]]]), ...nombre('QUILLABAMBA', 0, 18.6, 3.6, { w: 0.85 }),
-    ...pie('Achiote', C.blanco, { cantonera: C.corteza, filo: C.raiz }),
+    ...semillas('Estambres', C.achiote, 0.55, Array.from({ length: 16 }, (_, i): Pt => { const a = i * 2.4, r = 0.45 * Math.sqrt(i); return [FX + Math.cos(a) * r, FY + Math.sin(a) * r]; }))], 0.87, 0, -0.9),
+    ...union(), ...pie('Achiote', C.blanco, { cantonera: C.barro, filo: C.raiz }),
   ] }) } satisfies Template;

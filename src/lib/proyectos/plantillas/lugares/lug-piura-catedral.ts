@@ -4,7 +4,7 @@
 // lóbulos, cuatro pináculos y cruz. El claro es lo reservado; puertas, vanos y cielo los hizo el humo.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { pie } from './_pie';
-import { BARRO as B, bola, florPuntos, llena, nombre, pieza, raya, recta, trazo, type Masa } from './_negativo';
+import { BARRO as B, bola, florPuntos, llena, pieza, recta, trazo, union, type Masa } from './_negativo';
 import type { Pt } from './_dibujo';
 
 const caja = (a: number, b: number, c: number, d: number): Masa => recta([a, b], [c, b], [c, d], [a, d]);
@@ -34,7 +34,7 @@ const torre = ({ x, s, pie, reloj }: Torre) => {
 
 export default { order: 11, id: 'lug-piura-catedral', name: 'Piura, la catedral', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
-    const q = pieza(), I = torre({ x: -13.4, s: 1, pie: 3.4, reloj: true }), D = torre({ x: 15.2, s: 0.84, pie: 4 }), T = [I, D], X = 1.6;
+    const q = pieza(0.87, 15.9, 12.5), I = torre({ x: -13.4, s: 1, pie: 3.4, reloj: true }), D = torre({ x: 15.2, s: 0.84, pie: 4 }), T = [I, D], X = 1.6;
     const p = { echa: (n: string, c: string, ms: readonly Masa[]) => { q.echa(n, c, enPanza(ms)); return p; }, reserva: (n: string, c: string, ms: readonly Masa[], f: number, h: string) => { q.reserva(n, c, enPanza(ms), f, h); return p; } };
     const juntas = T.flatMap((t) => [...t.muro, ...t.luz, ...t.sombra, ...t.cornisa, t.cupula, ...t.remate]);
     const bajos: Masa[] = [recta([-19.4, 4.6], [-17, 3.6], [-10, 3.6], [-8, 4.6], [10.6, 4.6], [12.2, 3.9], [18, 3.9], [20, 4.8], [20, 15], [-19.4, 15])];
@@ -57,11 +57,7 @@ export default { order: 11, id: 'lug-piura-catedral', name: 'Piura, la catedral'
     p.echa('Vanos, humo', B.humo, [...T.flatMap((t) => t.vano), ...lob(0.95, 1.05), caja(X - 2.5, 9.7, X + 2.5, 15), arco(-13.5, 7, 10, 0.75), arco(15.1, 7.2, 10, 0.65)]);
     p.echa('Tímpano', B.siena, [arco(X, 6.8, 9.2, 2.6)]).echa('Escudo', B.crema, [bola(X, 8, 0.95, 0.85, 14), bola(X - 1.6, 8.45, 0.45, 0.55, 9), bola(X + 1.6, 8.45, 0.45, 0.55, 9)]);
     const r = I.reloj!; p.echa('Reloj', B.crema, [bola(r[0], r[1], 1.5, 1.5, 22)]).echa('Agujas', B.humo, [bola(r[0], r[1], 0.25), trazo([[r[0], r[1]], [r[0], r[1] - 1]], 0.26), trazo([[r[0], r[1]], [r[0] + 0.75, r[1] + 0.25]], 0.26)]);
-    p.echa('Zócalo', B.terracota, [caja(-19.6, 13.6, X - 2.5, 15), caja(X + 2.5, 13.6, 20.2, 15)]);
-    // la panza del cántaro: gradas y franjas que se comban, y arriba la red de lunares
-    const comba = (y: number): Pt[] => Array.from({ length: 31 }, (_, i) => curva([-36 + i * 2.4, y]));
-    q.echa('Gradas', B.ocre, [raya(comba(16), 0.42)]);
+    p.echa('Basamento', B.terracota, [caja(-19.6, 13.6, X - 2.5, 15), caja(X + 2.5, 13.6, 20.2, 15)]);
     q.reserva('Flores del cielo', B.arena, [...florPuntos(-2.6, -15.2, 2.2), ...florPuntos(6, -18.6, 1.7), ...florPuntos(4.6, -11.8, 1.25), ...florPuntos(-21.3, -7, 1.3)], 0.16);
-    nombre(q, 21.2, { r: 2.9, paso: 6.7, alto: 3.9, arco: -0.22 });
-    return { bg: bg({ a: B.humo }), layers: [...q.capas(), ...pie('Catedral de Piura', B.crema, { esquina: 'arriba-derecha' })] };
+    return { bg: bg({ a: B.humo }), layers: [...q.capas(), ...union(), ...pie('Catedral de Piura', B.crema, { esquina: 'arriba-derecha' })] };
   } } satisfies Template;

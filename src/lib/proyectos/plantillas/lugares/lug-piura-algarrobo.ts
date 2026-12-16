@@ -4,7 +4,7 @@
 // La copa son lomos de humo, uno sobre otro; las hojas, lo que se tapó.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { pie } from './_pie';
-import { BARRO as B, bola, dentro, hilo, llena, nombre, pieza, poner, raya, rollo, trazo, vasija, type Curva, type Masa } from './_negativo';
+import { BARRO as B, bola, dentro, hilo, llena, pieza, poner, raya, rollo, trazo, union, vasija, type Curva, type Masa } from './_negativo';
 import type { Nodo, Pt } from './_dibujo';
 
 const pasos = (a: number, b: number, k: number) => Array.from({ length: k + 1 }, (_, i) => a + ((b - a) * i) / k);
@@ -16,7 +16,7 @@ const vaina = (x: number, y: number, l: number, comba: number): Masa => { const 
 
 export default { order: 11, id: 'lug-piura-algarrobo', name: 'Piura, el algarrobo', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
-    const p = pieza(0.94, 14.6);
+    const p = pieza(0.83, 14.6, 12.4);
     // arena del bosque seco, en ondas
     const suelo = (y: number, a: number, f: number): Masa => [[...pasos(-32, 32, 40).map((x): Pt => [x, y + a * Math.sin(x * 0.17 + f)]), [32, 30], [-32, 30]]];
     p.reserva('Arena', B.ocre, [suelo(11.4, 0.8, 0.4)], 0.3).echa('Arena, ondas', B.terracota, [13, 14.4].map((y, i) => raya(pasos(-32, 32, 40).map((x): Pt => [x, y + 0.5 * Math.sin(x * 0.17 + 0.4) + 0.28 * Math.sin(x * 1.1 + i * 2)]), 0.34)));
@@ -37,7 +37,7 @@ export default { order: 11, id: 'lug-piura-algarrobo', name: 'Piura, el algarrob
       // el borde de abajo cae en puntas de hoja
       const flecos = pasos(-0.86, 0.86, 7).map((u, j) => { const [a, b] = l.en(u, 0.93); return bola(a, b + 0.5, 1.15, 1.5 + (j % 2) * 0.5, 14, -u * 0.5); });
       p.reserva(`Copa ${i + 1}`, B.humo, [l.silueta, ...flecos], 0.36, B.ocre);
-      p.echa(`Hojas ${i + 1}`, i % 2 ? B.arena : B.crema, ([[-0.74, 0.36, 0.9, 4], [-0.4, 0.2, 0.97, 5], [0, 0.1, 0.92, 6], [0.4, 0.2, 0.97, 5], [0.74, 0.36, 0.9, 4]] as const).flatMap(([u, v0, v1, k]) => pluma(l.en, u, v0, v1, k, 2.15)).filter((m) => !cuerpos.slice(i + 1).some((c) => m[0].every((q) => dentro(q, c.silueta[0]))))); });
+      p.echa(`Hojas ${i + 1}`, i % 2 ? B.arena : B.crema, ([[-0.74, 0.36, 0.9, 4], [-0.4, 0.2, 0.97, 5], [0, 0.1, 0.92, 6], [0.4, 0.2, 0.97, 5], [0.74, 0.36, 0.9, 4]] as const).flatMap(([u, v0, v1, k]) => pluma(l.en, u, v0, v1, k, 2.15)).filter(([m]) => m.length > 4 || (m.every((q) => dentro(q, l.silueta[0])) && !cuerpos.slice(i + 1).some((c) => m.every((q) => dentro(q, c.silueta[0])))))); });
     // la soña, en la arena: el lomo lo pone el humo, el pecho se tapó
     const q = (ms: readonly Masa[]) => ms.map((m) => poner(m, -1.7, 1.9)), sona = { echa: (n: string, c: string, ms: readonly Masa[]) => p.echa(n, c, q(ms)), reserva: (n: string, c: string, ms: readonly Masa[], f: number, h: string) => p.reserva(n, c, q(ms), f, h) };
     const cuerpo: Nodo[] = [[-9.2, 2.9], [-7.8, 3.1], [-7, 4.2], [-7.4, 6], [-8, 8], [-10, 9.8], [-12.8, 10], [-14.6, 9.6], [-13.4, 7.4], [-11.4, 5.4], [-10.4, 3.6]];
@@ -46,6 +46,5 @@ export default { order: 11, id: 'lug-piura-algarrobo', name: 'Piura, el algarrob
     sona.reserva('Soña, pecho', B.crema, [llena(cuerpo, 6)], 0.4, B.siena);
     sona.echa('Soña, lomo', B.humo, [llena([[-9.2, 2.8], [-7.9, 2.95], [-7.4, 3.5, 1], [-8.8, 3.5], [-9.9, 4.4], [-10.2, 5.6], [-10, 7.4], [-11.6, 9], [-14.6, 9.7, 1], [-13.6, 7.4], [-11.5, 5.3], [-10.4, 3.5]], 6), trazo([[-9.4, 4.45], [-8.2, 4.1], [-7, 4.15]], 0.42, 0.5), llena([[-7.2, 3.7, 1], [-5.6, 4.1], [-4.5, 4.9, 1], [-5.8, 4.8], [-7.1, 4.7, 1]], 4)]);
     sona.echa('Soña, barras y punta', B.crema, [raya([[-10.6, 6.2], [-12.4, 8]], 0.4, 0.24), raya([[-10.5, 7.4], [-12.2, 9]], 0.4, 0.24), llena([[-18.9, 9.6, 1], [-20, 9.9, 1], [-19.8, 11, 1], [-18.7, 10.8, 1]], 1), bola(-7.95, 4.1, 0.17, 0.17, 8)]);
-    nombre(p, 20.4);
-    return { bg: bg({ a: B.crema }), layers: [...p.capas(), ...pie('Algarrobo y soña', B.humo, { corre: 1 })] };
+    return { bg: bg({ a: B.ocre }), layers: [...p.capas(0.055), ...union(), ...pie('Algarrobo y soña', B.humo, { corre: 1 })] };
   } } satisfies Template;

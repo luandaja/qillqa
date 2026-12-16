@@ -5,22 +5,22 @@
 import { bg, type Template } from '../../../botones/templates/kit';
 import type { Pt } from './_dibujo';
 import { pie } from './_pie';
-import { CUSHMA as C, barro, caja, cierra, eco, mueve, nombre, pano, raya, tela } from './_cushma';
+import { CUSHMA as C, barro, cierra, eco, mueve, pano, raya, tela, union } from './_cushma';
 
 // cada poza: centro, medio ancho, medio alto y giro. El hueco se ve desde arriba y de frente: al fondo la pared oscura, adelante el agua al ras
-const POZAS: [x: number, y: number, a: number, b: number, g: number][] = [[3.4, -17.6, 2, 1.5, 12], [-2.4, -13.6, 2.7, 1.8, -14], [4.4, -9, 3.2, 2.1, 12], [-4.2, -4.8, 4, 2.4, -10], [5, 0.2, 3.5, 2.2, 14], [-5, 5, 5, 2.7, -7], [4.6, 11, 7.4, 3, 4]];
+const POZAS: [x: number, y: number, a: number, b: number, g: number][] = [[4.2, -18, 1.9, 1.4, 12], [-2.2, -14.6, 2.5, 1.6, -14], [4.2, -10.6, 3, 1.9, 12], [-4, -6.8, 3.7, 2.1, -10], [4.8, -2.4, 3.3, 2, 14], [-4.6, 1.7, 4.6, 2.4, -7], [4.2, 6.8, 6.6, 2.6, 4]];
 const HUECO: Pt[] = [[-1, -0.1], [-0.62, -0.84], [0.1, -1], [0.74, -0.72], [1, 0.06], [0.66, 0.8], [-0.1, 1], [-0.76, 0.66]];
 const AGUA: Pt[] = [[-0.86, 0.02], [-0.5, -0.34], [0.2, -0.42], [0.78, -0.2], [0.9, 0.12], [0.6, 0.7], [-0.1, 0.88], [-0.68, 0.56]];
 const en = (f: readonly Pt[], i: number): Pt[] => { const [x, y, a, b, g] = POZAS[i]; return mueve(f.map(([u, v]): Pt => [u * a, v * b]), x, y, g); };
 const huecos = POZAS.map((_, i) => en(HUECO, i)), aguas = POZAS.map((_, i) => en(AGUA, i));
 // canales: salen por el labio de adelante, del lado de la poza que sigue, y entran por la pared del fondo
-const CANALES: Pt[][] = [[[4.6, -28], [6.8, -28], [5, -22], [4.6, -17.8], [2.9, -17.8], [3.2, -22.4]], ...POZAS.slice(0, -1).map(([x, y, a, b], i): Pt[] => { const [u, v, c, d] = POZAS[i + 1], s = Math.sign(u - x), w = 0.62 + i * 0.1, p: Pt = [x + s * a * 0.42, y + b * 0.5], q: Pt = [u - s * c * 0.3, v - d * 0.12], m: Pt = [p[0] + (q[0] - p[0]) * 0.62, p[1] + (q[1] - p[1]) * 0.4]; return [[p[0] - w, p[1]], [p[0] + w, p[1]], [m[0] + w, m[1] - w * 0.3 * s], [q[0] + w * 1.2, q[1]], [q[0] - w * 1.2, q[1]], [m[0] - w, m[1] + w * 0.3 * s]]; })];
+const CANALES: Pt[][] = [[[8.4, -28], [10.4, -28], [7.6, -22.4], [5.4, -18.2], [3.7, -18.2], [5.8, -22.8]], ...POZAS.slice(0, -1).map(([x, y, a, b], i): Pt[] => { const [u, v, c, d] = POZAS[i + 1], s = Math.sign(u - x), w = 0.62 + i * 0.1, p: Pt = [x + s * a * 0.42, y + b * 0.5], q: Pt = [u - s * c * 0.3, v - d * 0.12], m: Pt = [p[0] + (q[0] - p[0]) * 0.62, p[1] + (q[1] - p[1]) * 0.4]; return [[p[0] - w, p[1]], [p[0] + w, p[1]], [m[0] + w, m[1] - w * 0.3 * s], [q[0] + w * 1.2, q[1]], [q[0] - w * 1.2, q[1]], [m[0] - w, m[1] + w * 0.3 * s]]; })];
 const HILOS = CANALES.map(([a, b, c, d, e, f]): Pt[] => [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], [(c[0] + f[0]) / 2, (c[1] + f[1]) / 2], [(d[0] + e[0]) / 2, (d[1] + e[1]) / 2]]);
 // la roca alrededor: el mismo borde repetido hacia afuera, cada vez más lejos
 const CAUCE = [...huecos, ...CANALES].map(cierra);
-const VUELTAS: [number, string][] = [[9.4, C.barro], [8.4, C.algodon], [6.4, C.barro], [5.5, C.pardo], [3.5, C.barro], [2.7, C.algodon]];
+const VUELTAS: [number, string][] = [[8.6, C.barro], [7.7, C.algodon], [5.9, C.barro], [5.1, C.pardo], [3.3, C.barro], [2.5, C.algodon]];
 // las laderas: franjas paradas que se quiebran donde la grieta dobla
-const borde = (s: number): Pt[] => [[s * 8.6 + 3, -28], [s * 8 + 2.6, -19.6], ...POZAS.slice(1).map(([x, y, a]): Pt => [x * 0.8 + s * (a * 0.7 + 7.4), y]), [s * 14, 18]];
+const borde = (s: number): Pt[] => [[s * 8.6 + 3, -28], [s * 8 + 2.6, -19.6], ...POZAS.slice(1).map(([x, y, a]): Pt => [x * 0.8 + s * (a * 0.7 + 7.4), y]), [s * 13, 14]];
 const linea = (s: number, t: number): Pt[] => borde(s).map(([x, y]): Pt => [x + (s * 28 - x) * t, y]);
 const franja = (s: number, u: number, v: number): Pt[] => [...linea(s, u), ...linea(s, v).reverse()];
 // el monte arriba, en puntas, y una palmera en la ladera
@@ -41,6 +41,5 @@ export default { order: 12, id: 'lug-quillabamba-tinajas', name: 'Quillabamba, S
     ...pano('Tinajas, hueco', C.barro, huecos, C.barro, 0.5), ...pano('Canales', C.barro, CANALES, C.barro, 0.9),
     ...pano('Agua de las tinajas', C.blanco, aguas), ...pano('Agua que resbala', C.blanco, CANALES), ...raya('Agua, hilos', C.pardo, 0.28, HILOS),
     ...raya('Tinajas, ondas', C.pardo, 0.34, aguas.flatMap((t, i) => (i < 2 ? [0.5] : i < 5 ? [0.6] : [0.6, 1.2]).map((d) => eco(t, d).slice(4)))),
-    ...pano('Franja del nombre', C.barro, [caja(-28, 16.4, 56, 12)]), ...raya('Franja, línea', C.raiz, 0.4, [[[-28, 16.4], [28, 16.4]]]), ...nombre('QUILLABAMBA', 0, 18.6, 3.6, { w: 0.85, color: C.blanco }),
-    ...pie('Siete Tinajas', C.blanco, { cantonera: C.barro, filo: C.raiz }),
+    ...union(), ...pie('Siete Tinajas', C.blanco, { cantonera: C.barro, filo: C.raiz }),
   ] }) } satisfies Template;

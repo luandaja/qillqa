@@ -3,7 +3,7 @@
 import { bg, type Template } from '../../../botones/templates/kit';
 import { contorno, type Nodo, type Pt } from './_dibujo';
 import { pie } from './_pie';
-import { LANA as L, cinta, dientes, disco, figura, manto, pon, zigzag, type Lana } from './_paracas';
+import { CAMPO, LANA as L, union, cinta, dientes, disco, figura, manto, pon, zigzag, type Lana } from './_paracas';
 
 const par = (f: readonly Pt[]): Pt[] => f.map(([x, y]): Pt => [-x, y]), ambos = (fs: readonly (readonly Pt[])[]) => fs.flatMap((f) => [f, par(f)]);
 const BOTIJA = figura([[-1.6, -11.2, 1], [-1.9, -12.6], [0, -13], [1.9, -12.6], [1.6, -11.2, 1], [2, -9.8], [4.6, -6.6], [6.3, -1], [6.7, 5], [6, 10], [4.6, 12.4, 1], [-4.6, 12.4, 1], [-6, 10], [-6.7, 5], [-6.3, -1], [-4.6, -6.6], [-2, -9.8]], 4);
@@ -19,8 +19,7 @@ const K = 1.16, uvas = (x: number, y: number, r: number) => RACIMO.map(([u, v]) 
 
 const pieza = () => {
   const m = manto();
-  m.pano('Tela', L.noche, [[-28, -28, 28, 28]], 1.1);
-  m.pano('Borde', L.oliva, [[-28, 14.2, 28, 28]]).linea('Filo del borde', L.guinda, 0.7, [[[-28, 14.2], [28, 14.2]]]).ica(18.75, [L.crema, L.oro, L.rosa], L.noche);
+  m.pano('Tela', L.noche, CAMPO).talla(0.88, -0.3);
   m.color('Sarmiento', L.oliva, ambos([cinta(SARMIENTO, 1.7)]), { eje: [EJE, par(EJE)], luz: false, filo: L.salvia[0], wf: 0.18 });
   m.color('Dientes del sarmiento', L.salvia, ambos(dientes(EJE, 1.7, 1.6).slice(3, -1)), { liso: true }).color('Sarmiento por dentro', L.salvia, ambos([cinta(SARMIENTO, 0.5)]), { liso: true });
   m.linea('Cabitos', L.oliva, 1, ambos(CABITOS));
@@ -35,4 +34,4 @@ const pieza = () => {
   return m.capas();
 };
 export default { order: 16, id: 'lug-ica-vid', name: 'Ica, la uva y la botija', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
-  make: () => ({ bg: bg({ a: L.noche[0] }), layers: [...pieza(), ...pie('Uva y botija de pisco', L.crema[0], { corre: 4 })] }) } satisfies Template;
+  make: () => ({ bg: bg({ a: L.noche[0] }), layers: [...pieza(), ...union(), ...pie('Uva y botija de pisco', L.crema[0], { corre: -0.4 })] }) } satisfies Template;

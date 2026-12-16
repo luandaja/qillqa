@@ -3,7 +3,10 @@
 // punto; todo se abre a los dos lados de un eje. Adentro, en los pisos de la caja, las figuras son de pasta: masa de color, un
 // plano de luz y los rasgos con línea negra. Colores de anilina, enteros, sin mezclar.
 import type { Layer } from '../../../botones/model';
-import { azar, capa, n, trazo, type Nodo, type Pt } from './_dibujo';
+import { bg, type Made } from '../../../botones/templates/kit';
+import { conTitulo, FRANJA, NOMBRE, TITULO } from '../../rotulo';
+import { azar, capa, hoja, n, trazo, type Nodo, type Pt } from './_dibujo';
+import { alrededor, contornoFoto, foto, frase, type Pieza } from './_marco';
 
 export const ANILINA = { blanco: '#fdf7ea', rojo: '#d9242b', guinda: '#8c1239', rosa: '#f2669b', azul: '#1d46a8', marino: '#161a3f', celeste: '#58b4e0', amarillo: '#f9c623', naranja: '#f17a24', verde: '#2f8a43', bosque: '#134a30', morado: '#6b2f9c', tierra: '#9a5a2e' } as const;
 
@@ -133,10 +136,10 @@ const L: Record<string, T[]> = {
   T: [[[0.04, 0.05, 1], [0.4, 0.02, 0.9], [0.76, 0.05, 1]], [[0.4, 0.04, 0.9], [0.39, 0.5, 1], [0.4, 0.98, 1.15]]],
   S: [[[0.7, 0.16, 1], [0.44, 0.01, 0.8], [0.12, 0.16, 1], [0.18, 0.42, 1], [0.6, 0.56, 1.1], [0.7, 0.82, 1], [0.4, 0.99, 0.8], [0.08, 0.84, 1]]],
 };
-/** Nombre pintado: `w` es el grueso medio, `parejo` quita la carga del pincel. La I ocupa menos. */
-export const letras = (s: string, cx: number, y: number, h: number, w: number, paso: number, parejo = false): string => {
-  const an = (c: string) => c === 'I' ? 0.62 : 1, total = [...s].reduce((a, c) => a + paso * an(c), 0) - (paso - 0.8 * h); let x = cx - total / 2, d = '';
-  for (const c of s) { const dx = c === 'I' ? -(1 - 0.62) * paso / 2 : 0; for (const t of L[c]) d += pincelada(t.map(([a, b, g]) => [x + dx + a * h, y + b * h, parejo ? w : w * g])); x += paso * an(c); }
+/** Nombre pintado: `w` es el grueso medio, `parejo` quita la carga del pincel, `ancho` angosta la letra; con `w` = 0 sale solo el eje, para trazarlo. La I ocupa menos. */
+export const letras = (s: string, cx: number, y: number, h: number, w: number, paso: number, parejo = false, ancho = h): string => {
+  const an = (c: string) => c === 'I' ? 0.62 : 1, total = [...s].reduce((a, c) => a + paso * an(c), 0) - (paso - 0.8 * ancho); let x = cx - total / 2, d = '';
+  for (const c of s) { const dx = c === 'I' ? -(1 - 0.62) * paso / 2 : 0; for (const t of L[c]) d += w ? pincelada(t.map(([a, b, g]) => [x + dx + a * ancho, y + b * h, parejo ? w : w * g])) : curva(t.map(([a, b]): Nodo => [x + dx + a * ancho, y + b * h]), true); x += paso * an(c); }
   return d;
 };
 /** El filo de la caja: sangra por fuera; por dentro deja una ventana de esquinas redondas (izquierda, arriba, derecha, abajo, radio). */
@@ -166,4 +169,49 @@ export const hombre = (l: Lienzo, x: number, y: number, poncho: 'rojo' | 'morado
   l.pinta('Ropa marino', ANILINA.marino, curva([[x - 1, y - 2.4, 1], [x, y - 2, 1], [x + 1, y - 2.4, 1], [x + 0.95, y - 0.1, 1], [x + 0.25, y - 0.1, 1], [x, y - 2, 1], [x - 0.25, y - 0.1, 1], [x - 0.95, y - 0.1, 1]]));
   l.pinta(`Ropa ${poncho}`, ANILINA[poncho], curva([[x - 0.7, y - 5.6], [x, y - 5.75], [x + 0.7, y - 5.6], [x + 1.75, y - 2.7, 1], [x, y - 2, 1], [x - 1.75, y - 2.7, 1]]));
   l.pinta('Ropa blanco', ANILINA.blanco, pincelada([[x - 0.75, y - 5.2, 0.14], [x - 1, y - 3.9, 0.3], [x - 1.1, y - 2.8, 0.14]]), pincelada([[x + 0.75, y - 5.2, 0.14], [x + 1, y - 3.9, 0.3], [x + 1.1, y - 2.8, 0.14]]));
+};
+
+// ---- Ayacucho como rompecabezas: cada pieza es un cuarto del mismo cajón
+/** El marco rojo del cajón, con la ventana de esquinas redondas. Va encima del dibujo. Los cuartos de adentro son azules y las puertas, blancas. */
+export const cajon = (l: Lienzo): void => { l.pinta('Cajón', ANILINA.rojo, filo(-20.7, -20.6, 20.7, 27, 6)); l.raya('Cajón, filo', ANILINA.blanco, 0.6, ventana(-20.7, -20.6, 20.7, 27, 6)); };
+/** Encoge un dibujo ya pintado y lo baja `y` mm. */
+export const talla = (capas: readonly Layer[], k: number, y: number): Layer[] => capas.map((l) => l.type === 'shape' ? { ...l, w: l.w * k, h: l.h * k, stroke: l.stroke * k, y: l.y * k + y } : l);
+/** Lo que se repite igual en las piezas de Ayacucho para que encajen en cuadrícula: en cada costado, media flor de puerta con sus hojas,
+ *  que se completa con la pieza vecina; abajo, el piso del cajón con su canto de puntos (uno cada 2,5 mm) y el nombre a la misma altura;
+ *  arriba y abajo, botones amarillos que pasan de una pieza a la otra. */
+export const union = (): Layer[] => {
+  const l = lienzo(), b = lienzo(), C = ANILINA, Y = 3.2, lados = [-25, 25], toque = (x: number, y: number) => `M${n(x)} ${n(y)}h0.01`, palito = (x: number, y: number, a: number, r0: number, r1: number) => `M${n(x + Math.cos(a) * r0)} ${n(y + Math.sin(a) * r0)}L${n(x + Math.cos(a) * r1)} ${n(y + Math.sin(a) * r1)}`;
+  // la flor entera es un solo contorno de ocho pétalos en corazón
+  const rosa = Array.from({ length: 8 }, (_, i) => ([[-0.5, 2.5], [-0.27, 4.4], [0, 3.9], [0.27, 4.4]] as const).map(([d, r]): Nodo => { const a = (i * Math.PI) / 4 + d * 0.7854; return d === 0 || d === -0.5 ? [Math.cos(a) * r, Math.sin(a) * r, 1] : [Math.cos(a) * r, Math.sin(a) * r]; })).flat();
+  for (const x of lados) {
+    for (const v of [1, -1]) for (const d of [-0.6, 0.6, 0]) { const a = (Math.PI / 2) * v + d, r = d ? 7.2 : 8; l.cubre('Flor de unión, hojas', C.verde, C.blanco, 0.5, hoja([x + Math.cos(a) * 1.8, Y + Math.sin(a) * 1.8], [x + Math.cos(a) * r, Y + Math.sin(a) * r], 2.6, 0, 0.55)); l.raya('Flor de unión, hojas, luz', '#a5d35c', 0.6, palito(x, Y, a, 4.4, r - 1.4)); }
+    l.cubre('Flor de unión', C.azul, C.blanco, 0.55, curva(rosa.map(([u, v, e]): Nodo => e ? [x + u, Y + v, 1] : [x + u, Y + v])));
+    for (let i = 0; i < 8; i++) for (const d of [-0.15, 0.15]) l.raya('Flor de unión, pelos', C.celeste, 0.5, palito(x, Y, (i * Math.PI) / 4 + d, 1.9, 3.2));
+    l.cubre('Flor de unión, centro', C.amarillo, C.naranja, 0.5, punto(x, Y, 1.35));
+  }
+  l.pinta('Zócalo', C.rojo, 'M-29 12.4H29V29H-29Z'); l.pinta('Zócalo, canto', C.marino, 'M-29 12.4H29V15.1H-29Z'); l.raya('Zócalo, filo', C.blanco, 0.6, 'M-29 12.4H29');
+  for (let i = 0; i < 24; i++) l.raya(i % 2 ? 'Zócalo, puntos rosados' : 'Zócalo, puntos amarillos', i % 2 ? C.rosa : C.amarillo, 1.35, toque(-28.75 + i * 2.5, 13.9));
+  // botón: cinco toques de pincel redondo
+  const petalos = (x: number, y: number, k: number) => Array.from({ length: 5 }, (_, i) => toque(x + Math.sin(i * 1.2566) * k, y - Math.cos(i * 1.2566) * k));
+  for (const y of lados) for (const x of [-5.4, 0, 5.4]) { const ps = petalos(x, y, 1.3); l.raya('Botones de unión, filo', C.marino, 2.5, ...ps); l.raya('Botones de unión', C.amarillo, 1.75, ...ps); l.raya('Botones de unión, ojo', C.naranja, 1.3, toque(x, y)); }
+  l.raya(NOMBRE, C.blanco, 1.05, letras('AYACUCHO', 0, 16.8, 4.1, 0, 4.6));
+  // en su lugar, botones entre pares de hojas, cinco por pieza
+  for (const x of [-30, -20, -10, 0, 10, 20, 30]) { b.raya(FRANJA, C.amarillo, 1.95, ...petalos(x, 19, 1.5)); b.raya(`${FRANJA}, ojo`, C.naranja, 1.5, toque(x, 19)); for (const s of [0.6, -0.6, Math.PI + 0.6, Math.PI - 0.6]) b.raya(`${FRANJA}, hojas`, C.blanco, 1.15, palito(x + 5, 19, s, 0.8, 1.9)); }
+  return [...l.capas(), ...b.capas().map((c) => ({ ...c, hidden: true }))];
+};
+/** La foto con marco: el cajón rojo, con una guía de hojas y puntos que sale del medio. */
+export const conFoto = (p: Pieza): Made => {
+  const m = lienzo(), f = lienzo(), C = ANILINA;
+  alrededor(p, 2.95).filter(({ y, g }) => g !== 90 || y < -5.5).forEach(({ x, y, g, esquina }, i) => { const a = (g * Math.PI) / 180, en = (u: number, v: number): Pt => [x + u * Math.cos(a) - v * Math.sin(a), y + u * Math.sin(a) + v * Math.cos(a)];
+    if (esquina || i % 2) m.pinta('Marco, puntos', C.amarillo, punto(x, y, 0.75)); else for (const v of [-1, 1]) m.pinta('Marco, hojas', C.blanco, gota(en(-1.5, 0), en(0.9, v * 0.85), 1.1, v * 0.15)); });
+  f.raya('Marco, filo', C.blanco, 0.75, ...contornoFoto(p, 0.3).map((t) => 'M' + t.map(([x, y]) => `${n(x)} ${n(y)}`).join('L')));
+  return { bg: bg({ a: C.rojo }), layers: [...m.capas(), ...union(), ...f.capas(), foto(p), ...frase(p, C.blanco, C.rojo)] };
+};
+/** Solo el título: la ciudad en dos renglones sobre la puerta blanca, letras de pincel cargado con su pelo de luz. */
+export const titulo = (): Made => {
+  const l = lienzo(), C = ANILINA, aya = (w: number) => letras('AYA', 0, -17.3, 12, w, 12.2, false, 12), cucho = (w: number) => letras('CUCHO', 0, -0.9, 9.8, w, 7.5, false, 7.4);
+  l.pinta(TITULO, C.rojo, aya(2.7)); l.pinta(`${TITULO}, segundo renglón`, C.azul, cucho(1.75));
+  l.raya(`${TITULO}, luz`, C.rosa, 0.6, aya(0)); l.raya(`${TITULO}, segundo renglón, luz`, C.celeste, 0.45, cucho(0));
+  cajon(l);
+  return { bg: bg({ a: C.blanco }), layers: [...l.capas(), ...conTitulo(union())] };
 };

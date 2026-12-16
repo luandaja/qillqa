@@ -2,7 +2,7 @@
 // naturalista: pisos iguales, uno sobre otro, en cintas que suben en V y terminan enroscadas, con los tres pétalos blancos de cada flor al
 // medio. Las hojas de la roseta se tallan como colmillos, en tres coronas. Una sola espiga, recta y sin ramas; abajo, la falda parda de hojas viejas. Detrás, otras del mismo rodal.
 import { bg, type Template } from '../../../botones/templates/kit';
-import { aligera, capa, disco, losa, MINERAL as Q, picado, PIEDRA as P, poly, pon, rotulo, trazo, trozo, type Nodo } from './_chavin';
+import { aligera, capa, disco, losa, MINERAL as Q, PIEDRA as P, poly, pon, campo, talla, trazo, union, trozo, type Nodo } from './_chavin';
 import { pie } from './_pie';
 
 /** Hoja: espada tiesa, de base ancha, con la punta hacia `g` (0 = arriba). */
@@ -19,18 +19,20 @@ const PISOS = Array.from({ length: 7 }, (_, i) => ({ y: 1.6 - i * 3.5 + i * i * 
 const cinta = ({ y, s }: { y: number; s: number }, m: number): Nodo[] => [[m * 0.5 * s, y + 1.9 * s], [m * 1.9 * s, y + 1.1 * s], [m * 3.2 * s, y - 0.5 * s], [m * 4.1 * s, y - 1.9 * s]];
 const ROSCA = PISOS.flatMap(({ y, s }) => [-1, 1].map((m) => ({ x: m * 4.35 * s, y: y - 2.1 * s, s, m })));
 const espiral = ({ x, y, s, m }: (typeof ROSCA)[number]) => trozo(([[0.75, 0.75], [1, -0.35], [0.1, -0.95], [-0.75, -0.35], [-0.45, 0.4], [0.15, 0.25]] as Nodo[]).map(([u, v]): Nodo => [x - m * u * s * 0.92, y + v * s * 0.92]), 4);
-const petalos = PISOS.map(({ y, s }) => [-64, 0, 64].map((g) => poly(losa(pon([[0, 0.4, 1], [-0.95, -0.9], [0, -2.5, 1], [0.95, -0.9]], 0, y + 0.5 * s, g, s * 1.22), 5))));
+const petalos = PISOS.map(({ y, s }) => [-64, 0, 64].map((g) => poly(losa(pon([[0, 0.4, 1], [-0.95, -0.9], [0, -2.5, 1], [0.95, -0.9]], 0, y + 0.5 * s, g, s * 1.22), 3))));
 const TALLO = poly(losa([[-2.6, 4, 1], [-2.6, -8], [-1.5, -18], [0, -22.8], [1.5, -18], [2.6, -8], [2.6, 4, 1]]));
 // las del fondo: la misma planta, en un solo tono
-const LEJOS = [[-17, 8, 0.56], [17, 8, 0.56]];
+const LEJOS = [[-13.4, 1.6, 0.42], [13.4, 1.6, 0.42]], LADERA: Nodo[] = [[-29, 4.6], [-22, 3.8], [-13, 3], [0, 4.4], [13, 3], [22, 3.8], [29, 4.6]];
 const fondo = LEJOS.flatMap(([x, y, k]) => [poly(losa(pon([[-3, 4, 1], [-3.4, -4], [-2.8, -13], [-1.7, -18.4], [0, -20.4], [1.7, -18.4], [2.8, -13], [3.4, -4], [3, 4, 1]], x, y, 0, k))), ...rad(13, -110, 110).map((g) => poly(losa(pon(espada(g, 12.6, 1.6), x, y + 4, 0, k), 3)))]);
 const fondoVetas = LEJOS.flatMap(([x, y, k]) => [0, 1, 2, 3, 4].map((i) => trozo(pon([[-2.9 + i * 0.28, -5 - i * 2.9], [0, -2.9 - i * 2.9], [2.9 - i * 0.28, -5 - i * 2.9]], x, y, 0, k), 4)));
 
 export default { order: 17, id: 'lug-huaraz-puya', name: 'Huaraz, la puya de Raimondi', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => { const cintas = PISOS.flatMap((p) => [trozo(cinta(p, 1)), trozo(cinta(p, -1))]), hojas = (k: string, gs: number[], l: number, w: number, color: string) => [trazo(`${k}, filo`, P.caliza, 0.9, ...corona(gs, l, w)), capa(k, color, ...corona(gs, l, w))];
-    return { bg: bg({ a: Q.malaquita }), layers: [...aligera([
-      picado('Picado claro', '#2d7a66', 3, 90), picado('Picado oscuro', '#0f4639', 9, 80),
-      capa('Puyas del fondo', '#2f8068', ...fondo), trazo('Puyas del fondo, pisos', Q.malaquita, 0.5, ...fondoVetas),
+    return { bg: bg({ a: Q.crisocola }), layers: [...aligera([...campo('azul'),
+      // la ladera, en cintas, con las puyas del fondo paradas en ella
+      capa('Puyas del fondo', '#3d8a72', ...fondo), trazo('Puyas del fondo, pisos', Q.malaquita, 0.4, ...fondoVetas),
+      trazo('Ladera, filo', P.caliza, 1.1, trozo(LADERA)), capa('Ladera', Q.malaquita, `${trozo(LADERA)}L29 14L-29 14Z`), trazo('Ladera, cintas', Q.malaquitaClara, 0.45, ...[1.7, 3.4].map((d) => trozo(LADERA.map(([x, y]): Nodo => [x, y + d])))),
+    ]), ...talla(aligera([
       // la espiga
       trazo('Espiga, filo', P.caliza, 1.1, TALLO), capa('Espiga', Q.malaquitaClara, TALLO),
       trazo('Brácteas, filo', P.caliza, 2.5, ...cintas), capa('Roscas, filo', P.caliza, ...ROSCA.map((r) => disco(r.x, r.y, 1.32 * r.s + 0.42))),
@@ -41,5 +43,4 @@ export default { order: 17, id: 'lug-huaraz-puya', name: 'Huaraz, la puya de Rai
       ...hojas('Hojas de atrás', ATRAS, 12.4, 1.25, Q.malaquitaClara),
       ...hojas('Hojas del medio', MEDIO, 9.8, 1.4, P.granito), trazo('Venas del medio', P.caliza, 0.3, ...venas(MEDIO, 6.2, 8.2)),
       ...hojas('Hojas de adelante', FRENTE, 6.6, 1.3, Q.malaquitaClara), trazo('Venas de adelante', P.caliza, 0.3, ...venas(FRENTE, 3.6, 5.2)),
-      ...rotulo('HUARAZ', 0, 18.1, 4.1, 1.5, P.granito, Q.malaquita, 5.7),
-    ]), ...pie('Puya de Raimondi', P.granito)] }; } } satisfies Template;
+    ], 0.8), 0.8, -1.3), ...aligera(union()), ...pie('Puya de Raimondi', P.granito)] }; } } satisfies Template;

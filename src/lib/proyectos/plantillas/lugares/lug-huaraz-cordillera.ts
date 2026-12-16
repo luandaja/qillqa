@@ -3,7 +3,7 @@
 // Yungay: la norte a la izquierda, chata; la sur a la derecha, redonda y con hombro largo; y la Garganta entre las dos. La montaña se
 // arma con cintas que repiten su perfil, y los glaciares bajan como colmillos que pisan el labio.
 import { bg, type Template } from '../../../botones/templates/kit';
-import { aligera, capa, losa, masa, MINERAL as Q, picado, PIEDRA as P, poly, punto, rotulo, trazo, trozo, type Nodo, type Pt } from './_chavin';
+import { aligera, capa, losa, masa, MINERAL as Q, picado, PIEDRA as P, poly, punto, talla, trazo, union, trozo, type Nodo, type Pt } from './_chavin';
 import { contorno } from './_dibujo';
 import { pie } from './_pie';
 
@@ -29,7 +29,7 @@ const rombo = (x: number, y: number, g: number) => poly(losa([[-1.5, 0, 1], [0, 
 const corre = (p: readonly Nodo[], d: number): Nodo[] => p.map((q) => punto(q, (x, y) => [x, y + d]));
 
 export default { order: 17, id: 'lug-huaraz-cordillera', name: 'Huaraz, el Huascarán entre dos cordilleras', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
-  make: () => ({ bg: bg({ a: Q.crisocola }), layers: [...aligera([
+  make: () => ({ bg: bg({ a: Q.crisocola }), layers: [...talla(aligera([
     picado('Picado del cielo', '#2a7f96', 5, 120, (_, y) => y < -6),
     trazo('Nieve, filo', P.caliza, 1.1, poly(cierra(PERFIL, 6))), capa('Roca', P.pizarra, poly(cierra(NIEVE, 6))),
     trazo('Cintas de la roca', P.caliza, 0.6, ...OJOS.map((o) => ceja(...o))), trazo('Labio de la nieve', P.caliza, 1, trozo(NIEVE, 8)),
@@ -39,9 +39,7 @@ export default { order: 17, id: 'lug-huaraz-cordillera', name: 'Huaraz, el Huasc
     capa('Pupilas', P.caliza, ...OJOS.map(([x, y]) => poly(losa([[x - 1.2, y - 1.7, 1], [x + 1.2, y - 1.7, 1], [x + 1.15, y - 0.3], [x, y + 0.6], [x - 1.15, y - 0.3]])))),
     // el callejón: chacras en cintas y el río, que es una sola cinta con su corriente
     trazo('Callejón, filo', P.caliza, 1.1, trozo(PIE)), capa('Callejón', Q.malaquitaClara, poly(cierra(PIE, 16))), trazo('Chacras', Q.malaquita, 0.5, trozo(corre(PIE, 1.5)), trozo(corre(PIE, 2.9))),
-    trazo('Río Santa, filo', P.caliza, 4.2, trozo(RIO)), trazo('Río Santa', Q.crisocolaClara, 3.1, trozo(RIO)), trazo('Corriente', Q.crisocola, 0.4, trozo(RIO)), capa('Marcas del río', P.granito, rombo(-12.6, 5.35, 0.2), rombo(-25, 4.9, -0.1), rombo(6.6, 6.5, -0.15), rombo(25, 4.7, 0.1)),
+    trazo('Río Santa, filo', P.caliza, 4.2, trozo(RIO)), trazo('Río Santa', Q.crisocolaClara, 3.1, trozo(RIO)), trazo('Corriente', Q.crisocola, 0.4, trozo(RIO)), capa('Marcas del río', P.granito, rombo(-12.6, 5.35, 0.2), rombo(6.6, 6.5, -0.15)),
     // la Negra, adelante
-    trazo('Cordillera Negra, filo', P.granito, 0.9, trozo(NEGRA)), capa('Cordillera Negra', P.caliza, poly(cierra(NEGRA, 28))), trazo('Cintas de la Negra', P.gris, 0.42, trozo(corre(NEGRA, 1.7))), trazo('Cintas de la Negra, abajo', P.pizarra, 0.6, trozo(corre(NEGRA, 3.4))),
-    picado('Picado de la Negra', '#39454d', 8, 60, (_, y) => y > 17),
-    ...rotulo('HUARAZ', 0, 18.1, 4.1, 1.5, P.granito, P.caliza, 5.7),
-  ]), ...pie('Nevado Huascarán', P.granito, { corre: 1.6, entra: 2.7 })] }) } satisfies Template;
+    trazo('Cordillera Negra, filo', P.granito, 0.9, trozo(NEGRA)), capa('Cordillera Negra', P.caliza, poly(cierra(NEGRA, 28))), trazo('Cintas de la Negra', P.gris, 0.42, trozo(corre(NEGRA, 1.7))),
+  ]), 1, -1), ...aligera(union()), ...pie('Nevado Huascarán', P.granito, { corre: 1.6, entra: 2.7 })] }) } satisfies Template;

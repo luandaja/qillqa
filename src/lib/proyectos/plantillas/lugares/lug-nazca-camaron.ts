@@ -2,9 +2,9 @@
 // salen del pico, cola en gajos con la panza clara y rayada, y abanico al final. Dos que se persiguen.
 import { bg, type Template } from '../../../botones/templates/kit';
 import type { Layer } from '../../../botones/model';
-import { azar, capa, contorno, poly, type Nodo } from './_dibujo';
-import { ENGOBE as E, mover, pincel } from './_pampa';
-import { letrasPincel } from './_letras';
+import { capa, contorno, poly, type Nodo } from './_dibujo';
+import { ENGOBE as E, motas, mover, pincel, union } from './_pampa';
+import { aligera } from './_friso';
 import { pie } from './_pie';
 
 // dibujo propio en un cuadro de ~40 × 34, mirando a la izquierda
@@ -34,11 +34,7 @@ const camaron = (k: string, x: number, y: number, g: number, s: number, piel: st
   ]; };
 
 export default { order: 2, id: 'lug-nazca-camaron', name: 'Nazca, el camarón de río', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
-  make: () => { const r = azar(31); return { bg: bg({ a: E.crema }), layers: [
-    capa('Motas del engobe', '#d9c79d', ...Array.from({ length: 150 }, () => { const x = r(-28, 28), y = r(-28, 28), s = r(0.06, 0.2); return poly([[x - s, y], [x, y - s], [x + s * 1.3, y + s * 0.2], [x, y + s * 0.8]]); })),
-    capa('Filo negro', E.negro, poly([[-28, -28], [28, -28], [28, -22.6], [14, -22.4], [0, -22.7], [-14, -22.3], [-28, -22.5]])),
-    ...camaron('Camarón', -1.6, -3.4, 0, 1.06, E.naranja, E.rojo, 100),
-    capa('Base', E.guinda, poly([[-28, 17.4], [-10, 17.7], [8, 17.3], [28, 17.6], [28, 28], [-28, 28]])), capa('Filo de la base', E.negro, pincel([[-28.5, 17.4], [-10, 17.6], [8, 17.3], [28.5, 17.6]], 0.7, 4, false, 1)),
-    letrasPincel('NAZCA', 0, 19.4, 3.6, 0.9, E.crema, 4.8),
-    ...pie('Camarón de río', E.crema, { esquina: 'arriba-derecha', cantonera: E.negro }),
-  ] }; } } satisfies Template;
+  make: () => ({ bg: bg({ a: E.crema }), layers: aligera([motas(31, '#d9c79d'),
+    ...camaron('Camarón', -0.3, -5.6, 0, 0.95, E.naranja, E.rojo, 100),
+    ...union(), ...pie('Camarón de río', E.negro, { esquina: 'arriba-derecha' }),
+  ]) }) } satisfies Template;

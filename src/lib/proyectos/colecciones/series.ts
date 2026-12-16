@@ -17,7 +17,8 @@ const lugar = (id: string) => LUGARES.find((x) => x.template.startsWith(`lug-${i
 /** Las paradas de una ruta: un dibujo de cada lugar y, al lado, su foto. */
 const paradas = (ids: readonly string[]): Piece[] => ids.flatMap((id, i): Piece[] => {
   const { template, label, photos } = lugar(id), tone = [4, 5, 1, 0, 2, 3, 4, 1, 0][i % 9];
-  return [{ template, label, tone }, { template: photos?.[0].template ?? PAREJA[i % 2].template, label: `${label}, foto`, tone, texts: { Lugar: label.toLocaleUpperCase('es') } }];
+  // la foto de una ciudad ya trae su nombre; la de un punto especial es una de las de la colección
+  return [{ template, label, tone }, { label: `${label}, foto`, tone, ...(photos ? { template: photos[0].template } : { template: PAREJA[i % 2].template, texts: { Lugar: label.toLocaleUpperCase('es') } }) }];
 });
 const viaje = (molde: string, label: string, tone: number) => ({ template: `col-viaje-${molde}`, label, tone });
 const tramo = (n: number, molde: string, label: string, tone: number) => ({ template: `col-ruta-${molde}`, label, tone, texts: { Número: `N.º ${n}` } });

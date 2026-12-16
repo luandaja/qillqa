@@ -2,11 +2,12 @@
 // almuerzo de ese día: caldo de res o cordero con mote, papa, habas, zanahoria y col. Olla de barro enrollada en trenzas; la col, la
 // carne, la papa y la zanahoria son trenzas cortas, y el mote, paychas chicas de lana cruda.
 import { bg, type Template } from '../../../botones/templates/kit';
-import { LANA, telar, type Trenza } from './_waraka';
+import { achica } from './_bordado';
+import { LANA, telar, type Trenza, union } from './_waraka';
 import { contorno, type Nodo, type Pt } from './_dibujo';
 import { pie } from './_pie';
 
-const { rojo, guinda, cruda, negra, palo, amarillo, verde, naranja, tierra, castana, musgo, tierno, tostada, marino } = LANA;
+const { guinda, cruda, negra, palo, amarillo, verde, naranja, tierra, castana, musgo, tierno, tostada, marino } = LANA;
 
 export default { order: 4, id: 'lug-andahuaylas-puchero', name: 'Andahuaylas, el puchero de carnaval', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
@@ -26,6 +27,5 @@ export default { order: 4, id: 'lug-andahuaylas-puchero', name: 'Andahuaylas, el
     const filas: [number, number, number][] = [[-2.6, 13.6, 2.6], [0.9, 16.2, 2.6], [4.2, 16.6, 2.3], [7.3, 15.4, 1.9], [10, 12.2, 1.3]];
     t.masa('Olla, hondo', '#3b2018', [contorno([[-13, -2.6], [-15.4, 2], [-14.6, 6], [-11, 10.4], [0, 11.4], [11, 10.4], [14.6, 6], [15.4, 2], [13, -2.6], [0, 0]] as Nodo[], false, 4) as Pt[]]);
     t.trenzas('Olla', filas.map(([y, x, c], i) => ({ e: i ? panza(y, x, c) : [[-13.4, -3.4], [-8, -1], [0, 0.2], [8, -1], [13.4, -3.4]] as Nodo[], w: [3.6, 3.4, 3.3, 3, 2.6][i], c: B[i] })), '#3b2018');
-    t.ruedo(13.6, guinda, [[rojo, 0.55], [amarillo, 0.55], [verde, 0.55]]).nombre(16.7, amarillo, naranja, false);
-    return { bg: bg({ a: '#4fb8c6' }), layers: [...t.capas(), ...pie('Puchero de carnaval', marino)] };
+    return { bg: bg({ a: LANA.celeste }), layers: [...achica(t.capas(), 0.88, 0, -1.4), ...union(), ...pie('Puchero de carnaval', marino)] };
   } } satisfies Template;

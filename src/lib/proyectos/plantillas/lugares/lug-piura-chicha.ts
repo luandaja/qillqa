@@ -3,17 +3,16 @@
 // ven en las figuras de Chulucanas; la postura y el dibujo son propios. Los ojos cerrados van como una sola curva, serenos.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { pie } from './_pie';
-import { aro, BARRO as B, bola, faja, hilo, llena, lunar, nombre, pieza, plano, raya, rollo, trazo, vasija, type Masa } from './_negativo';
+import { aro, BARRO as B, bola, faja, hilo, llena, lunar, pieza, plano, raya, rollo, trazo, union, vasija, type Masa } from './_negativo';
 import type { Pt } from './_dibujo';
 
 const pasos = (a: number, b: number, k: number) => Array.from({ length: k + 1 }, (_, i) => a + ((b - a) * i) / k);
 
 export default { order: 11, id: 'lug-piura-chicha', name: 'Piura, la chicha de jora', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
-    const p = pieza();
-    p.echa('Suelo', B.humo, [llena([[-32, 14, 1], [-14, 14.4], [0, 14.6], [14, 14.4], [32, 14, 1], [32, 30, 1], [-32, 30, 1]], 5)]);
+    const p = pieza(0.83, 16.2, 12.1, 0.55);
     // bandera blanca en su caña
-    p.echa('Caña', B.siena, [raya([[-19.4, 14], [-17.2, -20.6]], 0.85)]);
+    p.echa('Caña', B.siena, [raya([[-18.4, 0], [-17.2, -20.6]], 0.85)]);
     p.reserva('Bandera blanca', B.crema, [llena([[-17.3, -20, 1], [-13.4, -20.6], [-10, -19.2], [-6.4, -20, 1], [-7, -16.4], [-6.2, -13, 1], [-9.6, -12.2], [-13.2, -13.8], [-17, -13, 1]], 6)], 0.3);
     p.echa('Pliegues', B.arena, [trazo([[-13.6, -20], [-14.2, -17], [-13.4, -14.2]], 0.5, 0.2), trazo([[-10, -18.6], [-10.5, -16], [-9.7, -13]], 0.5, 0.2)]);
     // pollera: una vasija ancha
@@ -40,7 +39,7 @@ export default { order: 11, id: 'lug-piura-chicha', name: 'Piura, la chicha de j
     p.reserva('Ala del sombrero', B.arena, [ala], 0.3).echa('Ala, tejido', B.siena, [[bola(X - 0.3, -17.3, 7.6, 1.85, 30, -0.04)[0], [...bola(X - 0.3, -17.3, 7.2, 1.62, 30, -0.04)[0]].reverse()]]);
     p.reserva('Copa del sombrero', B.arena, [[[...copa.silueta[0]]]], 0.24).echa('Cinta', B.humo, [faja(copa.en, 0.7, 1.02)]).echa('Cinta, puntos', B.crema, pasos(-0.75, 0.75, 6).map((u) => lunar(copa.en, u, 0.86, 0.08, 0.07, 8)));
     // tinaja
-    const tin = vasija(-13, [[-3.6, 4.3], [-2.4, 3.6], [-1, 4.2], [2, 7.6], [6.6, 9.2], [11, 8], [15, 5]], 0.16), g = tin.en;
+    const tin = vasija(-13, [[-3.6, 4.3], [-2.4, 3.6], [-1, 4.2], [2, 7.6], [6.6, 9.2], [11, 8], [15.5, 4.9]], 0.16), g = tin.en;
     p.echa('Tinaja, borde de humo', B.humo, [[[...tin.silueta[0].map(([x, y]): Pt => [-13 + (x + 13) * 1.07, 5 + (y - 5) * 1.05])]]]);
     p.echa('Tinaja', B.terracota, [tin.silueta]);
     p.reserva('Tinaja, franja', B.humo, [faja(g, 0.36, 0.74)], 0.2, B.siena);
@@ -65,6 +64,5 @@ export default { order: 11, id: 'lug-piura-chicha', name: 'Piura, la chicha de j
     const mate = vasija(5.2, [[1.2, 4.2], [3.4, 4], [5.8, 2.2]], 0.2);
     p.reserva('Poto que ofrece', B.arena, [mate.silueta], 0.3, B.humo).echa('Poto, dibujo', B.siena, [...pasos(-0.75, 0.75, 6).map((u) => lunar(mate.en, u, 0.45, 0.07, 0.13, 10))]);
     p.echa('Poto, filo', B.crema, [bola(5.2, 1.2, 4.2, 1.2, 26)]).echa('Poto, chicha', B.ocre, [bola(5.2, 1.35, 3.5, 0.85, 22)]).echa('Dedos de la otra mano', piel, [0, 1, 2].map((i) => bola(8.7 - i * 0.35, 2.7 + i * 0.95, 1, 0.55, 10, 0.15)));
-    nombre(p, 21, { r: 3.08, paso: 7.1, alto: 4.1, arco: -0.14 });
-    return { bg: bg({ a: B.ocre }), layers: [...p.capas(), ...pie('Chicha de jora', B.humo, { esquina: 'arriba-derecha' })] };
+    return { bg: bg({ a: B.ocre }), layers: [...p.capas(), ...union(), ...pie('Chicha de jora', B.humo, { esquina: 'arriba-derecha' })] };
   } } satisfies Template;

@@ -9,9 +9,11 @@
 //  5. plumas y hojas son láminas que se ensanchan hacia la punta, y de las puntas cuelgan discos redondos;
 //  6. colores del taller: oro, cobre, turquesa, piedra verde, lapislázuli, concha blanca y parda, spondylus y cinabrio.
 import type { Layer, ShapeLayer } from '../../../botones/model';
-import { drawing } from '../../../botones/templates/kit';
+import { bg, drawing, type Made } from '../../../botones/templates/kit';
+import { conTitulo, FRANJA, NOMBRE, TITULO } from '../../rotulo';
 import { CAJA, escribe } from './_azulejo';
-import { azar, type Nodo, type Pt } from './_dibujo';
+import { azar, capa, n, trazo, type Nodo, type Pt } from './_dibujo';
+import { alrededor, contornoFoto, foto, frase, type Pieza } from './_marco';
 import { disco, figura } from './_sillar';
 
 /** De la luz al hueco. */
@@ -51,8 +53,8 @@ export const pila = (tol = 0.03) => {
   };
 };
 
-export const taller = (semilla: number) => {
-  const r = azar(semilla), pl = pila(); let E: ((p: Pt) => Pt) | null = null;
+export const taller = (semilla: number, tol?: number) => {
+  const r = azar(semilla), pl = pila(tol); let E: ((p: Pt) => Pt) | null = null;
   const l = { capas: pl.capas, echa: (n: string, c: string, fs: readonly (readonly Pt[])[]) => pl.echa(n, c, E ? fs.map((f) => f.map(E!)) : fs) };
   const t = {
     /** Achica lo que sigue a `k` alrededor de (x, y); `encaja(1)` lo suelta. */
@@ -71,7 +73,7 @@ export const taller = (semilla: number) => {
       l.echa(`${n}, canto`, p[3], figs.map((f) => derecho(f))); l.echa(`${n}, filo claro`, p[1], figs.map((f) => corre(mete(f, w * 0.28), 0, -w * 0.08)));
       l.echa(`${n}, surco`, p[3], figs.map((f) => mete(f, w * 0.78))); l.echa(`${n}, campo`, campo, figs.map((f) => mete(f, w))); return t; },
     /** Puntos empujados, chicos, en hilera: media luna oscura abajo y el bulto claro. */
-    puntos: (cs: readonly Pt[], r = 0.3, p: Metal = ORO) => { l.echa('Puntos, hueco', p[3], cs.map(([x, y]) => disco(x, y + r * 0.35, r, 7))); l.echa('Puntos', p[0], cs.map(([x, y]) => disco(x, y - r * 0.12, r * 0.8, 7))); return t; },
+    puntos: (cs: readonly Pt[], r = 0.3, p: Metal = ORO) => { l.echa('Puntos, hueco', p[3], cs.map(([x, y]) => disco(x, y + r * 0.35, r, 6))); l.echa('Puntos', p[0], cs.map(([x, y]) => disco(x, y - r * 0.12, r * 0.8, 6))); return t; },
     /** Placas engastadas: una piedra por celda, y el oro que la sujeta alrededor. */
     engasta: (nombre: string, figs: readonly (readonly Pt[])[], color: string, o: { aro?: number; p?: Metal; junta?: boolean } = {}) => { const a = o.aro ?? 0.34, p = o.p ?? ORO;
       if (a) { l.echa('Engaste, canto', p[3], figs.map((f) => mete(f, -a - 0.16))); l.echa('Engaste', p[1], figs.map((f) => mete(f, -a))); }
@@ -81,10 +83,6 @@ export const taller = (semilla: number) => {
       l.echa('Ojo, canto', ORO[3], [mete(f, -0.4)]); l.echa('Ojo, filo', ORO[1], [mete(f, -0.24)]); l.echa('Ojo, surco', ORO[3], [f]); l.echa('Ojo, almendra', ORO[0], [mete(f, 0.2)]); l.echa('Pupila', RESINA, [disco(x - 0.15 * s * m, y, 0.74 * s, 16)]); l.echa('Pupila, piedra', TURQUESA[2], [disco(x - 0.15 * s * m, y, 0.5 * s, 13)]); l.echa('Pupila', RESINA, [disco(x - 0.15 * s * m, y, 0.17 * s, 8)]); return t; },
     /** Discos que penden de su argolla. `y` = de dónde cuelgan. */
     penden: (cs: readonly Pt[], r: number, largo = 0.7) => { l.echa('Argollas', ORO[1], cs.map(([x, y]) => bloqueDe(x, y, 0.13, largo))); l.echa('Discos, canto', ORO[3], cs.map(([x, y]) => disco(x, y + largo + r * 0.85, r, 14))); l.echa('Discos', ORO[1], cs.map(([x, y]) => disco(x, y + largo + r * 0.8, r * 0.78, 13))); l.echa('Discos, campo', ORO[2], cs.map(([x, y]) => disco(x, y + largo + r * 0.92, r * 0.5, 10))); return t; },
-    /** Fondo de plaquitas en hiladas, cada una cortada a escuadra; `salta` deja fuera las que quedan tapadas. */
-    plaquitas: (nombre: string, [x0, y0, x1, y1]: Caja, w: number, h: number, piedra: Laja, salta: (x: number, y: number) => boolean = () => false) => { const tonos: Pt[][][] = [[], [], []], ny = Math.round((y1 - y0) / h), H = (y1 - y0) / ny;
-      for (let j = 0; j < ny; j++) for (let x = x0 - (j % 2 ? w * 0.5 : 0), b: number; x < x1; x = b) { b = x + w * r(0.82, 1.18); const a = Math.max(x0, x), c = Math.min(x1, b), y = y0 + j * H, g = 0.11; if (c - a < 0.6 || salta((a + c) / 2, y + H / 2)) continue; const z = r(); tonos[z < 0.46 ? 0 : z < 0.76 ? 1 : 2].push([[a + g, y + g], [c - g, y + g], [c - g, y + H - g], [a + g, y + H - g]]); }
-      tonos.forEach((f, i) => l.echa(`${nombre}${['', ', placa oscura', ', placa clara'][i]}`, piedra[i], f)); return t; },
     /** Surcos en la lámina: la línea hundida y, pegado abajo, el filo que recoge luz. */
     surco: (nombre: string, lineas: readonly (readonly Pt[])[], w = 0.3, p: Metal = ORO) => { l.echa(`${nombre}, surco`, p[3], lineas.map((c) => cinta(c, w))); return t; },
     /** Mosaico: cada figura se llena de lajas sobre su cama de resina. `paso` = tamaño de la laja; 0 = una sola laja por figura. */
@@ -99,10 +97,6 @@ export const taller = (semilla: number) => {
         for (const a of c) { let q: Pt[] = f; for (const b of c) { const d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (!d || d > paso * 3.4) continue; const n: Pt = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; q = parte(q, [(a[0] + b[0]) / 2 - (n[0] * j) / 2, (a[1] + b[1]) / 2 - (n[1] * j) / 2], n); if (q.length < 3) break; } pon(q); } }
       tonos.forEach((g, i) => g.length && l.echa(`${nombre}${['', ', laja oscura', ', laja clara'][i]}`, piedra[i], g)); return t;
     },
-    /** El nombre, recortado en lámina: canto, cara clara y campo hundido. */
-    letrero: (s: string, x: number, y: number, alto: number, aire: number, canto: string = RESINA, p: Metal = ORO) => { const { llenos, huecos } = nombre(s, alto, aire, x, y);
-      l.echa('Letras, canto', canto, llenos.map((f) => mete(f, -0.24))); l.echa('Letras', p[1], llenos); l.echa('Letras, campo', p[2], llenos.map((f) => mete(f, alto * 0.075)));
-      l.echa('Letras, filo del ojo', p[1], huecos.map((f) => mete(f, -alto * 0.07))); l.echa('Letras, ojos', canto, huecos); return t; },
   };
   return t;
 };
@@ -134,5 +128,52 @@ const LETRA: Record<string, [ancho: number, lleno: Pt[], ...huecos: Pt[][]]> = {
   Y: [0.9, V([0, 0], [0.32, 0], [0.45, 0.36], [0.58, 0], [0.9, 0], [0.59, 0.62], [0.62, 1], [0.28, 1], [0.31, 0.62])],
   O: [0.88, elipse(0.44, 0.44, 0.52), elipse(0.44, 0.17, 0.25, 16)],
 };
-export const nombre = (s: string, alto: number, aire: number, cx: number, cy: number) => { const ancho = [...s].reduce((a, c) => a + LETRA[c][0] * alto + aire, -aire), llenos: Pt[][] = [], huecos: Pt[][] = []; let x = cx - ancho / 2;
+const nombre = (s: string, alto: number, aire: number, cx: number, cy: number) => { const ancho = [...s].reduce((a, c) => a + LETRA[c][0] * alto + aire, -aire), llenos: Pt[][] = [], huecos: Pt[][] = []; let x = cx - ancho / 2;
   for (const c of s) { const [w, f, ...h] = LETRA[c], pon = (p: readonly Pt[]) => derecho(p.map(([a, b]): Pt => [x + a * alto, cy + (b - 0.5) * alto])); llenos.push(pon(f)); huecos.push(...h.map(pon)); x += w * alto + aire; } return { llenos, huecos }; };
+
+// ---- lo que encaja
+const suelta = (name: string, color: string, fs: readonly (readonly Pt[])[], filo = '', w = 0): Layer => ({ ...drawing(escribe(fs, 0.03).join(''), [CAJA, CAJA], { name, w: 56, h: 56, fill: color } as Partial<ShapeLayer>), ...(w ? { stroke: w, strokeColor: filo } : {}) }) as Layer;
+const ronda = (x: number, y: number, s: number) => `M${n(x - s)} ${n(y)}a${n(s)} ${n(s)} 0 1 1 ${n(s * 2)} 0a${n(s)} ${n(s)} 0 1 1 ${n(-s * 2)} 0z`;
+const conFilo = (name: string, fill: string, color: string, w: number, ...d: string[]): Layer => drawing(d.join(''), [56, 56], { name, fill, stroke: w, strokeColor: color } as Partial<ShapeLayer>);
+/** Punto empujado, del ancho de la línea. */
+const golpe = ([x, y]: Pt) => `M${n(x)} ${n(y)}h.01`;
+/** La letra de lámina: cara clara y campo hundido, con el ojo calado. */
+const lamina = (name: string, { llenos, huecos }: ReturnType<typeof nombre>, hunde: number, campo: string): Layer[] => { const al = (f: readonly Pt[]) => [...derecho(f)].reverse();
+  return [suelta(name, ORO[1], [...llenos, ...huecos.map(al)]), suelta(`${name}, campo`, campo, [...llenos.map((f) => mete(f, hunde)), ...huecos.map((f) => al(mete(f, -hunde)))])]; };
+
+const PIEDRA = { lapis: [LAPIS[0], '#1a437d', '#245799', '#153768'], cinabrio: [CINABRIO, '#942018', '#ac2b20', '#821a12'] } as const;
+/** El campo de las orejeras: mosaico de plaquitas a escuadra, de 2,5 mm para que se repita cada 50. El corte es el mismo en lapislázuli y en
+ *  cinabrio: las juntas siguen de una pieza a la otra aunque cambie la piedra. */
+export const mosaico = (de: keyof typeof PIEDRA): Layer[] => { const r = azar(23), [, oscura, clara, junta] = PIEDRA[de], tonos: string[][] = [[], []], G = Array.from({ length: 23 }, (_, i) => n(-27.5 + i * 2.5));
+  for (let j = 0; j < 15; j++) for (let i = 0; i < 20; i++) { const z = r(); if (z < 0.24) tonos[z < 0.15 ? 0 : 1].push(`M${n(-25 + i * 2.5)} ${n(-25 + j * 2.5)}h2.5v2.5h-2.5z`); }
+  return [capa('Mosaico, placas oscuras', oscura, ...tonos[0]), capa('Mosaico, placas claras', clara, ...tonos[1]), trazo('Mosaico, juntas', junta, 0.2, ...G.map((x) => `M${x} -28V12.5`), ...G.slice(0, 16).map((y) => `M-28 ${y}H28`))]; };
+export const fondo = (de: keyof typeof PIEDRA) => bg({ a: PIEDRA[de][0] });
+
+/** Lo que se repite igual en las piezas de Chiclayo para que encajen en cuadrícula: en cada costado, media orejera de oro con su mosaico en
+ *  gajos; arriba y abajo, medio collar de piedras engastadas; abajo, el zócalo con su filete de puntos (uno cada 1,25 mm) y el nombre. */
+export const union = (): Layer[] => {
+  const L = [-25, 25], Y = 3, gajos = (k: number) => L.flatMap((x) => Array.from({ length: 6 }, (_, i): Pt[] => { const a = ((i * 2 + k) / 12) * 6.2832, e = (s: number, t: number): Pt => [x + Math.cos(a + t) * s, Y + Math.sin(a + t) * s]; return [e(2.25, -0.2), e(3.9, -0.22), e(3.98, 0), e(3.9, 0.22), e(2.25, 0.2)]; }));
+  const galon = (k: number) => Array.from({ length: 12 }, (_, i) => `M${n(-29.6 + (i * 2 + k) * 2.5)} 16.2h1.9l1.5 2.8-1.5 2.8h-1.9l1.5-2.8z`);
+  return [
+    ...[conFilo('Orejera de unión', ORO[2], ORO[3], 0.3, ...L.map((x) => ronda(x, Y, 5.6))), trazo('Orejera de unión, puntos', ORO[0], 0.55, ...L.flatMap((x) => rueda(x, Y, 4.97, 24, 0.1309).map(golpe))), conFilo('Orejera de unión, resina', RESINA, ORO[1], 0.4, ...L.map((x) => ronda(x, Y, 4.2))),
+      suelta('Orejera de unión, turquesa', TURQUESA[0], gajos(0)), suelta('Orejera de unión, concha', CONCHA[0], gajos(1)), conFilo('Orejera de unión, centro', SPONDYLUS[0], ORO[1], 0.5, ...L.map((x) => ronda(x, Y, 1.7)))],
+    capa('Zócalo', RESINA, 'M-29 12.4H29V29H-29z'), conFilo('Zócalo, filete', ORO[2], ORO[1], 0.35, 'M-30 12.6H30V14.5H-30z'), trazo('Zócalo, puntos', ORO[0], 0.62, `M-28.75 13.55${'h.01m1.24 0'.repeat(46)}h.01`),
+    conFilo('Piedras de unión, engaste', ORO[2], ORO[1], 0.35, ...L.flatMap((y) => [ronda(0, y, 2.35), ...[-1, 1].map((s) => `M${s * 2.5} ${y}q${s * 2.4}-4 ${s * 4.9} 0q${-s * 2.4} 4 ${-s * 4.9} 0z`)])),
+    capa('Piedras de unión, turquesa', TURQUESA[2], ...L.flatMap((y) => [-1, 1].map((s) => `M${s * 3.4} ${y}q${s * 1.55}-2.2 ${s * 3.1} 0q${-s * 1.55} 2.2 ${-s * 3.1} 0z`))), capa('Piedras de unión, spondylus', SPONDYLUS[0], ...L.map((y) => ronda(0, y, 1.45))),
+    (({ llenos, huecos }) => suelta(NOMBRE, ORO[2], [...llenos.map((f) => mete(f, 0.1)), ...huecos.map((f) => [...mete(f, -0.1)].reverse())], ORO[1], 0.36))(nombre('CHICLAYO', 4.1, 1.05, 0, 18.9)),
+    // en su lugar, los galones del vaso sicán, uno de turquesa y otro de oro
+    ...[capa(FRANJA, TURQUESA[0], ...galon(0)), capa(`${FRANJA}, oro`, ORO[1], ...galon(1))].map((l) => ({ ...l, hidden: true })),
+  ];
+};
+const abierta = (f: readonly Pt[]) => `M${f.map(([x, y]) => `${n(x)} ${n(y)}`).join('L')}`;
+/** La foto con marco: la lámina de la corona, doble línea y puntos empujados, con una turquesa de cada dos. */
+export const conFoto = (p: Pieza): Made => {
+  const raya = (name: string, color: string, w: number, k: number) => trazo(name, color, w, ...contornoFoto(p, k).map(abierta)), sitios = alrededor(p, 2.7).filter((a) => !a.esquina).map(({ x, y }): Pt => [x, y]), par = ([x, y]: Pt) => Math.round((Math.abs(x) > 22 ? y : x) / 2.5 - 0.5) % 2 === 0;
+  return { bg: bg({ a: RESINA }), layers: [raya('Marco, canto', ORO[1], 3.5, 2.5), raya('Marco, lámina', ORO[2], 2.7, 2.5), trazo('Marco, hueco de los puntos', ORO[3], 1.5, ...sitios.map(golpe)), trazo('Marco, puntos', ORO[0], 0.8, ...sitios.filter((q) => !par(q)).map(golpe)), trazo('Marco, turquesas', TURQUESA[2], 1.15, ...sitios.filter(par).map(golpe)),
+    ...union(), raya('Marco, filo', ORO[0], 0.6, 0.3), foto(p), ...frase(p, ORO[0], RESINA)] };
+};
+/** Solo el título: la ciudad en dos renglones de lámina, uno con alma de turquesa y otro de spondylus. */
+export const titulo = (): Made => {
+  const [a, b] = lamina(TITULO, nombre('CHI', 12, 2.6, 0, -9.8), 0.85, TURQUESA[0]), c = lamina(`${TITULO}, segundo renglón`, nombre('CLAYO', 7, 0.95, 0, 3.6), 0.75, SPONDYLUS[0]);
+  return { bg: bg({ a: RESINA }), layers: [a, b, ...c, ...conTitulo(union())] };
+};

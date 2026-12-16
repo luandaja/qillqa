@@ -1,8 +1,6 @@
 // Colecciones que crecen: la pieza que sigue trae su número, otro tono, lo escrito y lo que ya se cambió en las demás.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createCanvas } from '@napi-rs/canvas';
-import { paintPiece } from '../src/lib/botones/pieza';
 import { fitted, type Design, type ImageLayer, type ShapeLayer, type TextLayer } from '../src/lib/botones/model';
 import { colorsOf } from '../src/lib/botones/recolor';
 import { review } from '../src/lib/productos/revision';
@@ -14,7 +12,7 @@ import { canName, hasName, middle, onlyOne, putName, samePlace } from '../src/li
 import { fromTemplate } from '../src/lib/botones/templates/engine';
 import { homeOf, openProject, type Project } from '../src/lib/proyectos/proyecto';
 import { loadTemplates } from '../tools/load-templates';
-import { loadPictures, sourcesFrom } from '../tools/engine-node';
+import { encaje } from '../tools/encaje';
 
 const all = await loadTemplates();
 const find = (id: string) => all.find((t) => t.id === id);
@@ -130,7 +128,13 @@ test('road trip: abre las nueve paradas con su foto al lado y la ruta al final',
   const p = get('col-roadtrip'), list = openProject(p, find);
   assert.equal(list.length, 19);
   assert.deepEqual(list.map((d) => d.project!.at), [...Array.from({ length: 9 }, (_, i) => [i, i + 0.5]).flat(), 9]);
-  for (let i = 0; i < 18; i += 2) assert.deepEqual([list[i + 1].project!.tone, text(list[i + 1], 'Lugar')], [list[i].project!.tone, serieLabel(list[i], p.serie).toLocaleUpperCase('es')]);
+  // la foto es la que le toca a ese lugar: la suya si es ciudad, una de la colección si es punto especial
+  for (let i = 0; i < 18; i += 2) {
+    const [dibujo, foto] = [list[i], list[i + 1]], mold = dibujo.project!.mold;
+    assert.ok(pairsOf(p.serie, mold).some((x) => x.template === foto.project!.mold), foto.name);
+    assert.equal(foto.project!.tone, dibujo.project!.tone);
+    assert.equal(serieLabel(foto, p.serie).toLocaleLowerCase('es'), `foto, ${serieLabel(dibujo, p.serie)}`.toLocaleLowerCase('es'));
+  }
   assert.equal(text(nextPiece(list, p, find, 'col-viaje-playa', { Lugar: 'Puno' }), 'Número'), 'N.º 10');
 });
 
@@ -156,27 +160,11 @@ test('en un set de lugar, mover o borrar una capa no toca los otros dibujos', ()
 
 const CUADROS = (lugares as Project[]).filter((p) => p.cuadro && !p.titulo), TITULOS = (lugares as Project[]).filter((p) => p.titulo);
 test('los imanes de un lugar encajan como rompecabezas: misma unión en todos, y lo que sale por un lado entra por el otro', async () => {
-  assert.ok(CUADROS.length >= 3);
-  const bare = (l: Design['layers'][number]) => JSON.stringify({ ...l, id: '', link: '' });
-  // 20 px por mm, pieza de 56 con el corte a 3 mm del borde
-  const k = 20;
-  const paint = async (d: Design) => { const c = createCanvas(56 * k, 56 * k), ctx = c.getContext('2d'); paintPiece(ctx as never, d, k, sourcesFrom(await loadPictures([d])) as never); return (x: number, y: number, w: number, h: number) => ctx.getImageData(x * k, y * k, w * k || 1, h * k || 1).data; };
-  const off = (a: Uint8ClampedArray, b: Uint8ClampedArray) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 150) n++; return n; };
+  assert.equal(CUADROS.length, 25);
   for (const p of CUADROS) {
-    const list = openProject(p, find), n = p.cuadro!;
-    assert.equal(list.length, n * n, p.name);
-    const union = list[n].layers.filter((l) => l.type === 'shape' && !l.name.startsWith('Marco')).map(bare);
-    assert.ok(union.length >= 6, p.name);
-    for (const d of list) { const has = d.layers.map(bare); for (const l of union) assert.ok(has.includes(l), `${d.name}: le falta ${JSON.parse(l).name}`); }
-    // si la unión sigue en sí misma y es igual en todas, dos piezas cualquiera calzan. El fondo de cada dibujo es suyo
-    const wrap = async (layers: Design['layers'], down: boolean) => { const at = await paint({ ...list[n], layers }); return down ? off(at(3, 53, 50, 0), at(3, 3, 50, 0)) : off(at(53, 3, 0, 50), at(3, 3, 0, 50)); };
-    for (const only of [undefined, list[0]]) {
-      putName(list, only);
-      const shapes = list[n].layers.filter((l) => l.type === 'shape' && !l.name.startsWith('Marco')), motifs = shapes.filter((l) => /de unión/.test(l.name));
-      assert.ok(motifs.length >= 3, p.name);
-      assert.ok((await wrap(shapes, false)) < 8, `${p.name}: los costados no calzan`);
-      assert.ok((await wrap(motifs, true)) < 8, `${p.name}: arriba y abajo no calzan`);
-    }
+    const list = openProject(p, find);
+    assert.equal(list.length, p.cuadro! ** 2, p.name);
+    assert.deepEqual(await encaje(list, list.find((_, i) => p.pieces[i].template.endsWith('-foto'))!), [], p.name);
   }
 });
 
@@ -234,14 +222,15 @@ test('el nombre de la ciudad va en todas las piezas o solo en una, y un cambio e
     putName(list);
     assert.ok(band() && !onlyOne(list) && list.filter(hasName).length === 8);
   }
-  const nazca = openProject((lugares as Project[]).find((x) => x.id === 'lug-set-nazca')!, find);
-  assert.equal(samePlace(nazca, nazca[0]).length, 0);
+  const viajes = openProject(get('col-viajes'), find);
+  assert.equal(samePlace(viajes, viajes[0]).length, 0);
 });
 
 test('la foto de una ciudad con rompecabezas es la suya, no se pinta y queda pegada a su dibujo', () => {
   const p = get('col-viajes'), list = start(p), d = nextPiece(list, p, find, 'lug-huanuco-locro', { Lugar: 'Huánuco' });
   assert.deepEqual(pairsOf(p.serie, 'lug-huanuco-locro').map((x) => x.template), ['lug-huanuco-foto', 'lug-huanuco-foto-izquierda', 'lug-huanuco-foto-arriba']);
-  assert.equal(pairsOf(p.serie, 'lug-puno-rana').length, 2);
+  // un punto especial no tiene la suya: usa las dos de la colección
+  assert.equal(pairsOf(p.serie, 'lug-huanca-santuario').length, 2);
   const foto = pairPiece([...list, d], p, find, 'lug-huanuco-foto', d);
   assert.ok(isPair(foto, p.serie) && hasPair([...list, d, foto], d, p.serie));
   assert.deepEqual([foto.project!.at, serieLabel(foto, p.serie)], [d.project!.at + 0.5, 'Foto, Huánuco']);
