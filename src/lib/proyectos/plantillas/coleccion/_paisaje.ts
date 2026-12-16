@@ -15,7 +15,7 @@ export interface Paisaje {
   frente?: () => Layer[];
   /** Lo mismo en las esquinas que bajan, si no sirve `frente`. */
   esquina?: () => Layer[];
-  /** A la izquierda de la esquina que sube a la derecha, donde queda campo libre. Si no, los adornos de siempre. */
+  /** A la izquierda de la esquina que sube a la derecha, donde queda campo libre, en vez de `esquina`. Si no, los adornos de siempre. */
   campo?: () => Layer[];
   /** Sobre la franja de abajo. */
   orilla?: () => Layer[];
@@ -64,7 +64,7 @@ function nombres(layers: Layer[]): Layer[] {
 function armar(p: Paisaje, t: Datos, via: Via): Made {
   const recta = via === RECTA, eje = p.trazos?.[via] ?? TRAZOS[via], pista = [...carretera(eje), ...(p.filo ? [filos(eje)] : [])], berma = franja(p.cuneta ?? cerca);
   if (!sale(via, 'arr')) {
-    const frente = (recta ? p.frente : p.esquina ?? p.frente)?.() ?? [], orilla = p.orilla?.() ?? [];
+    const frente = (recta ? p.frente : via === 'aba-der' && p.campo ? undefined : p.esquina ?? p.frente)?.() ?? [], orilla = p.orilla?.() ?? [];
     // a la izquierda queda campo libre: se puebla con lo mismo que se ve desde arriba
     const campo = via === 'aba-der' ? p.campo?.() ?? [...(p.plano?.adornos[1]?.(-15.6, 15, 0.8) ?? []), ...(p.plano?.adornos[2]?.(-3.4, 15.2, 0.7) ?? [])] : [];
     return { bg: bg({ a: cielo }), layers: nombres([

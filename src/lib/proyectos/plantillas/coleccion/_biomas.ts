@@ -139,7 +139,7 @@ export const manada: Adorno = (x, y, k) => {
   return [capa('Vicuñas, patas de atrás', tierra, v.flatMap((e) => e.atras)), capa('Vicuñas', cerca, v.flatMap((e) => e.cuerpo)), capa('Vicuñas, pecho', claro, v.flatMap((e) => e.blanco)), capa('Ichu', cerca, [...ichu(x - 1.6 * k, y + 0.6, 2.8 * k, 4), ...ichu(x + 10 * k, y + 0.4, 3.2 * k, 9)])];
 };
 /** El pie de un cerro: tapa su base recta con una loma. */
-const pie = (x: number, y: number, w: number, k: number, seed: number): Layer => {
+export const pie = (x: number, y: number, w: number, k: number, seed: number): Layer => {
   const r = azar(seed), m = 9;
   return capa('Pie del cerro', lejos, [suave([...Array.from({ length: m }, (_, i): Pt => [x - w / 2 + (w * i) / (m - 1), y - (i % (m - 1) ? 0.3 + r() * 1.3 : 0) * k]), [x + w * 0.3, y + 1.6 * k], [x - w * 0.3, y + 1.7 * k]])]);
 };
