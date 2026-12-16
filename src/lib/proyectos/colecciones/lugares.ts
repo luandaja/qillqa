@@ -23,4 +23,8 @@ export default [
     [['luna', 'Huaca de la Luna'], ['shambar', 'Shámbar'], ['totora', 'Totora'], ['ardilla', 'Ardilla']]),
   lugar('huaraz', 'Huaraz', 'Con las reglas de la piedra de Chavín: ojos que miran hacia arriba, colmillos y figuras dentro de otras figuras.',
     [['cordillera', 'El Huascarán'], ['papa', 'Papa nativa'], ['puya', 'Puya de Raimondi'], ['condor', 'Cóndor']]),
+  lugar('ayacucho', 'Ayacucho', 'Como un retablo: cajón con puertas, pisos llenos de figuras y flores pintadas de una sola pincelada.',
+    [['arco', 'Arco del Triunfo'], ['puca-picante', 'Puca picante'], ['tuna', 'Tuna y cochinilla'], ['vicuna', 'Vicuña']]),
+  lugar('iquitos', 'Iquitos', 'Pintado sobre llanchama, la corteza batida de la selva, con negro de huito, rojo de achiote y verde de hoja.',
+    [['casa-de-fierro', 'Casa de Fierro'], ['juane', 'Juane'], ['victoria', 'Victoria regia'], ['paiche', 'Paiche']]),
 ] satisfies Project[];
