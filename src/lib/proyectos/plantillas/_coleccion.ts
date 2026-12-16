@@ -88,14 +88,19 @@ export function carretera(pts: readonly Pt[]): Layer[] {
     drawing(rayas, BOX, { name: 'Línea', fill: claro }),
   ];
 }
-/** El imán de ruta: los kilómetros arriba, la carretera que sigue y, abajo, de dónde a dónde. */
-export const ruta = (paisaje: Layer[], pts: readonly Pt[], t: { km: string; tramo: string; fecha: string; numero: string }): Made => ({
+/**
+ * El imán de ruta: los kilómetros arriba, la carretera que sigue y, abajo, de dónde a dónde. `frente` va delante del asfalto;
+ * `km` corre la distancia a donde el paisaje deja cielo, y `cuneta` es el color de la franja de abajo.
+ */
+export const ruta = (paisaje: Layer[], pts: readonly Pt[], t: { km: string; tramo: string; fecha: string; numero: string }, o: { frente?: Layer[]; orilla?: Layer[]; km?: Partial<TextLayer>; cuneta?: string } = {}): Made => ({
   bg: bg({ a: cielo }),
   layers: [
     ...paisaje,
     ...carretera(pts),
-    text(t.km, { name: 'Distancia', font: 'Anton', size: 12, color: tierra, y: -8, maxW: 45 }),
-    shape('rect', 2 * W, { name: 'Berma', h: 16, y: 25, fill: cerca }),
+    ...(o.frente ?? []),
+    shape('rect', 2 * W, { name: 'Berma', h: 16, y: 25, fill: o.cuneta ?? cerca }),
+    ...(o.orilla ?? []),
+    text(t.km, { name: 'Distancia', font: 'Anton', size: 8.6, color: tierra, y: -12, maxW: 45, ...o.km }),
     text(t.tramo, { name: 'Tramo', font: SANS, weight: 700, size: 4, color: claro, y: 20.9, maxW: 43 }),
     ...cabeza(t.numero, t.fecha),
   ],

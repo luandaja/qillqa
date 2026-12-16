@@ -21,7 +21,7 @@ const paradas = (ids: readonly string[]): Piece[] => ids.flatMap((id, i): Piece[
   return [{ template, label, tone }, { label: `${label}, foto`, tone, ...(photos ? { template: photos[0].template } : { template: PAREJA[i % 2].template, texts: { Lugar: label.toLocaleUpperCase('es') } }) }];
 });
 const viaje = (molde: string, label: string, tone: number) => ({ template: `col-viaje-${molde}`, label, tone });
-const tramo = (n: number, molde: string, label: string, tone: number) => ({ template: `col-ruta-${molde}`, label, tone, texts: { Número: `N.º ${n}` } });
+const tramo = (n: number, molde: string, label: string, tone: number, fecha: string) => ({ template: `col-ruta-${molde}`, label, tone, texts: { Número: `N.º ${n}`, Fecha: fecha } });
 const sello = (molde: string, label: string, tone: number) => ({ template: `col-sello-${molde}`, label, tone });
 
 // Colecciones que crecen. Comparten tonos y letra (`_coleccion`): se pueden juntar en la misma refri o laptop.
@@ -63,8 +63,11 @@ export default [
   },
   {
     id: 'col-rutas', name: 'La ruta que sigue', occasion: 'Viajes', kind: 'serie',
-    about: 'Para los road trips: un imán por tramo y la carretera pasa de uno al otro. Con cada salida se hace más larga.',
-    pieces: [tramo(1, 'recta', 'Puno', 5), tramo(2, 'abra', 'Málaga', 1), tramo(3, 'curvas', 'Arequipa', 0), tramo(4, 'lago', 'Puerto Maldonado', 3)],
+    about: 'Un imán por tramo y la carretera pasa de uno al otro: altiplano, abra, bosque de nubes, volcán, desierto, cañón, bosque seco y selva.',
+    pieces: [
+      tramo(1, 'recta', 'Puno', 5, 'jul 2026'), tramo(2, 'abra', 'Málaga', 1, 'ago 2026'), tramo(3, 'nubes', 'Quillabamba', 3, 'ago 2026'), tramo(4, 'curvas', 'Arequipa', 0, 'oct 2026'),
+      tramo(5, 'costa', 'Nazca', 5, 'feb 2027'), tramo(6, 'canon', 'Huallanca', 2, 'may 2027'), tramo(7, 'seco', 'Piura', 0, 'may 2027'), tramo(8, 'lago', 'Puerto Maldonado', 1, 'jul 2027'),
+    ],
     serie: {
       add: 'Otro tramo', count: 'Número', flush: true, tones: TONOS,
       ask: [
@@ -72,7 +75,10 @@ export default [
         { layer: 'Distancia', label: 'Kilómetros o altura', hint: '389 km' },
         { layer: 'Fecha', label: '¿Cuándo?', hint: 'jul 2027' },
       ],
-      molds: [{ template: 'col-ruta-recta', label: 'Recta' }, { template: 'col-ruta-curvas', label: 'Curvas' }, { template: 'col-ruta-abra', label: 'Abra' }, { template: 'col-ruta-lago', label: 'Puente' }],
+      molds: [
+        { template: 'col-ruta-recta', label: 'Altiplano' }, { template: 'col-ruta-abra', label: 'Abra' }, { template: 'col-ruta-nubes', label: 'Bosque de nubes' }, { template: 'col-ruta-curvas', label: 'Volcán' },
+        { template: 'col-ruta-costa', label: 'Desierto y mar' }, { template: 'col-ruta-canon', label: 'Cañón' }, { template: 'col-ruta-seco', label: 'Bosque seco' }, { template: 'col-ruta-lago', label: 'Selva' },
+      ],
     },
   },
   {

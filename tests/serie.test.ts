@@ -13,6 +13,7 @@ import { fromTemplate } from '../src/lib/botones/templates/engine';
 import { homeOf, openProject, type Project } from '../src/lib/proyectos/proyecto';
 import { loadTemplates } from '../tools/load-templates';
 import { encaje } from '../tools/encaje';
+import { PROPIOS } from '../src/lib/proyectos/plantillas/coleccion/_biomas';
 
 const all = await loadTemplates();
 const find = (id: string) => all.find((t) => t.id === id);
@@ -28,8 +29,8 @@ test('cada colección tiene moldes que existen, preguntas que alguno responde y 
     for (const x of molds.flatMap((m) => m.place ?? [])) assert.ok(find(x.template), x.template);
     const made = molds.filter((m) => !m.place).map((m) => { const t = find(m.template); assert.ok(t, m.template); return fromTemplate(t, homeOf(t)); });
     for (const name of [...ask.map((a) => a.layer), ...(count ? [count] : [])]) assert.ok(made.some((d) => text(d, name) !== undefined), `${p.id}: ${name}`);
-    // toda la pieza cambia de tono: no queda un color suelto del primero
-    for (const d of made) assert.deepEqual(colorsOf(d).filter((c) => !tones[toneOf(d, tones)].includes(c) && c !== '#ffffff'), [], d.name);
+    // toda la pieza cambia de tono: no queda un color suelto del primero (salvo lo que en un paisaje tiene color propio)
+    for (const d of made) assert.deepEqual(colorsOf(d).filter((c) => !tones[toneOf(d, tones)].includes(c) && c !== '#ffffff' && !PROPIOS.includes(c)), [], d.name);
     for (const t of tones) { assert.equal(new Set(t).size, tones[0].length); }
   }
 });
@@ -89,7 +90,7 @@ test('los imanes que siguen de borde a borde llegan a los lados a la misma altur
     assert.ok(at.length >= 2 && at.every((v) => Math.abs(Number(v) - Number(y)) < 0.02), `${id}, ${layer}: ${at}`);
   }
   // el asfalto cruza cada lado entre y = 4 e y = 14, y entra derecho
-  for (const m of ['recta', 'curvas', 'abra', 'lago']) {
+  for (const m of ['recta', 'curvas', 'abra', 'lago', 'costa', 'seco', 'canon', 'nubes']) {
     const l = fromTemplate(find(`col-ruta-${m}`)!, 'square').layers.find((x) => x.name === 'Asfalto') as ShapeLayer;
     const near = [...l.drawing!.d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((x) => [Number(x[1]), Number(x[2])]).filter(([x]) => Math.abs(Math.abs(x) - 25) < 0.4);
     assert.ok(near.length >= 4 && near.every(([, y]) => Math.min(Math.abs(y - 4), Math.abs(y - 14)) < 0.12), `${m}: ${near}`);
