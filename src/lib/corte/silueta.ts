@@ -45,6 +45,20 @@ const inside = ([x, y]: Point, loop: Point[]) => {
   return hit;
 };
 
+/** Pesos de una campana de ±10 puntos: el contorno trae un punto por píxel, más o menos. */
+const BELL = Array.from({ length: 21 }, (_, i) => Math.exp(-((i - 10) ** 2) / 32));
+/** Alisa el temblor de los píxeles (ondas de menos de un píxel de alto), que en una curva larga se nota. */
+function smooth(loop: Point[]): Point[] {
+  const n = loop.length;
+  if (n < BELL.length * 2) return loop;
+  const all = BELL.reduce((a, b) => a + b);
+  return loop.map((_, i) => {
+    let x = 0, y = 0;
+    for (let k = 0; k < BELL.length; k++) { const p = loop[(i + k - 10 + n) % n]; x += p[0] * BELL[k]; y += p[1] * BELL[k]; }
+    return [x / all, y / all];
+  });
+}
+
 export interface Silhouette {
   /** Borde alrededor del dibujo (mm). */
   edge: number;
@@ -73,5 +87,5 @@ export function silhouette({ w, h, at }: Field, ppmm: number, { edge, close = 1.
     if (Math.abs(area) < speck || area * areaOfLoop(loops[0]) < 0 || kept.some((k) => inside(loop[0], k))) continue;
     kept.push(loop);
   }
-  return kept.map((loop) => simplify(loop, 0.25 / ppmm)).filter((loop) => loop.length > 2);
+  return kept.map((loop) => simplify(smooth(loop), 0.12 / ppmm)).filter((loop) => loop.length > 2);
 }
