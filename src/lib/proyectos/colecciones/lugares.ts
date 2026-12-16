@@ -15,4 +15,8 @@ export default [
     [['ciudadela', 'La ciudadela'], ['cafe', 'Café'], ['wakanki', 'Wakanki'], ['gallito', 'Gallito de las rocas']]),
   lugar('puno', 'Puno', 'Bordado sobre terciopelo, como los trajes de la Candelaria: hilo tendido, cordón dorado, perlas y lentejuelas.',
     [['balsa', 'Balsa de totora'], ['quinua', 'Quinua'], ['totora', 'Totora'], ['rana', 'Rana del Titicaca']]),
+  lugar('lima', 'Lima', 'Paños de azulejo como los de los claustros de San Francisco y Santo Domingo: losetas a mano, azul cobalto y amarillo.',
+    [['balcon', 'Balcón de cajón'], ['anticucho', 'Anticuchos'], ['amancaes', 'Flor de amancaes'], ['zarcillo', 'Zarcillo']]),
+  lugar('arequipa', 'Arequipa', 'Tallado en sillar, como la portada de la Compañía, sobre los muros azules y rojos de Santa Catalina.',
+    [['misti', 'El Misti'], ['rocoto', 'Rocoto'], ['texao', 'Texao'], ['condor', 'Cóndor']]),
 ] satisfies Project[];
