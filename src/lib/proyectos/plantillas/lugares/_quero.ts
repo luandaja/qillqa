@@ -29,8 +29,8 @@ export const mueve = (f: readonly Pt[], x: number, y: number, g = 0, s = 1, espe
 export const veta = (semilla: number): Layer[] => { const r = azar(semilla); return hebras('Veta de la madera', '#3a2217', 0.22, Array.from({ length: 34 }, () => { const x = r(-30, 20), y = r(-28, 28), l = r(6, 20); return [[x, y], [x + l * 0.5, y + r(-0.4, 0.4)], [x + l, y + r(-0.3, 0.3)]] as Pt[]; })); };
 
 /** Mellas y cuarteado de la pasta: pedacitos que saltaron. */
-export const mellas = (semilla: number, k = 110): Layer[] => { const r = azar(semilla);
-  return acolchado('Mellas de la pasta', MADERA, Array.from({ length: k }, () => { const x = r(-26, 26), y = r(-26, 26), s = r(0.08, 0.24), t = r(0, 6); return [0, 1.5, 2.7, 4.4].map((u): Pt => [x + Math.cos(t + u) * s * r(0.6, 1.7), y + Math.sin(t + u) * s]); })); };
+export const mellas = (semilla: number, k = 110, libre: readonly (readonly Pt[])[] = []): Layer[] => { const r = azar(semilla);
+  return acolchado('Mellas de la pasta', MADERA, Array.from({ length: k }, () => { const x = r(-26, 26), y = r(-26, 26), s = r(0.08, 0.24), t = r(0, 6), f = [0, 1.5, 2.7, 4.4].map((u): Pt => [x + Math.cos(t + u) * s * r(0.6, 1.7), y + Math.sin(t + u) * s]); return libre.some((z) => lejos([x, y], z) < 0.3) ? [] : [f]; }).flat()); };
 
 const lejos = ([x, y]: Pt, f: readonly Pt[]) => { let d = 99, dentro = false; for (let i = 0, j = f.length - 1; i < f.length; j = i++) { const [a, b] = f[i], [u, v] = f[j], L = (u - a) ** 2 + (v - b) ** 2 || 1, t = Math.max(0, Math.min(1, ((x - a) * (u - a) + (y - b) * (v - b)) / L));
   d = Math.min(d, Math.hypot(x - a - t * (u - a), y - b - t * (v - b))); if (b > y !== v > y && x < ((u - a) * (y - b)) / (v - b) + a) dentro = !dentro; } return dentro ? -1 : d; };

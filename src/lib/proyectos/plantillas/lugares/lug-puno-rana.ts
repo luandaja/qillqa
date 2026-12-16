@@ -3,6 +3,7 @@
 import { bg, type Template } from '../../../botones/templates/kit';
 import { contorno, type Nodo, type Pt } from './_dibujo';
 import { HILO as H, TELA, aro, cierra, cordoncillo, giro, hebras, hileras, huso, lentejuelas, puntos, raso, rotulo, tendido, terciopelo, type Tira } from './_bordado';
+import { pie } from './_pie';
 
 const IZQ: Nodo[] = [[0, -19], [-5.4, -17.4], [-8.2, -12.6], [-7.6, -8], [-9.4, -2], [-8.6, 5], [-4.8, 10.6], [0, 12.6]], DER = IZQ.map(([x, y]): Nodo => [-x, y]);
 const ambos = (t: readonly Tira[]): Tira[] => t.flatMap((a) => [a, { ...a, eje: a.eje.map(([x, y, q]): Nodo => q ? [-x, y, 1] : [-x, y]) }]);
@@ -24,6 +25,7 @@ export default { order: 15, id: 'lug-puno-rana', name: 'Puno, la rana del Titica
     ...cordoncillo('Contorno', [contorno([...IZQ, ...[...DER].reverse().slice(1)], true, 6)], 0.7),
     ...hebras('Ojos', H.bronce, 4.6, espejo([[[4.6, -14], [4.65, -14]]])), ...puntos('Iris', H.oro, 4, [[-4.6, -14], [4.6, -14]]), ...puntos('Perlas del ojo', H.perla, 0.75, [-4.6, 4.6].flatMap((x) => aro(x, -14, 1.5, 10))), ...puntos('Pupilas', '#14060c', 1.9, [[-4.6, -14], [4.6, -14]]), ...puntos('Luz del ojo', '#ffffff', 0.55, [[-5, -14.4], [4.2, -14.4]]),
     ...puntos('Narinas', '#0c4a2c', 0.6, [[-1.1, -17.2], [1.1, -17.2]]),
-    ...hebras('Burbujas', H.plata, 0.5, [giro(-20.2, -6, 1.5, 12), giro(-19.4, -10.6, 0.8, 8), giro(20.4, -8, 1.1, 9)]),
+    ...hebras('Burbujas', H.plata, 0.5, [giro(-20.2, -5.6, 1.5, 12), giro(-19.2, -9.6, 0.75, 8), giro(20.4, -8, 1.1, 9)]),
     ...rotulo('PUNO', -11.6, 17, 4.3, 6.6, H.fucsia, 1.4),
+    ...pie('Rana del Titicaca', H.luz, { entra: 2.6 }),
   ] }) } satisfies Template;

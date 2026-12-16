@@ -3,6 +3,7 @@
 import { bg, type Template } from '../../../botones/templates/kit';
 import { contorno, type Nodo } from './_dibujo';
 import { HILO as H, TELA, cierra, cordoncillo, giro, hebras, hileras, huso, onda, puntos, raso, roleo, rotulo, tendido, terciopelo } from './_bordado';
+import { pie } from './_pie';
 
 const BORDA: Nodo[] = [[-20.6, -10], [-18.6, -4], [-14, -0.4], [-7, 1.3], [0, 1.7], [7, 1.3], [14, -0.4], [18.6, -4], [20.6, -10]];
 const QUILLA: Nodo[] = [[-20.6, -10], [-21.6, -3.4], [-18, 4], [-9.4, 8], [0, 8.8], [9.4, 8], [18, 4], [21.6, -3.4], [20.6, -10]];
@@ -39,6 +40,7 @@ export default { order: 15, id: 'lug-puno-balsa', name: 'Puno, la balsa de totor
     ...hebras('Dedos, filo', '#6b3416', 0.92, dedos), ...hebras('Dedos', '#e09a66', 0.5, dedos),
     ...raso('Olas', [-22.6, -13.4, -4.2, 5, 14.2, 23.4].map((x, i) => roleo(x, 9.6 + (i % 2) * 0.5, 2.5, -1.3, 0, [[x + 9.4, 12.6], [x + 5.8, 12.2], [x + 3.2, 10.8]], 2)), ['#5b6884', H.plata, '#ffffff'], 3, 0.66),
     ...hebras('Orilla', H.turquesa, 0.6, [onda(14.2, 1, 0.35), onda(15.3, 1.6, 0.35)]),
-    ...puntos('Lentejuelas sueltas', H.plata, 0.9, [[-21, -15], [-15.6, -19.8], [-11, -16.4], [-8.2, -21.4], [10.6, -20.6], [13.4, -15.8], [18.4, -18.2], [21.4, -14.2]]),
+    ...puntos('Lentejuelas sueltas', H.plata, 0.9, [[-15.4, -14.6], [-9.4, -16.8], [10.6, -20.6], [13.4, -15.8], [18.4, -18.2], [21.4, -14.2]]),
     ...rotulo('PUNO', -11.6, 17.6, 4.2, 6.6, H.rojo, 1.35),
+    ...pie('Balsa de totora', H.luz),
   ] }) } satisfies Template;

@@ -4,9 +4,10 @@
 import { bg, type Template } from '../../../botones/templates/kit';
 import { contorno, type Nodo, type Pt } from './_dibujo';
 import { pasos } from './_bordado';
-import { MADERA, caja, campo, curva, disco, incision, letras, mellas, mueve, pasta, rombo, tocapus, veta } from './_quero';
+import { MADERA, PASTA, caja, campo, curva, disco, incision, letras, mellas, mueve, pasta, rombo, tocapus, veta } from './_quero';
+import { pie } from './_pie';
 
-const MEDIO_ARCO: Nodo[] = [[14.8, 5.5], [17.8, 5.2], [20.4, 3.6], [21.5, 0], [21.3, -5], [19.8, -11], [15.8, -16.8], [8.8, -20.3], [0, -21.2]];
+const MEDIO_ARCO: Nodo[] = [[14.8, 5.5], [17.8, 5.2], [20.4, 3.6], [21.2, 0], [20.8, -5], [19, -11], [14.6, -16.4], [8.2, -19.9], [0, -20.9]];
 const ARCO = pasos(contorno([...MEDIO_ARCO, ...MEDIO_ARCO.slice(0, -1).reverse().map(([x, y]): Nodo => [-x, y])], true, 8), 1.1);
 const arco = (a: number, b: number): Pt[] => [...ARCO.map((p): Pt => [p.x + p.nx * a, p.y + p.ny * a]), ...[...ARCO].reverse().map((p): Pt => [p.x + p.nx * b, p.y + p.ny * b])];
 
@@ -41,7 +42,7 @@ export default { order: 6, id: 'lug-machupicchu-ciudadela', name: 'Machu Picchu,
   make: () => ({ bg: bg({ a: MADERA }), layers: [
     ...veta(3),
     ...campo(5, [-18.4, -18, 18.4, 0], CIELO, ['crema', 'amarillo', 'rojo', 'turquesa'], 24, 0.75),
-    ...campo(26, [-22.6, -21.6, 22.6, -6], [[...ARCO.map((p): Pt => [p.x + p.nx * 1.5, p.y + p.ny * 1.5])]], ['amarillo', 'crema', 'rojo'], 12, 0.5).map((l) => ({ ...l, name: l.name + ', de afuera' })),
+    ...campo(26, [-12, -21.6, 22.6, -6], [[...ARCO.map((p): Pt => [p.x + p.nx * 1.5, p.y + p.ny * 1.5])]], ['amarillo', 'crema', 'rojo'], 12, 0.5).map((l) => ({ ...l, name: l.name + ', de afuera' })),
     ...pasta('Arco turquesa', 'turquesa', [arco(0.5, 1.55)], 0.32), ...pasta('Arco rojo', 'rojo', [arco(-0.55, 0.5)], 0.32), ...pasta('Arco amarillo', 'amarillo', [arco(-1.6, -0.55)], 0.32),
     ...pasta('Lajas verdes', 'verde', [PICO[1], PICO[3], CHICO[0]]), ...pasta('Lajas ocres', 'ocre', [PICO[0], PICO[4], CHICO[1]]), ...pasta('Lajas turquesas', 'turquesa', [PICO[2]]), ...incision('Monte', null, 0.36, MONTE),
     ...pasta('Hastiales del fondo', 'ocre', FONDO.map((c) => casa(...c)), 0.5), ...pasta('Morro del Intihuatana', 'amarillo', MORRO), ...pasta('Hastiales', 'crema', CERCA.map((c) => casa(...c)), 0.6),
@@ -53,4 +54,5 @@ export default { order: 6, id: 'lug-machupicchu-ciudadela', name: 'Machu Picchu,
     ...tocapus('Tocapus', [1, 4, 2, 0, 3, 5, 1, 4, 2, 0, 3, 5, 1, 4, 2, 0].map((t, i) => [-25.6 + i * 3.2, 14, t] as const), 3.2),
     ...pasta('Faja del nombre', 'rojo', [caja(-29, 17.6, 58, 12)]),
     ...mellas(7), ...letras('MACHU PICCHU', 0, 18.6, 3.8, 'crema'),
+    ...pie('La ciudadela', PASTA.crema, { corre: 1.4 }),
   ] }) } satisfies Template;

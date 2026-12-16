@@ -3,6 +3,7 @@
 import { bg, type Template } from '../../../botones/templates/kit';
 import { azar, contorno, type Pt } from './_dibujo';
 import { HILO as H, TELA, hebras, huso, lentejuelas, onda, raso, rotulo, terciopelo, type Tira } from './_bordado';
+import { pie } from './_pie';
 
 const AGUA = 7;
 /** Dos matas: los tallos salen juntos del rizoma y se abren. */
@@ -27,6 +28,7 @@ export default { order: 15, id: 'lug-puno-totora', name: 'Puno, la totora', styl
     ...hebras('Agua', H.azul, 0.6, [AGUA + 1.2, AGUA + 3, AGUA + 4.8].map((y, i) => onda(y, i))), ...hebras('Filo del agua', H.turquesa, 0.9, [onda(AGUA, 2)]),
     ...hebras('Rayos', H.lima, 0.6, FLOR.flatMap((f) => f.rayos)),
     ...hebras('Espiguillas, sombra', '#4a1c08', 0.95, FLOR.flatMap((f) => [...f.espigas, ...f.puntas])), ...hebras('Espiguillas', '#d9823a', 0.5, FLOR.flatMap((f) => f.espigas)), ...hebras('Espiguillas claras', '#ffd79a', 0.45, FLOR.flatMap((f) => f.puntas)),
-    ...lentejuelas('Lentejuelas sueltas', [[-1.2, -3.4], [18.6, -19], [20.8, 2.4]], 1.15, H.plata, TELA.petroleo),
+    ...lentejuelas('Lentejuelas sueltas', [[-1.2, -3.4], [20.8, 2.4]], 1.15, H.plata, TELA.petroleo),
     ...rotulo('PUNO', -11.6, 17.6, 4.2, 6.6, H.rojo, 1.35),
+    ...pie('Totora', H.luz, { esquina: 'arriba-derecha' }),
   ] }) } satisfies Template;

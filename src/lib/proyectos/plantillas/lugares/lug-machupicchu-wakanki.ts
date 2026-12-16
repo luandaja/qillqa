@@ -3,7 +3,8 @@
 // Una flor por tallo, tres sépalos soldados (el de arriba chico y de cola larga), boca angosta y hojas en cinta.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { contorno, type Pt } from './_dibujo';
-import { MADERA, caja, campo, curva, disco, festones, incision, letras, mellas, mueve, pasta, rombo, veta } from './_quero';
+import { MADERA, PASTA, caja, campo, curva, disco, incision, letras, mellas, mueve, pasta, rombo, veta } from './_quero';
+import { pie } from './_pie';
 
 const CORONA = curva([-3.4, -0.2, 1], [-3, -2.6], [-1.5, -5], [-0.5, -8.6], [0.4, -14.6, 1], [0.6, -8.6], [1.6, -5], [3, -2.6], [3.4, -0.2, 1], [0, -1.6]);
 const LADO = curva([-0.22, 1.6, 1], [-2.2, 0.6], [-4.6, 0.2], [-7.2, 1.6], [-8.6, 4.6], [-8, 7.8], [-6.2, 10], [-5.6, 12], [-6.6, 15.2, 1], [-4.4, 12.8], [-2.8, 11], [-0.22, 9.4, 1]);
@@ -16,15 +17,16 @@ const en = (fs: readonly (readonly Pt[])[], cuales = FLORES) => cuales.flatMap((
 const tallo = (...n: Pt[]): Pt[] => contorno(n, true, 4), TALLOS = [tallo([0, -1.6], [0.4, 5], [0.2, 14]), tallo([-14.9, 2.6], [-12.4, 8.4], [-9.4, 14]), tallo([15, 4], [12.8, 9], [9.6, 14])];
 const cinta = (x: number, px: number, py: number, w: number): [Pt[], Pt[]] => { const eje = contorno([[x, 14.2], [x + (px - x) * 0.35, 14.2 + (py - 14.2) * 0.55], [px, py]], true, 6), lado = (l: number): Pt[] => eje.map(([u, v], i): Pt => { const t = i / (eje.length - 1), [a, b] = eje[Math.max(0, i - 1)], [c, d] = eje[Math.min(eje.length - 1, i + 1)], L = Math.hypot(c - a, d - b) || 1, k = l * w * (0.3 + 0.9 * t) * Math.sqrt(1 - t ** 5) * 0.5; return [u - ((d - b) / L) * k, v + ((c - a) / L) * k]; }); return [[...lado(-1), ...[...eje].reverse()], [...lado(1), ...[...eje].reverse()]]; };
 const HOJAS = [cinta(-12.6, -20.8, 8, 3), cinta(-6.4, -8.4, 5, 3.6), cinta(-2.4, -4, 9.6, 2.8), cinta(3, 4.4, 8.6, 3), cinta(6.8, 9.6, 5.8, 3.4), cinta(12.8, 20.8, 8.8, 3)];
-const libre = [...en([CORONA, ...dos(LADO)]), ...HOJAS.flat(), ...TALLOS];
+const libre = [...en([CORONA, ...dos(LADO)]), ...HOJAS.flat(), ...TALLOS, caja(-29, -29, 20, 9), caja(-29, -29, 9, 20)];
 
 export default { order: 6, id: 'lug-machupicchu-wakanki', name: 'Machu Picchu, el wakanki', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => ({ bg: bg({ a: MADERA }), layers: [
-    ...veta(17), ...festones(-23.4), ...campo(31, [-22.6, -20.6, 22.6, 13.4], libre, ['amarillo', 'crema', 'turquesa', 'rojo'], 44, 0.62),
+    ...veta(17), ...campo(31, [-22.6, -20.6, 22.6, 13.4], libre, ['amarillo', 'crema', 'turquesa', 'rojo'], 44, 0.62),
     ...incision('Tallos, filo', null, 1.5, TALLOS), ...incision('Tallos', 'verde', 0.8, TALLOS), ...pasta('Hojas, un lado', 'verde', HOJAS.map((h) => h[0])), ...pasta('Hojas, otro lado', 'turquesa', HOJAS.map((h) => h[1])),
     ...pasta('Sépalos', 'rojo', en([CORONA, ...dos(LADO)]), 0.5), ...pasta('Púrpura de adentro', 'guinda', en(dos(DENTRO)), 0.3), ...pasta('Lengüeta', 'amarillo', en([LENGUA]), 0.3),
     ...pasta('Pecas', 'amarillo', en([...PECAS, ...ROCIO].flatMap((p) => dos(rombo(p[0], p[1], 0.36, 0.5)))), 0),
     ...pasta('Boca', 'negro', en([disco(0, 0.1, 1.9, 14, 1.75)]), 0.3), ...pasta('Columna', 'crema', en([curva([-0.8, -0.6], [0, -1.2], [0.8, -0.6], [0.4, 0.8], [0, 1.4, 1], [-0.4, 0.8])]), 0.2),
     ...pasta('Línea del suelo', 'amarillo', [caja(-29, 14.4, 58, 0.9)]), ...pasta('Faja roja', 'rojo', [caja(-29, 15.5, 58, 0.9)]),
     ...mellas(9), ...letras('MACHU PICCHU', 0, 17.7, 4, 'crema'),
+    ...pie('Orquídea wakanki', PASTA.crema),
   ] }) } satisfies Template;

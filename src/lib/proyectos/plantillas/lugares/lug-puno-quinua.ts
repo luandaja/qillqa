@@ -3,6 +3,7 @@
 import { bg, type Template } from '../../../botones/templates/kit';
 import { azar, contorno, type Nodo, type Pt } from './_dibujo';
 import { HILO as H, TELA, acolchado, cordoncillo, hebras, pasos, puntos, rotulo, sobre, terciopelo } from './_bordado';
+import { pie } from './_pie';
 
 /** Glomérulos: racimos disparejos que se aprietan alrededor del eje; la panoja engorda cerca de la base, suelta ramitas a los lados y se afina
  *  hasta terminar en granos sueltos. Dos granos nunca caen en el mismo sitio. */
@@ -30,4 +31,5 @@ export default { order: 15, id: 'lug-puno-quinua', name: 'Puno, la quinua', styl
     ...acolchado('Hojas, relleno', '#0c4a2c', HOJAS.map((h) => h.forma)), ...hebras('Hojas, puntada', H.verde, 0.34, HOJAS.flatMap((h) => h.puntadas)), ...hebras('Hojas, brillo', '#8fe0a0', 0.2, HOJAS.flatMap((h) => h.puntadas.filter((_, i) => i % 3 === 0).map(([p, q]): Pt[] => [[p[0] + (q[0] - p[0]) * 0.3, p[1] + (q[1] - p[1]) * 0.3], [p[0] + (q[0] - p[0]) * 0.7, p[1] + (q[1] - p[1]) * 0.7]]))), ...hebras('Nervaduras', H.lima, 0.5, HOJAS.map((h) => h.nervio)),
     ...grano('Panoja naranja', panoja(IZQ, 2.9, 3), '#7a2a08', H.naranja, '#ffd9a8'), ...grano('Panoja dorada', panoja(DER, 2.8, 9), H.bronce, H.oro, '#fff6d4'), ...grano('Panoja rosada', panoja(MEDIO, 3.8, 5), '#6b0d3c', H.fucsia, '#ffd3e8'),
     ...rotulo('PUNO', -11.6, 17.2, 4.3, 6.6, H.turquesa, 1.4),
+    ...pie('Quinua', H.luz),
   ] }) } satisfies Template;
