@@ -19,4 +19,8 @@ export default [
     [['balcon', 'Balcón de cajón'], ['anticucho', 'Anticuchos'], ['amancaes', 'Flor de amancaes'], ['zarcillo', 'Zarcillo']]),
   lugar('arequipa', 'Arequipa', 'Tallado en sillar, como la portada de la Compañía, sobre los muros azules y rojos de Santa Catalina.',
     [['misti', 'El Misti'], ['rocoto', 'Rocoto'], ['texao', 'Texao'], ['condor', 'Cóndor']]),
+  lugar('trujillo', 'Trujillo', 'Barro en relieve como los frisos de Chan Chan y color mineral como los murales de Huaca de la Luna.',
+    [['luna', 'Huaca de la Luna'], ['shambar', 'Shámbar'], ['totora', 'Totora'], ['ardilla', 'Ardilla']]),
+  lugar('huaraz', 'Huaraz', 'Con las reglas de la piedra de Chavín: ojos que miran hacia arriba, colmillos y figuras dentro de otras figuras.',
+    [['cordillera', 'El Huascarán'], ['papa', 'Papa nativa'], ['puya', 'Puya de Raimondi'], ['condor', 'Cóndor']]),
 ] satisfies Project[];
