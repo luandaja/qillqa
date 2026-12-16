@@ -43,7 +43,7 @@ async function draw() {
 }
 
 let timer = 0;
-on(['change', 'open', 'photos'], () => {
+on(['change', 'drag', 'open', 'photos'], () => {
   clearTimeout(timer);
   timer = window.setTimeout(() => void draw(), worn ? 40 : 140);
 });

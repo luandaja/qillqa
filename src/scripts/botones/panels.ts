@@ -5,7 +5,7 @@ import { faceBox, isButton, shapeOf, surfaceClass } from '../../lib/productos/su
 import { FIGURES, FRAMES, type FrameId, PATTERNS, PATTERNS_C, newDesign, newShape, newText, uid, type Background, type Design, type FigureId, type Layer, type PatternId, type TextLayer } from '../../lib/botones/model';
 import { framesFit } from '../../lib/botones/frames';
 import { ALL, card, chipRow } from './cards';
-import { drawTemplates } from './templates-panel';
+import { refreshTemplates } from './templates-panel';
 import { S, addDesign, bitmaps, buttons, commit, ensurePhoto, esc, forgetPhoto, importPhoto, layer, on, open, photoLibrary, pickedIds, removeWithUndo, say, select, selectMany, shape } from './state';
 import { scopeOf } from '../../lib/proyectos/maestro';
 import { here, inProject } from './master';
@@ -596,7 +596,7 @@ function draw() {
   clearTimeout(timer);
   timer = window.setTimeout(() => {
     if (!S.d) return;
-    if (tab === 'plantillas') drawTemplates();
+    if (tab === 'plantillas') refreshTemplates();
     if (tab === 'elementos' && !$('[data-panel="elementos"]').dataset.built) drawElements();
     if (tab === 'texto') drawTexts();
     if (tab === 'fotos') drawPhotos();

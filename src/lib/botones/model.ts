@@ -1009,8 +1009,12 @@ function drawingPath(l: ShapeLayer, { d, box }: Drawing) {
 
 function paintDrawing(ctx: CanvasRenderingContext2D, l: ShapeLayer, dr: Drawing, photoOf?: PhotoOf) {
   const p = drawingPath(l, dr), rule = dr.holes ? 'evenodd' : 'nonzero';
-  if (l.filled) {
-    // el relleno (liso, degradado, tejido, foto) es el de un rectángulo recortado por el dibujo
+  if (l.filled && !l.gradient && !l.surface && !l.grain) {
+    // liso: directo. Recortar un rectángulo da lo mismo, pero cada recorte cuesta varias veces más
+    ctx.fillStyle = l.fill;
+    ctx.fill(p, rule);
+  } else if (l.filled) {
+    // el relleno (degradado, tejido, foto) es el de un rectángulo recortado por el dibujo
     ctx.save();
     ctx.clip(p, rule);
     paintShape(ctx, { ...l, drawing: undefined, figure: 'rect', stroke: 0 }, photoOf);

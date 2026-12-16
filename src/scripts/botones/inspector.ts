@@ -1137,7 +1137,7 @@ let showing = '';
 // un elemento de la biblioteca cambia de esquema (y de grupo «Color») según el asset
 const shownKey = () => { const l = layer(); return `${S.many.join()}|${picked().map((x) => x.group ?? '').join()}|${S.sel}|${l?.type}|${l?.type === 'image' && !l.photo}|${Boolean(S.d.frame) && framesFit(S.d.shape)}|${l ? '' : designKey()}|${isAsset(l) ? assetInfo(l)?.recolor : '-'}`; };
 on(['select', 'open'], () => { showing = shownKey(); build(); });
-on('change', () => {
+on(['change', 'drag'], () => {
   const now = shownKey();
   if (now !== showing) { showing = now; build(); } else sync();
 });

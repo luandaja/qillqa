@@ -6,7 +6,7 @@ import { areaIn, areaOf, isButton, shapeOf, type SurfaceId } from '../../lib/pro
 import { byDate } from '../../lib/proyectos/fechas';
 import { plain } from '../../lib/texto';
 import { ALL, card, chipRow } from './cards';
-import { S, addDesign, ensurePhoto, ensurePhotos, removeWithUndo, say, templates, toast } from './state';
+import { S, addDesign, ensurePhoto, removeWithUndo, say, templates, toast } from './state';
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 
@@ -98,12 +98,10 @@ function drawHead(fitting: number, rest: number) {
 
 function templateCard(t: AnyTemplate) {
   const fits = fitsIn(t, S.d.shape), at = fits ? S.d.shape : bestSurface(t);
-  const d = fromTemplate(t, at);
-  void ensurePhotos([d]);
   const why = fits ? null : whyNot(t), sh = shapeOf(at);
   // en un producto todas las que caben son de la misma zona: no hace falta decirlo en cada una
   const tag = why ? why.tag : isAreaTemplate(t) ? '' : fitsLabel(t);
-  return card(d, t.name, () => {
+  return card({ shape: at, make: () => fromTemplate(t, at) }, t.name, () => {
     void useTemplate(fromTemplate(t, at));
     if (why) toast(`«${t.name}» ${why.long}: se abrió en ${isAreaTemplate(t) ? sh.size.toLowerCase() : `${sh.label.toLowerCase()} ${sh.mm}`}.`);
   }, tag, !fits && isButton(at));
@@ -116,7 +114,16 @@ const gridOf = (cards: HTMLElement[]) => {
   return grid;
 };
 
-export function drawTemplates() {
+/** Lo que decide qué tarjetas hay: si no cambió (se guardó algo, se volvió al panel), no se rehacen. */
+const shelfNow = () => [S.d.shape, style, occasion, showAll, ...query].join('|');
+let shown = '';
+/** Al día sin rehacer lo que ya está. */
+export function refreshTemplates() {
+  if (shelfNow() !== shown) drawTemplates();
+  else drawOwn();
+}
+
+function drawTemplates() {
   drawFilters();
   const pool = shelf().filter((t) => inOccasion(t) && found(t));
   const fitting = pool.filter((t) => fitsIn(t, S.d.shape)).length, rest = pool.length - fitting;
@@ -133,6 +140,7 @@ export function drawTemplates() {
     groups.append(gridOf(list.map(templateCard)));
   }
   if (!groups.childElementCount) groups.append(Object.assign(document.createElement('p'), { className: 'nota', textContent: rest ? `Nada así para ${hereName()}.` : 'Nada con esa búsqueda. Prueba con otra palabra o elige «Todas».' }));
+  shown = shelfNow();
   drawOwn();
 }
 

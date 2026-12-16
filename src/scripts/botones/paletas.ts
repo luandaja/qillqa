@@ -62,7 +62,7 @@ const tool = (cls: string, icon: string, label: string, act: () => void) => {
 };
 
 function paletteCard(p: Palette, base: Design, known?: string) {
-  const li = card(painted(base, p.colors), p.name, () => applyPalette(p));
+  const li = card({ shape: base.shape, make: () => painted(base, p.colors) }, p.name, () => applyPalette(p));
   const b = li.querySelector('button')!;
   b.dataset.pal = p.id;
   b.setAttribute('aria-label', `Paleta ${p.name}`);

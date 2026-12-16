@@ -16,7 +16,7 @@ export function thumb(d: Design, px: number) {
 
 /** El diseño recortado a su forma, mostrando `span` mm; `px` = lado largo. Una zona de producto conserva su proporción. */
 function picture(d: Design, px: number, span: number) {
-  if (isSticker(d.shape)) return stickerCanvas(d, px / Math.max(...cutSize(d, sources)), sources);
+  if (isSticker(d.shape)) { const detail = px <= 240 ? 'quick' : 'live'; return stickerCanvas(d, px / Math.max(...cutSize(d, sources, detail)), sources, detail); }
   const sh = shapeOf(d.shape), area = !isButton(d.shape), [w, h] = area ? extent(sh) : [span, span], k = px / Math.max(w, h);
   const c = Object.assign(document.createElement('canvas'), { width: Math.round(w * k), height: Math.round(h * k) });
   const ctx = c.getContext('2d')!;
@@ -26,6 +26,12 @@ function picture(d: Design, px: number, span: number) {
   ctx.translate(((w - sh.side) / 2) * k, ((h - sh.side) / 2) * k);
   paintPiece(ctx, d, k, sources);
   return c;
+}
+
+/** El lugar de una miniatura que todavía no se pinta: en blanco y de su mismo tamaño. */
+export function blankThumb(shape: Design['shape'], px: number) {
+  const sh = shapeOf(shape), [w, h] = isButton(shape) ? [1, 1] : extent(sh), k = (px * dpr()) / Math.max(w, h);
+  return Object.assign(document.createElement('canvas'), { width: Math.round(w * k), height: Math.round(h * k), className: surfaceClass(shape) });
 }
 
 /** Puestos en su producto, de a uno: son varias capas grandes y la pantalla no debe trabarse. */

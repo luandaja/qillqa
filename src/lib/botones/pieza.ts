@@ -12,8 +12,8 @@ export interface Outline { loops: Point[][]; box: { x0: number; y0: number; x1: 
 
 /** Cuánto se mira más allá del área: lo que se sale un poco también entra al contorno. */
 const ROOM = 1.5;
-/** `live`: al mover capas. `fine`: lo que se corta. */
-const DETAIL = { live: { ppmm: 5, px: 440 }, fine: { ppmm: 14, px: 1700 } } as const;
+/** `quick`: mientras se arrastra y en miniaturas (hay que rehacerlo a cada cuadro). `live`: en el lienzo, quieto. `fine`: lo que se corta. */
+const DETAIL = { quick: { ppmm: 5, px: 240 }, live: { ppmm: 5, px: 440 }, fine: { ppmm: 14, px: 1700 } } as const;
 const made = new Map<string, Outline>(), KEEP = 120;
 
 /** Cambia con lo que cambia el dibujo, también al llegar una fuente (otro ancho de letra) o una foto. */
@@ -44,7 +44,7 @@ export function outlineOf(d: Design, src: Sources, detail: keyof typeof DETAIL =
   return out;
 }
 /** Ancho y alto del sticker cortado (mm). */
-export const cutSize = (d: Design, src: Sources): [w: number, h: number] => { const { x0, y0, x1, y1 } = outlineOf(d, src).box; return [x1 - x0, y1 - y0]; };
+export const cutSize = (d: Design, src: Sources, detail: keyof typeof DETAIL = 'live'): [w: number, h: number] => { const { x0, y0, x1, y1 } = outlineOf(d, src, detail).box; return [x1 - x0, y1 - y0]; };
 
 /** Traza los contornos con el origen donde esté el lienzo. */
 export function traceLoops(ctx: CanvasRenderingContext2D, loops: Point[][], k = 1) {
@@ -54,11 +54,11 @@ export function traceLoops(ctx: CanvasRenderingContext2D, loops: Point[][], k = 
   }
 }
 /** Traza el borde de la pieza con su centro en (cx, cy), a `k` px por mm. */
-export function tracePiece(ctx: CanvasRenderingContext2D, d: Design, src: Sources, cx: number, cy: number, k: number) {
+export function tracePiece(ctx: CanvasRenderingContext2D, d: Design, src: Sources, cx: number, cy: number, k: number, detail: keyof typeof DETAIL = 'live') {
   if (!isSticker(d.shape)) { const sh = shapeOf(d.shape); shapePath(ctx, sh, sh.side, cx, cy, k); return; }
   ctx.save();
   ctx.translate(cx, cy);
-  traceLoops(ctx, outlineOf(d, src).loops, k);
+  traceLoops(ctx, outlineOf(d, src, detail).loops, k);
   ctx.restore();
 }
 

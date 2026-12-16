@@ -7,7 +7,8 @@ import * as store from '../../lib/botones/store';
 import { isLinked, linkPieces, spread } from '../../lib/proyectos/maestro';
 import { projectById } from '../../lib/proyectos';
 
-export type Ev = 'change' | 'select' | 'open' | 'library' | 'photos' | 'view';
+/** `drag`: mientras se mueve algo en el lienzo, una vez por cuadro; al soltar llega `change`. */
+export type Ev = 'change' | 'drag' | 'select' | 'open' | 'library' | 'photos' | 'view';
 
 export const S = {
   designs: [] as Design[],

@@ -145,8 +145,11 @@ function hitLayer(p: Pt): Layer | undefined {
 let frame = 0;
 export function render() {
   if (frame) return;
-  frame = requestAnimationFrame(() => { frame = 0; draw(); });
+  frame = requestAnimationFrame(() => { frame = 0; draw(); if (dragged) { dragged = false; emit('drag'); } });
 }
+/** Algo se movió con el puntero: se dibuja y se avisa en el próximo cuadro, aunque lleguen varios movimientos juntos. */
+let dragged = false;
+const moved = () => { dragged = true; render(); };
 
 /** El tapete se mueve y crece con la vista: 1 cm real por cuadro, con una línea por la esquina de la pieza. */
 let gridKey = '';
@@ -171,10 +174,10 @@ function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.scale(dpr, dpr);
 
-  const z = view.zoom;
+  const z = view.zoom, detail = drag && drag.mode !== 'pan' && drag.mode !== 'marquee' ? 'quick' : 'live';
   const piece = () => {
     ctx.beginPath();
-    tracePiece(ctx, S.d, sources, view.ox + (side * z) / 2, view.oy + (side * z) / 2, z);
+    tracePiece(ctx, S.d, sources, view.ox + (side * z) / 2, view.oy + (side * z) / 2, z, detail);
   };
   // sombra de la pieza sobre el tapete
   ctx.save();
@@ -187,7 +190,7 @@ function draw() {
   piece();
   ctx.clip();
   ctx.translate(view.ox, view.oy);
-  paintPiece(ctx, S.d, z, sources);
+  paintPiece(ctx, S.d, z, sources, detail);
   const loose = isSticker(S.d.shape);
   if (!loose && (S.guides.fold || S.guides.safe)) paintGuides(ctx, S.d, z, S.guides);
   ctx.restore();
@@ -468,15 +471,13 @@ canvas.addEventListener('pointermove', (e) => {
     if (!e.altKey) { const [sx, sy] = snapBox(cx + dx, cy + dy, hw, hh); dx = sx - cx; dy = sy - cy; }
     else snapLines = {};
     for (const [l, from] of live(drag.base)) { restore(l, from); moveLayer(l, dx, dy); }
-    render();
-    return emit('change');
+    return moved();
   }
   if (drag.mode === 'gscale') {
     const c = toScreen(drag.c);
     const k = Math.max(0.05, Math.hypot(p[0] - c[0], p[1] - c[1]) / (Math.hypot(drag.start[0] - c[0], drag.start[1] - c[1]) || 1));
     for (const [l, from] of live(drag.base)) scaleLayer(l, from, k, drag.c);
-    render();
-    return emit('change');
+    return moved();
   }
   if (drag.mode === 'grotate') {
     const c = toScreen(drag.c);
@@ -485,8 +486,7 @@ canvas.addEventListener('pointermove', (e) => {
     if (e.shiftKey) deg = Math.round(deg / 15) * 15;
     else for (const t of [-90, 0, 90]) if (Math.abs(deg - t) < 3) deg = t;
     for (const [l, from] of live(drag.base)) rotateLayer(l, from, deg, drag.c);
-    render();
-    return emit('change');
+    return moved();
   }
   const dragId = drag.id;
   const l = S.d.layers.find((x) => x.id === dragId);
@@ -526,8 +526,7 @@ canvas.addEventListener('pointermove', (e) => {
       else l.h = Math.max(1, r(ly * 2 - l.stroke));
     } else { l.w = Math.max(1, r(b.w * k)); l.h = Math.max(1, r(b.h * k)); }
   }
-  render();
-  emit('change');
+  moved();
 });
 
 const end = () => {
