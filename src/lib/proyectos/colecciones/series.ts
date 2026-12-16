@@ -64,7 +64,7 @@ export default [
   {
     id: 'col-rutas', name: 'La ruta que sigue', occasion: 'Viajes', kind: 'serie',
     about: 'Para los road trips: un imán por tramo y la carretera pasa de uno al otro. Con cada salida se hace más larga.',
-    pieces: [tramo(1, 'recta', 'Puno', 5), tramo(2, 'abra', 'La Raya', 1), tramo(3, 'curvas', 'Arequipa', 0), tramo(4, 'lago', 'Puerto Maldonado', 3)],
+    pieces: [tramo(1, 'recta', 'Puno', 5), tramo(2, 'abra', 'Málaga', 1), tramo(3, 'curvas', 'Arequipa', 0), tramo(4, 'lago', 'Puerto Maldonado', 3)],
     serie: {
       add: 'Otro tramo', count: 'Número', flush: true, tones: TONOS,
       ask: [
@@ -106,7 +106,7 @@ export default [
   {
     id: 'col-abras', name: 'Hasta dónde llegó el auto', occasion: 'Para el auto', kind: 'serie',
     about: 'Un sticker por cada abra cruzada y por cada marca del odómetro. Se van sumando en la luneta o la guantera.',
-    pieces: [{ template: 'col-abra', label: 'Patapampa', tone: 0 }, { template: 'col-auto-km', label: '100 000 km', tone: 1 }, { template: 'col-abra', label: 'La Raya', tone: 3, texts: { Abra: 'LA RAYA', Altura: '4338 m', Fecha: 'jul 2026' } }],
+    pieces: [{ template: 'col-abra', label: 'Málaga', tone: 0 }, { template: 'col-auto-km', label: '100 000 km', tone: 1 }, { template: 'col-abra', label: 'La Raya', tone: 3, texts: { Abra: 'LA RAYA', Altura: '4338 m', Fecha: 'jul 2026' } }],
     serie: {
       add: 'Otra marca', tones: TONOS,
       ask: [{ layer: 'Abra', label: 'Abra, o nombre del auto', hint: 'LA RAYA' }, { layer: 'Altura', label: 'Altura o kilómetros', hint: '4338 m' }, { layer: 'Fecha', label: '¿Cuándo?', hint: 'jul 2027' }],
