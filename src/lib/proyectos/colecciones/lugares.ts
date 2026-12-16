@@ -27,4 +27,8 @@ export default [
     [['arco', 'Arco del Triunfo'], ['puca-picante', 'Puca picante'], ['tuna', 'Tuna y cochinilla'], ['vicuna', 'Vicuña']]),
   lugar('iquitos', 'Iquitos', 'Pintado sobre llanchama, la corteza batida de la selva, con negro de huito, rojo de achiote y verde de hoja.',
     [['casa-de-fierro', 'Casa de Fierro'], ['juane', 'Juane'], ['victoria', 'Victoria regia'], ['paiche', 'Paiche']]),
+  lugar('ica', 'Ica', 'Bordado como un manto de Paracas: figuras repetidas de pie y de cabeza, con los colores que van rotando.',
+    [['huacachina', 'Huacachina'], ['vid', 'La uva y la botija'], ['algodon', 'Algodón'], ['pinguino', 'Pingüino de Humboldt']]),
+  lugar('tacna', 'Tacna', 'Picado sobre la roca, como los petroglifos de Miculla.',
+    [['arco', 'Arco Parabólico'], ['picante', 'Picante a la tacneña'], ['olivo', 'Olivo'], ['suri', 'Suri']]),
 ] satisfies Project[];

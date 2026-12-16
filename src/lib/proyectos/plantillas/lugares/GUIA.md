@@ -6,6 +6,8 @@ Cada lugar tiene cuatro piezas: **turismo, gastronomía, flora y fauna**. Las cu
 - Formas básicas pegadas (círculo + triángulo + rectángulo), clip-art, soles con rayos, cartel de viaje, apilados, papel recortado.
 - Grabado, linóleo o rayado de sombra. Si la técnica del lugar es incisa, se traduce a masas de color y contorno, no a achurado.
 - Un dibujo «normal» con un borde étnico alrededor. La técnica decide **cómo se construye** la figura: cuadrícula de hilos, línea continua, pincel de engobe, bloque de piedra.
+- Brillo de ícono de app: reflejos blancos, volumen inflado, muslo con hueso de caricatura, sombra gruesa de sticker.
+- Parecerse a otro arte por descuido (un ave chavín que parece haida, un cerro andino que parece alpino).
 - Logos, marcas, personajes, y copiar la pieza de un artesano o artista. Se toman las reglas de la técnica; el dibujo es propio.
 - Motivos inventados con nombre de símbolo. Si la fuente no dice qué significa, no se afirma.
 
