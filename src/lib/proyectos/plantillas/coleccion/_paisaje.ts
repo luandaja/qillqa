@@ -15,6 +15,8 @@ export interface Paisaje {
   frente?: () => Layer[];
   /** Lo mismo en las esquinas que bajan, si no sirve `frente`. */
   esquina?: () => Layer[];
+  /** A la izquierda de la esquina que sube a la derecha, donde queda campo libre. Si no, los adornos de siempre. */
+  campo?: () => Layer[];
   /** Sobre la franja de abajo. */
   orilla?: () => Layer[];
   /** El trazo de la pista en los recorridos donde no es el de siempre. */
@@ -24,7 +26,7 @@ export interface Paisaje {
   /** El color de la franja de abajo. */
   cuneta?: string;
   /** Desde arriba, para los recorridos que salen por arriba. El primer adorno es el grande; sin esto, esos no se ofrecen. */
-  plano?: { adornos: readonly Adorno[]; suelo?: string; tinta?: string; relieve?: () => Layer[]; /** Encima de la pista. */ encima?: () => Layer[] };
+  plano?: { adornos: readonly Adorno[]; /** Otros adornos en un recorrido, si los de siempre estorban a la pista. */ en?: Partial<Record<Via, readonly Adorno[]>>; suelo?: string; tinta?: string; relieve?: () => Layer[]; /** Encima de la pista. */ encima?: () => Layer[] };
   /** Con rayas a los costados de la pista, si el suelo es tan oscuro como ella. */
   filo?: boolean;
   /** Recorridos que no tienen sentido en este paisaje: un puente no dobla. */
@@ -64,13 +66,13 @@ function armar(p: Paisaje, t: Datos, via: Via): Made {
   if (!sale(via, 'arr')) {
     const frente = (recta ? p.frente : p.esquina ?? p.frente)?.() ?? [], orilla = p.orilla?.() ?? [];
     // a la izquierda queda campo libre: se puebla con lo mismo que se ve desde arriba
-    const campo = via === 'aba-der' ? [...(p.plano?.adornos[1]?.(-15.6, 15, 0.8) ?? []), ...(p.plano?.adornos[2]?.(-3.4, 15.2, 0.7) ?? [])] : [];
+    const campo = via === 'aba-der' ? p.campo?.() ?? [...(p.plano?.adornos[1]?.(-15.6, 15, 0.8) ?? []), ...(p.plano?.adornos[2]?.(-3.4, 15.2, 0.7) ?? [])] : [];
     return { bg: bg({ a: cielo }), layers: nombres([
       ...p.fondo(), ...(recta ? [...pista, ...frente, berma, ...orilla] : [...frente, ...campo, berma, ...orilla, ...pista]),
       distancia(t.km, p.km ?? {}), tramo(t.tramo, via), ...cabeza(t.numero, t.fecha),
     ]) };
   }
-  const { adornos, suelo = cielo, tinta = tierra, relieve, encima } = p.plano!;
+  const { suelo = cielo, tinta = tierra, relieve, encima } = p.plano!, adornos = p.plano!.en?.[via] ?? p.plano!.adornos;
   const [numero, fecha] = cabeza(t.numero, t.fecha, tinta);
   return { bg: bg({ a: suelo }), layers: nombres([
     ...(relieve?.() ?? []), ...adornos.slice(1).flatMap((a, i) => { const s = SITIOS[via]![i + 1]; return s ? a(...s) : []; }), ...adornos[0](...SITIOS[via]![0]),
