@@ -18,10 +18,13 @@ const privateDesigns = {
   },
 };
 
-// GitHub Pages: https://luandaja.github.io/qillqa/
+// Cloudflare Pages pone CF_PAGES=1 al armar y sirve desde la raíz del dominio propio.
+// Sin eso (local y GitHub Pages) queda https://luandaja.github.io/qillqa/
+const cloudflare = process.env.CF_PAGES === '1';
+
 export default defineConfig({
-  site: 'https://luandaja.github.io',
-  base: '/qillqa',
+  site: cloudflare ? 'https://qillqa.luandaja.dev' : 'https://luandaja.github.io',
+  base: cloudflare ? '/' : '/qillqa',
   trailingSlash: 'always',
   integrations: [privateDesigns],
 });

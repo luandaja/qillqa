@@ -62,7 +62,7 @@ export const PACKS: Record<AssetPack, AssetPackInfo> = {
     label: 'Dibujos qillqa',
     license: 'Propias (qillqa)',
     credit: 'Ilustraciones originales de qillqa, libres para tus botones',
-    url: 'https://luandaja.github.io/qillqa/',
+    url: 'https://qillqa.luandaja.dev/',
     illo: true,
   },
 };
@@ -359,7 +359,7 @@ export const ASSETS: Asset[] = [
   { id: 'zombi', pack: 'doodles', label: 'Zombi', tags: ['halloween', 'meme', 'doodle', 'ilustración'], file: 'doodles/zombi.svg', w: 1024, h: 768, recolor: false },
 ];
 
-/** URL pública de un archivo de assets, con la base del sitio (`/qillqa`). */
+/** URL pública de un archivo de assets, con la base del sitio (`/qillqa` o la raíz). */
 export const assetUrl = (file: string) => `${(import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '')}${ASSET_BASE}${file}`;
 /** Ilustraciones de línea: se separan en trazo, acento y cuerpo para pintarlas por partes. */
 export const isIlloAsset = (a?: Asset) => Boolean(a && PACKS[a.pack].illo);
