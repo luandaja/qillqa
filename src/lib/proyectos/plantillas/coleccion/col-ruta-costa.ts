@@ -1,29 +1,40 @@
-import { shape, type Template } from '../../../botones/templates/kit';
-import { cerca, claro, lejos, ruta, tierra } from '../_coleccion';
-import { AGUA, capa, hitos } from './_biomas';
+import { shape } from '../../../botones/templates/kit';
+import { cerca, claro, lejos, tierra } from '../_coleccion';
+import { AGUA, arcoDeRoca, capa, hitos, parihuanas, ROJA, suave } from './_biomas';
+import { imanDeRuta } from './_paisaje';
 
-// el desierto de la costa: la duna con su filo, el mar al fondo y la arena que se mete a la pista
+// Paracas: los acantilados en capas, el arco de roca con su guano, la playa roja y las parihuanas
 const onda = (y: number, a: number, b: number) => `M${a} ${y}Q${(a * 3 + b) / 4} ${y - 1} ${(a + b) / 2} ${y - 0.2}T${b} ${y}Q${(a + b * 3) / 4} ${y + 0.75} ${(a + b) / 2} ${y + 0.1}T${a} ${y}Z`;
-export default {
-  order: 11,
-  id: 'col-ruta-costa', name: 'Imán de ruta: desierto y mar', style: 'Colección', occasion: 'Viajes',
-  fits: ['square'],
-  make: () => ruta([
-    capa('Mar', AGUA, 'M-32 -1H25H32V8H-32Z'),
-    capa('Isla', cerca, [[[12.4, -1], [13.4, -2.4], [14.6, -2.8], [15.4, -4.2], [17, -4.4], [18, -3.2], [19.6, -2.8], [20.4, -1.6], [22.2, -1]]]),
-    capa('Guano', claro, [[[14.6, -2.8], [15.4, -4.2], [17, -4.4], [18, -3.2], [17.2, -3.4], [16.6, -2.4], [15.9, -3.2]]]),
-    capa('Olas', claro, [[0.3, 8, 13], [0.1, 18, 24], [1.2, 12, 20], [1.9, 5, 11]].map(([y, a, b]) => onda(y, a, b)).join('')),
-    capa('Espuma', claro, 'M-2 4.6C4 2.4 9 3.6 13 2.5C17 1.4 21 2.3 32 1.6V6H-2Z'),
-    shape('rect', 64, { name: 'Campo', h: 27, y: 19.5, fill: lejos }),
-    capa('Playa', lejos, 'M-2 6C5 3 9 4.2 13.4 3.1C17.4 2.1 21 3 32 2.3V8H-2Z'),
-    capa('Duna', lejos, 'M-32 -1H-25C-21.6 -1.4 -19 -3.4 -16 -5.6C-13.4 -7.5 -11 -8.6 -8.6 -8.4C-6 -6.6 -1 -3.4 3 -0.6C7 2 10 3.6 15 5V8H-32Z'),
-    capa('Sombra de la duna', cerca, 'M-8.6 -8.4C-9.6 -6.6 -11.4 -5.6 -10.6 -3.8C-9.8 -2 -5.6 -1.6 -6.4 0.6C-7 2.4 -10 3.2 -11 6H15.4C10 3.6 7 2 3 -0.6C-1 -3.4 -6 -6.6 -8.6 -8.4Z'),
-    capa('Duna de adelante', lejos, 'M-32 3C-27 2 -23 0.6 -19.6 1C-17 2.6 -14 4 -8 6H-32Z'),
-    capa('Ondas de la arena', cerca, [[-22.6, -0.9, 8], [-21.4, -2.4, 7.4], [-18.6, -3.9, 6], [-16.6, -5.2, 4.6]].map(([x, y, w]) => `M${x} ${y + 0.8}Q${x + w * 0.3} ${y - 0.5} ${x + w * 0.55} ${y + 0.2}T${x + w} ${y - 0.2}Q${x + w * 0.8} ${y + 0.75} ${x + w * 0.55} ${y + 0.5}T${x} ${y + 0.8}Z`).join(''), { opacity: 0.65 }),
-  ], [[-25, 9], [-10, 9], [10, 9], [25, 9]], { km: '440 km', tramo: 'Lima a Nazca', fecha: 'feb 2027', numero: 'N.º 5' }, {
-    frente: [
-      capa('Arena en la pista', lejos, 'M-25 3.6C-19 4 -16.6 6.2 -12 6.4C-8.4 6.6 -7.6 5.2 -3.4 5.3C-1 5.3 0.6 4.4 2.6 3.6ZM6 14.4C9 13.4 11 11.9 14.6 11.9C18 11.9 18.6 13.4 22.6 14.4Z'),
-      ...hitos([-21, -13.5, 6.5, 14, 21.5], 4.4, claro, tierra), ...hitos([-22, -11, 0], 17.2, claro, tierra).map((l) => ({ ...l, name: `${l.name}, adelante` })),
+export default imanDeRuta({
+  order: 11, id: 'col-ruta-costa', name: 'Paracas',
+  datos: { km: '250 km', tramo: 'Lima a Paracas', fecha: 'feb 2027', numero: 'N.º 5' },
+  paisaje: {
+    km: { y: -12.6 },
+    fondo: () => [
+      capa('Mar', AGUA, 'M-10 -1H32V8H-10Z'),
+      capa('Olas', claro, [[0.2, 19, 25], [1.4, 8.6, 11.6], [0.4, 5, 8], [1.6, 20, 27]].map(([y, a, b]) => onda(y, a, b)).join('')),
+      ...arcoDeRoca(14.4, 1.4, 0.9),
+      capa('Espuma', claro, 'M2 5C7 2.6 11 2.8 15 2.3C20 1.7 24 2.2 32 1.8V6H2Z'),
+      shape('rect', 64, { name: 'Campo', h: 29.6, y: 19.4, fill: lejos }),
+      capa('Playa roja', ROJA, 'M2 6C7 3.4 11 3.5 15 3C20 2.4 24 2.9 32 2.5V7.6C22 8.6 10 9.6 2 6Z'),
+      capa('Acantilado', lejos, [[[-32, -1], [-25, -1], [-23.6, -3.6], [-21.4, -5], [-18, -5.6], [-12, -7.4], [-7, -7], [-2, -7.6], [1.6, -6.8], [2.6, -5], [2.2, -3.2], [3.6, -1.8], [3.2, 0.4], [5, 2.2], [6, 5], [-32, 5]]]),
+      capa('Cara del acantilado', cerca, [[[-17, -2.6], [-12.6, -4.4], [-9.4, -3.8], [-5, -5.2], [-1.6, -4.4], [1.6, -6.8], [2.6, -5], [2.2, -3.2], [3.6, -1.8], [3.2, 0.4], [5, 2.2], [6, 5], [1, 6.2], [-5, 5.5], [-12, 6.3], [-19, 5], [-16.4, 2.4], [-18.4, 0.2]]]),
+      capa('Capas', claro, [[[-17.8, -0.6], [-12, -2.2], [-5, -2.8], [2.6, -2.8], [3.2, -2.2], [-5, -2.1], [-12, -1.5], [-17.9, 0]], [[-17.2, 1.6], [-10, 0.4], [-2, 0.2], [3.4, 0.6], [4, 1.2], [-2, 0.8], [-10, 1.1], [-16.8, 2.1]]], { opacity: 0.62 }),
+      capa('Grietas', tierra, [[[-11, -4], [-10.6, -1.6], [-11.4, 1], [-10.8, 4], [-10.6, 1], [-9.9, -1.6]], [[-3.4, -4.8], [-3, -2], [-3.8, 0.8], [-3.2, 4], [-3, 0.8], [-2.3, -2]], [[1, -6], [0.8, -3], [1.4, 0], [1.2, 3], [1.9, 0], [1.4, -3]]], { opacity: 0.55 }),
+      capa('Pelícanos', claro, [[-22.4, -9.2], [-19.4, -8.4], [-16.6, -9]].map(([x, y]) => `M${x - 1.4} ${y - 0.5}Q${x - 0.6} ${y - 1} ${x} ${y}Q${x + 0.6} ${y - 1} ${x + 1.4} ${y - 0.5}Q${x + 0.6} ${y - 0.5} ${x} ${y + 0.5}Q${x - 0.6} ${y - 0.5} ${x - 1.4} ${y - 0.5}Z`).join('')),
+      ...hitos([-21.4, -13, 11.6, 20.6], 4.4, claro, tierra),
     ],
-  }),
-} satisfies Template;
+    frente: () => [capa('Arena roja', ROJA, 'M2 17.4C6 14.8 12 14.2 17 14.6C21 14.8 27 14.2 32 14.4V19H2Z'), ...parihuanas(14.4, 17.2, 0.74)],
+    esquina: () => [],
+    plano: {
+      relieve: () => [
+        capa('Desierto', lejos, [suave([[-12, -30], [34, -30], [34, 30], [-4, 30], [-9, 14], [-5, 4], [-12, -6], [-9, -16]])], { opacity: 0.5 }),
+        capa('Arena roja', ROJA, [suave([[-34, -11], [-18, -8.6], [-8, -8], [-1.4, 1], [-2, 9], [2, 18], [0, 34], [-34, 34]])]),
+        capa('Espuma', claro, [suave([[-34, -8.4], [-19, -6.2], [-11, -5], [-5, 1.4], [-6, 8], [-2.6, 17], [-5, 34], [-34, 34]])]),
+        capa('Mar', AGUA, [suave([[-34, -7.2], [-20, -5.2], [-12.4, -3.8], [-6.8, 2], [-7.6, 8], [-4.6, 17], [-7, 34], [-34, 34]])]),
+        capa('Olas', claro, [[-1, -23, -16], [5, -15, -10], [9.6, -22, -15], [13, -12, -7.4]].map(([y, a, b]) => onda(y, a, b)).join('')),
+      ],
+      adornos: [(x, y, k) => arcoDeRoca(x - 5.4, y, 1.05 * k), () => [], (x, y, k) => (x > 12 ? [] : parihuanas(x + 1.6, y, 0.9 * k))],
+    },
+  },
+});

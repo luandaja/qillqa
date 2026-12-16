@@ -17,7 +17,7 @@ export const TONOS = [
 export const [cielo, lejos, cerca, tierra, claro] = TONOS[0];
 
 const SANS = 'Space Grotesk Variable';
-const dato = (t: string, o: Partial<TextLayer>) => text(t, { font: SANS, weight: 700, size: 3.5, color: tierra, ...o });
+export const dato = (t: string, o: Partial<TextLayer>) => text(t, { font: SANS, weight: 700, size: 3.5, color: tierra, ...o });
 /** Arriba, sobre el cielo: el número de la pieza y la fecha. */
 export const cabeza = (numero: string, fecha: string, color: string = tierra, name = 'Número'): Layer[] => [
   dato(numero, { name, x: -16, y: -20.5, maxW: 13, color }),
@@ -52,8 +52,8 @@ export const horizonte = (paisaje: Layer[], t: { lugar: string; dato: string; fe
 
 /* ---------- la carretera ---------- */
 
-/** La altura en que la carretera cruza los lados, y su ancho. */
-export const VIA = { y: 9, ancho: 10 };
+/** La altura en que la carretera cruza los lados, dónde cruza arriba y abajo, y su ancho. */
+export const VIA = { y: 9, x: 12, ancho: 10 };
 const paralela = (pts: readonly Pt[], d: number): Pt[] => pts.map(([x, y], i) => {
   const [ax, ay] = pts[Math.max(0, i - 1)], [bx, by] = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(bx - ax, by - ay) || 1;
   return [x - ((by - ay) / l) * d, y + ((bx - ax) / l) * d];
@@ -69,9 +69,15 @@ export const curva = (from: Pt, ...tramos: readonly (readonly [Pt, Pt, Pt])[]): 
     });
   })];
 };
-/** Asfalto y línea cortada por un recorrido que va de x = -25 a 25. La línea calza con la del imán de al lado. */
+/** Las rayas blancas de los costados: separan la pista de un monte tan oscuro como ella. */
+export function filos(pts: readonly Pt[]): Layer {
+  const afuera = ([x, y]: Pt): Pt => (Math.abs(x) >= 25 ? [Math.sign(x) * W, y] : [x, Math.sign(y) * W]), largo = [afuera(pts[0]), ...pts, afuera(pts.at(-1)!)];
+  return drawing([1, -1].map((s) => poly([...paralela(largo, s * 4.45), ...paralela(largo, s * 4.05).reverse()])).join(''), [2 * W, 2 * W], { name: 'Bordes de la pista', fill: claro });
+}
+/** Asfalto y línea cortada por un recorrido que va de borde a borde. Afuera sigue derecho, y la línea calza con la del imán de al lado. */
 export function carretera(pts: readonly Pt[]): Layer[] {
-  const largo: Pt[] = [[-W, VIA.y], ...pts, [W, VIA.y]], a = VIA.ancho / 2;
+  const afuera = ([x, y]: Pt): Pt => (Math.abs(x) >= 25 ? [Math.sign(x) * W, y] : [x, Math.sign(y) * W]);
+  const largo: Pt[] = [afuera(pts[0]), ...pts, afuera(pts.at(-1)!)], a = VIA.ancho / 2;
   const at = [0];
   pts.slice(1).forEach(([x, y], i) => at.push(at[i] + Math.hypot(x - pts[i][0], y - pts[i][1])));
   const total = at.at(-1)!, k = Math.round(total / 10), paso = total / k;
@@ -84,24 +90,7 @@ export function carretera(pts: readonly Pt[]): Layer[] {
     return poly([...paralela(tramo, 0.5), ...paralela(tramo, -0.5).reverse()]);
   }).join('');
   return [
-    drawing(poly([...paralela(largo, a), ...paralela(largo, -a).reverse()]), BOX, { name: 'Asfalto', fill: tierra }),
-    drawing(rayas, BOX, { name: 'Línea', fill: claro }),
+    drawing(poly([...paralela(largo, a), ...paralela(largo, -a).reverse()]), [2 * W, 2 * W], { name: 'Asfalto', fill: tierra }),
+    drawing(rayas, [2 * W, 2 * W], { name: 'Línea', fill: claro }),
   ];
 }
-/**
- * El imán de ruta: los kilómetros arriba, la carretera que sigue y, abajo, de dónde a dónde. `frente` va delante del asfalto;
- * `km` corre la distancia a donde el paisaje deja cielo, y `cuneta` es el color de la franja de abajo.
- */
-export const ruta = (paisaje: Layer[], pts: readonly Pt[], t: { km: string; tramo: string; fecha: string; numero: string }, o: { frente?: Layer[]; orilla?: Layer[]; km?: Partial<TextLayer>; cuneta?: string } = {}): Made => ({
-  bg: bg({ a: cielo }),
-  layers: [
-    ...paisaje,
-    ...carretera(pts),
-    ...(o.frente ?? []),
-    shape('rect', 2 * W, { name: 'Berma', h: 16, y: 25, fill: o.cuneta ?? cerca }),
-    ...(o.orilla ?? []),
-    text(t.km, { name: 'Distancia', font: 'Anton', size: 8.6, color: tierra, y: -12, maxW: 45, ...o.km }),
-    text(t.tramo, { name: 'Tramo', font: SANS, weight: 700, size: 4, color: claro, y: 20.9, maxW: 43 }),
-    ...cabeza(t.numero, t.fecha),
-  ],
-});

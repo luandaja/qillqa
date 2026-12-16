@@ -74,6 +74,7 @@
 
 /* una colección que sigue de borde a borde: en fila y pegada, como en la refri */
 .escenario-piezas[data-flush] { grid-template-columns: repeat(4, minmax(0, 9.5rem)); gap: 2px; }
+.escenario-piezas[data-ruta] { grid-template-columns: repeat(var(--n), minmax(0, 9.5rem)); gap: 1px; }
 .proy .escenario-piezas[data-flush] canvas:not(.puesto, .zona, .suelto) { width: 100%; max-width: 100%; max-height: none; }
 /* un rompecabezas: armado, con las piezas pegadas */
 .escenario-piezas[data-cuadro] { grid-template-columns: repeat(3, minmax(0, 8rem)); gap: 1px; }
@@ -126,6 +127,8 @@
 .proy .conjunto-piezas[data-kind='familia'] canvas:last-child.puesto { border-radius: 0 12px 12px 0; }
 :is(.conjunto-piezas[data-kind='serie'], .conjunto-piezas[data-loose]) { aspect-ratio: auto; align-self: end; }
 .conjunto-piezas[data-flush] { column-gap: 2px; }
+.conjunto-piezas[data-ruta] { grid-template-rows: none; gap: 1px; }
+.proy .conjunto-piezas[data-ruta] canvas:not(.puesto) { width: 100%; margin: 0; }
 .proy .conjunto-piezas canvas { align-self: end; }
 .proy .conjunto-piezas canvas.puesto { width: auto; max-height: 100%; }
 .proy .conjunto-piezas canvas:not(.puesto) { width: 92%; margin-bottom: 8px; }
@@ -196,5 +199,5 @@
   .sueltas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s5) var(--s4); }
   .escenario .boton { width: 100%; }
   .escenario-piezas[data-n='4'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .escenario-piezas[data-n='4'][data-flush] { grid-template-columns: repeat(2, minmax(0, 9.5rem)); }
+  .escenario-piezas[data-n='4'][data-flush]:not([data-ruta]) { grid-template-columns: repeat(2, minmax(0, 9.5rem)); }
 }

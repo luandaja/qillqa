@@ -1,6 +1,7 @@
 import { TONOS } from '../plantillas/_coleccion';
 import { LUGARES } from './lugares';
 import type { Piece, Project } from '../proyecto';
+import type { Via } from '../vias';
 
 const VIAJE = [
   { layer: 'Lugar', label: '¿A dónde fuiste?', hint: 'CHACHAPOYAS' },
@@ -21,7 +22,7 @@ const paradas = (ids: readonly string[]): Piece[] => ids.flatMap((id, i): Piece[
   return [{ template, label, tone }, { label: `${label}, foto`, tone, ...(photos ? { template: photos[0].template } : { template: PAREJA[i % 2].template, texts: { Lugar: label.toLocaleUpperCase('es') } }) }];
 });
 const viaje = (molde: string, label: string, tone: number) => ({ template: `col-viaje-${molde}`, label, tone });
-const tramo = (n: number, molde: string, label: string, tone: number, fecha: string) => ({ template: `col-ruta-${molde}`, label, tone, texts: { Número: `N.º ${n}`, Fecha: fecha } });
+const tramo = (n: number, molde: string, label: string, tone: number, fecha: string, via?: Via) => ({ template: `col-ruta-${molde}`, label, tone, texts: { Número: `N.º ${n}`, Fecha: fecha }, ...(via ? { via } : {}) });
 const sello = (molde: string, label: string, tone: number) => ({ template: `col-sello-${molde}`, label, tone });
 
 // Colecciones que crecen. Comparten tonos y letra (`_coleccion`): se pueden juntar en la misma refri o laptop.
@@ -63,10 +64,12 @@ export default [
   },
   {
     id: 'col-rutas', name: 'La ruta que sigue', occasion: 'Viajes', kind: 'serie',
-    about: 'Un imán por tramo y la carretera pasa de uno al otro: altiplano, abra, bosque de nubes, volcán, desierto, cañón, bosque seco y selva.',
+    about: 'Un imán por tramo y la carretera pasa de uno al otro, a los lados, hacia arriba o doblando. Con altiplano, abras, dunas, la pampa de Nazca, selva y cinco puentes.',
     pieces: [
-      tramo(1, 'recta', 'Puno', 5, 'jul 2026'), tramo(2, 'abra', 'Málaga', 1, 'ago 2026'), tramo(3, 'nubes', 'Quillabamba', 3, 'ago 2026'), tramo(4, 'curvas', 'Arequipa', 0, 'oct 2026'),
-      tramo(5, 'costa', 'Nazca', 5, 'feb 2027'), tramo(6, 'canon', 'Huallanca', 2, 'may 2027'), tramo(7, 'seco', 'Piura', 0, 'may 2027'), tramo(8, 'lago', 'Puerto Maldonado', 1, 'jul 2027'),
+      tramo(1, 'recta', 'Puno', 5, 'jul 2026'), tramo(2, 'abra', 'Málaga', 1, 'ago 2026'), tramo(3, 'ichu', 'Q’eswachaka', 0, 'ago 2026'), tramo(4, 'curvas', 'Arequipa', 2, 'oct 2026', 'izq-aba'),
+      tramo(5, 'oasis', 'Huacachina', 0, 'feb 2027', 'izq-arr'), tramo(6, 'nazca', 'Nazca', 5, 'feb 2027'), tramo(7, 'lago', 'Puerto Maldonado', 1, 'abr 2027'), tramo(8, 'nubes', 'Quillabamba', 3, 'may 2027', 'aba-der'),
+      tramo(9, 'costa', 'Paracas', 5, 'jun 2027', 'arr-der'), tramo(10, 'arco', 'Urubamba', 1, 'jul 2027'), tramo(11, 'canon', 'Huallanca', 2, 'ago 2027'), tramo(12, 'seco', 'Piura', 0, 'ago 2027', 'izq-aba'),
+      tramo(13, 'fierro', 'Camaná', 3, 'set 2027', 'arr-aba'), tramo(14, 'piedra', 'Sicuani', 4, 'oct 2027', 'izq-arr'),
     ],
     serie: {
       add: 'Otro tramo', count: 'Número', flush: true, tones: TONOS,
@@ -76,8 +79,8 @@ export default [
         { layer: 'Fecha', label: '¿Cuándo?', hint: 'jul 2027' },
       ],
       molds: [
-        { template: 'col-ruta-recta', label: 'Altiplano' }, { template: 'col-ruta-abra', label: 'Abra' }, { template: 'col-ruta-nubes', label: 'Bosque de nubes' }, { template: 'col-ruta-curvas', label: 'Volcán' },
-        { template: 'col-ruta-costa', label: 'Desierto y mar' }, { template: 'col-ruta-canon', label: 'Cañón' }, { template: 'col-ruta-seco', label: 'Bosque seco' }, { template: 'col-ruta-lago', label: 'Selva' },
+        { template: 'col-ruta-recta', label: 'Altiplano' }, { template: 'col-ruta-abra', label: 'Abra' }, { template: 'col-ruta-curvas', label: 'Volcán' }, { template: 'col-ruta-canon', label: 'Cañón y túnel' }, { template: 'col-ruta-oasis', label: 'Oasis y dunas' }, { template: 'col-ruta-nazca', label: 'Pampa de Nazca' },
+        { template: 'col-ruta-costa', label: 'Paracas' }, { template: 'col-ruta-seco', label: 'Bosque seco' }, { template: 'col-ruta-nubes', label: 'Bosque de nubes' }, { template: 'col-ruta-lago', label: 'Puente colgante' }, { template: 'col-ruta-arco', label: 'Puente de arco' }, { template: 'col-ruta-fierro', label: 'Puente de fierro' }, { template: 'col-ruta-piedra', label: 'Puente de piedra' }, { template: 'col-ruta-ichu', label: 'Puente de ichu' },
       ],
     },
   },

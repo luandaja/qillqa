@@ -1,6 +1,7 @@
 // Herramientas para escribir plantillas. Todo en mm, origen en el centro de la pieza.
 // F = cara visible (50 cuadrado / 58 círculo), side = corte (60 / 69). Lo que pase de la cara se dobla hacia atrás.
 import { SHAPES, print, type ShapeId } from '../config';
+import type { Via } from '../../proyectos/vias';
 import type { ProductId, TechId } from '../../productos/catalogo';
 import type { Occasion } from '../../proyectos/ocasiones';
 import { assetOf, assetRef } from '../assets';
@@ -27,6 +28,8 @@ export interface Template {
   order?: number;
   fits?: ShapeId[];
   variants?: Partial<Record<ShapeId, Maker>>;
+  /** En un imán de ruta, los otros recorridos de la carretera; `make` es el de lado a lado. */
+  vias?: Partial<Record<Via, Maker>>;
   name: string;
   /** Para agrupar en el panel: andino, retro, tipográfico, foto, gráfico, divertido, minimal… */
   style: string;

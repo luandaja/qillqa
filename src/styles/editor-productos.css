@@ -90,12 +90,22 @@
 .con-foto label:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 1px; }
 .con-foto input { position: absolute; opacity: 0; pointer-events: none; }
 .siguiente .acciones { flex-wrap: wrap; }
+/* por dónde va la carretera: el trazo dice más que el nombre */
+.vias svg { width: 44px; height: 44px; border-radius: 9px; background: var(--paper-2); overflow: hidden; }
+.vias svg path { fill: none; stroke: var(--ink); stroke-width: 6; }
+.vias svg path + path { stroke: var(--paper); stroke-width: 1; stroke-dasharray: 2.6 2.6; }
+.vias label:has(:disabled) { opacity: 0.4; cursor: default; }
+.vias .nota { margin: 6px 0 0; }
+.vias .nota:empty { display: none; }
+.recorrido > div { grid-template-columns: repeat(var(--n), minmax(44px, 84px)); max-height: 260px; padding: 3px; overflow: auto; justify-content: safe center; }
 .moldes input { position: absolute; opacity: 0; pointer-events: none; }
 .moldes label:has(:checked) { background: var(--ink); color: var(--paper); }
 .moldes label:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 1px; }
 .molde-cara { display: grid; place-items: center; width: 72px; height: 72px; }
 .escenario .molde-cara canvas { position: static; width: auto; height: auto; max-width: 72px; max-height: 72px; }
-.piezas-proyecto button.piezas-lista.sumar { position: sticky; left: 0; z-index: 1; background: var(--paper); color: var(--ink); }
+.piezas-fijas { position: sticky; left: 0; z-index: 1; flex: none; display: flex; gap: 6px; border-radius: 8px; background: var(--chrome); box-shadow: 6px 0 0 var(--chrome), -6px 0 0 var(--chrome); }
+.piezas-proyecto button.piezas-lista.sumar { background: var(--paper); color: var(--ink); }
+@media (max-width: 640px) { .piezas-fijas { gap: 4px; } .piezas-proyecto .piezas-fijas button.piezas-lista { padding: 0 9px; } }
 
 /* máster del proyecto: en todas las piezas o solo en esta */
 .alcance { display: grid; gap: 6px; padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); background: var(--paper-2); }

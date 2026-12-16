@@ -232,12 +232,19 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
           <fieldset class="rotulo-cuadro" data-title-board><legend></legend><div></div></fieldset>
         </form>
       </div>
+      <div class="personas rotulo" role="dialog" aria-label="Recorrido" data-route hidden>
+        <form>
+          <fieldset class="rotulo-cuadro recorrido" data-route-board><legend>Así se arma</legend><div></div></fieldset>
+          <fieldset class="moldes vias" data-route-ways><legend></legend><div></div><p class="nota" data-ways-note></p></fieldset>
+        </form>
+      </div>
       <div class="personas siguiente" role="dialog" aria-label="Agregar a la colección" data-next hidden>
         <form>
           <div class="siguiente-campos" data-next-first></div>
           <datalist id="lugares-sugeridos" data-next-places></datalist>
           <fieldset class="moldes" data-next-molds><legend>Dibujo</legend><div></div></fieldset>
           <fieldset class="moldes cuatro" data-next-art hidden><legend></legend><div></div></fieldset>
+          <fieldset class="moldes vias" data-next-ways hidden><legend>¿Por dónde va la carretera?</legend><div></div><p class="nota" data-ways-note></p></fieldset>
           <div class="siguiente-campos" data-next-fields></div>
           <fieldset class="con-foto" data-next-pair hidden><legend>Tu foto, en otro imán al lado</legend><div></div></fieldset>
           <p class="nota" data-next-note hidden></p>

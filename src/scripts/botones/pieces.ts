@@ -4,11 +4,12 @@ import { areaOf, shapeOf, surfaceClass } from '../../lib/productos/superficies';
 import { hasScene } from '../../lib/mockups/producto';
 import type { Design } from '../../lib/botones/model';
 import { plain } from '../../lib/texto';
-import { SERIE_MAX, hasPair, isPair, isSerie, nextPiece, paceOf, pairPieces, pairsOf, placeOf, projectById, serieLabel, templateById, type SerieProject } from '../../lib/proyectos';
+import { SERIE_MAX, turnPiece, viasDe, viasOf, hasPair, isPair, isSerie, nextPiece, paceOf, pairPieces, pairsOf, placeOf, projectById, serieLabel, templateById, type SerieProject } from '../../lib/proyectos';
 import { another, pieceLabel } from '../../lib/proyectos/maestro';
 import { canName, hasName, isTitle, middle, onlyOne, putName, samePlace } from '../../lib/proyectos/rotulo';
+import { RECTA, VIAS, plano, recorrido, siguiente, trazo, viaOf, type Via } from '../../lib/proyectos/vias';
 import { closePop, togglePop } from './controls';
-import { S, addPieces, commit, ensureFonts, ensurePhotos, esc, mates, on, open, removeWithUndo, say } from './state';
+import { S, addPieces, commit, emit, select, ensureFonts, ensurePhotos, esc, mates, on, open, removeWithUndo, say } from './state';
 import { faceThumb, productThumb, thumb } from './thumbs';
 
 const strip = document.querySelector<HTMLElement>('[data-pieces]')!;
@@ -29,7 +30,7 @@ function reveal() {
   const now = strip.querySelector<HTMLElement>('[aria-current="true"]');
   if (!now || !strip.clientWidth) return;
   const a = now.getBoundingClientRect(), b = strip.getBoundingClientRect();
-  const from = b.left + (strip.querySelector<HTMLElement>('.sumar')?.offsetWidth ?? 0) + 6, room = b.right - from;
+  const from = b.left + (strip.querySelector<HTMLElement>('.piezas-fijas')?.offsetWidth ?? 0) + 6, room = b.right - from;
   if (a.left < from || a.right > b.right) strip.scrollLeft += a.left - from - Math.max(0, (room - a.width) / 2);
 }
 // la tira puede dibujarse antes de tener su ancho final, y cambia al girar el teléfono
@@ -40,12 +41,18 @@ function serieOf(d: Design): SerieProject | undefined {
   return isSerie(p) ? p : undefined;
 }
 const labelOf = (d: Design) => { const p = serieOf(d); return p ? serieLabel(d, p.serie) : pieceLabel(d); };
+/** Lo que queda a la vista aunque la tira se desplace. */
+function fixed(...buttons: HTMLElement[]) {
+  const box = Object.assign(document.createElement('div'), { className: 'piezas-fijas' });
+  box.append(...buttons);
+  return box;
+}
 function build(list: Design[]) {
   const serie = serieOf(list[0]);
   if (list.length < 2 && !serie) return strip.replaceChildren();
   const title = document.createElement('p');
   title.innerHTML = esc(list[0].project!.name);
-  if (serie) return strip.replaceChildren(title, nextButton(serie), titleButton, ...list.map((d) => button(d, false)), needsButton());
+  if (serie) return strip.replaceChildren(title, fixed(nextButton(serie), ...(isRoute(serie) ? [routeButton] : [])), titleButton, ...list.map((d) => button(d, false)), needsButton());
   // a un grupo se le suman personas; una pareja es de dos y un set es de productos
   const people = projectById(list[0].project!.from ?? '')?.kind === 'familia';
   strip.replaceChildren(title, titleButton, ...list.map((d) => button(d, people)), ...(people ? [peopleButton()] : []), needsButton());
@@ -107,6 +114,65 @@ titles.addEventListener('change', (e) => {
 });
 titles.querySelector('form')!.addEventListener('submit', (e) => e.preventDefault());
 
+/* ---------- por dónde va la carretera ---------- */
+
+const route = document.querySelector<HTMLElement>('[data-route]')!, routeBoard = route.querySelector<HTMLElement>('[data-route-board] div')!, routeWays = route.querySelector<HTMLElement>('[data-route-ways]')!;
+/** ¿Es una colección de tramos que se juntan? Lo dicen sus plantillas. */
+const isRoute = (p: SerieProject) => p.serie.molds.some((m) => viasOf(templateById(m.template)).length);
+const routeButton = Object.assign(document.createElement('button'), { type: 'button', className: 'piezas-lista', textContent: 'Recorrido' });
+routeButton.setAttribute('aria-haspopup', 'dialog');
+routeButton.setAttribute('aria-expanded', 'false');
+routeButton.addEventListener('click', () => {
+  togglePop({ trigger: routeButton, panel: route, width: 340, tall: 640 });
+  if (!route.hidden) fillRoute();
+});
+/** Las seis direcciones. Las que el dibujo no admite (un puente no dobla) quedan apagadas. */
+function ways(box: HTMLElement, name: string, can: readonly Via[], on: Via) {
+  box.querySelector('div')!.replaceChildren(...(Object.keys(VIAS) as Via[]).map((via) => {
+    const l = document.createElement('label'), d = trazo(via);
+    l.innerHTML = `<input type="radio" name="${name}" value="${via}"${via === on ? ' checked' : ''}${can.includes(via) ? '' : ' disabled'} /><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/><path d="${d}"/></svg>${esc(VIAS[via].label)}`;
+    return l;
+  }));
+}
+/** Avisa si un tramo no sigue del anterior, y por qué faltan direcciones. */
+function waysNote(box: HTMLElement, can: readonly Via[], joins: boolean) {
+  box.querySelector('[data-ways-note]')!.textContent = [joins ? '' : 'No calza con el tramo anterior: empieza otra fila.', can.length < Object.keys(VIAS).length ? 'Un puente no dobla: solo va derecho.' : ''].filter(Boolean).join(' ');
+}
+/** La ruta armada como en la refri, y las direcciones de la pieza abierta. */
+function fillRoute() {
+  const list = mates(S.d), { casillas, columnas } = plano(viasDe(list)), can = viasOf(templateById(S.d.project?.mold ?? '')), at = list.indexOf(S.d);
+  routeBoard.style.setProperty('--n', String(columnas));
+  const cells = list.map((d, i) => {
+    const l = document.createElement('label'), input = Object.assign(document.createElement('input'), { type: 'radio', name: 'recorrido-pieza', value: d.id, checked: d === S.d });
+    l.style.gridArea = `${casillas[i].y + 1} / ${casillas[i].x + 1}`;
+    input.setAttribute('aria-label', labelOf(d));
+    l.append(input, faceThumb(d, 184));
+    return l;
+  });
+  routeBoard.replaceChildren(...cells);
+  cells[at]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  void Promise.all([ensurePhotos(list), ensureFonts(list)]).then(() => { if (!route.hidden) list.forEach((d, i) => cells[i].isConnected && cells[i].querySelector('canvas')!.replaceWith(faceThumb(d, 184))); });
+  routeWays.querySelector('legend')!.textContent = `Por dónde va ${labelOf(S.d)}`;
+  ways(routeWays, 'recorrido-via', can, viaOf(S.d.project?.via));
+  waysNote(routeWays, can, !at || casillas[at].sigue);
+}
+route.addEventListener('change', (e) => {
+  const el = e.target as HTMLInputElement, p = serieOf(S.d);
+  if (el.name === 'recorrido-pieza') open(el.value);
+  else if (p) {
+    turnPiece(S.d, p, templateById, el.value as Via);
+    select(null);
+    commit();
+    emit('open');
+  }
+  fillRoute();
+  // se vuelve a armar: el foco sigue donde estaba
+  const now = route.querySelector<HTMLInputElement>(`input[name="${el.name}"][value="${el.value}"]`);
+  now?.focus();
+  now?.closest('label')!.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+});
+route.querySelector('form')!.addEventListener('submit', (e) => e.preventDefault());
+
 let timer = 0;
 on(['open', 'library', 'photos'], () => { clearTimeout(timer); timer = window.setTimeout(draw, 80); });
 
@@ -152,7 +218,7 @@ drop.addEventListener('click', () => {
 const next = document.querySelector<HTMLElement>('[data-next]')!;
 const form = next.querySelector('form')!;
 const part = (name: string) => next.querySelector<HTMLElement>(`[data-next-${name}]`)!;
-const first = part('first'), molds = part('molds'), art = part('art'), fields = part('fields'), pairs = part('pair'), note = part('note'), places = part('places');
+const first = part('first'), molds = part('molds'), art = part('art'), fields = part('fields'), pairs = part('pair'), note = part('note'), road = part('ways'), places = part('places');
 const dropOne = part('drop'), addPhoto = part('photo');
 const inputs = () => [...next.querySelectorAll<HTMLInputElement>('.siguiente-campos input')];
 const written = () => Object.fromEntries(inputs().map((i) => [i.name, i.value]));
@@ -225,6 +291,7 @@ function fill(p: SerieProject) {
   fields.replaceChildren(...ask.slice(1).map((a) => field(a, false)));
 
   pairs.querySelector('div')!.replaceChildren();
+  road.querySelector('div')!.replaceChildren();
 
   const here = S.d, name = labelOf(here);
   addPhoto.textContent = `Foto para ${name}`;
@@ -233,6 +300,17 @@ function fill(p: SerieProject) {
   dropOne.hidden = list.length < 2;
   drawings(p);
   preview(p, true);
+}
+/** El recorrido marcado para el tramo nuevo. Si el dibujo elegido no lo admite, el que sigue derecho. */
+const way = () => (road.hidden ? RECTA : (road.querySelector<HTMLInputElement>('input:checked')?.value as Via | undefined) ?? RECTA);
+function roads() {
+  const can = viasOf(templateById(marked())), list = viasDe(mates(S.d)), on = road.querySelector<HTMLInputElement>('input:checked')?.value as Via | undefined;
+  road.hidden = !can.length;
+  if (road.hidden) return;
+  const now = on && can.includes(on) ? on : siguiente(list);
+  // solo se rehace si cambia lo que se puede elegir: así no se pierde el foco
+  if (!on || road.dataset.of !== can.join()) { road.dataset.of = can.join(); ways(road, 'via', can, now); }
+  waysNote(road, can, recorrido([...list, now]).at(-1)!.sigue);
 }
 /** Las fotos que van con lo marcado. Si ya se había pedido una, sigue pedida al cambiar de lugar. */
 function photos(p: SerieProject) {
@@ -251,6 +329,7 @@ function photos(p: SerieProject) {
 function drawings(p: SerieProject) {
   const place = placeOf(p.serie, marked());
   photos(p);
+  roads();
   art.hidden = !place || place.place!.length < 2;
   fields.hidden = Boolean(place);
   const box = art.querySelector('div')!;
@@ -279,7 +358,7 @@ let turn = 0;
 function preview(p: SerieProject, all = false) {
   const list = mates(S.d), now = written(), mine = ++turn;
   const shownAs = Object.fromEntries(p.serie.ask.map((a) => [a.layer, now[a.layer] || a.hint]));
-  paint(molds, p.serie.molds.filter((m) => all || !m.place).map((m) => ({ id: m.template, d: nextPiece(list, p, templateById, m.template, shownAs) })), () => all || mine === turn);
+  paint(molds, p.serie.molds.filter((m) => all || !m.place).map((m) => ({ id: m.template, d: nextPiece(list, p, templateById, m.template, shownAs, way()) })), () => all || mine === turn);
   const pace = paceOf(now.Distancia ?? '', now.Tiempo ?? '');
   note.textContent = !('Tiempo' in now) ? '' : pace ? `Ritmo: ${pace} por kilómetro.` : now.Tiempo && now.Distancia ? 'Escribe el tiempo como 1:58:40 o 52:10 para calcular el ritmo.' : 'Con distancia y tiempo, el ritmo sale calculado.';
   note.hidden = !note.textContent;
@@ -327,7 +406,7 @@ form.addEventListener('submit', (e) => {
   const p = serieOf(S.d), list = mates(S.d), asked = pairs.querySelector<HTMLInputElement>('input:checked')?.value;
   const pair = p && asked ? pairsOf(p.serie, chosen()).find((x) => x.template === asked) : undefined;
   if (!p || full(list, pair ? (pair.plus ? 3 : 2) : 1)) return;
-  const d = nextPiece(list, p, templateById, chosen(), written());
+  const d = nextPiece(list, p, templateById, chosen(), written(), way());
   closePop('done');
   addPieces(pair ? [d, ...pairPieces([...list, d], p, templateById, pair, d)] : [d]);
 });

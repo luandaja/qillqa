@@ -2,14 +2,17 @@
 // de semillas fijas: el mismo imán se dibuja siempre igual. En los lados el terreno llega a y = -1, como en los demás tramos.
 import type { Layer, ShapeLayer } from '../../../botones/model';
 import { drawing } from '../../../botones/templates/kit';
-import { curva } from '../_coleccion';
+import { cerca, claro, curva, lejos, tierra } from '../_coleccion';
+import type { Adorno } from './_paisaje';
+import { abra, apacheta } from './_abra';
 import { n, poly, type Pt } from '../_trazos';
+export type { Pt };
 
 const BOX: [number, number] = [64, 66];
 /** Colores propios de un bioma: no cambian con el tono de la pieza. */
-export const VERDE = '#5d8f4c', MONTE = '#35663f', SELVA = '#1f4a33', AGUA = '#62a9ae', OXIDO = '#d4582e';
+export const VERDE = '#5d8f4c', MONTE = '#35663f', SELVA = '#1f4a33', AGUA = '#62a9ae', OXIDO = '#d4582e', ROSA = '#ea8d92', ROJA = '#b4483b', LAGUNA = '#5b9c86', PIEDRA = '#d0b68f', PAJA = '#e6c273', FIERRO = '#7d9297', LUZ = '#8fb365';
 /** Los que se quedan como son al cambiar de tono: lo verde es verde y el agua, agua. */
-export const PROPIOS: readonly string[] = [VERDE, MONTE, SELVA, AGUA, OXIDO, '#8fb365'];
+export const PROPIOS: readonly string[] = [VERDE, MONTE, SELVA, AGUA, OXIDO, ROSA, ROJA, LAGUNA, PIEDRA, PAJA, FIERRO, LUZ];
 export const capa = (name: string, fill: string, d: string | readonly (readonly Pt[])[], o: Partial<ShapeLayer> = {}): Layer =>
   drawing(typeof d === 'string' ? d : d.map(poly).join(''), BOX, { name, fill, ...o });
 export const azar = (s: number) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
@@ -117,3 +120,107 @@ export const hitos = (xs: readonly number[], y: number, blanco: string, franja: 
   capa('Hitos', blanco, xs.map((x) => `M${n(x - 0.38)} ${n(y)}v-2.5q0.38 -0.4 0.76 0v2.5Z`).join('')),
   capa('Franja de los hitos', franja, xs.map((x) => `M${n(x - 0.38)} ${n(y - 2)}h0.76v0.5h-0.76Z`).join('')),
 ];
+
+/* ---------- adornos: lo mismo, listo para ponerse en cualquier sitio ---------- */
+
+/** Rectángulo. */
+export const caja = (x: number, y: number, w: number, h: number): Pt[] => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+/** Línea quebrada de un mismo ancho. */
+export const linea = (w: number, ...p: readonly Pt[]): Pt[] => rama(p.map(([x, y]) => [x, y, w] as const));
+/** Lleva unos puntos a (x, y), `k` veces más grandes. */
+export const puesto = (x: number, y: number, k: number) => (p: readonly Pt[]): Pt[] => p.map(([u, v]) => [x + u * k, y + v * k]);
+/** Las lomas del terreno visto desde arriba: manchas anchas y suaves. */
+export const lomas = (color: string = lejos, opacity = 0.42): Layer[] => [
+  capa('Lomas', color, [suave([[-34, -7], [-20, -9.6], [-8, -6.4], [3, -8.6], [12, -4.4], [34, -8], [34, 3], [15, 1.6], [1, 5], [-13, 1], [-34, 3.4]]), suave([[-34, 10], [-19, 12.4], [-2, 9.4], [15, 13], [34, 10], [34, 22], [-34, 22]])], { opacity }),
+];
+export const matas: Adorno = (x, y, k) => [capa('Ichu', cerca, [...ichu(x - 1.6 * k, y, 5 * k, 5), ...ichu(x + 2.6 * k, y + 0.3, 3.4 * k, 8, 11)])];
+export const manada: Adorno = (x, y, k) => {
+  const v = [vicuna(x - 6.2 * k, y - 2.4 * k, 0.46 * k, 1), vicuna(x + 3.6 * k, y, 0.74 * k, -1)];
+  return [capa('Vicuñas, patas de atrás', tierra, v.flatMap((e) => e.atras)), capa('Vicuñas', cerca, v.flatMap((e) => e.cuerpo)), capa('Vicuñas, pecho', claro, v.flatMap((e) => e.blanco)), capa('Ichu', cerca, [...ichu(x - 1.6 * k, y + 0.6, 2.8 * k, 4), ...ichu(x + 10 * k, y + 0.4, 3.2 * k, 9)])];
+};
+/** El pie de un cerro: tapa su base recta con una loma. */
+const pie = (x: number, y: number, w: number, k: number, seed: number): Layer => {
+  const r = azar(seed), m = 9;
+  return capa('Pie del cerro', lejos, [suave([...Array.from({ length: m }, (_, i): Pt => [x - w / 2 + (w * i) / (m - 1), y - (i % (m - 1) ? 0.3 + r() * 1.3 : 0) * k]), [x + w * 0.3, y + 1.6 * k], [x - w * 0.3, y + 1.7 * k]])]);
+};
+export const nevado: Adorno = (x, y, k) => [...abra(x, y - 3.8 * k, 0.47 * k, { sola: true }), pie(x, y + 0.4 * k, 26 * k, k, 5)];
+export const piedras: Adorno = (x, y, k) => apacheta(x, y, 0.72 * k);
+/** Volcán con nieve en hilos; va de x - 20 a x + 15. */
+export const volcan: Adorno = (x, y, k) => {
+  const p = puesto(x, y, k), falda = curva([-20, 0], [[-13, -2], [-8, -5.4], [-5, -9.6]], [[-3.6, -11.4], [-2.4, -14], [-1.4, -15.6]]);
+  return [
+    capa('Volcán', cerca, [p([...falda, [-0.2, -16.1], [1.4, -15.5], [2.6, -16], ...curva([3.8, -15.2], [[5, -12.8], [6.2, -10.2], [7.6, -7.8]], [[9.2, -5], [11.2, -2.4], [15, 0]])])]),
+    capa('Luz del volcán', lejos, [p([...falda, [-0.2, -16.1], [0.2, -13], [-1, -10.6], [-0.6, -8], [-3, -5.4], [-3.2, -2.6], [-6.6, 0]])], { opacity: 0.75 }),
+    capa('Nieve', claro, [p([[-1.6, -15.6], [-0.2, -16.1], [1.4, -15.5], [2.6, -16], [3.8, -15.2], [5.1, -12.5], [4.2, -13], [4.5, -10.4], [3.3, -12.6], [2.9, -9.2], [2, -12.4], [1.3, -8], [0.6, -12.2], [-0.3, -9.6], [-0.6, -12.4], [-2, -9.8], [-1.8, -12.2], [-3.9, -11.6]])]),
+    pie(x - 2.5 * k, y, 38 * k, k, 9),
+  ];
+};
+export const cardones: Adorno = (x, y, k) => { const a = cardon(x, y, 9.6 * k); return [capa('Cardón', MONTE, a.planta), capa('Costillas del cardón', VERDE, a.costillas)]; };
+export const tolas: Adorno = (x, y, k) => [capa('Tolas', MONTE, follaje(x, y - 1, 3 * k, 2 * k, 17) + follaje(x - 4.4 * k, y - 0.6, 2 * k, 1.3 * k, 19)), capa('Luz en las tolas', VERDE, follaje(x, y - 1, 3 * k, 2 * k, 27, true))];
+/** Algarrobo: tronco torcido y copa ancha. */
+export const algarrobo = (x: number, y: number, k: number, s: 1 | -1 = 1): Layer[] => {
+  const r = (p: readonly (readonly [number, number, number])[]) => rama(p.map(([u, v, w]) => [x + u * k * s, y + v * k, w * k] as const)), cx = x + 0.4 * k * s, cy = y - 12.2 * k;
+  return [
+    capa('Tronco', tierra, [r([[0.2, 0.4, 3], [0.3, -1.4, 1.9], [1.3, -3.6, 1.7], [0.5, -5.8, 1.5], [-0.6, -7.4, 1.2], [-2.8, -9.4, 0.8], [-4.8, -10.6, 0.4]]), r([[0.9, -4.4, 1.2], [2.8, -6.4, 1.1], [3, -8.4, 0.85], [4.8, -10.6, 0.4]]), r([[2.8, -6.6, 0.8], [5.2, -7.8, 0.65], [7, -9.4, 0.3]]), r([[0, -6.6, 0.9], [0.5, -9, 0.7], [0.2, -11.4, 0.3]]), r([[-1.6, -8.2, 0.6], [-4, -8.2, 0.5], [-6, -9.2, 0.25]])]),
+    capa('Copa', VERDE, follaje(cx, cy, 9.2 * k, 3.7 * k, 41)), capa('Sombra de la copa', MONTE, follaje(cx + 1.6 * k, cy + 1.5 * k, 6.8 * k, 1.7 * k, 43)), capa('Luz en la copa', LUZ, follaje(cx, cy - 0.1, 9.2 * k, 3.7 * k, 47, true)),
+  ];
+};
+export const arbol: Adorno = (x, y, k) => algarrobo(x, y, k);
+export const pastos: Adorno = (x, y, k) => [capa('Pasto', cerca, [...ichu(x, y, 4.4 * k, 51, 17), ...ichu(x + 5 * k, y, 3 * k, 53)])];
+/** `copa`: más clara sobre el monte oscuro. */
+export const helecho = (x: number, y: number, k: number, copa = SELVA): Layer[] => [capa('Helecho, tronco', SELVA, [rama([[x, y, 1.1 * k], [x - 0.6 * k, y - 4.4 * k, 0.85 * k], [x, y - 9.4 * k, 0.75 * k]])]), capa('Helecho', copa, corona(x, y - 9.4 * k, 6.2 * k, 13, 1.7 * k))];
+export const palmeras: Adorno = (x, y, k) => [
+  capa('Palmeras, troncos', SELVA, [rama([[x + 0.8 * k, y, 0.8 * k], [x + 0.2 * k, y - 4.4 * k, 0.6 * k], [x, y - 8.6 * k, 0.5 * k]]), rama([[x - 5 * k, y, 0.7 * k], [x - 5.2 * k, y - 5 * k, 0.5 * k]])]),
+  capa('Palmeras', SELVA, [...corona(x, y - 8.6 * k, 4 * k, 12, 1.3 * k), ...corona(x - 5.2 * k, y - 5 * k, 3 * k, 15, k)]),
+];
+/** Roca cortada a pico: la cara al sol y la de sombra. */
+export const risco: Adorno = (x, y, k) => {
+  const p = puesto(x, y, k);
+  return [
+    capa('Riscos', lejos, [p([[-12, 0], [-10.6, -5], [-9, -6], [-7.4, -10.6], [-5, -12.4], [-2.4, -11.6], [-1, -7.8], [1, -5.8], [2.2, -8.4], [4.4, -9.4], [6.6, -8.2], [8, -4], [10, 0]])]),
+    capa('Sombra de los riscos', cerca, [p([[-5, -12.4], [-2.4, -11.6], [-1, -7.8], [1, -5.8], [0.6, 0], [-3.4, 0], [-2.2, -3.4], [-4.2, -6], [-3.6, -9.4]]), p([[4.4, -9.4], [6.6, -8.2], [8, -4], [10, 0], [4.6, 0], [5.6, -3], [4, -5.8]]), p([[-9, -6], [-7.4, -10.6], [-7.8, -6.4], [-6.6, -3], [-8, 0], [-9.6, 0], [-8.4, -3]])]),
+    pie(x - k, y, 25 * k, k, 13),
+  ];
+};
+/** Parihuana: cuerpo de gota, cuello en S y las patas larguísimas. */
+export const parihuana = (x: number, y: number, k: number, s: 1 | -1): { rosa: Pt[][]; negro: Pt[][] } => {
+  const e = (p: readonly Pt[]) => p.map(([u, v]): Pt => [x + u * k * s, y + v * k]), r = (p: readonly (readonly [number, number, number])[]) => rama(p.map(([u, v, w]) => [x + u * k * s, y + v * k, w * k] as const));
+  return {
+    rosa: [e(suave([[-1.7, -5], [-0.7, -6.3], [1.2, -6.4], [3.2, -5.3], [3.9, -4.6], [1.6, -4.2], [-0.5, -4.1]])), r([[-1, -5.2, 0.95], [-2.2, -6, 0.7], [-2.2, -7.2, 0.58], [-1.3, -8.4, 0.52], [-1.2, -9.5, 0.54], [-1.9, -10.1, 0.7], [-2.5, -9.9, 0.5]]), r([[0.3, -4.4, 0.36], [0.1, -2.2, 0.26], [0.2, 0, 0.26]]), r([[1.2, -4.4, 0.34], [1.5, -2.6, 0.24], [0.9, -1.4, 0.2]])],
+    negro: [e([[-2.3, -10.2], [-3, -9.7], [-3.1, -8.7], [-2.7, -9], [-2.2, -9.5]]), e([[2.4, -5.6], [4.3, -4.5], [2.6, -4.6]])],
+  };
+};
+export const parihuanas: Adorno = (x, y, k) => {
+  const v = [parihuana(x, y, 0.95 * k, 1), parihuana(x + 6 * k, y - 0.7 * k, 0.72 * k, -1)];
+  return [capa('Parihuanas', ROSA, v.flatMap((e) => e.rosa)), capa('Parihuanas, pico y ala', tierra, v.flatMap((e) => e.negro))];
+};
+/** Arco de roca en el mar, con su guano. */
+export const arcoDeRoca: Adorno = (x, y, k) => {
+  const p = puesto(x, y, k);
+  return [
+    capa('Arco de roca', cerca, [p([[-4.6, 0], [-4.2, -4], [-3, -6.8], [-0.4, -7.6], [2, -7], [4, -4.6], [4.8, 0], [2, 0], [1.7, -2.8], [0.4, -4.6], [-1.2, -3.6], [-1.7, 0]])]),
+    capa('Guano', claro, [p([[-3, -6.8], [-0.4, -7.6], [2, -7], [3, -5.8], [1.8, -6], [1.2, -5.2], [0.2, -6.2], [-1, -5.4], [-1.8, -6]])]),
+  ];
+};
+/** Tubular de las dunas. */
+export const tubular: Adorno = (x, y, k) => {
+  const p = puesto(x, y, k), rueda = (u: number, r: number) => disco(x + u * k, y - r * k, r * k);
+  return [
+    capa('Tubular', OXIDO, [p([[-3.6, -1.4], [-3.2, -2.5], [0.6, -2.5], [3.4, -2.1], [4, -1.3], [3, -1], [-3, -1]]), ...([[[-3, -2.4], [-2.2, -4.6], [0.4, -4.6], [1.8, -2.3]], [[-0.9, -2.4], [-0.9, -4.6]], [[-2.2, -4.6], [-0.9, -2.5]]] as Pt[][]).map((l) => linea(0.34 * k, ...p(l)))]),
+    capa('Ruedas', tierra, rueda(-2.4, 1.25) + rueda(2.5, 1.05)), capa('Aros', claro, disco(x - 2.4 * k, y - 1.25 * k, 0.45 * k) + disco(x + 2.5 * k, y - 1.05 * k, 0.4 * k)),
+  ];
+};
+/** Torre del mirador de las líneas. */
+export const mirador: Adorno = (x, y, k) => {
+  const p = puesto(x, y, k), l = (...q: Pt[]) => linea(0.4 * k, ...p(q)), ancho = (v: number) => 2.1 + v * 0.085;
+  const pisos = [0, -3, -5.7, -8.2];
+  return [
+    capa('Mirador', OXIDO, [l([-2.1, 0], [-1.25, -10.6]), l([2.1, 0], [1.25, -10.6]), ...pisos.slice(1).map((v) => l([-ancho(v), v], [ancho(v), v])), ...pisos.slice(0, -1).flatMap((v, i) => [l([-ancho(v), v], [ancho(pisos[i + 1]), pisos[i + 1]]), l([ancho(v), v], [-ancho(pisos[i + 1]), pisos[i + 1]])]), p(caja(-1.9, -8.5, 3.8, 0.5)), p(caja(-1.9, -10, 3.8, 0.32))]),
+    capa('Techo del mirador', tierra, [p([[-2.2, -10.9], [-1.9, -11.6], [1.9, -11.6], [2.2, -10.9]])]),
+  ];
+};
+/** Bote de río con su techo de palma. */
+export const bote: Adorno = (x, y, k) => {
+  const p = puesto(x, y, k);
+  return [capa('Estela', claro, [p(suave([[-12, 0.3], [-4, 0.1], [4, 0.5], [9, 0.3], [4, 0.9], [-4, 0.7]]))], { opacity: 0.8 }), capa('Bote', OXIDO, [p([[-7, -1.8], [-5.6, -1.5], [4.6, -1.5], [7.6, -2.3], [6, 0.3], [-6, 0.3]])]), capa('Techo del bote', PAJA, [p([[-4.4, -4.4], [-3.6, -5], [3, -5], [3.8, -4.4]]), p(caja(-3.9, -4.5, 0.3, 3)), p(caja(-0.4, -4.5, 0.3, 3)), p(caja(3, -4.5, 0.3, 3))])];
+};

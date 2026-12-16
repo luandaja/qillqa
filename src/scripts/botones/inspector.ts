@@ -740,7 +740,8 @@ function buildMany() {
 }
 
 function build() {
-  if (popOpen()) closePop('outside');
+  // el recorrido sigue abierto: ahí se pasa de una pieza a otra y se las gira
+  if (popOpen() && !popOpen(document.querySelector<HTMLElement>('[data-route]')!)) closePop('outside');
   if (S.many.length > 1) return buildMany();
   const l = layer();
   insp.dataset.kind = kind();

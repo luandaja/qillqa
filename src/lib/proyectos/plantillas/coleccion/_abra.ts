@@ -7,7 +7,7 @@ import { poly, type Pt } from '../_trazos';
 
 const BOX: [number, number] = [64, 50];
 /** Se corre a (dx, dy) y se agranda `k` veces. */
-const en = (dx: number, dy: number, k: number) => (pts: readonly Pt[]) => poly(pts.map(([x, y]): Pt => [x * k + dx, y * k + dy]));
+const en = (dx: number, dy: number, k: number, alto = k) => (pts: readonly Pt[]) => poly(pts.map(([x, y]): Pt => [x * k + dx, y * alto + dy]));
 
 /** La carretera: cada vuelta más corta, más junta y más angosta cuanto más lejos. */
 function zigzag(vueltas: readonly Pt[]): Pt[] {
@@ -26,14 +26,15 @@ function zigzag(vueltas: readonly Pt[]): Pt[] {
   return [...lado(1), ...lado(-1).reverse()];
 }
 
-export function abra(dx: number, dy: number, k = 1): Layer[] {
-  const p = en(dx, dy, k), capa = (name: string, fill: string, ...caras: (readonly Pt[])[]) => drawing(caras.map(p).join(''), BOX, { name, fill, group: 'abra' });
+/** `alto`: si va más baja que ancha. `sola`: los cerros sin el suelo ni la carretera. */
+export function abra(dx: number, dy: number, k = 1, { alto = k, sola = false } = {}): Layer[] {
+  const p = en(dx, dy, k, alto), capa = (name: string, fill: string, ...caras: (readonly Pt[])[]) => drawing(caras.map(p).join(''), BOX, { name, fill, group: 'abra' });
   const sombra = (...a: Parameters<typeof capa>) => ({ ...capa(...a), opacity: 0.42 });
   return [
     capa('Nevado', claro, [[-13, 2], [-8.6, -3.4], [-6.4, -4.4], [-3.6, -8.2], [-2.4, -8.6], [0.4, -12], [2, -10.2], [3, -9.8], [5.4, -6.2], [7.4, -5.2], [12, 2]]),
     sombra('Sombra del nevado', lejos, [[0.4, -12], [2, -10.2], [3, -9.8], [5.4, -6.2], [7.4, -5.2], [12, 2], [4, 2], [5, -1.6], [2.6, -3.4], [3, -5.6], [0.9, -7.2], [1.5, -9.2]],
       [[-3.6, -8.2], [-2.4, -8.6], [-3.2, -5.6], [-5, -3.4], [-4.6, -1], [-7, 2], [-9.6, 2], [-6.6, -2.2], [-5.6, -5.4]]),
-    capa('Ladera', lejos, [[-14, 1.4], [-6, 0.6], [-2.2, 0], [2.2, 0], [7, 0.8], [14, 1.4], [25, 5.4], [25, 15], [-25, 15], [-25, 5.4]]),
+    ...(sola ? [] : [capa('Ladera', lejos, [[-14, 1.4], [-6, 0.6], [-2.2, 0], [2.2, 0], [7, 0.8], [14, 1.4], [25, 5.4], [25, 15], [-25, 15], [-25, 5.4]])]),
     capa('Paredes', cerca,
       [[-25, 5.4], [-22.4, 2.8], [-20.8, 2.4], [-18.4, -2.6], [-16.8, -3.4], [-14.8, -7], [-13, -6], [-11.6, -6.4], [-9.4, -2.8], [-7.8, -2.4], [-5.4, 0], [-2.2, 0.2], [-6.6, 2.2], [-10.6, 5.2], [-14.6, 7], [-19.4, 8]],
       [[2.2, 0.2], [4.4, -1], [5.6, -3.8], [7.2, -4.6], [8.6, -8], [10.6, -8.8], [12.4, -8.2], [14.6, -9.4], [16.6, -5.8], [18.6, -4.6], [20.4, 0.2], [22.6, 2], [25, 5.4], [20, 8.2], [15, 7.2], [11, 4.8], [7, 2.4]]),
@@ -42,7 +43,7 @@ export function abra(dx: number, dy: number, k = 1): Layer[] {
       [[-11.6, -6.4], [-12.6, -2.4], [-11.8, 0.2], [-13.2, 4.6], [-11.4, 2], [-10.4, -1.6], [-10.8, -3.6]],
       [[8.6, -8], [7.2, -4.6], [5.6, -3.8], [4.4, -1], [2.2, 0.2], [6, 1.2], [7.2, -1.4], [8.4, -2.4], [8.8, -5]],
       [[14.6, -9.4], [12.4, -8.2], [12, -4.6], [13, -2], [11.6, 2.6], [13.8, 0.2], [14.6, -3], [14, -5.4]]),
-    capa('Zigzag', tierra, zigzag([[10, 11.4], [-10, 6.7], [7.4, 4], [-4.8, 2.2], [2.6, 1], [0, 0]])),
+    ...(sola ? [] : [capa('Zigzag', tierra, zigzag([[10, 11.4], [-10, 6.7], [7.4, 4], [-4.8, 2.2], [2.6, 1], [0, 0]]))]),
   ];
 }
 

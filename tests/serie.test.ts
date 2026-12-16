@@ -6,13 +6,15 @@ import { colorsOf } from '../src/lib/botones/recolor';
 import { review } from '../src/lib/productos/revision';
 import series from '../src/lib/proyectos/colecciones/series';
 import lugares from '../src/lib/proyectos/colecciones/lugares';
-import { hasPair, isOwn, isPair, isSerie, nextPiece, paceOf, pairPiece, pairPieces, pairsOf, placeOf, serieLabel, toneOf, type SerieProject } from '../src/lib/proyectos/serie';
+import { hasPair, isOwn, isPair, isSerie, nextPiece, paceOf, turnPiece, viasDe, viasOf, pairPiece, pairPieces, pairsOf, placeOf, serieLabel, toneOf, type SerieProject } from '../src/lib/proyectos/serie';
 import { scopeOf, spread } from '../src/lib/proyectos/maestro';
 import { canName, hasName, middle, onlyOne, putName, samePlace } from '../src/lib/proyectos/rotulo';
 import { fromTemplate } from '../src/lib/botones/templates/engine';
-import { homeOf, openProject, type Project } from '../src/lib/proyectos/proyecto';
+import { homeOf, openPiece, openProject, type Project } from '../src/lib/proyectos/proyecto';
 import { loadTemplates } from '../tools/load-templates';
 import { encaje } from '../tools/encaje';
+import { VIAS, plano, recorrido, siguiente, type Lado, type Via } from '../src/lib/proyectos/vias';
+import { VIA } from '../src/lib/proyectos/plantillas/_coleccion';
 import { PROPIOS } from '../src/lib/proyectos/plantillas/coleccion/_biomas';
 
 const all = await loadTemplates();
@@ -89,12 +91,78 @@ test('los imanes que siguen de borde a borde llegan a los lados a la misma altur
     const at = edge(id, layer).split(',');
     assert.ok(at.length >= 2 && at.every((v) => Math.abs(Number(v) - Number(y)) < 0.02), `${id}, ${layer}: ${at}`);
   }
-  // el asfalto cruza cada lado entre y = 4 e y = 14, y entra derecho
-  for (const m of ['recta', 'curvas', 'abra', 'lago', 'costa', 'seco', 'canon', 'nubes']) {
-    const l = fromTemplate(find(`col-ruta-${m}`)!, 'square').layers.find((x) => x.name === 'Asfalto') as ShapeLayer;
-    const near = [...l.drawing!.d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((x) => [Number(x[1]), Number(x[2])]).filter(([x]) => Math.abs(Math.abs(x) - 25) < 0.4);
-    assert.ok(near.length >= 4 && near.every(([, y]) => Math.min(Math.abs(y - 4), Math.abs(y - 14)) < 0.12), `${m}: ${near}`);
+});
+
+const RUTAS = get('col-rutas').serie.molds.map((m) => m.template);
+test('la carretera cruza el borde en el mismo sitio en todos los imanes y en cada recorrido, y no toca los demás lados', () => {
+  for (const id of RUTAS) {
+    const vias = viasOf(find(id));
+    assert.ok(vias.includes('izq-der') && vias.includes('arr-aba'), `${id}: al menos derecho, en los dos sentidos`);
+    for (const via of vias) {
+      const d = openPiece(find(id)!, { via }), { ancho } = VIA, road = d.layers.find((x) => x.name === 'Asfalto') as ShapeLayer;
+      const pts = [...road.drawing!.d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+      // lo que hay justo en cada borde, medido a lo largo de él
+      const on: Record<Lado, number[]> = { izq: [], der: [], arr: [], aba: [] };
+      for (const [x, y] of pts) {
+        if (Math.abs(x + 25) < 0.4) on.izq.push(y); if (Math.abs(x - 25) < 0.4) on.der.push(y);
+        if (Math.abs(y + 25) < 0.4) on.arr.push(x); if (Math.abs(y - 25) < 0.4) on.aba.push(x);
+      }
+      for (const lado of ['izq', 'der', 'arr', 'aba'] as const) {
+        const here = (VIAS[via].lados as readonly Lado[]).includes(lado), c = lado === 'izq' || lado === 'der' ? VIA.y : VIA.x;
+        if (!here) { assert.deepEqual(on[lado], [], `${id}, ${via}: toca ${lado}`); continue; }
+        assert.ok(on[lado].length >= 2 && on[lado].every((v) => Math.abs(Math.abs(v - c) - ancho / 2) < 0.12), `${id}, ${via}, ${lado}: ${on[lado]}`);
+      }
+      for (const l of d.layers) if (l.type === 'shape' && l.drawing) assert.ok(l.drawing.d.length < 8000, `${id}, ${via}: ${l.name}`);
+      assert.equal(new Set(d.layers.map((l) => l.name)).size, d.layers.length, `${id}, ${via}: capas con el mismo nombre`);
+      assert.deepEqual(review(d, fitted, () => 1), [], `${id}, ${via}`);
+    }
   }
+});
+
+test('el recorrido se arma en su sitio: sigue, dobla y, si no calza o choca, empieza otra fila', () => {
+  const at = (...v: Via[]) => recorrido(v).map((p) => [p.x, p.y, p.sigue]);
+  assert.deepEqual(at('izq-der', 'izq-aba', 'izq-arr', 'izq-der'), [[0, 0, false], [1, 0, true], [1, 1, true], [0, 1, true]]);
+  assert.deepEqual(at('izq-arr', 'arr-aba'), [[0, 0, false], [0, -1, true]]);
+  assert.deepEqual(plano(['izq-arr', 'arr-aba']).casillas.map((p) => p.y), [1, 0]);
+  assert.deepEqual(at('izq-der', 'arr-aba').at(-1), [0, 1, false]);
+  // una vuelta cerrada no pisa la primera
+  const vuelta = at('izq-der', 'izq-aba', 'izq-arr', 'aba-der', 'izq-der');
+  assert.equal(new Set(vuelta.map(([x, y]) => `${x},${y}`)).size, vuelta.length);
+  assert.deepEqual([siguiente([]), siguiente(['izq-aba']), siguiente(['izq-aba', 'arr-der'])], ['izq-der', 'arr-aba', 'izq-der']);
+  // la muestra de la colección calza entera
+  const list = openProject(get('col-rutas'), find);
+  assert.ok(recorrido(viasDe(list)).every((p, i) => !i || p.sigue));
+});
+
+test('un tramo nuevo sale por donde se pide, y uno hecho se gira sin perder lo suyo', () => {
+  const p = get('col-rutas'), list = start(p);
+  const baja = nextPiece(list, p, find, 'col-ruta-abra', { Tramo: 'Abra Málaga' }, 'izq-aba');
+  list.push(baja);
+  assert.equal(baja.project!.via, 'izq-aba');
+  const derecho = nextPiece(list, p, find, 'col-ruta-arco', { Tramo: 'Pisac' }, 'izq-aba');
+  assert.equal(derecho.project!.via, undefined, 'un puente no dobla');
+  const d = nextPiece([...list, derecho], p, find, 'col-ruta-oasis', { Tramo: 'Ica', Distancia: '300 km', Fecha: 'ene 2027' });
+  const was = { id: d.id, number: text(d, 'Número'), tone: d.project!.tone };
+  (d.layers.find((l) => l.name === 'Tramo') as TextLayer).font = 'Bebas Neue';
+  (d.layers.find((l) => l.name === 'Distancia') as TextLayer).color = '#00aa55';
+  d.layers = d.layers.filter((l) => l.name !== 'Tubular');
+  d.layers.push({ ...structuredClone(d.layers.find((l) => l.name === 'Fecha')!), id: 'mia', name: 'Mi frase' });
+  turnPiece(d, p, find, 'arr-der');
+  assert.deepEqual([d.project!.via, text(d, 'Tramo'), text(d, 'Distancia'), text(d, 'Fecha'), text(d, 'Número'), d.project!.tone, d.id], ['arr-der', 'Ica', '300 km', 'ene 2027', was.number, was.tone, was.id]);
+  assert.equal((d.layers.find((l) => l.name === 'Tramo') as TextLayer).font, 'Bebas Neue');
+  assert.equal((d.layers.find((l) => l.name === 'Distancia') as TextLayer).color, '#00aa55');
+  assert.ok(!d.layers.some((l) => l.name === 'Tubular') && d.layers.at(-1)!.name === 'Mi frase');
+  const road = d.layers.find((l) => l.name === 'Asfalto') as ShapeLayer;
+  assert.equal(road.fill, p.serie.tones[was.tone!][3]);
+  // y de vuelta
+  turnPiece(d, p, find, 'izq-der');
+  assert.equal(d.project!.via, undefined);
+  assert.equal(new Set(d.layers.map((l) => l.id)).size, d.layers.length);
+  // una pieza de una versión anterior del dibujo: se cambia el paisaje entero y quedan los textos
+  const vieja = structuredClone(derecho);
+  vieja.layers = [{ ...structuredClone(vieja.layers.find((l) => l.name === 'Asfalto')!), id: 'v', name: 'Letrero' }, ...vieja.layers.filter((l) => l.type === 'text')];
+  turnPiece(vieja, p, find, 'arr-aba');
+  assert.ok(text(vieja, 'Tramo') === 'Pisac' && !vieja.layers.some((l) => l.name === 'Letrero') && vieja.layers.some((l) => l.name === 'Río'));
 });
 
 test('ritmo: sale de la distancia y el tiempo, y no se inventa si falta uno', () => {

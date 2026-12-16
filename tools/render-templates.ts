@@ -144,6 +144,8 @@ if (args.includes('--assets')) {
     // un producto sale en su medida de referencia (con --sizes, en todas); un botón, en las formas de --shape
     const where = 'product' in t ? (args.includes('--sizes') ? fitsOf(t) : [surfaces.areaIn(t.product, undefined, t.zone)]) : shapes.filter((x: string) => fitsOf(t).includes(x));
     for (const s of where) items.push({ label: `${t.id} · ${t.name}${where.length > 1 ? ` (${mark(s)})` : ''}`, design: fromTemplate(t, s) });
+    // --vias: un imán de ruta, en todos sus recorridos
+    if (args.includes('--vias') && 'vias' in t) for (const [via, make] of Object.entries(t.vias ?? {})) items.push({ label: `${t.id} · ${via}`, design: fromTemplate({ ...t, make } as any, 'square') });
   }
 }
 

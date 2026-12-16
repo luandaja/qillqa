@@ -8,6 +8,7 @@ import { linkPieces } from './maestro';
 import { isTitle, putName } from './rotulo';
 import { isPair, isSerie, linkSerie, placeOf, toneOf, type Serie } from './serie';
 import type { Occasion } from './ocasiones';
+import { RECTA, type Via } from './vias';
 
 export interface Piece {
   /** Id de la plantilla. */
@@ -22,6 +23,8 @@ export interface Piece {
   texts?: Record<string, string>;
   /** En una colección, el tono que le toca (`Serie.tones`). */
   tone?: number;
+  /** En una ruta, por dónde va la carretera, si no es de lado a lado. */
+  via?: Via;
   /** Colores que cambian (hex → hex), para que las piezas combinen. */
   colors?: Record<string, string>;
   qty?: number;
@@ -56,7 +59,7 @@ export function openProject(p: Project, find: (id: string) => AnyTemplate | unde
   const pieces = p.pieces.flatMap((piece, i) => {
     const t = find(piece.template);
     if (!t) return [];
-    const d: Design = { ...openPiece(t, piece), project: { id, name: p.name, at: i, from: p.id } };
+    const d: Design = { ...openPiece(t, piece), project: { id, name: p.name, at: i, from: p.id, ...(piece.via && piece.via !== RECTA ? { via: piece.via } : {}) } };
     if (!tones) return [d];
     const from = toneOf(d, tones), tone = piece.tone ?? from;
     // el dibujo de un lugar trae sus propios colores
@@ -70,8 +73,11 @@ export function openProject(p: Project, find: (id: string) => AnyTemplate | unde
   return isSerie(p) ? linkSerie(pieces, p.serie) : linkPieces(pieces, p.kind, p.loose);
 }
 
-export function openPiece(t: AnyTemplate, { on, base, texts = {}, colors = {}, label, qty = 1 }: Omit<Piece, 'template'>): Design {
-  const d = fromTemplate(t, on ?? homeOf(t));
+/** La misma plantilla con la carretera por otro lado. */
+const along = (t: AnyTemplate, via?: Via): AnyTemplate => { const make = via && 'vias' in t ? t.vias?.[via] : undefined; return make ? { ...t, make } as AnyTemplate : t; };
+
+export function openPiece(t: AnyTemplate, { on, base, texts = {}, colors = {}, label, qty = 1, via }: Omit<Piece, 'template'>): Design {
+  const d = fromTemplate(along(t, via), on ?? homeOf(t));
   for (const l of d.layers) if (l.type === 'text' && texts[l.name] !== undefined) l.text = texts[l.name];
   if (base) d.base = base;
   mapColors(d, (c) => colors[c] ?? c);

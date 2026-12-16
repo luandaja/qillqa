@@ -4,7 +4,8 @@ import type { Design } from '../../lib/botones/model';
 import { hasScene, type Crop } from '../../lib/mockups/producto';
 import { surfaceClass } from '../../lib/productos/superficies';
 import { byDate, dayLabel, leftLabel, longLabel, nextOf } from '../../lib/proyectos/fechas';
-import { homeOf, openPiece, openProject, projectById, templateById } from '../../lib/proyectos';
+import { homeOf, openPiece, openProject, projectById, templateById, viasDe } from '../../lib/proyectos';
+import { plano } from '../../lib/proyectos/vias';
 import { plain } from '../../lib/texto';
 import { ensureFonts, ensurePhotos, rasterAssets } from '../botones/state';
 import { faceThumb, productThumb } from '../botones/thumbs';
@@ -41,14 +42,28 @@ async function picture(d: Design, px: number, crop?: Crop): Promise<HTMLCanvasEl
   c.className = worn ? `puesto ${d.shape.split(':')[0]}` : surfaceClass(d.shape);
   return c;
 }
-/** Las primeras cuatro; las de un cuadro, todas, que así se ve armado. */
-const piecesOf = (id: string) => { const p = projectById(id)!, all = openProject(p, templateById); return p.cuadro ? all : all.slice(0, 4); };
+/** Las primeras cuatro; las de un cuadro, todas, que así se ve armado, y de una ruta, ocho: la ida y la vuelta. */
+const piecesOf = (id: string) => { const p = projectById(id)!, all = openProject(p, templateById); return p.cuadro ? all : all.slice(0, isBent(all) ? 8 : 4); };
+const isBent = (list: Design[]) => list.some((d) => d.project?.via);
+/** Una ruta que dobla se arma en su sitio, no en fila. */
+function lay(box: HTMLElement, list: Design[], cells: HTMLElement[]) {
+  const bent = isBent(list);
+  box.toggleAttribute('data-ruta', bent);
+  if (!bent) return;
+  const { casillas, columnas } = plano(viasDe(list));
+  box.style.setProperty('--n', String(columnas));
+  cells.forEach((c, i) => { c.style.gridArea = `${casillas[i].y + 1} / ${casillas[i].x + 1}`; });
+}
 const single = (id: string) => { const t = templateById(id)!; return openPiece(t, { on: homeOf(t) }); };
 
 async function paint(el: HTMLElement) {
   const { project, template, kind } = el.dataset;
   // en un grupo todos llevan lo mismo: se muestra de cerca lo que cambia. En un set, qué productos trae
-  if (project) el.replaceChildren(...(await Promise.all(piecesOf(project).map((d) => picture(d, 220, kind === 'familia' ? 'tight' : undefined)))));
+  if (project) {
+    const list = piecesOf(project), cells = await Promise.all(list.map((d) => picture(d, 220, kind === 'familia' ? 'tight' : undefined)));
+    lay(el, list, cells);
+    el.replaceChildren(...cells);
+  }
   else if (template) el.replaceChildren(await picture(single(template), 260));
 }
 const seen = new IntersectionObserver((hits) => {
@@ -103,7 +118,7 @@ function setStage(shelf: HTMLElement, shown: HTMLElement[]): HTMLElement[] {
   void Promise.all(cast.flatMap((li) => {
     const art = $('[data-project], [data-template]', li), href = $('a', li).getAttribute('href')!, name = $('b', li).textContent!;
     const designs = art.dataset.project ? piecesOf(art.dataset.project) : [single(art.dataset.template!)];
-    return designs.map(async (d) => ({ c: await picture(d, 420), href, name }));
+    return designs.map(async (d) => ({ d, c: await picture(d, 420), href, name }));
   })).then((all) => {
     if (turn !== painting) return; // ya se eligió otra ocasión
     pieces.dataset.n = String(all.length);
@@ -117,6 +132,7 @@ function setStage(shelf: HTMLElement, shown: HTMLElement[]): HTMLElement[] {
       a.append(c);
       return a;
     }));
+    lay(pieces, star ? all.map((x) => x.d) : [], [...pieces.children] as HTMLElement[]);
   });
   return star ? [star] : [];
 }
