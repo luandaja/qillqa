@@ -35,4 +35,6 @@ export default [
     [['yarinacocha', 'Laguna de Yarinacocha'], ['patarashca', 'Patarashca'], ['yarina', 'Yarina'], ['bufeo', 'Bufeo colorado']]),
   lugar('maldonado', 'Puerto Maldonado', 'Trenzado en fibra de tamshi, en homenaje a la cestería del pueblo ese eja.',
     [['puente', 'Puente Continental'], ['castana', 'Castaña'], ['aguaje', 'Aguaje'], ['guacamayo', 'Guacamayo']]),
+  lugar('piura', 'Piura', 'Como la cerámica de Chulucanas: lo claro se tapa con arcilla y el resto se ahúma con hojas de mango.',
+    [['catedral', 'Catedral de Piura'], ['chicha', 'Chicha de jora'], ['algarrobo', 'Algarrobo y soña'], ['ballena', 'Ballena jorobada']]),
 ] satisfies Project[];
