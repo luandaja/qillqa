@@ -47,4 +47,6 @@ export default [
     [['torre-torre', 'Torre Torre'], ['huancaina', 'Papa a la huancaína'], ['tarwi', 'Tarwi en flor'], ['chiguanco', 'Zorzal chiguanco']]),
   lugar('huanuco', 'Huánuco', 'Con las líneas incisas y los rellenos rojos y amarillos de la cerámica de Kotosh.',
     [['manos', 'Manos Cruzadas'], ['locro', 'Locro de gallina'], ['quina', 'Flor de la quina'], ['guacharo', 'Guácharo']]),
+  lugar('huanca', 'Señor de Huanca', 'Con brocado, flores de tela y filete dorado, como la pintura devocional cusqueña.',
+    [['santuario', 'Santuario'], ['chicharron', 'Chicharrón con mote'], ['waranway', 'Cruz de huaranhuay'], ['jakakllo', "Jak'akllo"]]),
 ] satisfies Project[];
