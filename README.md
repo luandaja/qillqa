@@ -2,7 +2,7 @@
 
 *qillqa*, en quechua: escritura, dibujo, diseño.
 
-Para no perder mis diseños de corte (Cricut Maker 5). **https://luandaja.github.io/qillqa/**
+Para no perder mis diseños de corte (Cricut Maker 5). **https://qillqa.luandaja.dev/**
 
 En cada diseño:
 
@@ -16,7 +16,7 @@ En cada diseño:
 
 ## Botones
 
-**https://luandaja.github.io/qillqa/botones/** · diseñador para la botonera: circulares de 58, 37 y 25 mm (corte 69, 49 y 35), cuadrados de 50 (corte 60) y corazón de 57 × 52 (corte a 6,5 mm parejos alrededor de la cara, unos 70 × 65; el molde no publica la medida, así que se ajusta en Imprimir tras una prueba). La forma y la medida se eligen arriba, en un menú con las cinco dibujadas a escala; al cambiar, el diseño se ajusta a la medida nueva (con «Deshacer»). El corazón no lleva marco.
+**https://qillqa.luandaja.dev/botones/** · diseñador para la botonera: circulares de 58, 37 y 25 mm (corte 69, 49 y 35), cuadrados de 50 (corte 60) y corazón de 57 × 52 (corte a 6,5 mm parejos alrededor de la cara, unos 70 × 65; el molde no publica la medida, así que se ajusta en Imprimir tras una prueba). La forma y la medida se eligen arriba, en un menú con las cinco dibujadas a escala; al cambiar, el diseño se ajusta a la medida nueva (con «Deshacer»). El corazón no lleva marco.
 
 Editor tipo Canva/Affinity: paneles a la izquierda, lienzo con zoom en el centro, inspector a la derecha.
 
@@ -55,7 +55,7 @@ El mismo editor de los botones (capas, textos, fuentes, formas, paletas, grupos,
 
 ## Proyectos
 
-**https://luandaja.github.io/qillqa/proyectos/** · 487 plantillas (304 de botón y 183 de productos; más de 80 con hueco para foto) y 96 **sets, parejas, grupos y colecciones**: piezas que van juntas. Se ve **una ocasión a la vez**, elegida en la agenda, que empieza por la fecha que viene primero (`src/lib/proyectos/fechas.ts`, calendario del Cusco: compadres y comadres, Cruz Velacuy, Corpus…). Arriba va su proyecto principal sobre el tapete; el buscador mira en todas, también en lo escrito dentro de cada diseño, y «Sigue con» retoma lo último guardado. Abrir uno trae todas sus piezas al editor, con sus capas (se guardan con el primer cambio), y una tira arriba del lienzo para pasar de una a otra. Volver a abrirlo retoma las tuyas («Crear otro» hace una copia nueva).
+**https://qillqa.luandaja.dev/proyectos/** · 487 plantillas (304 de botón y 183 de productos; más de 80 con hueco para foto) y 96 **sets, parejas, grupos y colecciones**: piezas que van juntas. Se ve **una ocasión a la vez**, elegida en la agenda, que empieza por la fecha que viene primero (`src/lib/proyectos/fechas.ts`, calendario del Cusco: compadres y comadres, Cruz Velacuy, Corpus…). Arriba va su proyecto principal sobre el tapete; el buscador mira en todas, también en lo escrito dentro de cada diseño, y «Sigue con» retoma lo último guardado. Abrir uno trae todas sus piezas al editor, con sus capas (se guardan con el primer cambio), y una tira arriba del lienzo para pasar de una a otra. Volver a abrirlo retoma las tuyas («Crear otro» hace una copia nueva).
 
 **Máster y piezas.** En un proyecto, las capas que las piezas tienen en común son el máster: cambiar una la cambia en todas, a la escala de cada talla. El nombre, el número o la foto de cada uno son solo de su pieza. «Capas» las muestra en dos listas y, con una capa elegida, «En todas / Solo esta» la pasa de un lado al otro; «Misma letra y color en todas» iguala el estilo sin tocar los nombres. Lo que en una pieza ya era distinto (otro color) se respeta. En los grupos, «Personas» suma una pieza por cada nombre que escribas. Deshacer alcanza a todas las piezas. Código en `src/lib/proyectos/maestro.ts`.
 
@@ -65,7 +65,7 @@ Código: catálogo de productos, medidas y colores en `src/lib/productos/catalog
 
 ## Calibrar
 
-**https://luandaja.github.io/qillqa/calibrar/** · para que lo impreso caiga donde corta la Cricut. Se imprime una hoja de prueba con cinco aros, la Cricut corta un hueco en el centro de cada uno y una **foto** de la hoja (no sale del equipo) mide cuánto se aparta: desfase, escala y giro. También se puede medir con regla. Al guardar, corrige todo lo que se descargue después en ese navegador («Copiar enlace» la pasa a otro):
+**https://qillqa.luandaja.dev/calibrar/** · para que lo impreso caiga donde corta la Cricut. Se imprime una hoja de prueba con cinco aros, la Cricut corta un hueco en el centro de cada uno y una **foto** de la hoja (no sale del equipo) mide cuánto se aparta: desfase, escala y giro. También se puede medir con regla. Al guardar, corrige todo lo que se descargue después en ese navegador («Copiar enlace» la pasa a otro):
 
 - **PDF A4**: se mueve, estira y gira lo impreso. El SVG no lleva el desfase: Design Space no respeta la posición del archivo.
 - **PNG para Cricut**: el contorno se queda y el dibujo se corre dentro. Tiene su propia hoja de prueba, porque ahí imprime Design Space.
@@ -109,4 +109,8 @@ pnpm check    # chequeo de tipos (astro check)
 pnpm test     # happy paths: compartir, plantillas y medidas, hoja A4, paletas, recolor, marcos
 ```
 
-Los tests (`tests/*.test.ts`, `node:test` + tsx, sin navegador) corren en CI antes del build. Cada push a `main` publica el sitio en GitHub Pages (`.github/workflows/deploy.yml`).
+Los tests (`tests/*.test.ts`, `node:test` + tsx, sin navegador) corren en CI antes del build. Cada push a `main` publica el sitio en **Cloudflare Pages** (https://qillqa.luandaja.dev/, desde la raíz) y, mientras dure la mudanza, también en GitHub Pages (`.github/workflows/deploy.yml`, en `/qillqa/`).
+
+Cloudflare arma con `pnpm check && pnpm test && pnpm build`, publica `dist` y necesita la variable `PNPM_VERSION=12.16.1`; Node sale de `.node-version`. La dirección la decide `CF_PAGES` en `astro.config.mjs`. Para probar esa versión en local: `CF_PAGES=1 pnpm build`.
+
+Los diseños guardados viven en el navegador y son de cada dirección: los de luandaja.github.io no aparecen solos en el dominio nuevo.
