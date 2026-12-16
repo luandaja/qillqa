@@ -26,6 +26,8 @@ const TABS: (readonly [id: string, label: string, svg: string, hidden?: boolean]
   ['capas', 'Capas', i('<path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8Z"/><path d="m3.5 12 8.5 4.5 8.5-4.5M3.5 16l8.5 4.5 8.5-4.5"/>')],
 ];
 const MIS_DISENOS = i('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.5"/><circle cx="10.5" cy="11" r=".6"/><circle cx="13.5" cy="11" r=".6"/><circle cx="10.5" cy="13.5" r=".6"/><circle cx="13.5" cy="13.5" r=".6"/>');
+/** Mesas: claras, oscuras y con color, para que cualquier capa se distinga sobre alguna. */
+const MESAS = [['#25594b', 'Verde'], ['#f4f4f1', 'Blanco'], ['#8d9490', 'Gris'], ['#1b1d1c', 'Negro'], ['#a9cbe0', 'Celeste'], ['#f0cf5a', 'Amarillo']] as const;
 const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg>`;
 ---
 
@@ -250,7 +252,17 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
       </div>
       <button type="button" class="mini-producto" data-mini aria-label="Ver en el producto" title="Ver en grande" hidden></button>
       <div class="puesto-grande" role="img" aria-label="El diseño en el producto" data-worn hidden></div>
-      <p class="leyenda mono"><span data-legend="fold"><span class="raya doblez"></span><span data-legend-fold>se dobla</span></span> <span data-legend="safe" hidden><span class="raya segura"></span>zona segura</span></p>
+      <div class="pie-lienzo">
+        <button type="button" class="mesa-boton" data-mat aria-haspopup="dialog" aria-expanded="false" aria-label="Mesa: cambiar su color" title="Color de la mesa: solo se ve aquí, no se imprime"><span class="mesa-color" aria-hidden="true"></span>Mesa</button>
+        <p class="leyenda mono"><span data-legend="fold"><span class="raya doblez"></span><span data-legend-fold>se dobla</span></span> <span data-legend="safe" hidden><span class="raya segura"></span>zona segura</span></p>
+      </div>
+      <div class="mesa-pop" role="dialog" aria-label="Color de la mesa" data-mat-pop hidden>
+        <p><b>Color de la mesa</b> Solo se ve aquí, no se imprime.</p>
+        <div class="muestras-fila">
+          {MESAS.map(([c, name]) => <button type="button" class="muestra" style={`--c:${c}`} data-mat-color={c} aria-label={name} aria-pressed="false" title={name}></button>)}
+          <label class="muestra mas" title="Otro color"><input type="color" data-mat-other aria-label="Otro color para la mesa" /><Fragment set:html={ic('<path d="M10 5v10M5 10h10"/>')} /></label>
+        </div>
+      </div>
       <button type="button" class="recentrar" data-recenter title="Centrar (0)" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.2"/><path d="M10 1.5v3.5M10 15v3.5M1.5 10H5M15 10h3.5"/></svg>Centrar</button>
       <p class="visually-hidden" aria-live="polite" data-say></p>
     </main>
@@ -749,9 +761,21 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .recentrar:hover { background: #fff; }
   .recentrar:focus-visible { outline: 2px solid var(--cantuta-soft); outline-offset: 2px; }
   .recentrar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-  .leyenda { position: absolute; left: 14px; bottom: 10px; margin: 0; font-size: 0.75rem; color: rgb(232 237 230 / 0.8); display: flex; align-items: center; gap: 6px; pointer-events: none; }
+  .pie-lienzo { position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 12px; pointer-events: none; }
+  .mesa-boton {
+    all: unset; pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px 6px 7px; border-radius: 999px;
+    background: var(--paper); color: var(--ink); font-size: 0.82rem; font-weight: 650; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  }
+  .mesa-boton:hover { background: #fff; }
+  .mesa-boton:focus-visible { outline: 2px solid var(--cantuta); outline-offset: 2px; }
+  .mesa-color { width: 18px; height: 18px; border-radius: 50%; background: var(--mat); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25); }
+  .mesa-pop p { margin: 2px 4px 10px; font-size: 0.82rem; line-height: 1.4; color: var(--muted); }
+  .mesa-pop b { display: block; font-size: 0.9rem; color: var(--ink); }
+  .mesa-pop .muestras-fila { padding: 4px; gap: 8px; }
+  .mesa-pop .muestra.mas.puesta { background: var(--c); color: transparent; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18), 0 0 0 2px var(--paper), 0 0 0 3.5px var(--ink); }
+  .leyenda { margin: 0; font-size: 0.75rem; color: var(--mat-ink); display: flex; align-items: center; gap: 6px; pointer-events: none; }
   .raya { display: inline-block; width: 1.3rem; border-top: 2px dashed; }
-  .raya.doblez { border-color: #e8ede6; }
+  .raya.doblez { border-color: currentColor; }
   .raya.segura { border-color: #f6a5be; border-top-style: dotted; margin-left: 6px; }
   .leyenda > span:not([hidden]) { display: inline-flex; align-items: center; gap: 6px; }
 
@@ -1008,6 +1032,13 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
     }
     /* el lienzo queda a la vista mientras se baja a los controles */
     .escenario { position: sticky; top: 0; z-index: 3; }
+    /* al costado de la pieza, sin taparla: solo el color, con la leyenda encima */
+    .pie-lienzo { flex-direction: column-reverse; align-items: flex-start; gap: 4px; }
+    .mesa-boton { width: 40px; height: 40px; padding: 0; box-sizing: border-box; justify-content: center; font-size: 0; gap: 0; }
+    .mesa-color { width: 22px; height: 22px; }
+    .leyenda { flex-direction: column; align-items: flex-start; line-height: 1.15; }
+    .leyenda > span:not([hidden]) { flex-direction: column; align-items: flex-start; gap: 3px; max-width: 58px; letter-spacing: -0.04em; }
+    .raya.segura { margin-left: 0; }
     .arriba { flex-wrap: wrap; padding: var(--s2) var(--s3); gap: var(--s2); }
     .medida, .arriba > .separa { display: none; }
     /* en el teléfono se acerca con los dedos; los textos largos de la barra pasan a ícono */

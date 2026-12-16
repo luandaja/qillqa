@@ -18,6 +18,7 @@ import { arrival, forgetArrival, wantsNext } from './arrive';
 import { openNext } from './pieces';
 import { isSticker } from '../../lib/botones/pieza';
 import { isButton } from '../../lib/productos/superficies';
+import './mesa';
 import { backfillThumbs } from './thumbs';
 import { openReceive, receiveFromHash, shareCurrent } from './share-ui';
 

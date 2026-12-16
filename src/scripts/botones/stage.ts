@@ -1,7 +1,7 @@
 // Lienzo: zoom, paneo, seleccionar, mover con imán, escalar y girar con manijas.
 import { print } from '../../lib/botones/config';
 import { extent } from '../../lib/productos/superficies';
-import { paintGuides, type Layer } from '../../lib/botones/model';
+import { paint, paintGuides, type Layer } from '../../lib/botones/model';
 import { isSticker, paintPiece, tracePiece } from '../../lib/botones/pieza';
 import { S, commit, emit, layer, on, picked, pickedIds, say, select, selectMany, shape, sources } from './state';
 import { boundsOf, groupIds, moveLayer, rotateLayer, scaleLayer } from '../../lib/botones/group';
@@ -186,12 +186,21 @@ function draw() {
   ctx.fill();
   ctx.restore();
 
+  // lo elegido se ve tenue donde se sale de la pieza: ahí se corta, y sin esto no se sabría qué se está moviendo
+  const loose = isSticker(S.d.shape), out = loose ? [] : picked().filter((l) => !l.hidden);
+  if (out.length) {
+    ctx.save();
+    ctx.translate(view.ox, view.oy);
+    paint(ctx, { ...S.d, frame: undefined, bg: { ...S.d.bg, kind: 'none', grain: 0 }, layers: out.map((l) => ({ ...l, opacity: Math.max(0.45, (l.opacity ?? 1) * 0.6) })) }, z, sources);
+    ctx.restore();
+  }
+
+  // la pieza, recortada por su borde
   ctx.save();
   piece();
   ctx.clip();
   ctx.translate(view.ox, view.oy);
   paintPiece(ctx, S.d, z, sources, detail);
-  const loose = isSticker(S.d.shape);
   if (!loose && (S.guides.fold || S.guides.safe)) paintGuides(ctx, S.d, z, S.guides);
   ctx.restore();
   // por dónde pasa la cuchilla: justo el borde, así que va encima y sin recortar
@@ -208,7 +217,12 @@ function draw() {
 
   // contorno de la capa bajo el puntero
   const hl = hover && hover !== S.sel && !S.many.includes(hover) ? S.d.layers.find((l) => l.id === hover) : undefined;
-  if (hl) for (const id of pickFor(hl)) outline(S.d.layers.find((l) => l.id === id)!, 'rgb(246 219 227 / 0.9)', [4, 3]);
+  if (hl) for (const id of pickFor(hl)) {
+    const l = S.d.layers.find((x) => x.id === id)!;
+    // oscuro debajo del claro: se ve sobre cualquier mesa
+    outline(l, 'rgb(24 33 29 / 0.5)', []);
+    outline(l, 'rgb(246 219 227 / 0.95)', [4, 3]);
+  }
 
   const many = multi();
   if (many) {
