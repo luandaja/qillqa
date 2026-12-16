@@ -17,7 +17,7 @@ export default [
     about: 'Una llave abre y la otra cierra: por separado no compilan.',
     pieces: [
       { template: 'pro-polo-llave', label: 'Abre' },
-      { template: 'pro-polo-llave', label: 'Cierra', on: 'polo:l:frente', texts: { Llave: '}', Nombre: '// rodrigo' } },
+      { template: 'pro-polo-llave', label: 'Cierra', on: 'polo:l:frente', texts: { Llave: '}', Nombre: '// kenneth' } },
     ],
   },
   {

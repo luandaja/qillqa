@@ -13,9 +13,9 @@ export default {
         shape('rect', 9.6, { name: 'Cruz de lado', h: 1.3, fill: vino, y: round ? -2.6 : -5.6 }),
         ...(round
           ? [arc(s, 'MI PRIMERA COMUNIÓN', 'top', { name: 'Frase', font: 'Space Grotesk Variable', weight: 700, size: 4.4, spacing: 0.5, color: pan, inset: 6.6 }),
-            arc(s, 'Santiago, 2027', 'bottom', { name: 'Nombre', font: 'DM Serif Display', size: 6, color: pan, inset: 6.6 })]
+            arc(s, 'Amaru, 2027', 'bottom', { name: 'Nombre', font: 'DM Serif Display', size: 6, color: pan, inset: 6.6 })]
           : [text('MI PRIMERA COMUNIÓN', { name: 'Frase', font: 'Space Grotesk Variable', weight: 700, size: 3.1, spacing: 0.2, color: pan, y: -20.8, maxW: 43 }),
-            text('Santiago, 2027', { name: 'Nombre', font: 'DM Serif Display', size: 6, color: pan, y: 17.4, maxW: 42 })]),
+            text('Amaru, 2027', { name: 'Nombre', font: 'DM Serif Display', size: 6, color: pan, y: 17.4, maxW: 42 })]),
       ],
     };
   },

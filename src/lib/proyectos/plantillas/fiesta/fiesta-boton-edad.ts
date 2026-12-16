@@ -14,7 +14,7 @@ export default {
         text('¡HOY CUMPLO!', { name: 'Frase', font: 'Fredoka Variable', size: 5.51, weight: 700, color: '#ffffff', spacing: 0.35, ...(round ? { y: -23.38, curve: 85.54, maxW: 49.9 } : { y: -19.08, maxW: 46.4, x: 0.17 }) }),
         text('7', { name: 'Edad', font: 'Titan One', size: 29, color: '#ffd23f', y: -3.11, maxW: 31.5, outline: 0.73, outlineColor: '#12224d', shadowX: 1.31, shadowY: 1.31, shadowBlur: 0, shadowColor: '#12224d' }),
         drawing(DESTELLOS_2, [43.17, 14.21], { name: 'Destellos', x: -0.44, y: -3.33, fill: '#ffffff' }),
-        text('Mateo', { name: 'Nombre', font: 'Pacifico', size: 7.54, color: '#ffffff', y: 18.48, maxW: 29 }),
+        text('Piero', { name: 'Nombre', font: 'Pacifico', size: 7.54, color: '#ffffff', y: 18.48, maxW: 29 }),
       ],
     });
   },

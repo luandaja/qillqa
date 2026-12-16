@@ -7,7 +7,7 @@ export default {
   make: () => ({
     layers: [
       text('Micaela,\nMaría Elena,\nClorinda', { name: 'Ellas', font: 'DM Serif Display', size: 41, color: '#f8f8f6', y: -46, maxW: 236 }),
-      text('y Rosa.', { name: 'Yo', font: 'DM Serif Display', size: 41, color: '#ef8fb1', y: 46, maxW: 236 }),
+      text('y Marcela.', { name: 'Yo', font: 'DM Serif Display', size: 41, color: '#ef8fb1', y: 46, maxW: 236 }),
     ],
   }),
 } satisfies AreaTemplate;

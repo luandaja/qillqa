@@ -6,7 +6,7 @@ export default {
   product: 'polo', zone: 'frente', base: '#d9c7a3',
   make: () => ({
     layers: [
-      text('Rosa', { name: 'Nombre', font: 'Instrument Serif', size: 92, color: '#c3242f', y: -62, maxW: 236 }),
+      text('Ana', { name: 'Nombre', font: 'Instrument Serif', size: 92, color: '#c3242f', y: -62, maxW: 236 }),
       text('1948', { name: 'Año', font: 'Space Grotesk Variable', weight: 700, size: 20, color: '#161616', y: -4, maxW: 120 }),
       text('de una larga línea\nde mujeres tercas', { name: 'Frase', font: 'Space Grotesk Variable', weight: 700, size: 20, color: '#161616', y: 44, maxW: 236 }),
     ],

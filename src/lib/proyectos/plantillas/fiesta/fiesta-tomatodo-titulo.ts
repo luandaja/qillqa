@@ -9,7 +9,7 @@ export default {
   make: () => ({
     layers: [
       drawing(BIRRETE_2, [27.16, 16.1], { name: 'Birrete', x: -49.95, y: -1.56, fill: '#cfa449' }),
-      text('Arq. Andrea', { name: 'Nombre', font: 'Pacifico', size: 17.18, color: '#1f2b4d', x: 17.41, y: 0.64, maxW: 92.6 }),
+      text('Arq. Ximena', { name: 'Nombre', font: 'Pacifico', size: 17.18, color: '#1f2b4d', x: 17.41, y: 0.64, maxW: 92.6 }),
     ],
   }),
 } satisfies AreaTemplate;

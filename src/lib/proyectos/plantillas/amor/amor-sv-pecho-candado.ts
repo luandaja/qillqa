@@ -9,7 +9,7 @@ export default {
   make: () => ({
     layers: [
       drawing(CANDADO, [52.53, 64.32], { name: 'Candado', y: -11.45, fill: '#c3242f', holes: true }),
-      text('ANA', { name: 'Nombre', font: 'Bebas Neue', size: 21.04, color: '#161616', x: 0.85, y: 35.44, spacing: 1.69, maxW: 80.65 }),
+      text('ANDREA', { name: 'Nombre', font: 'Bebas Neue', size: 21.04, color: '#161616', x: 0.85, y: 35.44, spacing: 1.69, maxW: 80.65 }),
     ],
   }),
 } satisfies AreaTemplate;

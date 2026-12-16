@@ -10,7 +10,7 @@ export default {
   make: () => ({
     layers: [
       drawing(...ESCARAPELA_ESCARAPELA, { name: 'Escarapela', y: -20.85, fill: '#c3242f' }),
-      text('Valentina', { name: 'Nombre', font: 'Fraunces Variable', size: 14.41, weight: 900, color: '#161616', y: 18.81, maxW: 74.5 }),
+      text('Ximena', { name: 'Nombre', font: 'Fraunces Variable', size: 14.41, weight: 900, color: '#161616', y: 18.81, maxW: 74.5 }),
       drawing(ESTRELLAS, [33.04, 7.56], { name: 'Estrellas', y: 32.31, fill: '#c3242f' }),
       text('PERÚ', { name: 'Palabra', font: 'Archivo Black', size: 11.4, color: '#c3242f', x: 1.9, y: 47.1, spacing: 3.8, maxW: 50.2 }),
     ],

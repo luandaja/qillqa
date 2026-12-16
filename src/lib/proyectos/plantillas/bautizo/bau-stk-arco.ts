@@ -17,7 +17,7 @@ export default {
       drawing(arco(36.4, 53.4), [36.4, 53.4], { name: 'Filete', filled: false, stroke: 0.45, strokeColor: '#f4f0e0' }),
       drawing(HOJAS, [28, 8], { name: 'Rama', y: -15, fill: '#f4f0e0' }),
       text('recuerdo de\nmi bautizo', { name: 'Frase', font: 'Instrument Serif', size: 5, color: '#f4f0e0', y: -3.4, maxW: 31 }),
-      text('Joaquín', { name: 'Nombre', font: 'DM Serif Display', size: 9.6, color: '#ffffff', y: 9.4, maxW: 32 }),
+      text('Piero', { name: 'Nombre', font: 'DM Serif Display', size: 9.6, color: '#ffffff', y: 9.4, maxW: 32 }),
       text('14.2.2027', { name: 'Fecha', font: 'Instrument Serif', size: 4.6, color: '#f4f0e0', y: 19, maxW: 28 }),
     ],
   }),

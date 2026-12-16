@@ -6,7 +6,7 @@ export default {
   product: 'auto', zone: 'baja', base: '#25282d',
   make: () => ({
     layers: [
-      ...['ANA', 'JOSÉ', 'MATEO'].map((n, i) => text(n, { name: `Nombre ${i + 1}`, font: 'Anton', size: 30, spacing: 1, color: '#f8f8f6', y: -32 + i * 33, maxW: 104 })),
+      ...['XIMENA', 'PIERO', 'AMARU'].map((n, i) => text(n, { name: `Nombre ${i + 1}`, font: 'Anton', size: 30, spacing: 1, color: '#f8f8f6', y: -32 + i * 33, maxW: 104 })),
     ],
   }),
 } satisfies AreaTemplate;

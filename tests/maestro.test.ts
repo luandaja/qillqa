@@ -30,7 +30,7 @@ test('en un grupo, el nombre y el número son de cada uno y lo demás es del má
     assert.equal(scopeOf(named(d, 'Número')), 'own');
     assert.ok(d.layers.some((l) => scopeOf(l) === 'master'));
   }
-  assert.deepEqual(promo.map(pieceLabel).slice(1), ['DIEGO', 'VALENTINA', 'MAXIMILIANO']);
+  assert.deepEqual(promo.map(pieceLabel).slice(1), ['DIEGO', 'ALLISON', 'MAURIZIO']);
 });
 
 test('cambiar el máster cambia en todas, cada una a su escala; lo propio no pasa', () => {
@@ -48,7 +48,7 @@ test('cambiar el máster cambia en todas, cada una a su escala; lo propio no pas
     assert.ok(Math.abs(l.size - size[i] * 1.2) < 0.1, `${l.size}`);
     assert.ok(Math.abs(l.y - (y[i] + 10 * k)) < 0.2);
   });
-  assert.deepEqual(pieces.map((d) => named(d, 'Nombre').text), ['KARLA', 'DIEGO', 'VALENTINA', 'MAXIMILIANO']);
+  assert.deepEqual(pieces.map((d) => named(d, 'Nombre').text), ['KARLA', 'DIEGO', 'ALLISON', 'MAURIZIO']);
 });
 
 test('un color que en otra pieza ya era distinto se respeta', () => {

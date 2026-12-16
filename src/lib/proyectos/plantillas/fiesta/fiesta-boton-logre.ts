@@ -18,7 +18,7 @@ export default {
       drawing(BORLAS, [28.2, 6.28], { name: 'Borlas', x: 1.95, y: -16.25, fill: '#ff4f7b', group: 'birretes' }),
       text('¡LO', { name: 'Frase', font: 'Shrikhand', size: 11.6, color: '#ffffff', x: -5.17, y: -3.42, rot: -8, maxW: 29, outline: 0.58, outlineColor: '#1d1d3b', shadowX: 0.7, shadowY: 0.7, shadowBlur: 0, shadowColor: '#1d1d3b', group: 'titulo' }),
       text('LOGRÉ!', { name: 'Palabra', font: 'Shrikhand', size: 11.27, color: '#ffffff', x: 0.79, y: 5.6, rot: -8, maxW: 44.4, outline: 0.64, outlineColor: '#1d1d3b', shadowX: 0.81, shadowY: 0.81, shadowBlur: 0, shadowColor: '#1d1d3b', group: 'titulo' }),
-      text('Andrea', { name: 'Nombre', font: 'Caveat Variable', size: 7.54, weight: 700, color: '#1d1d3b', x: 4.88, y: 18.61, maxW: 25 }),
+      text('Ximena', { name: 'Nombre', font: 'Caveat Variable', size: 7.54, weight: 700, color: '#1d1d3b', x: 4.88, y: 18.61, maxW: 25 }),
     ],
   }),
 } satisfies Template;

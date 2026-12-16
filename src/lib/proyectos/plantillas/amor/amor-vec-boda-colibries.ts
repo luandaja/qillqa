@@ -18,7 +18,7 @@ export default {
       asset('corazon-icono', 5.6, { name: 'Corazón', tint: '#fdf1dc', y: -10.4, group: 'ramo' }),
       pintado('dibujo-colibri', 18, TINTAS, { name: 'Colibrí derecho', x: 15.9, y: -12.6 }),
       pintado('dibujo-colibri', 18, TINTAS, { name: 'Colibrí izquierdo', x: -15.9, y: -12.6, flip: true }),
-      text('Ana y José', { name: 'Novios', font: 'Pacifico', size: 6.6, color: '#2a2550', y: 19.2, maxW: 40 }),
+      text('Andrea y Luis', { name: 'Novios', font: 'Pacifico', size: 6.6, color: '#2a2550', y: 19.4, maxW: 33 }),
       text('12 · 06 · 2027', { name: 'Fecha', font: 'Bebas Neue', size: 3.6, spacing: 0.6, color: '#e6496f', y: 25.4 }),
     ],
   }),

@@ -61,10 +61,10 @@ export default [
     id: 'fiesta-grupo-promo', name: 'La promo completa', occasion: 'Graduación', kind: 'familia',
     about: 'El polo de promoción: misma espalda para todos, cada uno con su nombre y su número.',
     pieces: [
-      { template: 'fiesta-polo-promo', label: 'Andrea', on: 'polo:s:espalda' },
+      { template: 'fiesta-polo-promo', label: 'Ximena', on: 'polo:s:espalda' },
       { template: 'fiesta-polo-promo', label: 'Diego', on: 'polo:l:espalda', texts: { Nombre: 'DIEGO', Número: '10' } },
-      { template: 'fiesta-polo-promo', label: 'Valentina', texts: { Nombre: 'VALENTINA', Número: '7' } },
-      { template: 'fiesta-polo-promo', label: 'Maximiliano', on: 'polo:xl:espalda', texts: { Nombre: 'MAXIMILIANO', Número: '23' } },
+      { template: 'fiesta-polo-promo', label: 'Allison', texts: { Nombre: 'ALLISON', Número: '7' } },
+      { template: 'fiesta-polo-promo', label: 'Maurizio', on: 'polo:xl:espalda', texts: { Nombre: 'MAURIZIO', Número: '23' } },
     ],
   },
   {
@@ -72,7 +72,7 @@ export default [
     about: 'Su foto con la edad bien grande: en el polo, en el botón de los invitados y en un imán con el día 1 y el año 1.',
     pieces: [
       { template: 'fiesta-foto-polo-numero', label: 'Polo del cumpleañero', on: 'polo:n8:frente', texts: { Edad: '1' } },
-      { template: 'fiesta-foto-numero', label: 'Botón para los invitados', qty: 6, texts: { Edad: '1', Nombre: 'Mateo' } },
+      { template: 'fiesta-foto-numero', label: 'Botón para los invitados', qty: 6, texts: { Edad: '1', Nombre: 'Piero' } },
       { template: 'fiesta-foto-primer-ano', label: 'Imán de recuerdo', on: 'square' },
     ],
   },

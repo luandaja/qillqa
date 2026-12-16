@@ -6,10 +6,10 @@ export default [
     id: 'com-grupo-comadres', name: 'Las comadres', occasion: 'Compadres y comadres', kind: 'familia',
     about: 'El mismo polo para todas y el nombre de cada una, para el jueves de comadres.',
     pieces: [
-      { template: 'com-polo-comadre', label: 'Karla' },
-      { template: 'com-polo-comadre', label: 'Milagros', on: 'polo:s:frente', texts: { Nombre: 'MILAGROS' } },
-      { template: 'com-polo-comadre', label: 'Yeny', on: 'polo:l:frente', texts: { Nombre: 'YENY' } },
-      { template: 'com-polo-comadre', label: 'Doña Rosa', on: 'polo:xl:frente', texts: { Nombre: 'DOÑA ROSA' } },
+      { template: 'com-polo-comadre', label: 'Marcela' },
+      { template: 'com-polo-comadre', label: 'Pierina', on: 'polo:s:frente', texts: { Nombre: 'PIERINA' } },
+      { template: 'com-polo-comadre', label: 'Ana', on: 'polo:l:frente', texts: { Nombre: 'ANA' } },
+      { template: 'com-polo-comadre', label: 'Carla', on: 'polo:xl:frente', texts: { Nombre: 'CARLA' } },
     ],
   },
   {
@@ -42,10 +42,10 @@ export default [
     id: 'cor-grupo-cuadrilla', name: 'La cuadrilla', occasion: 'Corpus Christi', kind: 'familia',
     about: 'Para los cargadores: la imagen y el año van en todos, el nombre es de cada uno.',
     pieces: [
-      { template: 'cor-polo-cuadrilla', label: 'Rodrigo', on: 'polo:l:espalda' },
-      { template: 'cor-polo-cuadrilla', label: 'Edwin', on: 'polo:xl:espalda', texts: { Nombre: 'Edwin' } },
-      { template: 'cor-polo-cuadrilla', label: 'Wilber', on: 'polo:l:espalda', texts: { Nombre: 'Wilber' } },
-      { template: 'cor-polo-cuadrilla', label: 'Percy', texts: { Nombre: 'Percy' } },
+      { template: 'cor-polo-cuadrilla', label: 'Raúl', on: 'polo:l:espalda' },
+      { template: 'cor-polo-cuadrilla', label: 'Eduardo', on: 'polo:xl:espalda', texts: { Nombre: 'Eduardo' } },
+      { template: 'cor-polo-cuadrilla', label: 'Christian', on: 'polo:l:espalda', texts: { Nombre: 'Christian' } },
+      { template: 'cor-polo-cuadrilla', label: 'Miguel', texts: { Nombre: 'Miguel' } },
     ],
   },
   {
@@ -61,9 +61,9 @@ export default [
     id: 'vir-grupo-danza', name: 'La danza de Paucartambo', occasion: 'Virgen del Carmen', kind: 'familia',
     about: 'El polo de la comparsa: escribe tu danza una vez y cambia el nombre de cada danzante.',
     pieces: [
-      { template: 'vir-polo-danza', label: 'Milagros', on: 'polo:s:espalda' },
-      { template: 'vir-polo-danza', label: 'Rodrigo', on: 'polo:l:espalda', texts: { Nombre: 'Rodrigo' } },
-      { template: 'vir-polo-danza', label: 'Alma', texts: { Nombre: 'Alma' } },
+      { template: 'vir-polo-danza', label: 'Allison', on: 'polo:s:espalda' },
+      { template: 'vir-polo-danza', label: 'Kenneth', on: 'polo:l:espalda', texts: { Nombre: 'Kenneth' } },
+      { template: 'vir-polo-danza', label: 'Ximena', texts: { Nombre: 'Ximena' } },
       { template: 'vir-polo-danza', label: 'El caporal', on: 'polo:xl:espalda', texts: { Nombre: 'el caporal' } },
     ],
   },

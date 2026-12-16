@@ -10,7 +10,7 @@ export default {
   make: () => ({
     layers: [
       drawing(...SOL_SOL, { name: 'Sol', y: -23.5, fill: '#cfa449' }),
-      text('Illari', { name: 'Nombre', font: 'Alfa Slab One', size: 20.11, color: '#f8f8f6', y: 21.56, maxW: 70.07 }),
+      text('Amaru', { name: 'Nombre', font: 'Alfa Slab One', size: 20.11, color: '#f8f8f6', y: 21.56, maxW: 70.07 }),
       drawing(GRADA_2, [65.54, 7.45], { name: 'Grada', y: 35.3, fill: '#cfa449' }),
       text('QOSQO', { name: 'Palabra', font: 'Archivo Black', size: 10.43, color: '#cfa449', x: 1.12, y: 48.18, spacing: 2.23, maxW: 52.14 }),
     ],

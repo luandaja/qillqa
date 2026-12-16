@@ -7,9 +7,9 @@ export default [
     about: 'La espalda de toda la comparsa, con el nombre y el puesto de cada uno.',
     pieces: [
       { template: 'car-polo-comparsa', label: 'Guía' },
-      { template: 'car-polo-comparsa', label: 'Tambor', on: 'polo:l:espalda', texts: { Quién: 'Rodrigo, tambor' } },
-      { template: 'car-polo-comparsa', label: 'Quena', on: 'polo:s:espalda', texts: { Quién: 'Milagros, quena' } },
-      { template: 'car-polo-comparsa', label: 'Charango', on: 'polo:xl:espalda', texts: { Quién: 'Don Julio, charango' } },
+      { template: 'car-polo-comparsa', label: 'Tambor', on: 'polo:l:espalda', texts: { Quién: 'Amaru, tambor' } },
+      { template: 'car-polo-comparsa', label: 'Quena', on: 'polo:s:espalda', texts: { Quién: 'Remy, quena' } },
+      { template: 'car-polo-comparsa', label: 'Charango', on: 'polo:xl:espalda', texts: { Quién: 'Don Mario, charango' } },
     ],
   },
   {
@@ -25,18 +25,18 @@ export default [
     about: 'Abuela, mamá, hija: cada una con su nombre y su año, y la misma frase para todas.',
     pieces: [
       { template: 'muj-polo-tercas', label: 'La abuela' },
-      { template: 'muj-polo-tercas', label: 'La mamá', texts: { Nombre: 'Elena', Año: '1974' } },
-      { template: 'muj-polo-tercas', label: 'La hija', on: 'polo:s:frente', texts: { Nombre: 'Lucía', Año: '2001' } },
-      { template: 'muj-polo-tercas', label: 'La nieta', on: 'polo:n8:frente', texts: { Nombre: 'Alma', Año: '2019' } },
+      { template: 'muj-polo-tercas', label: 'La mamá', texts: { Nombre: 'Marcela', Año: '1974' } },
+      { template: 'muj-polo-tercas', label: 'La hija', on: 'polo:s:frente', texts: { Nombre: 'Pierina', Año: '2001' } },
+      { template: 'muj-polo-tercas', label: 'La nieta', on: 'polo:n8:frente', texts: { Nombre: 'Carla', Año: '2019' } },
     ],
   },
   {
     id: 'muj-grupo-nombres', name: 'Ellas y nosotras', occasion: 'Día de la Mujer', kind: 'familia',
     about: 'Tres peruanas que abrieron camino y, en la última línea, la que lleva el polo.',
     pieces: [
-      { template: 'muj-polo-nombres', label: 'Rosa' },
-      { template: 'muj-polo-nombres', label: 'Karla', on: 'polo:s:frente', texts: { Yo: 'y Karla.' } },
-      { template: 'muj-polo-nombres', label: 'Milagros', on: 'polo:l:frente', texts: { Yo: 'y Milagros.' } },
+      { template: 'muj-polo-nombres', label: 'Marcela' },
+      { template: 'muj-polo-nombres', label: 'Carla', on: 'polo:s:frente', texts: { Yo: 'y Carla.' } },
+      { template: 'muj-polo-nombres', label: 'Pierina', on: 'polo:l:frente', texts: { Yo: 'y Pierina.' } },
     ],
   },
   {
@@ -44,9 +44,9 @@ export default [
     about: 'El pecho de todos los profes: el colegio es el mismo, cambian el nombre y el curso.',
     pieces: [
       { template: 'mae-polo-plana', label: 'Matemática', on: 'polo:s:pecho' },
-      { template: 'mae-polo-plana', label: 'Comunicación', on: 'polo:l:pecho', texts: { Nombre: 'Luis Huamán', Curso: 'Comunicación' } },
-      { template: 'mae-polo-plana', label: 'Educación Física', on: 'polo:xl:pecho', texts: { Nombre: 'Jorge Salas', Curso: 'Educación Física' } },
-      { template: 'mae-polo-plana', label: 'Dirección', texts: { Nombre: 'Rosa Medina', Curso: 'Dirección' } },
+      { template: 'mae-polo-plana', label: 'Comunicación', on: 'polo:l:pecho', texts: { Nombre: 'Mario Huamán', Curso: 'Comunicación' } },
+      { template: 'mae-polo-plana', label: 'Educación Física', on: 'polo:xl:pecho', texts: { Nombre: 'Eduardo Salas', Curso: 'Educación Física' } },
+      { template: 'mae-polo-plana', label: 'Dirección', texts: { Nombre: 'Pierina Medina', Curso: 'Dirección' } },
     ],
   },
   {
@@ -71,9 +71,9 @@ export default [
     id: 'nin-grupo-primos', name: 'Cuando seamos grandes', occasion: 'Día del Niño', kind: 'familia',
     about: 'Para los primos o el salón: cada uno escribe lo que va a ser.',
     pieces: [
-      { template: 'nin-polo-grande', label: 'Mateo', on: 'polo:n8:frente' },
-      { template: 'nin-polo-grande', label: 'Alma', on: 'polo:n8:frente', texts: { Sueño: 'arqueóloga', Nombre: 'Alma, 8 años' } },
-      { template: 'nin-polo-grande', label: 'Gael', on: 'polo:n12:frente', texts: { Sueño: 'arquero', Nombre: 'Gael, 10 años' } },
+      { template: 'nin-polo-grande', label: 'Piero', on: 'polo:n8:frente' },
+      { template: 'nin-polo-grande', label: 'Allison', on: 'polo:n8:frente', texts: { Sueño: 'arqueóloga', Nombre: 'Allison, 8 años' } },
+      { template: 'nin-polo-grande', label: 'Kenneth', on: 'polo:n12:frente', texts: { Sueño: 'arquero', Nombre: 'Kenneth, 10 años' } },
     ],
   },
   {

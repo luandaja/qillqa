@@ -19,7 +19,7 @@ export default {
         text('14', { name: 'Valor', font: 'Alfa Slab One', size: 4.35, color: '#c8283a', x: -6.16, y: -6.78, rot: -4, maxW: 7.4, group: 'estampilla' }),
         drawing(MATASELLOS, [30.16, 11.6], { name: 'Matasellos', x: 19.51, y: -7.68, filled: false, stroke: 0.7, strokeColor: '#4a0f1a', opacity: 0.55 }),
         text('CON AMOR', { name: 'Frase', font: 'Alfa Slab One', size: 4.64, color: '#fbf4ea', spacing: 0.37, ...(round ? { y: -24.05, curve: 83.16, maxW: 36 } : { y: -20.53, maxW: 46.4, x: 0.19 }) }),
-        text('Ana', { name: 'Nombre', font: 'Pacifico', size: 6.67, color: '#fbf4ea', y: 23.52, maxW: 14.2 }),
+        text('Andrea', { name: 'Nombre', font: 'Pacifico', size: 6.67, color: '#fbf4ea', y: 23.52, maxW: 14.2 }),
       ],
     });
   },

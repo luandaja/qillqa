@@ -6,7 +6,7 @@ export default {
   product: 'tomatodo', zone: 'frente', base: '#f3efe6',
   make: () => ({
     layers: [
-      text('KARLA', { name: 'Nombre', font: 'Anton', size: 45, color: '#1f2b4d', x: -8, rot: -90, maxW: 106 }),
+      text('XIMENA', { name: 'Nombre', font: 'Anton', size: 45, color: '#1f2b4d', x: -8, rot: -90, maxW: 106 }),
       text('caminata del domingo', { name: 'Grupo', font: 'Instrument Serif', size: 13, color: '#c3242f', x: 24, rot: -90, maxW: 106 }),
     ],
   }),

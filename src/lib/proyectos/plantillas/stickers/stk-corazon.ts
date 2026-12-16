@@ -7,7 +7,7 @@ export default {
   make: () => ({
     layers: [
       shape('heart', 56, { name: 'Corazón', fill: '#c3242f' }),
-      text('Tú\n& yo', { name: 'Nombres', font: 'DM Serif Display', size: 10.5, color: '#ffffff', y: -0.5, maxW: 36 }),
+      text('Andrea\n& Luis', { name: 'Nombres', font: 'DM Serif Display', size: 10.5, color: '#ffffff', y: -0.5, maxW: 36 }),
     ],
   }),
 } satisfies AreaTemplate;

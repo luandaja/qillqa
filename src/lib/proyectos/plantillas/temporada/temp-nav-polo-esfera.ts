@@ -13,7 +13,7 @@ export default {
       drawing(...ESFERA, { name: 'Esfera', y: -24.36, fill: '#cfa449', holes: true }),
       drawing(ZIGZAG, [170.72, 141.51], { name: 'Zigzag', y: 0.81, filled: false, stroke: 5.49, strokeColor: '#cfa449' }),
       drawing(ESTRELLAS, [83.64, 15.45], { name: 'Estrellas', y: -84.17, fill: '#cfa449' }),
-      text('Mateo', { name: 'Nombre', font: 'Pacifico', size: 58.9, color: '#f8f8f6', y: -1.71, maxW: 196 }),
+      text('Piero', { name: 'Nombre', font: 'Pacifico', size: 58.9, color: '#f8f8f6', y: -1.71, maxW: 196 }),
       text('NAVIDAD 2026', { name: 'Fecha', font: 'Bebas Neue', size: 30.6, color: '#f8f8f6', x: 1.68, y: 161.55, spacing: 3.36, maxW: 196 }),
     ],
   }),

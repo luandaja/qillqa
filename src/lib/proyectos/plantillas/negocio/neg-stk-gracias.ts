@@ -13,7 +13,7 @@ export default {
       text('GRACIAS POR TU COMPRA', { name: 'Arriba', font: 'Space Grotesk Variable', weight: 700, size: 4.8, spacing: 0.35, color: '#2a3aa8', y: -R, curve: CURVE_K / R }),
       text('hecho a mano en Cusco', { name: 'Abajo', font: 'Space Grotesk Variable', weight: 700, size: 4, spacing: 0.1, color: '#2a3aa8', y: R, curve: -CURVE_K / R }),
       text('te lo hizo', { name: 'Frase', font: 'Instrument Serif', size: 5.6, color: '#2a3aa8', y: -6.4, maxW: 27 }),
-      text('Rosa', { name: 'Nombre', font: 'Abril Fatface', size: 13, color: '#2a3aa8', y: 3, maxW: 31 }),
+      text('Ximena', { name: 'Nombre', font: 'Abril Fatface', size: 13, color: '#2a3aa8', y: 3, maxW: 31 }),
     ],
   }),
 } satisfies AreaTemplate;

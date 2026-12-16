@@ -15,7 +15,7 @@ export default {
       drawing(...GAJOS, { name: 'Gajos', x: 29, y: 1.2, fill: '#f7a531', group: 'naranja' }),
       drawing(...PEPITAS, { name: 'Pepitas', x: 29, y: 1.2, fill: '#fff4dd', group: 'naranja' }),
       text('MI MEDIA', { name: 'Frase', font: 'Fredoka Variable', size: 8, weight: 700, color: '#1f3b6e', y: -21.6, spacing: 0.4, maxW: 49 }),
-      text('Ana', { name: 'Nombre', font: 'Pacifico', size: 11.5, color: '#1f3b6e', x: -10.5, y: 1.2, maxW: 28 }),
+      text('Andrea', { name: 'Nombre', font: 'Pacifico', size: 11.5, color: '#1f3b6e', x: -10.5, y: 1.2, maxW: 28 }),
     ],
   }),
 } satisfies Template;

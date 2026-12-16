@@ -7,7 +7,7 @@ export default {
   make: () => ({
     layers: [
       text('los de siempre', { name: 'Grupo', font: 'Instrument Serif', size: 21, color: '#1f2b4d', y: -6, maxW: 92 }),
-      text('KARLA', { name: 'Nombre', font: 'Space Grotesk Variable', weight: 700, size: 9.5, spacing: 1.2, color: '#1f2b4d', y: 13, maxW: 80 }),
+      text('ALLISON', { name: 'Nombre', font: 'Space Grotesk Variable', weight: 700, size: 9.5, spacing: 1.2, color: '#1f2b4d', y: 13, maxW: 80 }),
     ],
   }),
 } satisfies AreaTemplate;

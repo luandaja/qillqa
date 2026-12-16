@@ -15,10 +15,10 @@ export default [
     id: 'temp-grupo-familia-navidad', name: 'Esferas de la familia', occasion: 'Navidad', kind: 'familia',
     about: 'Cada uno con su nombre dentro de una esfera navideña, en la espalda: la foto familiar del 24 se arma sola.',
     pieces: [
-      { template: 'temp-nav-polo-esfera', label: 'Papá', on: 'polo:l:espalda', texts: { Nombre: 'Papá Luis' } },
-      { template: 'temp-nav-polo-esfera', label: 'Mamá', texts: { Nombre: 'Rosa' } },
+      { template: 'temp-nav-polo-esfera', label: 'Papá', on: 'polo:l:espalda', texts: { Nombre: 'Papá Mario' } },
+      { template: 'temp-nav-polo-esfera', label: 'Mamá', texts: { Nombre: 'Marcela' } },
       { template: 'temp-nav-polo-esfera', label: 'Hijo', on: 'polo:n12:espalda' },
-      { template: 'temp-nav-polo-esfera', label: 'Hija', on: 'polo:n8:espalda', texts: { Nombre: 'Sofi' }, colors: { '#f8f8f6': '#cfa449', '#cfa449': '#f8f8f6' } },
+      { template: 'temp-nav-polo-esfera', label: 'Hija', on: 'polo:n8:espalda', texts: { Nombre: 'Ximena' }, colors: { '#f8f8f6': '#cfa449', '#cfa449': '#f8f8f6' } },
     ],
   },
   {

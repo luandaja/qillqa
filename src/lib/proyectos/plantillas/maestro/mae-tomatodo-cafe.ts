@@ -7,7 +7,7 @@ export default {
   make: () => ({
     layers: [
       text('Segunda\nhora,\nsegundo\ncafé.', { name: 'Frase', font: 'DM Serif Display', size: 17.5, color: '#f8f8f6', y: -11, maxW: 72 }),
-      text('Profe Luis', { name: 'Nombre', font: 'Space Grotesk Variable', weight: 700, size: 9, color: '#f3d23b', y: 42, maxW: 70 }),
+      text('Profe Mario', { name: 'Nombre', font: 'Space Grotesk Variable', weight: 700, size: 9, color: '#f3d23b', y: 42, maxW: 70 }),
     ],
   }),
 } satisfies AreaTemplate;

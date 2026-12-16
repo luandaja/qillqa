@@ -16,9 +16,9 @@ export default [
     id: 'ami-grupo-lista', name: 'La lista', occasion: 'Grupo de amigos', kind: 'familia',
     about: 'Todos los nombres en todos los polos, y abajo, entre paréntesis, quién es cada uno.',
     pieces: [
-      { template: 'ami-polo-lista', label: 'Karla', on: 'polo:s:frente' },
-      { template: 'ami-polo-lista', label: 'Rodrigo', on: 'polo:l:frente', texts: { Quién: '(yo soy Rodrigo)' } },
-      { template: 'ami-polo-lista', label: 'Milagros', texts: { Quién: '(yo soy Milagros)' } },
+      { template: 'ami-polo-lista', label: 'Allison', on: 'polo:s:frente' },
+      { template: 'ami-polo-lista', label: 'Piero', on: 'polo:l:frente', texts: { Quién: '(yo soy Piero)' } },
+      { template: 'ami-polo-lista', label: 'Kenneth', texts: { Quién: '(yo soy Kenneth)' } },
       { template: 'ami-polo-lista', label: 'Diego', on: 'polo:l:frente', texts: { Quién: '(yo soy Diego)' } },
     ],
   },
@@ -27,7 +27,7 @@ export default [
     about: 'La camiseta del equipo: cambia el apodo y el número, lo demás es de todos.',
     pieces: [
       { template: 'ami-polo-pichanga', label: 'El Tanque', on: 'polo:l:espalda' },
-      { template: 'ami-polo-pichanga', label: 'Chino', texts: { Apodo: 'CHINO', Número: '10' } },
+      { template: 'ami-polo-pichanga', label: 'Amaru', texts: { Apodo: 'AMARU', Número: '10' } },
       { template: 'ami-polo-pichanga', label: 'La Muralla', on: 'polo:xl:espalda', texts: { Apodo: 'LA MURALLA', Número: '1' } },
       { template: 'ami-polo-pichanga', label: 'Profe', on: 'polo:l:espalda', texts: { Apodo: 'PROFE', Número: '5' } },
     ],
@@ -56,19 +56,19 @@ export default [
     id: 'ami-grupo-caminata', name: 'Caminata del domingo', occasion: 'Grupo de amigos', kind: 'familia',
     about: 'Un tomatodo por persona con su nombre a lo largo: nadie toma del que no es.',
     pieces: [
-      { template: 'ami-tomatodo-caminata', label: 'Karla' },
-      { template: 'ami-tomatodo-caminata', label: 'Rodrigo', texts: { Nombre: 'RODRIGO' } },
-      { template: 'ami-tomatodo-caminata', label: 'Milagros', on: 'tomatodo:q30:frente', texts: { Nombre: 'MILAGROS' } },
-      { template: 'ami-tomatodo-caminata', label: 'Diego', texts: { Nombre: 'DIEGO' } },
+      { template: 'ami-tomatodo-caminata', label: 'Ximena' },
+      { template: 'ami-tomatodo-caminata', label: 'Alejandro', texts: { Nombre: 'ALEJANDRO' } },
+      { template: 'ami-tomatodo-caminata', label: 'Maurizio', on: 'tomatodo:q30:frente', texts: { Nombre: 'MAURIZIO' } },
+      { template: 'ami-tomatodo-caminata', label: 'Remy', texts: { Nombre: 'REMY' } },
     ],
   },
   {
     id: 'ami-grupo-gorras', name: 'Gorras del grupo', occasion: 'Grupo de amigos', kind: 'familia',
     about: 'El nombre del grupo adelante y, debajo, el de cada uno.',
     pieces: [
-      { template: 'ami-gorro-siempre', label: 'Karla' },
-      { template: 'ami-gorro-siempre', label: 'Rodrigo', texts: { Nombre: 'RODRIGO' } },
-      { template: 'ami-gorro-siempre', label: 'Diego', on: 'gorro:trucker:frente', texts: { Nombre: 'DIEGO' } },
+      { template: 'ami-gorro-siempre', label: 'Allison' },
+      { template: 'ami-gorro-siempre', label: 'Mario', texts: { Nombre: 'MARIO' } },
+      { template: 'ami-gorro-siempre', label: 'Eduardo', on: 'gorro:trucker:frente', texts: { Nombre: 'EDUARDO' } },
     ],
   },
   {
@@ -93,10 +93,10 @@ export default [
     id: 'ami-grupo-secreto', name: 'Amigo secreto', occasion: 'Navidad', kind: 'familia',
     about: 'Un botón por participante para el intercambio: se entrega con el regalo y ahí se sabe.',
     pieces: [
-      { template: 'temp-nav-boton-secreto', label: 'Karla' },
-      { template: 'temp-nav-boton-secreto', label: 'Rodrigo', texts: { Nombre: 'RODRIGO' } },
-      { template: 'temp-nav-boton-secreto', label: 'Milagros', texts: { Nombre: 'MILAGROS' } },
-      { template: 'temp-nav-boton-secreto', label: 'Diego', texts: { Nombre: 'DIEGO' } },
+      { template: 'temp-nav-boton-secreto', label: 'Ximena' },
+      { template: 'temp-nav-boton-secreto', label: 'Henry', texts: { Nombre: 'HENRY' } },
+      { template: 'temp-nav-boton-secreto', label: 'Christian', texts: { Nombre: 'CHRISTIAN' } },
+      { template: 'temp-nav-boton-secreto', label: 'Miguel', texts: { Nombre: 'MIGUEL' } },
     ],
   },
   {

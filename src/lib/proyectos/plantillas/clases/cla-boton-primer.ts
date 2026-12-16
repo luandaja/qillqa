@@ -10,7 +10,7 @@ export default {
       layers: [
         text('primer día de', { name: 'Frase', font: 'Instrument Serif', size: 6.6 * k, color: '#f7f1dd', y: -18 * k, maxW: 34 }),
         text('1.º', { name: 'Grado', font: 'Abril Fatface', size: 29 * k, color: '#f7d046', y: 1.4, maxW: 44 }),
-        text('Mateo, 2027', { name: 'Nombre', font: 'Instrument Serif', size: 6.6 * k, color: '#f7f1dd', y: 18.4 * k, maxW: 34 }),
+        text('Piero, 2027', { name: 'Nombre', font: 'Instrument Serif', size: 6.6 * k, color: '#f7f1dd', y: 18.4 * k, maxW: 34 }),
       ],
     };
   },

@@ -47,7 +47,7 @@ export default [
   {
     id: 'bau-recuerdos', name: 'Recuerdos del bautizo', occasion: 'Bautizo y comunión', kind: 'set',
     about: 'El botón para la familia y el sticker para cerrar la bolsita de recuerdo, con el mismo nombre.',
-    pieces: [{ template: 'bau-boton-agua', label: 'Botón' }, { template: 'bau-stk-arco', label: 'Bolsita', texts: { Nombre: 'Micaela' }, colors: { '#5f6f45': '#1f4454', '#f4f0e0': '#eaf1f3' } }],
+    pieces: [{ template: 'bau-boton-agua', label: 'Botón' }, { template: 'bau-stk-arco', label: 'Bolsita', texts: { Nombre: 'Ximena' }, colors: { '#5f6f45': '#1f4454', '#f4f0e0': '#eaf1f3' } }],
   },
   {
     id: 'dep-club', name: 'El club completo', occasion: 'Deportes', kind: 'set',

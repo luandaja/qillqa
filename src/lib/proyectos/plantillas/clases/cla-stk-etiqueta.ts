@@ -12,7 +12,7 @@ export default {
     layers: [
       placa(57, 42, 4, { name: 'Borde', fill: '#c8202f' }),
       placa(53.6, 38.6, 2.6, { name: 'Papel', fill: '#fdfaf0' }),
-      text('Valeria Quispe', { name: 'Nombre', ...mano, size: 10.4, y: -11.4, maxW: 43 }),
+      text('Ximena Quispe', { name: 'Nombre', ...mano, size: 10.4, y: -11.4, maxW: 43 }),
       renglon('Renglón 1', -6.2), mini('nombre', 'Dice nombre', 0, -4),
       text('Matemática', { name: 'Curso', ...mano, size: 10.4, y: 3, maxW: 43 }),
       renglon('Renglón 2', 8), mini('curso', 'Dice curso', 0, 10.2),
