@@ -37,4 +37,6 @@ export default [
     [['puente', 'Puente Continental'], ['castana', 'Castaña'], ['aguaje', 'Aguaje'], ['guacamayo', 'Guacamayo']]),
   lugar('piura', 'Piura', 'Como la cerámica de Chulucanas: lo claro se tapa con arcilla y el resto se ahúma con hojas de mango.',
     [['catedral', 'Catedral de Piura'], ['chicha', 'Chicha de jora'], ['algarrobo', 'Algarrobo y soña'], ['ballena', 'Ballena jorobada']]),
+  lugar('quillabamba', 'Quillabamba', 'Con las franjas y los zigzags de la cushma de los pueblos de La Convención, en los pardos de sus cortezas.',
+    [['tinajas', 'Siete Tinajas'], ['cacao', 'Cacao chuncho'], ['achiote', 'Achiote'], ['oso', 'Oso de anteojos']]),
 ] satisfies Project[];
