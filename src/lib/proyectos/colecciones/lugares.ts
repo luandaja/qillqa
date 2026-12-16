@@ -31,4 +31,8 @@ export default [
     [['huacachina', 'Huacachina'], ['vid', 'La uva y la botija'], ['algodon', 'Algodón'], ['pinguino', 'Pingüino de Humboldt']]),
   lugar('tacna', 'Tacna', 'Picado sobre la roca, como los petroglifos de Miculla.',
     [['arco', 'Arco Parabólico'], ['picante', 'Picante a la tacneña'], ['olivo', 'Olivo'], ['suri', 'Suri']]),
+  lugar('pucallpa', 'Pucallpa', 'Taraceado con maderas de la selva, pieza por pieza: la veta hace el agua, la hoja y el lomo del bufeo.',
+    [['yarinacocha', 'Laguna de Yarinacocha'], ['patarashca', 'Patarashca'], ['yarina', 'Yarina'], ['bufeo', 'Bufeo colorado']]),
+  lugar('maldonado', 'Puerto Maldonado', 'Trenzado en fibra de tamshi, en homenaje a la cestería del pueblo ese eja.',
+    [['puente', 'Puente Continental'], ['castana', 'Castaña'], ['aguaje', 'Aguaje'], ['guacamayo', 'Guacamayo']]),
 ] satisfies Project[];
