@@ -3,13 +3,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCanvas } from '@napi-rs/canvas';
 import { paintPiece } from '../src/lib/botones/pieza';
-import { fitted, type Design, type ShapeLayer, type TextLayer } from '../src/lib/botones/model';
+import { fitted, type Design, type ImageLayer, type ShapeLayer, type TextLayer } from '../src/lib/botones/model';
 import { colorsOf } from '../src/lib/botones/recolor';
 import { review } from '../src/lib/productos/revision';
 import series from '../src/lib/proyectos/colecciones/series';
 import lugares from '../src/lib/proyectos/colecciones/lugares';
-import { hasPair, isOwn, isPair, isSerie, nextPiece, paceOf, pairPiece, pairsOf, placeOf, serieLabel, toneOf, type SerieProject } from '../src/lib/proyectos/serie';
+import { hasPair, isOwn, isPair, isSerie, nextPiece, paceOf, pairPiece, pairPieces, pairsOf, placeOf, serieLabel, toneOf, type SerieProject } from '../src/lib/proyectos/serie';
 import { scopeOf, spread } from '../src/lib/proyectos/maestro';
+import { canName, hasName, middle, onlyOne, putName, samePlace } from '../src/lib/proyectos/rotulo';
 import { fromTemplate } from '../src/lib/botones/templates/engine';
 import { homeOf, openProject, type Project } from '../src/lib/proyectos/proyecto';
 import { loadTemplates } from '../tools/load-templates';
@@ -153,26 +154,93 @@ test('en un set de lugar, mover o borrar una capa no toca los otros dibujos', ()
   assert.equal(JSON.stringify(list.slice(1)), others);
 });
 
-test('los imanes de un lugar encajan como rompecabezas: misma unión en todos, y lo que sale por un costado entra por el otro', async () => {
-  const { serie } = get('col-viajes'), united = serie.molds.filter((m) => m.photo);
-  assert.ok(united.length >= 3);
+const CUADROS = (lugares as Project[]).filter((p) => p.cuadro && !p.titulo), TITULOS = (lugares as Project[]).filter((p) => p.titulo);
+test('los imanes de un lugar encajan como rompecabezas: misma unión en todos, y lo que sale por un lado entra por el otro', async () => {
+  assert.ok(CUADROS.length >= 3);
   const bare = (l: Design['layers'][number]) => JSON.stringify({ ...l, id: '', link: '' });
-  for (const m of united) {
-    const foto = fromTemplate(find(m.photo!)!, 'square'), union = foto.layers.filter((l) => l.type === 'shape' && !l.name.startsWith('Cantonera')).map(bare);
-    assert.ok(union.length >= 4, m.label);
-    for (const { template } of m.place!) { const has = fromTemplate(find(template)!, 'square').layers.map(bare); for (const l of union) assert.ok(has.includes(l), `${template}: le falta ${JSON.parse(l).name}`); }
-    // 20 px por mm, pieza de 56 con el corte a 3 mm del borde: la última columna de una sigue en la primera de la otra
-    const k = 20, c = createCanvas(56 * k, 56 * k), ctx = c.getContext('2d'), d = { ...foto, layers: foto.layers.filter((l) => l.type !== 'image') };
-    paintPiece(ctx as never, d, k, sourcesFrom(await loadPictures([d])) as never);
-    const col = (x: number) => ctx.getImageData(x, 28 * k, 1, 22 * k).data, a = col(53 * k), b = col(3 * k);
-    let off = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 150) off++;
-    assert.ok(off < 8, `${m.label}: ${off} px no calzan`);
+  // 20 px por mm, pieza de 56 con el corte a 3 mm del borde
+  const k = 20;
+  const paint = async (d: Design) => { const c = createCanvas(56 * k, 56 * k), ctx = c.getContext('2d'); paintPiece(ctx as never, d, k, sourcesFrom(await loadPictures([d])) as never); return (x: number, y: number, w: number, h: number) => ctx.getImageData(x * k, y * k, w * k || 1, h * k || 1).data; };
+  const off = (a: Uint8ClampedArray, b: Uint8ClampedArray) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 150) n++; return n; };
+  for (const p of CUADROS) {
+    const list = openProject(p, find), n = p.cuadro!;
+    assert.equal(list.length, n * n, p.name);
+    const union = list[n].layers.filter((l) => l.type === 'shape' && !l.name.startsWith('Marco')).map(bare);
+    assert.ok(union.length >= 6, p.name);
+    for (const d of list) { const has = d.layers.map(bare); for (const l of union) assert.ok(has.includes(l), `${d.name}: le falta ${JSON.parse(l).name}`); }
+    // si la unión sigue en sí misma y es igual en todas, dos piezas cualquiera calzan. El fondo de cada dibujo es suyo
+    const wrap = async (layers: Design['layers'], down: boolean) => { const at = await paint({ ...list[n], layers }); return down ? off(at(3, 53, 50, 0), at(3, 3, 50, 0)) : off(at(53, 3, 0, 50), at(3, 3, 0, 50)); };
+    for (const only of [undefined, list[0]]) {
+      putName(list, only);
+      const shapes = list[n].layers.filter((l) => l.type === 'shape' && !l.name.startsWith('Marco')), motifs = shapes.filter((l) => /de unión/.test(l.name));
+      assert.ok(motifs.length >= 3, p.name);
+      assert.ok((await wrap(shapes, false)) < 8, `${p.name}: los costados no calzan`);
+      assert.ok((await wrap(motifs, true)) < 8, `${p.name}: arriba y abajo no calzan`);
+    }
   }
+});
+
+test('una foto partida en dos imanes es una sola: ponerla, moverla o agrandarla en una mitad la cambia en la otra', () => {
+  const image = (d: Design) => d.layers.find((l) => l.type === 'image') as ImageLayer;
+  const check = (a: Design, b: Design, mates: Design[]) => {
+    const x = image(a), y = image(b), [dx, dy] = [x.part![0] - y.part![0], x.part![1] - y.part![1]];
+    assert.ok(x.link && x.link === y.link && scopeOf(x) === 'master');
+    for (const change of [() => { x.photo = 'abc'; x.w = 120; }, () => { x.x += 7; x.y -= 4; }, () => { x.w *= 1.3; x.filter.bright = 20; }]) {
+      const was = structuredClone(a); change(); spread(was, a, mates);
+      assert.deepEqual([y.photo, y.w, y.filter.bright], [x.photo, x.w, x.filter.bright]);
+      assert.ok(Math.abs(y.x - x.x - dx) < 0.11 && Math.abs(y.y - x.y - dy) < 0.11, `${a.name}: ${[x.x, x.y, y.x, y.y]}`);
+    }
+  };
+  for (const p of CUADROS) {
+    const list = openProject(p, find), by = (id: string) => list.find((_, i) => p.pieces[i].template.endsWith(id))!;
+    for (const [a, b] of [['izquierda', 'derecha'], ['abajo', 'arriba']]) check(by(a), by(b), list.filter((d) => d !== by(a)));
+    assert.equal(image(by('-foto')).photo, '', 'la cuadrada es otra foto');
+  }
+  // también al agregarla a una colección de viajes, y la de otro viaje no se toca
+  const p = get('col-viajes'), list = start(p), d = nextPiece(list, p, find, 'lug-huanuco-locro', { Lugar: 'Huánuco' }), wide = pairsOf(p.serie, 'lug-huanuco-locro').find((x) => x.plus)!;
+  const first = pairPieces([...list, d], p, find, wide, d), again = pairPieces([...list, d, ...first], p, find, wide, d);
+  assert.ok(first.length === 2 && first.every((x) => isPair(x, p.serie) && placeOf(p.serie, x.project!.mold)) && hasPair(first, d, p.serie));
+  check(first[0], first[1], [...list, d, first[1], ...again]);
+  assert.equal(image(again[0]).photo, '');
+});
+
+test('el nombre de la ciudad va en todas las piezas o solo en una, y un cambio en común no lo mueve', () => {
+  for (const p of CUADROS) {
+    const list = openProject(p, find), seen = () => list.filter(hasName).length;
+    assert.equal(samePlace(list, list[0]).length, list.length);
+    assert.equal(seen(), list.filter(canName).length);
+    assert.equal(seen(), list.length - 1, 'la mitad de arriba de la foto vertical lo tapa');
+    assert.equal(middle(list), list[4]);
+    const was = structuredClone(list[0]);
+    putName(list, list[4]);
+    const base = (d: Design) => d.layers.find((l) => l.type === 'shape' && l.filled && l.name.startsWith('Zócalo')) as ShapeLayer;
+    base(list[0]).fill = '#123456';
+    spread(was, list[0], list.slice(1));
+    assert.deepEqual(list.filter(hasName), [list[4]]);
+    // donde no va el nombre, sigue la franja
+    for (const d of list) assert.equal(d.layers.filter((l) => l.name.startsWith('Franja sin nombre')).every((l) => l.hidden), d === list[4]);
+    assert.equal(base(list[3]).fill, '#123456');
+    putName(list);
+    assert.equal(seen(), list.length - 1);
+  }
+  // con una pieza de título, las demás no lo llevan; se puede cambiar, y el título se queda
+  assert.equal(TITULOS.length, CUADROS.length);
+  for (const p of TITULOS) {
+    const list = openProject(p, find);
+    assert.deepEqual([list.length, p.pieces[4].template.endsWith('-titulo'), onlyOne(list), samePlace(list, list[0]).length], [9, true, true, 9], p.name);
+    assert.deepEqual(list.filter(hasName), [list[4]]);
+    const band = () => list[4].layers.filter((l) => l.name.startsWith('Franja sin nombre')).every((l) => !l.hidden);
+    assert.ok(band());
+    putName(list);
+    assert.ok(band() && !onlyOne(list) && list.filter(hasName).length === 8);
+  }
+  const nazca = openProject((lugares as Project[]).find((x) => x.id === 'lug-set-nazca')!, find);
+  assert.equal(samePlace(nazca, nazca[0]).length, 0);
 });
 
 test('la foto de una ciudad con rompecabezas es la suya, no se pinta y queda pegada a su dibujo', () => {
   const p = get('col-viajes'), list = start(p), d = nextPiece(list, p, find, 'lug-huanuco-locro', { Lugar: 'Huánuco' });
-  assert.deepEqual(pairsOf(p.serie, 'lug-huanuco-locro').map((x) => x.template), ['lug-huanuco-foto']);
+  assert.deepEqual(pairsOf(p.serie, 'lug-huanuco-locro').map((x) => x.template), ['lug-huanuco-foto', 'lug-huanuco-foto-izquierda', 'lug-huanuco-foto-arriba']);
   assert.equal(pairsOf(p.serie, 'lug-puno-rana').length, 2);
   const foto = pairPiece([...list, d], p, find, 'lug-huanuco-foto', d);
   assert.ok(isPair(foto, p.serie) && hasPair([...list, d, foto], d, p.serie));

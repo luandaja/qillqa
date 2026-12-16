@@ -5,6 +5,7 @@ import { uid, type Design } from '../botones/model';
 import { fitsOf, fromTemplate, isAreaTemplate, type AnyTemplate } from '../botones/templates/engine';
 import { areaIn, type SurfaceId } from '../productos/superficies';
 import { linkPieces } from './maestro';
+import { isTitle, putName } from './rotulo';
 import { isPair, isSerie, linkSerie, placeOf, toneOf, type Serie } from './serie';
 import type { Occasion } from './ocasiones';
 
@@ -35,6 +36,10 @@ export interface Project {
   pieces: Piece[];
   /** Cada pieza es un dibujo distinto: mover o borrar algo en una no toca a las demás, aunque se llame igual. */
   loose?: boolean;
+  /** Se arma como un cuadro de tantas columnas, en el orden de las piezas. */
+  cuadro?: number;
+  /** El nombre de la ciudad va solo en la pieza del título. */
+  titulo?: boolean;
 }
 
 /** Dónde se abre una plantilla si no se dice: la medida de referencia de su zona, o la primera forma donde funciona. */
@@ -58,6 +63,7 @@ export function openProject(p: Project, find: (id: string) => AnyTemplate | unde
     d.project!.at = p.serie && isPair(d, p.serie) ? turn + 0.5 : (turn += 1);
     return [d];
   });
+  if (p.titulo) putName(pieces, pieces.find(isTitle));
   return isSerie(p) ? linkSerie(pieces, p.serie) : linkPieces(pieces, p.kind, p.loose);
 }
 

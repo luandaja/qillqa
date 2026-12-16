@@ -29,5 +29,5 @@ export default { order: 19, id: 'lug-cajamarca-ventanillas', name: 'Cajamarca, l
     const penca = (x: number, y: number, l: number, k: number) => Array.from({ length: k }, (_, i) => { const a = -168 + (i * 156) / (k - 1) + r(-4, 4), d = Math.abs(a + 90) / 78, L = l * (1.06 - d * 0.22), co = Math.cos(a * 0.01745), si = Math.sin(a * 0.01745); return pincel([[x + co * 0.6, y], [x + co * L * 0.5, y + si * L * 0.56], [x + co * L, y + si * L * (1 - d * 0.1)]], l * 0.2, { entra: 0.7, sale: 0.04, panza: 0.4 }); });
     const P: [number, number, number, number][] = [[-16.6, 14.8, 9.4, 9], [15.4, 15, 10.4, 9], [0.6, 14.6, 6.4, 7]];
     c.pinta('Pencas', 'negro', P.flatMap((p) => penca(...p)));
-    return { bg: bg({ a: LOZA.caolin }), layers: [...c.capas(), ...union(), ...pie('Ventanillas de Otuzco', LOZA.negro, { esquina: 'arriba-derecha', corre: -3 })] };
+    return { bg: bg({ a: LOZA.caolin }), layers: [...c.capas(), ...union(), ...pie('Ventanillas de Otuzco', LOZA.negro, { esquina: 'arriba-derecha', corre: -2 })] };
   } } satisfies Template;

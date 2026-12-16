@@ -6,6 +6,7 @@ import { scaleLayer } from '../botones/group';
 import { coverWidth, uid, type Design, type Layer } from '../botones/model';
 import { areaOf, faceBox, shapeOf } from '../productos/superficies';
 import type { Project } from './proyecto';
+import { isRotulo } from './rotulo';
 
 export type Scope = 'master' | 'own';
 /** `own`: el cambio se queda en esta pieza. */
@@ -43,6 +44,8 @@ export function linkPieces(pieces: Design[], kind: Project['kind'], loose = fals
 function differs([first, ...rest]: Layer[], kind: Project['kind']) {
   if (first.type === 'text') return rest.some((l) => l.type === 'text' && l.text !== first.text);
   // en un set es la misma foto en cada producto; en una pareja o un grupo, cada uno pone la suya
+  // una foto partida es la misma en sus dos mitades
+  if (first.type === 'image' && first.part) return false;
   if (first.type === 'image') return (!first.photo && kind !== 'set') || rest.some((l) => l.type === 'image' && l.photo !== first.photo);
   return false;
 }
@@ -59,6 +62,17 @@ function scaled<L extends Layer>(l: L, k: number): L {
   if (Math.abs(k - 1) > 1e-6) scaleLayer(c, l, k, [0, 0]);
   return c;
 }
+/** La capa, a la escala de la otra pieza y vista desde ella: de una foto partida, cada pieza tiene su parte. */
+function seenFrom(l: Layer, twin: Layer, k: number): Layer {
+  const c = scaled(l, k);
+  if (c.type !== 'image' || twin.type !== 'image' || !c.part || !twin.part) return c;
+  const dx = c.part[0] - twin.part[0], dy = c.part[1] - twin.part[1];
+  c.x += dx; c.y += dy;
+  if (c.mask.x !== undefined) c.mask.x += dx;
+  if (c.mask.y !== undefined) c.mask.y += dy;
+  c.part = twin.part;
+  return c;
+}
 const near = (a: number, b: number, slack: number) => Math.abs(a - b) <= slack;
 /** ¿Está puesta en el mismo sitio y con el mismo tamaño? `face`: lado de la pieza, para la tolerancia. */
 function fits(a: Layer, b: Layer, face: number) {
@@ -69,7 +83,7 @@ function fits(a: Layer, b: Layer, face: number) {
 /* ---------- pasar los cambios ---------- */
 
 const PLACE = new Set(['x', 'y', 'rot', 'w', 'h', 'size']);
-const LOCAL = new Set(['id', 'link', 'own', 'locked']);
+const LOCAL = new Set(['id', 'link', 'own', 'locked', 'part']);
 const plain = (v: unknown): v is Bag => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 interface Change { was: Bag; now: Bag; /** Los mismos, a la escala de la otra pieza. */ wasK: Bag; nowK: Bag; moves: boolean }
@@ -106,20 +120,22 @@ export function spread(was: Design, now: Design, mates: Design[], aspect: Aspect
   for (const to of mates) {
     const k = ratio(was, to), face = Math.max(...faceBox(shapeOf(to.shape)));
     const alike = isAlike(was, to, k, face);
-    now.layers.forEach((l, at) => {
-      if (!l.link) return;
-      const old = before.get(l.id), twin = twinOf(to, l);
+    now.layers.forEach((layer, at) => {
+      if (!layer.link) return;
+      const old = before.get(layer.id), twin = twinOf(to, layer);
+      // en qué piezas se ve el nombre de la ciudad lo decide cada una
+      const l = old && isRotulo(layer) ? { ...layer, hidden: old.hidden } : layer;
       if (l.own) { if (twin && old && !old.own) twin.own = true; return; }
       // recién puesta en el máster: entra (o reemplaza a la de cada una)
       if (!old || scopeOf(old) === 'own') {
-        if (twin) to.layers[to.layers.indexOf(twin)] = copyFor(l, k, twin.id);
+        if (twin) to.layers[to.layers.indexOf(twin)] = { ...seenFrom(l, twin, k), id: twin.id };
         else if (alike) insert(to, copyFor(l, k), now.layers.slice(0, at));
         return;
       }
       if (!twin || same(old, l)) return;
-      const oldK = scaled(old, k);
+      const oldK = seenFrom(old, twin, k);
       const moves = fits(oldK, twin, face);
-      carry(bag(twin), { was: bag(old), now: bag(l), wasK: bag(oldK), nowK: bag(scaled(l, k)), moves }, PLACE);
+      carry(bag(twin), { was: bag(old), now: bag(l), wasK: bag(oldK), nowK: bag(seenFrom(l, twin, k)), moves }, PLACE);
       // otra foto en un hueco de otra medida: que lo cubra
       if (twin.type === 'image' && l.type === 'image' && old.type === 'image' && old.photo !== l.photo && twin.photo === l.photo && !moves) twin.w = coverWidth(twin.mask, aspect(l), twin.w);
     });
@@ -142,7 +158,7 @@ export function spread(was: Design, now: Design, mates: Design[], aspect: Aspect
 function isAlike(a: Design, b: Design, k: number, face: number) {
   const common = a.layers.filter((l) => scopeOf(l) === 'master');
   if (!common.length) return a.shape.split(':')[0] === b.shape.split(':')[0];
-  return common.filter((l) => { const t = twinOf(b, l); return t && fits(scaled(l, k), t, face); }).length >= common.length * 0.5;
+  return common.filter((l) => { const t = twinOf(b, l); return t && fits(seenFrom(l, t, k), t, face); }).length >= common.length * 0.5;
 }
 
 /** Una capa duplicada trae la marca de la original: si era del máster pide una nueva; si era propia, queda suelta. */

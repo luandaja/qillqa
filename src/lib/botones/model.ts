@@ -83,6 +83,8 @@ export interface ImageLayer extends Base {
   surface?: Surface; grain?: number;
   /** Ilustración (línea + acento): colores y rellenos propios. Sin esto se ve como viene. */
   illo?: Illo;
+  /** Una foto partida entre dos piezas: dónde queda el centro de esta pieza, en mm, dentro del conjunto. Las partes se mueven juntas. */
+  part?: [x: number, y: number];
 }
 
 /** Relleno de una parte de una ilustración: nada, liso, degradado, tejido o una foto. Usa los campos de Background. */

@@ -95,7 +95,7 @@ const company = [['familia', 'Grupos'], ['pareja', 'Parejas'], ['set', 'Sets'], 
               {projects.map((p) => (
                 <li data-item="proyecto" data-set={p.kind} data-makes={makesOf(p).join(' ')} data-size={p.pieces.length} data-add={p.serie?.add} data-whole={p.serie?.whole ? '' : undefined}>
                   <a href={base(`botones/?proyecto=${p.id}`)}>
-                    <span class="conjunto-piezas" data-project={p.id} data-kind={p.kind} data-flush={p.serie?.flush ? '' : undefined} data-loose={p.loose ? '' : undefined} style={`--n:${Math.min(4, p.pieces.length)}`} aria-hidden="true"></span>
+                    <span class="conjunto-piezas" data-project={p.id} data-kind={p.kind} data-flush={p.serie?.flush ? '' : undefined} data-loose={p.loose ? '' : undefined} data-cuadro={p.cuadro} style={`--n:${p.cuadro ?? Math.min(4, p.pieces.length)}`} aria-hidden="true"></span>
                     <b>{p.name}</b><small>{sizeOf(p)}</small><span class="conjunto-sobre">{p.about}</span>
                   </a>
                 </li>

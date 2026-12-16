@@ -9,6 +9,9 @@
 import type { Layer } from '../../../botones/model';
 import { azar, type Pt } from './_dibujo';
 import { pila, raya } from './_mate';
+import { bg, type Made } from '../../../botones/templates/kit';
+import { conTitulo, FRANJA, NOMBRE, TITULO } from '../../rotulo';
+import { contornoFoto, foto, frase, type Pieza } from './_marco';
 
 export const BARRO = { negro: '#1f1613', bruno: '#33221b', pardo: '#5a3424', rojo: '#8d3420', ante: '#b98b5c' } as const;
 export const POLVO = { blanco: '#f2e6cf', amarillo: '#e5a92e', rojo: '#cf4526' } as const;
@@ -63,20 +66,37 @@ export const letras = (s: string, cx: number, y: number, h: number, aire: number
   return { surcos, puntos };
 };
 
-/** Lo que se repite igual en las piezas de Huánuco para que encajen puestas en fila, en cualquier orden y también con la de la foto:
- *  el zócalo con su hilera de triángulos (el paso, 5 mm, entra justo en los 50), el nombre a la misma altura, y en cada costado la
- *  mitad de una greca que se completa con la mitad de la pieza vecina. */
+/** Lo que se repite igual en las piezas de Huánuco para que encajen en cuadrícula, en cualquier orden: el zócalo con su hilera de
+ *  triángulos (el paso, 5 mm, entra justo en los 50), el nombre a la misma altura, en cada costado media greca y, arriba y abajo,
+ *  media hilera de rombos: la otra mitad está en la pieza vecina. */
 export const union = (): Layer[] => {
-  const l = losa(1);
-  for (const x of [-25, 25]) {
-    l.bulto('Greca de unión', BARRO.negro, 'blanco', 0.75, caja(x - 5, -4, x + 5, 10).slice(0, -1));
-    l.surco('Greca de unión, rojo', 'rojo', 0.85, caja(x - 3.4, -2.4, x + 3.4, 8.4));
-    l.surco('Greca de unión, amarillo', 'amarillo', 0.85, caja(x - 1.8, -0.8, x + 1.8, 6.8));
-  }
+  const l = losa(1), lados = [-25, 25];
+  l.bulto('Greca de unión', BARRO.negro, 'blanco', 0.75, ...lados.map((x) => caja(x - 5, -4, x + 5, 10).slice(0, -1)));
+  l.surco('Greca de unión, rojo', 'rojo', 0.85, ...lados.map((x) => caja(x - 3.4, -2.4, x + 3.4, 8.4)));
+  l.surco('Greca de unión, amarillo', 'amarillo', 0.85, ...lados.map((x) => caja(x - 1.8, -0.8, x + 1.8, 6.8)));
   l.zona('Zócalo', BARRO.negro, [[-29, 12.4], [29, 12.4], [29, 29], [-29, 29]]);
-  l.zona('Triángulos del zócalo', POLVO.rojo, ...Array.from({ length: 13 }, (_, i): Pt[] => { const x = -30 + i * 5; return [[x - 1.9, 15.5], [x, 12.9], [x + 1.9, 15.5]]; }));
+  l.zona('Triángulos del zócalo', POLVO.rojo, ...Array.from({ length: 13 }, (_, i): Pt[] => { const x = -30 + i * 5; return [[x - 1.9, 15.1], [x, 12.9], [x + 1.9, 15.1]]; }));
   l.surco('Zócalo, raya', 'blanco', 0.75, [[-29, 12.4], [29, 12.4]]);
-  const t = letras('HUÁNUCO', 0, 18.5, 3.9, 2.05);
-  l.surco('Huánuco', 'blanco', 1.2, ...t.surcos); l.puntos('Huánuco, puntos', 'amarillo', 1.45, t.puntos);
-  return l.capas();
+  l.bulto('Rombos de unión', POLVO.rojo, 'blanco', 0.5, ...lados.flatMap((y) => [-5, 0, 5].map((x): Pt[] => [[x - 2.1, y], [x, y - 2.1], [x + 2.1, y], [x, y + 2.1]])));
+  const t = letras('HUÁNUCO', 0, 17.7, 3.9, 2.05); l.surco(NOMBRE, 'blanco', 1.2, ...t.surcos); l.puntos(`${NOMBRE}, puntos`, 'amarillo', 1.45, t.puntos);
+  // en su lugar, rectángulos uno dentro de otro, cinco por pieza: entre uno y otro pasa el corte
+  const b = losa(1), xs = [-30, -20, -10, 0, 10, 20, 30];
+  b.surco(`${FRANJA}, rojo`, 'rojo', 0.8, ...xs.map((x) => caja(x - 4.1, 16.6, x + 4.1, 21.8)));
+  b.surco(`${FRANJA}, amarillo`, 'amarillo', 0.8, ...xs.map((x) => caja(x - 2.4, 18.2, x + 2.4, 20.2)));
+  return [...l.capas(), ...b.capas().map((x) => ({ ...x, hidden: true }))];
+};
+/** La foto con marco: las líneas en familia de Kotosh, una dentro de otra. */
+export const conFoto = (p: Pieza): Made => {
+  const marco = losa(1), filo = losa(1);
+  marco.surco('Marco, rojo', 'rojo', 0.85, ...contornoFoto(p, 2.1)); marco.surco('Marco, amarillo', 'amarillo', 0.85, ...contornoFoto(p, 3.7));
+  filo.surco('Marco, filo', 'blanco', 0.75, ...contornoFoto(p, 0.3));
+  return { bg: bg({ a: BARRO.negro }), layers: [...marco.capas(), ...union(), ...filo.capas(), foto(p), ...frase(p, POLVO.blanco, BARRO.negro)] };
+};
+/** Solo el título: la ciudad en dos renglones, con surco blanco, relleno rojo y corazón amarillo, y los triángulos que cuelgan del borde. */
+export const titulo = (): Made => {
+  const l = losa(31), huan = letras('HUA', 0, -15.8, 11.6, 4.7), nuco = letras('NUCO', 0, 1.1, 7.7, 3.5), surcos = [...huan.surcos, [[12.6, -17.9], [15, -19.4]] as Pt[], ...nuco.surcos], puntos = [...huan.puntos, ...nuco.puntos];
+  for (const s of [-1, 1]) l.zona('Triángulos', POLVO.rojo, [[s * 15.4, -29], [s * 20.2, -29], [s * 17.8, -22.6]], [[s * 19.6, -29], [s * 24.4, -29], [s * 22, -18.4]]);
+  l.surco(TITULO, 'blanco', 3.1, ...surcos); l.surco(`${TITULO}, rojo`, 'rojo', 2.2, ...surcos); l.surco(`${TITULO}, amarillo`, 'amarillo', 0.65, ...surcos);
+  l.puntos(`${TITULO}, puntos`, 'amarillo', 2.2, puntos);
+  return { bg: bg({ a: BARRO.negro }), layers: [...l.gasto(BARRO.negro, 40), ...conTitulo(union())] };
 };

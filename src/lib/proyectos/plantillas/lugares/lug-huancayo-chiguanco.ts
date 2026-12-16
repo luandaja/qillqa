@@ -23,7 +23,7 @@ export default { order: 18, id: 'lug-huancayo-chiguanco', name: 'Huancayo, el ch
     const hojas = [[20.8, -3.6, -100, 0.82], [-10.6, 10.2, 152, 0.46], [12, 9, 34, 0.5]] as const, racimo = [[17, 2], [13.6, 1.6], [15.2, 4.9]] as const;
     const H = (x: number, y: number, g: number, s: number) => mueve(hojita([0, 0], [10.6, 0], 3.8, 0.6, 0.42, 9), x, y, g, s);
     const cola = [[-22, 5.4, 2.2], [-22.4, 7.4, 2.3]].map(([a, b, k]) => hojita([-10.6, 2.6], [a, b], k, 0.1, 0.72, 8));
-    ocupa.push(CUERPO, raya(...RAMA), ...hojas.map(([x, y, g, s]) => H(x, y, g, s)), ...racimo.map(([x, y]) => disco(x, y, 1.5, 8)), ...cola, [[12, -9], [14, -8.8], [16, -8.4], [12, -7.2], [14.6, -6.6]], ...[-28.3, 27.2].map((x) => disco(x, 9.8, 4.9, 20)), ROTULO);
+    ocupa.push(CUERPO, raya(...RAMA), ...hojas.map(([x, y, g, s]) => H(x, y, g, s)), ...racimo.map(([x, y]) => disco(x, y, 1.5, 8)), ...cola, [[12, -9], [14, -8.8], [16, -8.4], [12, -7.2], [14.6, -6.6]], ...[-28.3, 27.2].map((x) => disco(x, 9.8, 4.9, 20)), ROTULO, [[-9.6, -31], [9.6, -31], [9.6, -23], [-9.6, -23]]);
     // motivos chicos, apretados: cada uno busca su hueco
     const ramitas: Pt[][] = [], aves: Pt[][] = [], luces: Pt[][] = [], puestos: [number, number, number][] = [];
     for (const [tipo, R, veces] of [[1, 2.35, 500], [0, 1.95, 2600], [2, 0.8, 4000]] as const) for (let i = 0; i < veces; i++) { const x = r(-31, 31), y = r(-29, 15.4), p: Pt = [x, y], techo = -30, piso = 16.2; if (tipo === 1 && (aves.length > 6 || Math.abs(x) > 21)) continue;

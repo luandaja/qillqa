@@ -73,6 +73,18 @@
 .con-foto[hidden] { display: none; }
 .con-foto legend { margin-bottom: 6px; padding: 0; font-size: 0.88rem; font-weight: 620; }
 .con-foto > div { display: grid; grid-template-columns: repeat(3, auto); gap: 2px; padding: 3px; border-radius: 10px; background: var(--paper-2); }
+.con-foto > div:has(label:nth-child(4)) { grid-template-columns: 1fr 1fr; }
+.con-foto.dos > div { grid-template-columns: 1fr 1fr; }
+.rotulo-cuadro { min-width: 0; margin: 0; padding: 0; border: 0; }
+.rotulo-cuadro legend { margin-bottom: 6px; padding: 0; font-size: 0.88rem; font-weight: 620; }
+/* pegadas, como en el cuadro o la refri */
+.rotulo-cuadro > div { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 1px; max-height: 320px; overflow-y: auto; }
+.rotulo-cuadro label { position: relative; display: block; border-radius: 14%; cursor: pointer; }
+.rotulo-cuadro input { position: absolute; opacity: 0; pointer-events: none; }
+.escenario .rotulo-cuadro canvas { position: static; display: block; width: 100%; height: auto; border-radius: 14%; }
+.rotulo-cuadro label:has(:checked) { z-index: 1; outline: 3px solid var(--cantuta); outline-offset: -1px; }
+.rotulo-cuadro label:has(:focus-visible) { z-index: 1; outline: 3px solid var(--cantuta); outline-offset: 2px; }
+.rotulo-cuadro label:has(:disabled) { cursor: default; }
 .con-foto label { position: relative; display: grid; place-items: center; min-height: 38px; padding: 0 6px; border-radius: 8px; text-align: center; cursor: pointer; }
 .con-foto label:has(:checked) { background: var(--ink); color: var(--paper); }
 .con-foto label:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 1px; }

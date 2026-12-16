@@ -4,11 +4,12 @@ import { areaOf, shapeOf, surfaceClass } from '../../lib/productos/superficies';
 import { hasScene } from '../../lib/mockups/producto';
 import type { Design } from '../../lib/botones/model';
 import { plain } from '../../lib/texto';
-import { SERIE_MAX, hasPair, isPair, isSerie, nextPiece, paceOf, pairPiece, pairsOf, placeOf, projectById, serieLabel, templateById, type SerieProject } from '../../lib/proyectos';
+import { SERIE_MAX, hasPair, isPair, isSerie, nextPiece, paceOf, pairPieces, pairsOf, placeOf, projectById, serieLabel, templateById, type SerieProject } from '../../lib/proyectos';
 import { another, pieceLabel } from '../../lib/proyectos/maestro';
+import { canName, hasName, isTitle, middle, onlyOne, putName, samePlace } from '../../lib/proyectos/rotulo';
 import { closePop, togglePop } from './controls';
-import { S, addPieces, ensureFonts, ensurePhotos, esc, mates, on, open, removeWithUndo, say } from './state';
-import { productThumb, thumb } from './thumbs';
+import { S, addPieces, commit, ensureFonts, ensurePhotos, esc, mates, on, open, removeWithUndo, say } from './state';
+import { faceThumb, productThumb, thumb } from './thumbs';
 
 const strip = document.querySelector<HTMLElement>('[data-pieces]')!;
 /** Cambia cuando hay que volver a dibujar las miniaturas. */
@@ -20,6 +21,7 @@ function draw() {
   strip.hidden = list.length < 2 && !serieOf(S.d);
   if (key !== shown) { shown = key; build(list); }
   strip.querySelectorAll<HTMLElement>('[data-piece]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.piece === S.d.id)));
+  titleButton.hidden = samePlace(list, S.d).length < 2;
   reveal();
 }
 /** En una colección larga, la pieza abierta queda a la vista: sin cortar, ni debajo del botón fijo de agregar. */
@@ -43,10 +45,10 @@ function build(list: Design[]) {
   if (list.length < 2 && !serie) return strip.replaceChildren();
   const title = document.createElement('p');
   title.innerHTML = esc(list[0].project!.name);
-  if (serie) return strip.replaceChildren(title, nextButton(serie), ...list.map((d) => button(d, false)), needsButton());
+  if (serie) return strip.replaceChildren(title, nextButton(serie), titleButton, ...list.map((d) => button(d, false)), needsButton());
   // a un grupo se le suman personas; una pareja es de dos y un set es de productos
   const people = projectById(list[0].project!.from ?? '')?.kind === 'familia';
-  strip.replaceChildren(title, ...list.map((d) => button(d, people)), ...(people ? [peopleButton()] : []), needsButton());
+  strip.replaceChildren(title, titleButton, ...list.map((d) => button(d, people)), ...(people ? [peopleButton()] : []), needsButton());
 }
 const needsButton = () => {
   const b = Object.assign(document.createElement('button'), { type: 'button', className: 'piezas-lista', textContent: 'Lo que necesitas' });
@@ -66,6 +68,44 @@ function button(d: Design, people: boolean) {
   b.addEventListener('click', () => open(b.dataset.piece!));
   return b;
 }
+
+/* ---------- el nombre de la ciudad ---------- */
+
+const titles = document.querySelector<HTMLElement>('[data-title]')!, board = titles.querySelector<HTMLElement>('[data-title-board]')!;
+const titleButton = Object.assign(document.createElement('button'), { type: 'button', className: 'piezas-lista', textContent: 'Nombre de la ciudad' });
+titleButton.setAttribute('aria-haspopup', 'dialog');
+titleButton.setAttribute('aria-expanded', 'false');
+titleButton.addEventListener('click', () => {
+  if (titles.hidden) fillTitles();
+  togglePop({ trigger: titleButton, panel: titles, width: 300, tall: 480 });
+});
+/** Las piezas armadas, como van a quedar: se toca la que lleva el nombre. */
+function fillTitles() {
+  const list = samePlace(mates(S.d), S.d), one = onlyOne(list);
+  titles.querySelector<HTMLInputElement>(`input[value="${one ? 'una' : 'todas'}"]`)!.checked = true;
+  board.querySelector('legend')!.textContent = one ? 'Toca la que lleva el nombre' : 'Así quedan armadas';
+  const box = board.querySelector('div')!;
+  box.style.setProperty('--n', String(projectById(S.d.project?.from ?? '')?.cuadro ?? Math.min(4, Math.max(2, Math.round(Math.sqrt(list.length))))));
+  const cells = list.map((d) => {
+    const l = document.createElement('label'), input = Object.assign(document.createElement('input'), { type: 'radio', name: 'rotulo-pieza', value: d.id, checked: one && hasName(d), disabled: !canName(d) });
+    input.setAttribute('aria-label', `${pieceLabel(d)}${canName(d) ? '' : ', la foto tapa el nombre'}`);
+    l.append(input, faceThumb(d, 184));
+    return l;
+  });
+  box.replaceChildren(...cells);
+  void Promise.all([ensurePhotos(list), ensureFonts(list)]).then(() => { if (!titles.hidden) list.forEach((d, i) => cells[i].isConnected && cells[i].querySelector('canvas')!.replaceWith(faceThumb(d, 184))); });
+}
+titles.addEventListener('change', (e) => {
+  const el = e.target as HTMLInputElement, list = samePlace(mates(S.d), S.d);
+  const only = el.name === 'rotulo-pieza' ? list.find((d) => d.id === el.value) : el.value === 'una' ? (list.find(isTitle) ?? middle(list)) : undefined;
+  putName(list, only);
+  commit();
+  say(only ? `El nombre queda solo en «${pieceLabel(only)}».` : 'El nombre va en todas las piezas.');
+  fillTitles();
+  // se vuelve a armar: el foco sigue donde estaba
+  titles.querySelector<HTMLInputElement>(el.name === 'rotulo-pieza' ? `input[value="${el.value}"]` : `input[name="rotulo"][value="${el.value}"]`)?.focus();
+});
+titles.querySelector('form')!.addEventListener('submit', (e) => e.preventDefault());
 
 let timer = 0;
 on(['open', 'library', 'photos'], () => { clearTimeout(timer); timer = window.setTimeout(draw, 80); });
@@ -284,21 +324,25 @@ const full = (list: Design[], more: number) => {
 };
 form.addEventListener('submit', (e) => {
   e.preventDefault();
-  const p = serieOf(S.d), list = mates(S.d), pair = pairs.querySelector<HTMLInputElement>('input:checked')?.value;
-  if (!p || full(list, pair ? 2 : 1)) return;
+  const p = serieOf(S.d), list = mates(S.d), asked = pairs.querySelector<HTMLInputElement>('input:checked')?.value;
+  const pair = p && asked ? pairsOf(p.serie, chosen()).find((x) => x.template === asked) : undefined;
+  if (!p || full(list, pair ? (pair.plus ? 3 : 2) : 1)) return;
   const d = nextPiece(list, p, templateById, chosen(), written());
   closePop('done');
-  addPieces(pair ? [d, pairPiece([...list, d], p, templateById, pair, d)] : [d]);
+  addPieces(pair ? [d, ...pairPieces([...list, d], p, templateById, pair, d)] : [d]);
 });
 addPhoto.addEventListener('click', () => {
   const p = serieOf(S.d), list = mates(S.d);
   const options = p ? pairsOf(p.serie, S.d.project?.mold) : [];
-  if (!p || !options.length || full(list, 1)) return;
+  if (!p || !options.length) return;
   // la que se eligió arriba o, si no, la que toca: se turnan
   const asked = pairs.querySelector<HTMLInputElement>('input:checked')?.value, used = list.filter((d) => isPair(d, p.serie)).length;
-  const d = pairPiece(list, p, templateById, options.find((x) => x.template === asked)?.template ?? options[used % options.length].template, S.d);
+  // las de un lugar son formatos, no diseños que se turnan: la primera es la cuadrada
+  const foto = options.find((x) => x.template === asked) ?? options[p.serie.pair?.includes(options[0]) ? used % options.length : 0];
+  if (full(list, foto.plus ? 2 : 1)) return;
+  const made = pairPieces(list, p, templateById, foto, S.d);
   closePop('done');
-  addPieces([d]);
+  addPieces(made);
 });
 dropOne.addEventListener('click', () => {
   const gone = S.d, list = mates(gone), i = list.indexOf(gone), name = labelOf(gone);

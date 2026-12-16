@@ -5,10 +5,16 @@ const lugar = (id: string, nombre: string, about: string, piezas: readonly (read
   id: `lug-set-${id}`, name: `${nombre} en cuatro`, loose: true, occasion: 'Lugares del Perú', kind: 'set', about,
   pieces: piezas.map(([tema, label]) => ({ template: `lug-${id}-${tema}`, label })),
 });
-/** Un lugar que se arma como rompecabezas: los cuatro dibujos y la foto llevan el mismo zócalo y medio motivo a cada costado, así que
- *  encajan en cualquier orden. */
-const encaja = (...[id, nombre, about, piezas]: Parameters<typeof lugar>): Project => ({
-  ...lugar(id, nombre, about, piezas), name: `${nombre}, rompecabezas`, pieces: [...piezas, ['foto', 'Tu foto'] as const].map(([tema, label]) => ({ template: `lug-${id}-${tema}`, label })),
+/** Un lugar que se arma como rompecabezas, en un cuadro de tres por tres: los cuatro dibujos, una foto cuadrada, una horizontal y una
+ *  vertical (de dos imanes cada una). Todas llevan las mismas uniones en los cuatro lados, así que también encajan en otro orden. */
+const encaja = (...[id, nombre, about, [a, b, c, d]]: Parameters<typeof lugar>): Project => ({
+  ...lugar(id, nombre, about, [a, b, ['foto-arriba', 'Foto vertical, arriba'], ['foto', 'Tu foto'], c, ['foto-abajo', 'Foto vertical, abajo'], ['foto-izquierda', 'Foto horizontal, izquierda'], ['foto-derecha', 'Foto horizontal, derecha'], d]),
+  name: `${nombre}, rompecabezas`, cuadro: 3,
+});
+/** El mismo cuadro, con una pieza que es solo el título en el centro y las demás sin nombre. */
+const conTitulo = (p: Project): Project => ({
+  ...p, id: `${p.id}-titulo`, name: p.name.replace('rompecabezas', 'con el título al centro'), about: 'El nombre en grande, en una sola pieza. Alrededor, los cuatro dibujos y dos fotos, una horizontal y una vertical.', titulo: true,
+  pieces: p.pieces.map((x) => [x, x.template.replace(/-foto$/, '-titulo')] as const).map(([x, t]) => (t === x.template ? x : { template: t, label: 'Título' })).map((x, i, all) => all[[0, 1, 2, 4, 3, 5, 6, 7, 8][i]]),
 });
 
 const SETS: Project[] = [
@@ -65,13 +71,17 @@ const SETS: Project[] = [
 ];
 // Cusco primero, que es la casa; los demás por orden alfabético, para encontrarlos
 SETS.sort((a, b) => Number(b.id === 'lug-set-cusco') - Number(a.id === 'lug-set-cusco') || a.name.localeCompare(b.name, 'es'));
-export default SETS;
-const esFoto = (template: string) => template.endsWith('-foto');
-/** Cada ciudad con sus cuatro dibujos y, si la tiene, la foto que encaja con ellos, para las colecciones de viajes. */
-const CIUDADES = SETS.map((p) => ({
-  template: p.pieces[0].template, label: p.name.replace(/( en cuatro|, rompecabezas)$/, ''),
-  place: p.pieces.filter((x) => !esFoto(x.template)).map(({ template, label }) => ({ template, label })), photo: p.pieces.find((x) => esFoto(x.template))?.template,
-}));
+export default SETS.flatMap((p) => (p.cuadro ? [p, conTitulo(p)] : [p]));
+const esFoto = (template: string) => /-foto(-|$)/.test(template);
+/** Cada ciudad con sus cuatro dibujos y, si las tiene, las fotos que encajan con ellos, para las colecciones de viajes. */
+const CIUDADES = SETS.map((p) => {
+  const foto = p.pieces.find((x) => esFoto(x.template)) && `${p.id.replace('lug-set-', 'lug-')}-foto`;
+  return {
+    template: p.pieces[0].template, label: p.name.replace(/( en cuatro|, rompecabezas)$/, ''),
+    place: p.pieces.filter((x) => !esFoto(x.template)).map(({ template, label }) => ({ template, label })),
+    photos: foto ? [{ template: foto, label: 'Cuadrada' }, { template: `${foto}-izquierda`, label: 'Horizontal, 2 imanes', plus: `${foto}-derecha` }, { template: `${foto}-arriba`, label: 'Vertical, 2 imanes', plus: `${foto}-abajo` }] : undefined,
+  };
+});
 /** Puntos especiales: no son ciudades. Van con un solo dibujo, propio del sitio. */
-const ESPECIALES = [['lug-huanca-santuario', 'Señor de Huanca'], ['lug-chalhuanca-parada', 'Chalhuanca']].map(([template, label]) => ({ template, label, place: [{ template, label }], photo: undefined, special: true }));
+const ESPECIALES = [['lug-huanca-santuario', 'Señor de Huanca'], ['lug-chalhuanca-parada', 'Chalhuanca']].map(([template, label]) => ({ template, label, place: [{ template, label }], photos: undefined, special: true }));
 export const LUGARES = [...CIUDADES, ...ESPECIALES];

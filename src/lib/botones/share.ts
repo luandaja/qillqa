@@ -220,7 +220,7 @@ function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
     const il = isObj(x.illo) ? x.illo : undefined;
     const accent = cleanFill(il?.accent), body = cleanFill(il?.body);
     return {
-      ...i, ...base, w: num(x.w, 40, 0.5, MAX_MM), flip: bool(x.flip, false),
+      ...i, ...base, w: num(x.w, 40, 0.5, MAX_MM), flip: bool(x.flip, false), ...(Array.isArray(x.part) ? { part: [num(x.part[0], 0), num(x.part[1], 0)] as [number, number] } : {}),
       mask: {
         shape: oneOf(m.shape, MASKS, 'none'), size: num(m.size, 40, 0.5, MAX_MM), stroke: num(m.stroke, 0, 0, 20), color: color(m.color, '#ffffff'),
         ...(m.x !== undefined ? { x: num(m.x, 0) } : {}), ...(m.y !== undefined ? { y: num(m.y, 0) } : {}), ...(m.h !== undefined ? { h: num(m.h, 40, 0.5, MAX_MM) } : {}), ...(m.rot !== undefined ? { rot: num(m.rot, 0, -360, 360) } : {}),

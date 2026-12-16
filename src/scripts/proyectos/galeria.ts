@@ -41,7 +41,8 @@ async function picture(d: Design, px: number, crop?: Crop): Promise<HTMLCanvasEl
   c.className = worn ? `puesto ${d.shape.split(':')[0]}` : surfaceClass(d.shape);
   return c;
 }
-const piecesOf = (id: string) => openProject(projectById(id)!, templateById).slice(0, 4);
+/** Las primeras cuatro; las de un cuadro, todas, que así se ve armado. */
+const piecesOf = (id: string) => { const p = projectById(id)!, all = openProject(p, templateById); return p.cuadro ? all : all.slice(0, 4); };
 const single = (id: string) => { const t = templateById(id)!; return openPiece(t, { on: homeOf(t) }); };
 
 async function paint(el: HTMLElement) {
@@ -104,6 +105,7 @@ function setStage(shelf: HTMLElement, shown: HTMLElement[]): HTMLElement[] {
     if (turn !== painting) return; // ya se eligió otra ocasión
     pieces.dataset.n = String(all.length);
     pieces.toggleAttribute('data-flush', Boolean(star && $('[data-flush]', star)));
+    pieces.toggleAttribute('data-cuadro', Boolean(star && $('[data-cuadro]', star)));
     pieces.replaceChildren(...all.map(({ c, href, name }, i) => {
       const a = Object.assign(document.createElement('a'), { href });
       a.style.setProperty('--i', String(i));

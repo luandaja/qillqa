@@ -19,14 +19,18 @@ Cada lugar tiene cuatro piezas: **turismo, gastronomía, flora y fauna**. Las cu
 
 ## Que encajen como rompecabezas
 
-Las piezas de una ciudad se pegan una al lado de otra, en cualquier orden y mezcladas con fotos. Por eso cada set tiene una función `union()` en su ayudante (`_kotosh`, `_cursivo`, `_mate` son el modelo) y todas las piezas la llevan igual, justo antes del rótulo:
+Las piezas de una ciudad se arman en un cuadro, en la refri o donde sea, en cualquier orden y mezcladas con fotos. Por eso cada set tiene una función `union()` en su ayudante (`_kotosh`, `_cursivo`, `_mate` son el modelo) y todas las piezas la llevan igual, justo antes del rótulo:
 
 - un zócalo de y = 12,4 para abajo, con un motivo de la técnica local cuyo paso divide 50 mm;
-- el nombre de la ciudad en el zócalo, siempre a la misma altura y del mismo tamaño;
-- medio motivo en x = ±25, que se completa con la pieza vecina. Las dos mitades salen del mismo trazo corrido 50 mm;
-- una pieza `lug-<ciudad>-foto` con la misma unión y la foto en el sitio del dibujo.
+- el nombre de la ciudad en el zócalo (capa `NOMBRE`), siempre a la misma altura y del mismo tamaño, y escondida en el mismo sitio una franja con otro motivo del lugar (capas `FRANJA`). La persona decide en el editor si el nombre va en todas o en una sola (`proyectos/rotulo`);
+- medio motivo en x = ±25 y otro en y = ±25, centrado y de menos de 14 mm de ancho, que se completan con la pieza vecina. Las dos mitades salen del mismo trazo corrido 50 mm. Arriba, entre x = ±8, el dibujo y el rótulo dejan libre hasta y = −22.
 
-El dibujo queda por encima de y = 12 y no choca con los medios motivos. Los cuatro deben verse de una misma mano: la misma familia de fondos, la misma manera de construir (todos escena o todos objeto, no mitad y mitad) y los mismos filos. Se revisa con `pnpm tsx tools/armar.ts id,id/id,id --out ruta.png`, que los pega como en la refri.
+Además de los cuatro dibujos, cada ciudad lleva:
+
+- `lug-<ciudad>-foto` y sus mitades `-izquierda`, `-derecha`, `-arriba` y `-abajo`: la foto con un marco de la técnica local (`conFoto`, `_marco`). Solo hay molde de 50 × 50, así que una foto horizontal o vertical son dos imanes con una sola foto partida. Salen sin frase: la capa «Frase» está vacía y se llena en el editor;
+- `lug-<ciudad>-titulo`: solo el nombre, en grande, para el centro del cuadro (`titulo`).
+
+El dibujo queda por encima de y = 12 y no choca con los medios motivos. Los cuatro deben verse de una misma mano: la misma familia de fondos, la misma manera de construir (todos escena o todos objeto, no mitad y mitad) y los mismos filos. Se revisa con `pnpm tsx tools/armar.ts id,id/id,id --out ruta.png`, que los pega como en la refri; con `--nombre id`, el nombre queda solo en esa pieza.
 
 Un punto especial (un santuario, una parada en la ruta) no es una ciudad: va con una sola pieza, la más propia del sitio, y no lleva unión.
 

@@ -11,6 +11,9 @@
 import type { Layer } from '../../../botones/model';
 import { contorno, type Nodo, type Pt } from './_dibujo';
 import { pila } from './_orfebre';
+import { bg, type Made } from '../../../botones/templates/kit';
+import { conTitulo, FRANJA, NOMBRE, TITULO } from '../../rotulo';
+import { alrededor, contornoFoto, foto, frase, type Pieza } from './_marco';
 
 export const LOZA = { caolin: '#f5ecda', crudo: '#e7d8bb', negro: '#2d1a15', rojo: '#b23a22', naranja: '#e08a3c', marron: '#c99c6a' } as const;
 export type Tinta = keyof typeof LOZA;
@@ -54,8 +57,8 @@ export const alfar = (talla = 1, dx = 0, dy = 0) => { const l = pila(0.009); con
     if (zig) { const z = k * 2, tramos: number[][] = [[]], desde = Math.ceil((abre[0] + abre[1]) * z); for (let i = desde; i <= desde + z; i++) { const u = tramos[tramos.length - 1]; if (!libre((i % z) / z)) { if (u.length) tramos.push([]); continue; } u.push(i); if (u.length > 30) tramos.push([i]); }
       c.pinta('Borde, zigzag', zig, tramos.filter((u) => u.length > 1).map((u) => pincel(u.map((i): Nodo => [...borde(i / z, m + (i % 2 ? 2.8 : 3.9)).p]), 0.42, { fino: 2, entra: 0.8, sale: 0.5 }))); } return c; },
   /** El nombre, a pincel. */
-  nombre: (s: string, x: number, y: number, alto: number, aire: number, tinta: Tinta, w = alto * 0.235) => { const ancho = [...s].reduce((a, q) => a + LETRA[q][0] * alto + aire, -aire); let u = x - ancho / 2;
-    const fs: Pt[][] = []; for (const q of s) { const [a, ...ts] = LETRA[q]; ts.forEach(([z, ...pts]) => fs.push(pincel(pts.map(([a1, b1, e]): Nodo => e ? [u + a1 * alto, y + (b1 - 0.5) * alto, 1] : [u + a1 * alto, y + (b1 - 0.5) * alto]), w * z, { entra: 0.85, sale: 0.5, fino: 7 }))); u += a * alto + aire; } return c.pinta('Nombre', tinta, fs); },
+  nombre: (s: string, x: number, y: number, alto: number, aire: number, tinta: Tinta, w = alto * 0.235, capa = 'Nombre') => { const ancho = [...s].reduce((a, q) => a + LETRA[q][0] * alto + aire, -aire); let u = x - ancho / 2;
+    const fs: Pt[][] = []; for (const q of s) { const [a, ...ts] = LETRA[q]; ts.forEach(([z, ...pts]) => fs.push(pincel(pts.map(([a1, b1, e]): Nodo => e ? [u + a1 * alto, y + (b1 - 0.5) * alto, 1] : [u + a1 * alto, y + (b1 - 0.5) * alto]), w * z, { entra: 0.85, sale: 0.5, fino: 7 }))); u += a * alto + aire; } return c.pinta(capa, tinta, fs); },
   capas: (): Layer[] => l.capas(),
 }; return c; };
 
@@ -68,17 +71,39 @@ const LETRA: Record<string, [ancho: number, ...trazos: [grueso: number, ...pts: 
   R: [0.72, [1.05, [0.08, 0], [0.09, 0.5], [0.05, 1.02]], [0.98, [0.06, 0.06], [0.42, 0], [0.64, 0.22], [0.48, 0.46], [0.14, 0.52]], [1, [0.26, 0.5], [0.5, 0.74], [0.76, 1.01]]],
 };
 
-/** Lo que se repite igual en las piezas de Cajamarca para que encajen puestas en fila: en cada costado, media pareja de espirales
- *  enlazadas (la otra espiral está en la pieza vecina); abajo, el zócalo de engobe naranja con las rayitas del borde del cuenco, una
- *  cada 2,5 mm, y el nombre siempre a la misma altura. */
+const corre = (f: readonly Pt[], ds: readonly Pt[]) => ds.map(([a, b]) => f.map(([x, y]): Pt => [x + a, y + b]));
+/** Lo que se repite igual en las piezas de Cajamarca para que encajen en cuadrícula: en cada costado, media pareja de espirales enlazadas
+ *  (la otra espiral está en la pieza vecina); abajo, el zócalo de engobe naranja con las rayitas del borde del cuenco, una cada 2,5 mm, y
+ *  el nombre siempre a la misma altura; arriba y abajo, pinceladas que pasan de una pieza a la otra. Cada motivo es un solo trazo
+ *  corrido a su sitio: el temblor del pincel es el mismo y las mitades calzan. */
 export const union = (): Layer[] => {
-  // un solo trazo corrido a cada sitio: el temblor del pincel es el mismo y las mitades calzan
-  const c = alfar(), corre = (f: readonly Pt[], xs: readonly number[]) => xs.map((d) => f.map(([x, y]): Pt => [x + d, y])), doble = enlazada(0, 4.6, 2.75), lados = [-25, 25];
+  const c = alfar(), lados: Pt[] = [[-25, 0], [25, 0]], doble = enlazada(0, 4.6, 2.75);
   c.pinta('Espirales de unión, aire', 'caolin', corre(pincel(doble, 2.5, { entra: 1, sale: 1 }), lados));
   c.pinta('Espirales de unión', 'negro', corre(pincel(doble, 0.95, { entra: 0.8, sale: 0.8 }), lados));
   c.pinta('Zócalo', 'naranja', [[[-29, 12.6], [29, 12.6], [29, 29], [-29, 29]]]);
-  c.pinta('Zócalo, rayitas', 'caolin', corre(pincel([[0, 13.4], [0, 15.5]], 1.25, { fino: 2, entra: 1, sale: 0.35 }), Array.from({ length: 23 }, (_, i) => -27.5 + i * 2.5)));
+  c.pinta('Zócalo, rayitas', 'caolin', corre(pincel([[0, 13.4], [0, 15.5]], 1.25, { fino: 2, entra: 1, sale: 0.35 }), Array.from({ length: 23 }, (_, i): Pt => [-27.5 + i * 2.5, 0])));
   c.pinta('Zócalo, línea', 'negro', [[[-29, 12.1], [29, 12.1], [29, 13], [-29, 13]]]);
-  c.nombre('CAJAMARCA', 0, 19.4, 4, 0.85, 'negro');
-  return c.capas();
+  // aparte, para que no se fundan con la línea del zócalo, que es del mismo negro
+  const n = alfar(); n.pinta('Pinceladas de unión', 'negro', corre(pincel([[0.25, -2.2], [0, 0], [-0.25, 2.2]], 1.3, { fino: 4, entra: 0.7, sale: 0.7, panza: 0.5 }), [-25, 25].flatMap((y) => [-5, -2.5, 0, 2.5, 5].map((x): Pt => [x, y]))));
+  const t = alfar(); t.nombre('CAJAMARCA', 0, 19.1, 4, 0.85, 'negro', undefined, NOMBRE);
+  // en su lugar, la misma espiral enlazada, en fila
+  const b = alfar();
+  b.pinta(FRANJA, 'negro', corre(pincel(enlazada(0, 19.1, 2), 0.8, { entra: 0.8, sale: 0.8 }), [-30, -20, -10, 0, 10, 20, 30].map((x): Pt => [x, 0])));
+  return [...c.capas(), ...n.capas(), ...t.capas(), ...b.capas().map((x) => ({ ...x, hidden: true }))];
+};
+/** La foto con marco: el borde del cuenco, rayitas cortas que la rodean. */
+export const conFoto = (p: Pieza): Made => {
+  const marco = alfar(), filo = alfar(), raya = pincel([[0, -1.2], [0, 1.2]], 1.15, { fino: 2, entra: 0.95, sale: 0.4 });
+  // la punta gruesa mira hacia afuera
+  marco.pinta('Marco, rayitas', 'rojo', alrededor(p, 2.9).filter(({ y, g }) => g !== 90 || y < 0.5 || y > 8.7).map(({ x, y, g, esquina }) => en(raya, x, y, esquina ? (x > 0 ? 45 : -45) : g === 90 ? (x > 0 ? 90 : -90) : 0).map(([a, b]): Pt => [a, b])));
+  filo.pinta('Marco, filo', 'negro', contornoFoto(p, 0.3).flatMap((t) => t.slice(1).map(([u, v], i): Pt[] => { const [x, y] = t[i], g = 0.4; return [[Math.min(x, u) - g, Math.min(y, v) - g], [Math.max(x, u) + g, Math.min(y, v) - g], [Math.max(x, u) + g, Math.max(y, v) + g], [Math.min(x, u) - g, Math.max(y, v) + g]]; })));
+  return { bg: bg({ a: LOZA.caolin }), layers: [...marco.capas(), ...union(), ...filo.capas(), foto(p), ...frase(p, LOZA.negro, LOZA.caolin)] };
+};
+/** Solo el título: la ciudad en dos renglones, cada letra de pocas pinceladas, uno en negro y otro en rojo. */
+export const titulo = (): Made => {
+  const c = alfar(), t = alfar();
+  c.pinta('Espirales', 'marron', [-1, 1].map((s) => pincel(enlazada(s * 14, -20.6, 1.7), 0.65, { entra: 0.8, sale: 0.8 })));
+  c.pinta('Comas', 'naranja', Array.from({ length: 11 }, (_, i) => pincel([[-12.5 + i * 2.5, 8.6], [-12.8 + i * 2.5, 10.8]], 1, { fino: 2, entra: 1, sale: 0.35 })));
+  t.nombre('CAJA', 0, -11, 10, 1.7, 'negro', undefined, TITULO); t.nombre('MARCA', 0, 2.2, 7, 1.5, 'rojo', undefined, `${TITULO}, segundo renglón`);
+  return { bg: bg({ a: LOZA.caolin }), layers: [...c.capas(), ...t.capas(), ...conTitulo(union())] };
 };

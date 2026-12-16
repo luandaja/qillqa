@@ -27,7 +27,7 @@ export default { order: 19, id: 'lug-cajamarca-cometa', name: 'Cajamarca, el com
     // alas: cada pluma, una pincelada que sale del hombro
     const ala = (x: number, y: number, g0: number, paso: number, k: number, l: number, w: number) => Array.from({ length: k }, (_, i) => pincel(en([[0, 0], [l * (0.45 - i * 0.02), -l * 0.09], [l * (1 - i * 0.07), l * 0.02]], x, y, g0 + i * paso), w, { entra: 0.4, sale: 0.16, panza: 0.5 }));
     pinta('Ala de atrás', 'marron', ala(-0.6, -8, -118, 13, 6, 12.4, 1.8));
-    pinta('Ala', 'negro', ala(1.6, -6.6, -70, 12.5, 8, 15.6, 2));
+    pinta('Ala', 'negro', ala(1.6, -6.6, -62, 11.6, 8, 13.6, 2));
     // cuerpo: lomo de una carga, vientre en blanco con comas claras
     pinta('Vientre', 'caolin', [mancha([-5.6, -8], [-5, -4], [-2, -0.4], [2.6, 1.4], [6, 1], [5, -3], [1, -7], [-3, -9.6])]);
     pinta('Vientre, comas', 'marron', [[-4.2, -4.8], [-3, -3.2], [-2.6, -5.2], [-1.2, -1.8], [-1, -3.8], [0.8, -0.6], [1, -2.4], [3, 0], [3, -1.6]].map(([x, y]) => coma(x, y, 48, 1.5, 0.6)));

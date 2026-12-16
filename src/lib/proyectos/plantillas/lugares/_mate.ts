@@ -7,8 +7,10 @@
 //   · entre franja y franja, una greca en zigzag o una raya; el hueco se llena con hojitas y estrellitas de ocho cortes.
 // Visto en fotos de mates de Cochas en Commons (Mate_burilado.jpg, Cuy_burilado_en_mate_2.jpg, Artesanas_del_mate_burilado_01 y 02).
 import type { Layer, ShapeLayer } from '../../../botones/model';
-import { drawing } from '../../../botones/templates/kit';
-import { contorno, type Nodo, type Pt } from './_dibujo';
+import { bg, drawing, type Made } from '../../../botones/templates/kit';
+import { azar, contorno, type Nodo, type Pt } from './_dibujo';
+import { conTitulo, FRANJA, NOMBRE, TITULO } from '../../rotulo';
+import { alrededor, contornoFoto, foto, frase, type Pieza as Parte } from './_marco';
 
 export const FUEGO = { crema: '#fbeccb', miel: '#e9ac52', caramelo: '#c9742b', cafe: '#7d3b17', negro: '#24130c' } as const;
 export const ANILINA = { rojo: '#c4301f', guinda: '#86173a', verde: '#2f7a43', hoja: '#83ab3a', monte: '#17492f', azul: '#3a45b0', lila: '#8f7fe0', amarillo: '#f7cf46' } as const;
@@ -87,7 +89,7 @@ export const letras = (s: string, alto: number, aire: number, pon: (p: Pt) => Pt
   for (const c of s) { const [w, ...ps] = L[c], fs: Pt[][] = ps.map(([[ax, ay], [bx, by]]) => { const l = Math.hypot(bx - ax, by - ay), tx = (bx - ax) / l, ty = (by - ay) / l, fino = Math.abs(ty) < 0.2 ? 0.62 : 1, en = (t: number, k: number): Pt => [ax + (bx - ax) * t - ty * k * gordo * fino, ay + (by - ay) * t + tx * k * gordo * fino]; return [en(0, 0.56), en(0.5, 0.4), en(1, 0.56), en(1, -0.56), en(0.5, -0.4), en(0, -0.56)]; });
     if (c === 'O') fs.push(arco(0.45, 0.5, 0.35, 0.4, -90, 270, (t) => gordo * (0.9 + 0.22 * Math.cos(t * 12.566 + 3.14)), 22));
     if (c === 'C') fs.push(arco(0.45, 0.5, 0.35, 0.4, -48, -312, (t) => gordo * (0.88 + 0.26 * (2 * t - 1) ** 2), 14));
-    if (c === 'U') { const g = gordo / 2; fs.push([...([[0.12 - g * 1.1, 0], [0.12 - g * 0.85, 0.62]] as Pt[]), ...Array.from({ length: 7 }, (_, i): Pt => { const a = Math.PI - (i / 6) * Math.PI; return [0.41 + Math.cos(a) * (0.29 + g * 0.85), 0.66 + Math.sin(a) * 0.36]; }), [0.7 + g * 0.85, 0.62], [0.7 + g * 1.1, 0], [0.7 - g * 1.1, 0], [0.7 - g * 0.85, 0.62], ...Array.from({ length: 7 }, (_, i): Pt => { const a = (i / 6) * Math.PI; return [0.41 + Math.cos(a) * (0.29 - g * 0.85), 0.63 + Math.sin(a) * 0.17]; }), [0.12 + g * 0.85, 0.62], [0.12 + g * 1.1, 0]]); }
+    if (c === 'U') { const g = gordo / 2; fs.push([...([[0.12 - g * 1.1, 0], [0.12 - g * 0.85, 0.62]] as Pt[]), ...Array.from({ length: 7 }, (_, i): Pt => { const a = Math.PI - (i / 6) * Math.PI; return [0.41 + Math.cos(a) * (0.29 + g * 0.85), 0.66 + Math.sin(a) * (0.25 + g * 0.936)]; }), [0.7 + g * 0.85, 0.62], [0.7 + g * 1.1, 0], [0.7 - g * 1.1, 0], [0.7 - g * 0.85, 0.62], ...Array.from({ length: 7 }, (_, i): Pt => { const a = (i / 6) * Math.PI; return [0.41 + Math.cos(a) * (0.29 - g * 0.85), 0.63 + Math.sin(a) * (0.28 - g * 0.936)]; }), [0.12 + g * 0.85, 0.62], [0.12 + g * 1.1, 0]]); }
     for (const f of fs) out.push(f.map(([a, b]) => pon([x0 + a * alto, (b - 0.5) * alto]))); x0 += w * alto + aire; }
   return out;
 };
@@ -98,18 +100,44 @@ export const perfil = (pts: readonly (readonly [number, number])[]) => {
   return { medio, silueta: (cx: number): Pt[] => [...c.map(([r, y]): Pt => [cx + r, y]), ...[...c].reverse().map(([r, y]): Pt => [cx - r, y])] };
 };
 
-/** Lo que se repite igual en las piezas de Huancayo para que encajen puestas en fila: en cada costado, media flor burilada que se
- *  completa con la pieza vecina; abajo, la franja quemada con su raya, el zigzag (un diente cada 2,5 mm) y el nombre a la misma altura. */
+const solo = (fill: string) => ({ fill });
+/** Lo que se repite igual en las piezas de Huancayo para que encajen en cuadrícula: en cada costado, media flor burilada que se completa
+ *  con la pieza vecina; abajo, la franja quemada con su raya, el zigzag (un diente cada 2,5 mm) y el nombre a la misma altura; arriba y
+ *  abajo, hojitas que pasan de una pieza a la otra. */
 export const union = (): Layer[] => {
-  const l = pila(), solo = (fill: string) => ({ fill }), lados = [-25, 25], Y = 6.4;
+  const l = pila(), lados = [-25, 25], Y = 6.4;
   const rueda = (f: Pt[], g: number) => lados.flatMap((x) => Array.from({ length: 8 }, (_, i) => mueve(f, x, Y, i * 45 + g)));
   l.pon('Flor de unión, filo', { fill: FUEGO.crema, linea: FUEGO.crema, w: 1.1 }, ...rueda(hojita([0, 0], [4.6, 0], 2.9, 0, 0.62, 7), 22.5));
   l.pon('Flor de unión, pétalos', solo(FUEGO.negro), ...rueda(hojita([0, 0], [4.6, 0], 2.9, 0, 0.62, 7), 22.5));
   l.pon('Flor de unión, cortes', solo(FUEGO.miel), ...rueda(hojita([1.3, 0], [3.9, 0], 1.25, 0, 0.6, 5), 22.5));
   l.pon('Flor de unión, centro', solo(ANILINA.rojo), ...lados.map((x) => disco(x, Y, 0.85, 14)));
-  l.pon('Zócalo', solo(FUEGO.negro), [[-29, 12.4], [29, 12.4], [29, 29], [-29, 29]]);
-  l.pon('Zócalo, raya de buril', { linea: FUEGO.crema, w: 0.6 }, [[-29, 12.4], [29, 12.4]]);
-  l.pon('Zócalo, zigzag', { linea: FUEGO.miel, w: 0.55 }, Array.from({ length: 47 }, (_, i): Pt => [-28.75 + i * 1.25, i % 2 ? 15.3 : 14]));
-  l.pon('Huancayo', solo(FUEGO.crema), ...letras('HUANCAYO', 4.3, 0.74, ([x, y]) => [x, y + 19.4]));
-  return l.capas();
+  // aparte, para que no se funda con los pétalos, que son del mismo negro
+  const z = pila(); z.pon('Zócalo', solo(FUEGO.negro), [[-29, 12.4], [29, 12.4], [29, 29], [-29, 29]]);
+  z.pon('Zócalo, raya de buril', { linea: FUEGO.crema, w: 0.6 }, [[-29, 12.4], [29, 12.4]]);
+  z.pon('Zócalo, zigzag', { linea: FUEGO.miel, w: 0.55 }, Array.from({ length: 47 }, (_, i): Pt => [-28.75 + i * 1.25, i % 2 ? 15.3 : 14]));
+  z.pon('Hojitas de unión', { fill: ANILINA.rojo, linea: FUEGO.crema, w: 0.5 }, ...lados.flatMap((y) => [-6, -3, 0, 3, 6].map((x) => hojita([x, y - 2.2], [x, y + 2.2], 1.9, 0, 0.5, 6))));
+  z.pon(NOMBRE, solo(FUEGO.crema), ...letras('HUANCAYO', 4.2, 0.74, ([x, y]) => [x, y + 19]));
+  // en su lugar, florcitas talladas y pares de hojas, uno y una
+  const b = pila(), xs = [-30, -20, -10, 0, 10, 20, 30];
+  b.pon(`${FRANJA}, flores`, solo(FUEGO.crema), ...xs.flatMap((x) => Array.from({ length: 8 }, (_, i) => mueve(hojita([0.7, 0], [2.7, 0], 1.15, 0, 0.6, 5), x, 19.1, i * 45))));
+  b.pon(`${FRANJA}, hojas`, solo(FUEGO.miel), ...xs.flatMap((x) => [-1, 1].flatMap((s) => [-1, 1].map((d) => hojita([x + 5 + s * 0.2, 19.1], [x + 5 + s * 1.9, 19.1 + d * 1.5], 1.05, 0, 0.55, 5)))));
+  return [...l.capas(), ...z.capas(), ...b.capas().map((x) => ({ ...x, hidden: true }))];
+};
+/** La foto con marco: la cáscara quemada con una guía de hojitas que sale del medio y baja por los lados. */
+export const conFoto = (p: Parte): Made => {
+  const marco = pila(), filo = pila(), par = [1, -1].map((d) => hojita([-1.1, 0], [1.2, d * 1.15], 0.95, 0, 0.55, 5));
+  marco.pon('Marco, hojitas', solo(FUEGO.miel), ...alrededor(p, 2.9).flatMap(({ x, y, g }) => par.map((h) => mueve(h, x, y, g))));
+  filo.pon('Marco, filo', { linea: FUEGO.crema, w: 0.7 }, ...contornoFoto(p, 0.3));
+  return { bg: bg({ a: FUEGO.negro }), layers: [...marco.capas(), ...union(), ...filo.capas(), foto(p), ...frase(p, FUEGO.crema, FUEGO.negro)] };
+};
+/** Solo el título: la ciudad en dos renglones tallados, con el corte rojo por el medio de cada trazo, entre estrellitas del buril. */
+export const titulo = (): Made => {
+  const l = pila(), r = azar(19);
+  // cada renglón se lleva a su caja
+  const caja = (s: string, g: number, y0: number, y1: number) => { const todo = letras(s, 1, 0.16, (p) => p), xs = todo.flat().map((p) => p[0]), a = Math.min(...xs), b = Math.max(...xs); return letras(s, 1, 0.16, ([x, y]) => [-17.4 + ((x - a) / (b - a)) * 34.8, y0 + (y + 0.5) * (y1 - y0)], g); };
+  const R = [['HUAN', -17, -4.2], ['CAYO', -0.6, 10.2]] as const, letra = (g: number) => R.flatMap(([s, a, b]) => caja(s, g, a, b)), gruesa = letra(0.3), puntos: Pt[] = [];
+  for (let i = 0; i < 3000 && puntos.length < 46; i++) { const p: Pt = [r(-24, 24), r(-24, 11)]; if ((Math.abs(p[0]) < 8.6 && p[1] < -21.6) || (Math.abs(p[0]) > 18.6 && p[1] > -0.4) || gruesa.flat().some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 2) || puntos.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < 2.6) || (Math.abs(p[0]) < 18.4 && p[1] > -18)) continue; puntos.push(p); }
+  l.pon('Estrellitas', solo(FUEGO.miel), ...puntos.map(([x, y], i) => estrella(x, y, i % 3 ? 0.7 : 1, i)));
+  l.pon(TITULO, solo(FUEGO.crema), ...gruesa); l.pon(`${TITULO}, corte`, solo(ANILINA.rojo), ...letra(0.07));
+  return { bg: bg({ a: FUEGO.negro }), layers: [...l.capas(), ...conTitulo(union())] };
 };

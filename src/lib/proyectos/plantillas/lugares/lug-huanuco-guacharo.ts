@@ -17,7 +17,7 @@ export default { order: 20, id: 'lug-huanuco-guacharo', name: 'Huánuco, el guá
   make: () => {
     const l = losa(53);
     const diente = (x: number, w: number, y0: number, y1: number) => { const t: Pt[] = y0 < y1 ? [[x - w / 2, y0], [x + w / 2, y0], [x, y1]] : [[x, y1], [x + w / 2, y0], [x - w / 2, y0]]; l.zona('Estalactitas', P.rojo, t); l.zona('Estalactitas, hueco', B.negro, adentro(t, 0.8)); l.surco('Estalactitas, amarillo', 'amarillo', 0.55, cierra(adentro(t, 1.65))); };
-    diente(-21.8, 8, -29, -15.4); diente(-4.4, 7.4, -29, -15); diente(3.4, 7, -29, -18.6);
+    diente(-21.8, 8, -29, -15.4); diente(-12, 5.4, -29, -20.6); diente(10.6, 6, -29, -19.4);
     // el ave se dibuja derecha, con la cabeza arriba, y se inclina entera
     const G = 24, E = 0.86, v = (f: readonly Pt[]) => mueve(f, -1.4, -1.4, G, E);
     // cola en abanico, barrada

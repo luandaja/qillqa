@@ -67,6 +67,7 @@ export function scaleLayer(l: Layer, from: Layer, k: number, c: Pt) {
     l.curve = from.curve ? Math.round(from.curve / k) : 0;
   } else if (l.type === 'image' && from.type === 'image') {
     l.w = Math.max(0.5, r2(from.w * k));
+    if (from.part) l.part = [r2(from.part[0] * k), r2(from.part[1] * k)];
     const m = from.mask;
     if (m.shape !== 'none') {
       [l.mask.x, l.mask.y] = around([m.x ?? 0, m.y ?? 0], c, k).map(r1) as Pt;

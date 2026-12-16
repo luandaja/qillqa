@@ -70,6 +70,9 @@
 /* una colección que sigue de borde a borde: en fila y pegada, como en la refri */
 .escenario-piezas[data-flush] { grid-template-columns: repeat(4, minmax(0, 9.5rem)); gap: 2px; }
 .proy .escenario-piezas[data-flush] canvas:not(.puesto, .zona, .suelto) { width: 100%; max-width: 100%; max-height: none; }
+/* un rompecabezas: armado, con las piezas pegadas */
+.escenario-piezas[data-cuadro] { grid-template-columns: repeat(3, minmax(0, 8rem)); gap: 1px; }
+.proy .escenario-piezas[data-cuadro] canvas { width: 100%; max-width: 100%; max-height: none; box-shadow: none; }
 
 /* ---------- filtro ---------- */
 
@@ -119,6 +122,8 @@
 .proy .conjunto-piezas canvas.puesto { width: auto; max-height: 100%; }
 .proy .conjunto-piezas canvas:not(.puesto) { width: 92%; margin-bottom: 8px; }
 .proy .conjunto-piezas[data-flush] canvas:not(.puesto) { width: 100%; }
+.conjunto-piezas[data-cuadro] { grid-template-rows: none; gap: 1px; }
+.proy .conjunto-piezas[data-cuadro] canvas:not(.puesto) { width: 100%; margin: 0; box-shadow: none; }
 .suelta-arte { display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; aspect-ratio: 1; margin-bottom: var(--s2); }
 
 .proy canvas { display: block; max-width: 100%; min-height: 0; justify-self: center; align-self: center; }
