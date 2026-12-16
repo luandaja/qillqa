@@ -180,11 +180,15 @@ export const SCHEMA: Record<LayerType, Group[]> = {
           t: 'choice', look: 'segment', k: 'curve-dir', label: 'Dirección de la curva', hideLabel: true,
           options: [['top', '⌒ Arriba'], ['flat', '— Recto'], ['bottom', '⌣ Abajo']],
           get: (l) => (l.curve > 0 ? 'top' : l.curve < 0 ? 'bottom' : 'flat'),
-          put: (l, v) => (v === 'flat' ? (l.curve = 0) : arc(l, v)),
+          put: (l, v) => { delete l.corner; if (v === 'flat') l.curve = 0; else arc(l, v); },
         },
         {
           t: 'range', k: 'curve', label: 'Intensidad', min: 1, max: 200, step: 1, when: (l) => l.curve !== 0,
           get: (l) => Math.abs(l.curve), put: (l, v) => (l.curve = Math.sign(l.curve || 1) * v),
+        },
+        {
+          t: 'range', k: 'corner', label: 'Correr por la esquina', min: -20, max: 20, step: 0.5, unit: 'mm', when: (l) => l.corner !== undefined,
+          get: (l) => l.corner ?? 0, put: (l, v) => (l.corner = v),
         },
       ],
     },

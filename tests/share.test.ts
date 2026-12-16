@@ -12,7 +12,7 @@ function sample() {
   const d = newDesign('round');
   d.name = 'Feliz cumple';
   d.bg = { ...d.bg, kind: 'gradient', a: '#123456', b: '#abcdef', angle: 45 };
-  const t = Object.assign(newText('¡Hola!'), { color: '#ff0000', size: 12, curve: 30 });
+  const t = Object.assign(newText('¡Hola!'), { color: '#ff0000', size: 12, curve: 30, corner: 2.5 });
   const s = Object.assign(newShape('star'), { fill: '#00ff00', w: 20, h: 20 });
   const sticker = newImage(ASSET_PREFIX + ASSETS[0].file, 30, 1);
   const photo = newImage('foto-local-123', 40, 1);
@@ -33,7 +33,7 @@ test('un diseño compartido vuelve igual (salvo id, fecha y fotos)', async () =>
   assert.deepEqual({ kind: r.bg.kind, a: r.bg.a, b: r.bg.b, angle: r.bg.angle }, { kind: 'gradient', a: '#123456', b: '#abcdef', angle: 45 });
   assert.deepEqual(r.layers.map((l) => l.type), ['text', 'shape', 'image', 'image']);
   const t = r.layers[0];
-  assert.ok(t.type === 'text' && t.text === '¡Hola!' && t.color === '#ff0000' && t.curve === 30);
+  assert.ok(t.type === 'text' && t.text === '¡Hola!' && t.color === '#ff0000' && t.curve === 30 && t.corner === 2.5);
   assert.equal(r.frame?.id, 'liso');
   assert.equal(r.frame?.a, '#111111');
 });

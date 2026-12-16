@@ -248,7 +248,7 @@ export async function addFile(file: File, target?: Layer, opts: PlaceOpts = {}) 
 export const ACTIONS: Record<string, (l: Layer) => void> = {
   'arc-top': (l) => arcTo(l, 'top'),
   'arc-bottom': (l) => arcTo(l, 'bottom'),
-  'arc-flat': (l) => { if (l.type === 'text') { l.curve = 0; commit(); } },
+  'arc-flat': (l) => { if (l.type === 'text') { l.curve = 0; delete l.corner; commit(); } },
   fit: (l) => {
     if (l.type !== 'image') return;
     const a = aspectOf(l);
@@ -265,6 +265,7 @@ export const ACTIONS: Record<string, (l: Layer) => void> = {
 
 function arcTo(l: Layer, where: 'top' | 'bottom') {
   if (l.type !== 'text') return;
+  delete l.corner;
   if (!isButton(S.d.shape)) {
     // en un producto no hay borde redondo que seguir: se curva donde está
     l.curve = ((where === 'top' ? 1 : -1) * CURVE_K) / (shape().face * 0.6);

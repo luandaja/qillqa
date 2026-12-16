@@ -4,6 +4,7 @@ import { bg, type Template } from '../../../botones/templates/kit';
 import { azar, capa, contorno, masa, poly, type Nodo } from './_dibujo';
 import { ENGOBE as E, mover, pincel } from './_pampa';
 import { letrasPincel } from './_letras';
+import { pie } from './_pie';
 
 const AJI: Nodo[] = [[-3.5, -5.2], [0, -6], [3.4, -5], [3.9, -1], [2.6, 3.4], [0.4, 7], [-2.6, 9.6, 1], [-1.9, 6], [-3, 2.4], [-4, -1.6]];
 const CALIZ: Nodo[] = [[-3.9, -4.2], [-2.8, -6.6], [0, -7.5], [2.9, -6.5], [4, -3.8, 1], [2.4, -5, 1], [1.3, -2.6, 1], [0, -4.8, 1], [-1.4, -2.8, 1], [-2.6, -5, 1], [-4, -3.4, 1]];
@@ -37,4 +38,5 @@ export default { order: 2, id: 'lug-nazca-aji', name: 'Nazca, ají y pallar', st
         capa(`Pallar ${i + 1}, pupila`, E.negro, poly(contorno(m(OJO, p, 0.98)))), capa(`Pallar ${i + 1}, contorno`, E.negro, pincel(m([[3.9, -1.4, 1], [0.6, -0.6, 1], [0.9, 2.2], [-0.6, 5.8]], p, 0.98), 0.5, 50 + i), pincel(m(PALLAR, p, 0.98), 0.66, 53 + i, true)),
       ]),
       letrasPincel('NAZCA', 0, 20.2, 3.3, 0.85, E.crema, 4.5),
+    ...pie('Ají y pallar', E.crema, { cantonera: E.negro, entra: 2.6, corre: 2.6 }),
     ] }; } } satisfies Template;

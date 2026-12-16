@@ -4,6 +4,7 @@ import { bg, type Template } from '../../../botones/templates/kit';
 import { contorno, trazo, type Nodo, type Pt } from './_dibujo';
 import { caidas, geoglifo, mover, PAMPA, pampa, pulso } from './_pampa';
 import { letrasPampa } from './_letras';
+import { pie } from './_pie';
 
 // puntos tomados de la foto, en píxeles
 const FOTO: Nodo[] = [[133, 283, 1], [395, 267, 1], [408, 258], [425, 257], [440, 259, 1], [404, 155], [409, 148], [414, 153], [450, 253, 1], [436, 184], [444, 177], [452, 182], [474, 247, 1], [468, 201], [474, 194], [481, 199], [493, 245, 1], [505, 243, 1],
@@ -19,4 +20,5 @@ export default { order: 2, id: 'lug-nazca-colibri', name: 'Nazca, el colibrí', 
     ...geoglifo('Colibrí', 0.36, pulso(ave, 11, 0.05, 4)),
     caidas(5, contorno(ave, true, 4) as Pt[], 80),
     ...letrasPampa('NAZCA', 6.6, 17.4, 4.6),
+    ...pie('Geoglifo del colibrí', PAMPA.suelo),
   ] }) } satisfies Template;

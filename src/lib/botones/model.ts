@@ -109,6 +109,9 @@ export interface TextLayer extends Base {
   spacing: number; curve: number; outline: number; outlineColor: string; shadow: number; shadowColor: string;
   /** Sombra desplazada en mm (si alguno existe, reemplaza a la sombra clásica). Con shadowBlur 0 queda nítida, como de imprenta. */
   shadowX?: number; shadowY?: number; shadowBlur?: number;
+  /** Con `curve`: el arco llega solo a un cuarto de vuelta y el texto sigue derecho por los dos lados, como quien dobla una esquina.
+   *  El número corre el texto por ese camino, en mm (0 = centrado en la esquina). */
+  corner?: number;
   /** Ancho máximo en mm: si el texto no cabe, la letra se achica sola (un nombre largo no se sale del área). */
   maxW?: number;
 }
@@ -1137,12 +1140,13 @@ function arcPlaces(l: TextLayer, line: string, yo: number) {
   const r = R - yo;
   const chars = advances(l, line);
   const total = chars.reduce((sum, c) => sum + c.w, 0) - l.spacing;
-  let s = -total / 2;
+  let s = -total / 2 + (l.corner ?? 0);
   return chars.map(({ ch, w }) => {
     const mid = s + (w - l.spacing) / 2;
     s += w;
-    const t = mid / r;
-    return { ch, x: r * Math.sin(t), y: R - r * Math.cos(t), rot: t };
+    const t = l.corner === undefined ? mid / r : Math.max(-Math.PI / 4, Math.min(Math.PI / 4, mid / r));
+    const recto = mid - t * r; // lo que ya pasó de la esquina
+    return { ch, x: r * Math.sin(t) + recto * Math.cos(t), y: R - r * Math.cos(t) + recto * Math.sin(t), rot: t };
   });
 }
 

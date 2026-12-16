@@ -187,6 +187,7 @@ function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
       color: color(x.color, t.color), spacing: num(x.spacing, 0, -20, 50), curve: num(x.curve, 0, -5000, 5000),
       outline: num(x.outline, 0, 0, 20), outlineColor: color(x.outlineColor, t.outlineColor),
       shadow: num(x.shadow, 0, 0, 20), shadowColor: color(x.shadowColor, t.shadowColor),
+      ...(x.corner !== undefined ? { corner: num(x.corner, 0, -100, 100) } : {}),
       ...(x.maxW !== undefined ? { maxW: num(x.maxW, 100, 1, 1000) } : {}),
       ...(x.shadowX !== undefined ? { shadowX: num(x.shadowX, 0, -20, 20) } : {}),
       ...(x.shadowY !== undefined ? { shadowY: num(x.shadowY, 0, -20, 20) } : {}),

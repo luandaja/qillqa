@@ -4,6 +4,7 @@ import { bg, type Template } from '../../../botones/templates/kit';
 import { contorno, trazo, type Nodo, type Pt } from './_dibujo';
 import { caidas, geoglifo, mover, PAMPA, pampa, pulso } from './_pampa';
 import { letrasPampa } from './_letras';
+import { pie } from './_pie';
 
 const px = (pts: readonly Nodo[]) => mover(pts.map(([x, y, e]): Nodo => e ? [x - 350, y - 300, 1] : [x - 350, y - 300]), 0.3, -3, 0, 0.079);
 const ejeX = (pts: readonly Nodo[], s: number): Nodo[] => pts.map(([x, y, e]): Nodo => e ? [346 + (346 - x) * s, y, 1] : [346 + (346 - x) * s, y]);
@@ -24,4 +25,5 @@ export default { order: 2, id: 'lug-nazca-arbol', name: 'Nazca, el huarango', st
     ...geoglifo('Árbol', 0.44, ...todo.map((t, i) => pulso(t, 20 + i, 0.06, 4))),
     caidas(9, todo.flatMap((t) => contorno(t, true, 3)) as Pt[], 110),
     ...letrasPampa('NAZCA', 0, 18, 4.4),
+    ...pie('Geoglifo del árbol', PAMPA.suelo),
   ] }) } satisfies Template;

@@ -25,9 +25,14 @@ Cada lugar tiene cuatro piezas: **turismo, gastronomía, flora y fauna**. Las cu
 - **Paleta:** cinco a ocho colores, todos del material.
 - **Composición:** las cuatro se ven de la misma familia pero no son la misma plantilla con otra figura.
 - **Nombre del lugar** dibujado con la misma técnica, legible; es parte del dibujo.
+- **Qué es**, en chico, **rodeando una esquina de la ilustración**, nunca debajo del nombre: `pie('Laguna Huacachina', color, { … })` de `_pie.ts`, siempre las últimas capas.
+  - Primero, suelto sobre fondo liso: se corre o se achica un poco el dibujo para que la esquina quede con unos 4,5 mm de aire desde el corte y sus dos lados libres. Nada toca las letras.
+  - Si el dibujo llena la esquina y no se puede abrir, `cantonera`: la esquina entera de un color de la pieza (el de la faja del nombre va bien), con `filo`. No tapa la figura: orejas, alas, puntas, flores enteras.
+  - Se elige la esquina (`esquina`) según el dibujo; `corre` lleva el texto hacia un lado y `entra` lo acerca o lo aleja del corte (2,5 a 3,2). No todas las piezas de un lugar tienen que usar la misma.
+  - Nombra lo que se ve como lo llama la gente de ahí («Flor de qantu», no «flora»), en 5 a 24 letras, sin afirmar nada que la fuente no diga. Contraste alto.
 
 ## Reglas del código
 - Un archivo por pieza: `lug-<lugar>-<tema>.ts`, con `satisfies Template`, `style: 'Lugares'`, `occasion: 'Lugares del Perú'`, `fits: ['square']`. Ayudantes: `_*.ts`.
 - Trazos centrados en el origen (±28 en la caja de 56 × 56 de `capa` y `trazo`).
-- Hasta 45 capas (el máximo absoluto es 60); cada `d`, menos de 8000 letras; nombres de capa únicos y en español; la pieza, ≤ 35 KB en JSON.
-- Sin tipografía: todo son trazos. Sin `opacity` ni degradados para fingir volumen.
+- Hasta 48 capas contando el pie (el máximo absoluto es 60); cada `d`, menos de 8000 letras; nombres de capa únicos y en español; la pieza, ≤ 35 KB en JSON.
+- Sin tipografía, salvo el pie: lo demás son trazos. Sin `opacity` ni degradados para fingir volumen.

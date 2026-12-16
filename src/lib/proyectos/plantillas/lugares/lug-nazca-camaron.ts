@@ -5,6 +5,7 @@ import type { Layer } from '../../../botones/model';
 import { azar, capa, contorno, poly, type Nodo } from './_dibujo';
 import { ENGOBE as E, mover, pincel } from './_pampa';
 import { letrasPincel } from './_letras';
+import { pie } from './_pie';
 
 // dibujo propio en un cuadro de ~40 × 34, mirando a la izquierda
 const CABEZA: Nodo[] = [[-9.6, 0.2, 1], [-6.6, -3.4], [-3.4, -5.6], [1.4, -7.2, 1], [2.6, -3], [2.6, 1], [1.6, 5, 1], [-2.2, 5], [-5.6, 3.4]];
@@ -39,4 +40,5 @@ export default { order: 2, id: 'lug-nazca-camaron', name: 'Nazca, el camarón de
     ...camaron('Camarón', -1.6, -3.4, 0, 1.06, E.naranja, E.rojo, 100),
     capa('Base', E.guinda, poly([[-28, 17.4], [-10, 17.7], [8, 17.3], [28, 17.6], [28, 28], [-28, 28]])), capa('Filo de la base', E.negro, pincel([[-28.5, 17.4], [-10, 17.6], [8, 17.3], [28.5, 17.6]], 0.7, 4, false, 1)),
     letrasPincel('NAZCA', 0, 19.4, 3.6, 0.9, E.crema, 4.8),
+    ...pie('Camarón de río', E.crema, { esquina: 'arriba-derecha', cantonera: E.negro }),
   ] }; } } satisfies Template;

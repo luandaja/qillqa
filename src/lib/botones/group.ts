@@ -58,6 +58,7 @@ export function scaleLayer(l: Layer, from: Layer, k: number, c: Pt) {
     l.outline = r2(from.outline * k);
     l.spacing = r2(from.spacing * k);
     l.shadow = r2(from.shadow * k);
+    if (from.corner !== undefined) l.corner = r2(from.corner * k);
     if (from.maxW !== undefined) l.maxW = r2(from.maxW * k);
     if (from.shadowX !== undefined) l.shadowX = r2(from.shadowX * k);
     if (from.shadowY !== undefined) l.shadowY = r2(from.shadowY * k);

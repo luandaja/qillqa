@@ -1,7 +1,8 @@
 // Cusco, turismo. Se lee de arriba abajo como una lliclla: los apus (urqu puntas), la Compañía de Jesús en la Plaza de Armas y,
 // abajo, las murallas en zigzag de Saqsaywaman.
 import { bg, type Template } from '../../../botones/templates/kit';
-import { LANA, M, telar } from './_telar';
+import { LANA, M, telar, conPie } from './_telar';
+import { pie } from './_pie';
 
 const tela = () => {
   const t = telar('k');
@@ -40,4 +41,4 @@ const tela = () => {
   t.franja(80, 1, 'y'); t.franja(81, 3, 'k');
   return t.capas();
 };
-export default { order: 5, id: 'lug-cusco-turismo', name: 'Cusco, la Compañía', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'], make: () => ({ bg: bg({ a: LANA.k }), layers: tela() }) } satisfies Template;
+export default { order: 5, id: 'lug-cusco-turismo', name: 'Cusco, la Compañía', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'], make: () => ({ bg: bg({ a: LANA.k }), layers: conPie(tela(), pie('Templo de la Compañía', LANA.c, { cantonera: LANA.s, filo: LANA.y })) }) } satisfies Template;

@@ -110,7 +110,7 @@ function scaleButton(d: Design, k: number) {
     l.x *= k; l.y *= k;
     if (l.type === 'image') { l.w *= k; l.mask.size *= k; for (const m of ['x', 'y', 'h'] as const) if (l.mask[m] !== undefined) l.mask[m]! *= k; }
     else if (l.type === 'shape') { l.w *= k; l.h *= k; }
-    else { l.size *= k; if (l.maxW) l.maxW *= k; if (l.curve) l.curve /= k; }
+    else { l.size *= k; if (l.maxW) l.maxW *= k; if (l.curve) l.curve /= k; if (l.corner) l.corner *= k; }
   });
   if (d.bg.tile) d.bg.tile = Math.round(d.bg.tile * k * 100) / 100;
 }

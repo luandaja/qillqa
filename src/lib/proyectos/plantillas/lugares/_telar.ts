@@ -71,6 +71,8 @@ export const telar = (fondo: Hilo) => {
   };
   return t;
 };
+/** Pone la cantonera y su texto debajo de la sombra entre hilos, para que también se vea tejida. */
+export const conPie = (tela: Layer[], pie: Layer[]): Layer[] => [...tela.slice(0, -2), ...pie.slice(0, -1), ...tela.slice(-2), ...pie.slice(-1)];
 const LETRA: Record<string, string[]> = {
   C: ['.#####', '######', '##....', '##....', '##....', '######', '.#####'], U: ['##..##', '##..##', '##..##', '##..##', '##..##', '######', '.####.'],
   S: ['.#####', '######', '##....', '######', '....##', '######', '#####.'], O: ['.####.', '######', '##..##', '##..##', '##..##', '######', '.####.'],
