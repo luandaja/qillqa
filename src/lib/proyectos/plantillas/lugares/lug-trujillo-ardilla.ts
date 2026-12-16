@@ -4,6 +4,7 @@
 import { bg, type Template } from '../../../botones/templates/kit';
 import type { Layer } from '../../../botones/model';
 import { capa, poly, trazo, type Nodo } from './_dibujo';
+import { pie } from './_pie';
 import { aligera, barro, BARRO as B, gasto, linea, pano, pared, placa, ronda, rotulo, surcos } from './_friso';
 
 // adulta, mirando a la izquierda: cabeza, cuerpo sentado y la cola que sube por detrás y pasa por encima
@@ -21,12 +22,12 @@ const C_OREJAS: Nodo[][] = [[[-12.5, 0.6, 1], [-12.6, -1], [-11.6, -2.8, 1], [-1
 
 const dedos = (a: readonly (readonly [number, number])[]): Nodo[] => a.map(([x, y]): Nodo => [x, y]);
 export default { order: 9, id: 'lug-trujillo-ardilla', name: 'Trujillo, la ardilla del algarrobal', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
-  make: () => ({ bg: bg({ a: B.pared }), layers: aligera([
+  make: () => ({ bg: bg({ a: B.pared }), layers: [...aligera([
     ...pared(11),
     // olas: líneas horizontales en relieve sobre el paño
     ...surcos('Líneas de ola', 0.42, [-23.4, -21.9, -20.4].map((y) => [[-29, y, 1], [29, y, 1]] as Nodo[])),
     ...pano('Paño', -30, -18.9, 60, 32.6, '#a4692f'),
-    ...placa('Triángulos', [[[-23.4, -17], [-16, -17], [-19.7, -10.6]], [[18.8, -17], [23.6, -17], [23.6, -9.6]], [[18.4, 12.2], [23.8, 12.2], [23.8, 4.2]]].map((t, i) => barro(t.map(([x, y]): Nodo => [x, y, 1]), i + 2)), 0.6, { cara: B.medio, canto: B.hondo }),
+    ...placa('Triángulos', [[[-18.6, -17], [-13.4, -17], [-16, -11.2]], [[18.8, -17], [23.6, -17], [23.6, -9.6]], [[18.4, 12.2], [23.8, 12.2], [23.8, 4.2]]].map((t, i) => barro(t.map(([x, y]): Nodo => [x, y, 1]), i + 2)), 0.6, { cara: B.medio, canto: B.hondo }),
     ...placa('Colas', [barro(COLA, 1), barro(C_COLA, 2)], 1),
     ...surcos('Dedos de la cola', 0.62, [dedos([[-11.6, -15.2], [-2, -15.6], [7.4, -14.6], [13, -11.2]]), dedos([[-11.7, -13.3], [-2, -13.6], [6.4, -12.8], [11.6, -10]]), dedos([[-11.8, -11.4], [-2.4, -11.6], [5.4, -11]]), dedos([[-16.1, -3.8], [-18, -2.2], [-19.1, 0.6]]), dedos([[-15.8, -2.8], [-17.2, -1.4], [-18, 0.8]])]),
     ...placa('Cuerpos', [barro(CUERPO, 3), barro(C_CUERPO, 4)], 0.8), ...placa('Orejas', [...OREJAS, ...C_OREJAS].map((o, i) => barro(o, 20 + i, 0.03)), 0.5, { cara: B.negro, luz: B.negro, canto: B.hondo }), ...placa('Cabezas', [barro(CABEZA, 5), barro(C_CABEZA, 6)], 0.7),
@@ -38,4 +39,4 @@ export default { order: 9, id: 'lug-trujillo-ardilla', name: 'Trujillo, la ardil
     capa('Pupila y nariz', B.negro, poly(ronda(-3.7, -1.5, 0.64)), poly(ronda(-12, 1.5, 0.4)), poly(ronda(-7.3, 0.2, 0.5, 0.42)), poly(ronda(-9.2, 2.5, 0.36, 0.3))),
     ...rotulo('TRUJILLO', 17.2, 0.72, {}, 0.7),
     gasto('Desgaste', B.medio, 5, 80, (_, y) => y < 13, 0.3),
-  ]) }) } satisfies Template;
+  ]), ...pie('Ardilla del algarrobal', B.sal, { cantonera: B.hondo, filo: B.sal })] }) } satisfies Template;

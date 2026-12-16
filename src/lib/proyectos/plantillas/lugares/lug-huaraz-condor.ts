@@ -5,6 +5,7 @@
 // espolón. Los colores son los del macho: negro, franja blanca en el ala, collar blanco, cabeza gris parda y cresta carnosa.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { aligera, capa, colmillo, disco, espejo, losa, masa, picado, PIEDRA as P, poly, pon, pupila, rotulo, trazo, trozo, type Nodo, type Pt } from './_chavin';
+import { pie } from './_pie';
 
 const FONDO = '#a8412d', PARDO = '#9a8a80', CARNE = '#6f5a55';
 const par = (f: readonly Nodo[]): Nodo[][] => [[...f], espejo(f)];
@@ -41,7 +42,7 @@ export default { order: 17, id: 'lug-huaraz-condor', name: 'Huaraz, el cóndor',
     const largas = pluma((_, l) => [[0, -1.28, 1], [l - 1.1, -1.28, 1], [l - 0.3, -1, 1], [l + 0.1, -0.4, 1], [l + 0.1, 0.3, 1], [l - 0.5, 1.05, 1], [l - 1.4, 1.28, 1], [0, 1.28, 1]]), cortas = pluma((m) => [[0, -1.28, 1], [m - 0.9, -1.28, 1], [m - 0.25, -0.95, 1], [m, -0.4, 1], [m, 0.4, 1], [m - 0.25, 0.95, 1], [m - 0.9, 1.28, 1], [0, 1.28, 1]]);
     const ojos = PLUMAS.flatMap(([x, y, , l]) => par(pon([[l - 2.5, -0.3]], x, y, G))).map(([[x, y]]) => [x, y]), brazos = par(BRAZO).map((b) => trozo(b)), cabezas = par(enAla(SERPIENTE)).map((s) => poly(losa(s)));
     const cuello = [-4, -2, 0, 2, 4].map((x) => poly(losa(pon(LENGUA, x, -8.3)))), bandas = [...[-3.7, -1.25, 1.25, 3.7].flatMap((x) => MODULO(x, -5.2, 0.85, 2)), ...par(VOLUTA.map(([x, y, e]): Nodo => e ? [x, y + 0.5, 1] : [x, y + 0.5])), ...[-3.7, -1.25, 1.25, 3.7].flatMap((x) => MODULO(x, 2, 0.85, 1.9))].map((l) => trozo(l));
-    return { bg: bg({ a: FONDO }), layers: aligera([
+    return { bg: bg({ a: FONDO }), layers: [...aligera([
       picado('Picado claro', '#bb5540', 3, 90), picado('Picado oscuro', '#8c3323', 9, 80),
       // las alas
       capa('Plumas largas', P.caliza, ...largas.map((p) => poly(losa(p)))), capa('Ojos de las plumas', P.granito, ...ojos.map(([x, y]) => disco(x, y, 0.56))), capa('Pupilas de las plumas', P.caliza, ...ojos.map(([x, y]) => disco(x, y - 0.22, 0.28))),
@@ -64,4 +65,4 @@ export default { order: 17, id: 'lug-huaraz-condor', name: 'Huaraz, el cóndor',
       capa('Ojo, filo', P.caliza, disco(0.4, -15, 2.25)), capa('Ojo', P.granito, disco(0.4, -15, 1.8)), capa('Pupila', P.caliza, pupila(0.4, -15, 1.8)),
       trazo('Collar, filo', P.caliza, 0.8, ...cuello), capa('Collar blanco', P.granito, ...cuello),
       ...rotulo('HUARAZ', 0, 18.1, 4.1, 1.5, P.granito, FONDO, 5.7),
-    ]) }; } } satisfies Template;
+    ]), ...pie('Cóndor andino', P.granito, { esquina: 'abajo-izquierda', corre: -6.2 })] }; } } satisfies Template;

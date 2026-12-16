@@ -2,6 +2,7 @@
 // filete blanco, banda negra con dieciséis cabezas escalonadas (una en cada punta y tres por lado) y rizos negros alrededor de la cara.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { capa, masa, poly, trazo, type Nodo, type Pt } from './_dibujo';
+import { pie } from './_pie';
 import { aligera, barro, cuadros, gasto, linea, MURAL as M, placa, reflejo, ronda, rotulo } from './_friso';
 
 const CY = -3, R = 1.16;
@@ -23,11 +24,12 @@ const cuartos = <T,>(f: (s: 1 | -1, t: 1 | -1) => T[]) => ([1, -1] as const).fla
 const gira = (x: number, y: number, s: number, t: number): Pt => [x * s, CY + (y - CY) * t];
 const puestos: [number, number, number][] = [...cuartos((s, t) => cabezas.slice(1).map(([x, y]): [number, number, number] => [...gira(x, y, s, t), t] as [number, number, number])), [...gira(...cabezas[0], 1, 1), 1], [...gira(...cabezas[0], 1, -1), -1], [PUNTA[0], PUNTA[1], 1], [-PUNTA[0], PUNTA[1], 1]];
 const cabeza = (x: number, y: number, t: number, c = C) => cuadros(t > 0 ? CABEZA : [...CABEZA].reverse(), x - 3.5 * c, y - 2 * c, c);
-const esquinas: Pt[] = [[-18.9, -18.3], [18.9, -18.3], [-18.9, 12.3], [18.9, 12.3]];
+// la esquina de arriba a la izquierda queda libre: ahí dice qué es
+const esquinas: Pt[] = [[18.9, -18.3], [-18.9, 12.3], [18.9, 12.3]];
 const lejos = (x: number) => CY - (27.6 - x / R);
 const CUELLOS_LEJOS: Nodo[][] = [[[19.8, -17, 1], [19.8, lejos(19.8), 1], [22.6, lejos(22.6), 1], [22.6, -17.6, 1]], [[18, -17, 1], [18, lejos(18), 1], [15.2, lejos(15.2), 1], [15.2, -21.6, 1]], [[12.4, lejos(12.4), 1], [12.4, -24.6, 1]], [[25.4, lejos(25.4), 1], [25.4, -14, 1]]];
 
-const ojos: [number, number, number][] = [...puestos.map(([x, y, t]) => [x, y, t, 1]), ...esquinas.map(([x, y], i) => [x, y, i < 2 ? 1 : -1, 1.4])].flatMap(([x, y, t, g]) => [-1, 1].map((s): [number, number, number] => [x + s * 0.88 * g, y + 0.06 * t * g, 0.5 * g]));
+const ojos: [number, number, number][] = [...puestos.map(([x, y, t]) => [x, y, t, 1]), ...esquinas.map(([x, y], i) => [x, y, i < 1 ? 1 : -1, 1.4])].flatMap(([x, y, t, g]) => [-1, 1].map((s): [number, number, number] => [x + s * 0.88 * g, y + 0.06 * t * g, 0.5 * g]));
 
 const en = (pts: readonly Nodo[], s = 0.96): Nodo[] => pts.map(([x, y, e]): Nodo => e ? [x * s, CY + 0.1 + y * s, 1] : [x * s, CY + 0.1 + y * s]);
 const doble = (pts: readonly Nodo[]) => [barro(en(pts), 3, 0.03), barro(en(reflejo(pts)), 4, 0.03)];
@@ -46,7 +48,7 @@ const rizo = (x: number, y: number, a: number, s: number, g: 1 | -1): Nodo[] => 
 const RIZOS: [number, number, number, number, 1 | -1][] = [[1.9, -6, -1.75, 0.98, 1], [4.5, -5.7, -0.95, 0.95, 1], [6.1, -3.4, -0.3, 0.95, 1], [6.4, 3.1, 0, 0.8, -1], [4.6, 5.6, 0.95, 0.75, -1], [1.9, 6.2, 1.75, 0.95, -1]];
 
 export default { order: 9, id: 'lug-trujillo-luna', name: 'Trujillo, Huaca de la Luna', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
-  make: () => ({ bg: bg({ a: M.rojo }), layers: aligera([
+  make: () => ({ bg: bg({ a: M.rojo }), layers: [...aligera([
     capa('Rojo gastado', '#973220', ...[[-20, -16, 5], [17, -19, 6], [21, 7, 5], [-19, 9, 6]].map(([x, y, r], i) => poly(barro([[x - r, y], [x - r * 0.3, y - r * 0.5], [x + r, y - r * 0.2], [x + r * 0.5, y + r * 0.5], [x - r * 0.4, y + r * 0.4]], i + 5, 0.2)))),
     // los rombos vecinos asoman en las esquinas
     capa('Rombos vecinos', M.negro, ...cuartos((s, t) => [poly([[s * 60, CY], [s * 60, CY + t * 60], [0, CY + t * 60], [0, CY + t * 25.6], [s * 25.6 * R, CY]] as Pt[])])),
@@ -54,8 +56,8 @@ export default { order: 9, id: 'lug-trujillo-luna', name: 'Trujillo, Huaca de la
     // el rombo
     capa('Sombra del rombo', M.hondo, poly(rombo(19.6, 0.5, CY + 0.6))), capa('Filete blanco', M.blanco, poly(rombo(19.4))), capa('Banda negra', M.negro, poly(rombo(FUERA))),
     trazo('Cuellos quebrados', M.ocre, 0.56, ...cuartos((s, t) => CUELLOS.map((l) => linea(l.map(([x, y, e]): Nodo => { const [a, b] = gira(x, y, s, t); return e ? [a, b, 1] : [a, b]; }))))),
-    trazo('Cuellos vecinos', M.ocre, 0.8, ...cuartos((s, t) => CUELLOS_LEJOS.map((l) => linea(l.map(([x, y]): Nodo => [...gira(x, y, s, t), 1] as Nodo))))),
-    ...placa('Cabezas almenadas', [...puestos.flatMap(([x, y, t]) => cabeza(x, y, t)), ...esquinas.flatMap(([x, y], i) => cabeza(x, y, i < 2 ? 1 : -1, 0.72))], 0.2, { cara: M.ocre, luz: M.ocre, canto: '#9c6a18', sombra: '#120c0b' }),
+    trazo('Cuellos vecinos', M.ocre, 0.8, ...cuartos((s, t) => s < 0 && t > 0 ? [] : CUELLOS_LEJOS.map((l) => linea(l.map(([x, y]): Nodo => [...gira(x, y, s, t), 1] as Nodo))))),
+    ...placa('Cabezas almenadas', [...puestos.flatMap(([x, y, t]) => cabeza(x, y, t)), ...esquinas.flatMap(([x, y], i) => cabeza(x, y, i < 1 ? 1 : -1, 0.72))], 0.2, { cara: M.ocre, luz: M.ocre, canto: '#9c6a18', sombra: '#120c0b' }),
     capa('Ojos de las cabezas', M.rojo, ...ojos.map(([x, y, r]) => poly(ronda(x, y, r, r, 9)))), capa('Ojos de las cabezas, blanco', M.blanco, ...ojos.map(([x, y, r]) => poly(ronda(x, y, r * 0.48, r * 0.48, 7)))),
     capa('Filete rojo', M.rojo, aro(DENTRO, 11.9)), capa('Campo blanco', M.blanco, poly(rombo(11.9))),
     // la cara
@@ -72,5 +74,5 @@ export default { order: 9, id: 'lug-trujillo-luna', name: 'Trujillo, Huaca de la
     // la base
     capa('Base, filete', M.blanco, poly([[-28, 17.5], [28, 17.5], [28, 28], [-28, 28]])), capa('Base', M.negro, poly([[-28, 18.4], [28, 18.4], [28, 28], [-28, 28]])),
     ...rotulo('TRUJILLO', 19.6, 0.6, { cara: M.ocre, luz: '#f3c65c', canto: '#9c6a18', sombra: '#120c0b' }, 0.35),
-    gasto('Barro a la vista', M.adobe, 21, 60, (x, y) => adentro(x, y) > 10 && Math.abs(x) < 25, 0.34),
-  ]) }) } satisfies Template;
+    gasto('Barro a la vista', M.adobe, 21, 60, (x, y) => adentro(x, y) > 10 && Math.abs(x) < 25 && !(x < -9 && y < -9), 0.34),
+  ]), ...pie('Huaca de la Luna', M.blanco, { entra: 2.7, corre: 1.2 })] }) } satisfies Template;

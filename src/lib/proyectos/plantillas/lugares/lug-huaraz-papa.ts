@@ -4,6 +4,7 @@
 // boca salen los estolones, y en la punta de cada uno hay una papa. En Pamparomás (Áncash) se cosechan 198 variedades nativas.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { aligera, capa, colmillo, disco, espejo, losa, masa, MINERAL as Q, picado, PIEDRA as P, poly, pon, rotulo, trazo, trozo, type Nodo } from './_chavin';
+import { pie } from './_pie';
 
 const par = (f: readonly Nodo[]): Nodo[][] => [[...f], espejo(f)];
 // ramas de la derecha: base gruesa en el tallo, punta fina; luego su nudo y hacia dónde abren las hojas
@@ -26,7 +27,7 @@ const BANDAS: Nodo[][] = [[[11.9, 4.9, 1], [11.5, 7.2], [11.9, 10.2, 1]], [[22, 
 
 export default { order: 17, id: 'lug-huaraz-papa', name: 'Huaraz, la papa nativa', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => { const hojas = HOJAS.flatMap(([x, y, g, l]) => par(pon(hoja(l), x, y, g))).map((h) => poly(losa(h))), hija = par(HIJO).map((h) => poly(losa(h))), ojo = (k: number) => par(pon(OJO, 3.5, 6, 0, k)).map((o) => poly(losa(o)));
-    return { bg: bg({ a: Q.limonita }), layers: aligera([
+    return { bg: bg({ a: Q.limonita }), layers: [...aligera([
       picado('Picado claro', '#e9b04a', 3, 90), picado('Picado oscuro', '#bf8320', 9, 80),
       // la tierra es una quijada: labio claro y dientes hacia abajo
       capa('Tierra', P.caliza, 'M-28 1.2H28V28H-28Z'), picado('Picado de la tierra', '#3a464d', 5, 90, (_, y) => y > 3), trazo('Labio de la tierra', P.granito, 0.8, 'M-29 1.2H29'), 
@@ -47,4 +48,4 @@ export default { order: 17, id: 'lug-huaraz-papa', name: 'Huaraz, la papa nativa
       capa('Dientes', P.granito, ...[-1.65, -0.55, 0.55, 1.65].map((x) => poly([[x - 0.45, 9.3], [x + 0.45, 9.3], [x + 0.42, 11.9], [x - 0.42, 11.9]]))), trazo('Mordida', P.caliza, 0.34, 'M-2.2 10.6H2.2'),
       trazo('Colmillos, filo', P.caliza, 0.5, ...COLMILLOS), capa('Colmillos', P.granito, ...COLMILLOS), capa('Nariz', P.caliza, ...[-1, 1].map((m) => disco(m * 0.75, 7.5, 0.4))),
       ...rotulo('HUARAZ', 0, 18.1, 4.1, 1.5, P.granito, P.caliza, 5.7),
-    ]) }; } } satisfies Template;
+    ]), ...pie('Papa nativa', P.caliza)] }; } } satisfies Template;

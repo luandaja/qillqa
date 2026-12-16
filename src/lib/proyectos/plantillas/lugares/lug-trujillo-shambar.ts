@@ -4,6 +4,7 @@
 import { bg, type Template } from '../../../botones/templates/kit';
 import type { Layer } from '../../../botones/model';
 import { capa, masa, poly, trazo, type Nodo, type Pt } from './_dibujo';
+import { pie } from './_pie';
 import { aligera, barro, caja, gasto, linea, MURAL as M, placa, ronda, rotulo } from './_friso';
 
 type Grano = [x: number, y: number, giro: number];
@@ -30,12 +31,12 @@ const esquina = (k: number) => [-1, 1].map((s) => poly([[s * 30, -30], [s * (30 
 
 export default { order: 9, id: 'lug-trujillo-shambar', name: 'Trujillo, el shámbar', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => { const g = (f: readonly Nodo[], l: readonly Grano[], sem: number, s = 1) => l.map((p, i) => barro(en(f, p, s), sem + i, 0.03, 4)), sombra = { sombra: M.negro, canto: M.negro };
-    return { bg: bg({ a: '#8fa3a8' }), layers: aligera([
+    return { bg: bg({ a: '#8fa3a8' }), layers: [...aligera([
     // las esquinas del rombo, como en el muro
-    capa('Esquinas, sombra', '#5f7379', ...esquina(24.6)),
-    capa('Filetes', M.blanco, ...esquina(23.6), poly([[-28, 17], [-18.5, 17], [-18.5, 15.4], [-11, 15.4], [-11, 13.9], [11, 13.9], [11, 15.4], [18.5, 15.4], [18.5, 17], [28, 17], [28, 28], [-28, 28]])),
-    capa('Esquinas y altar', M.negro, ...esquina(21.8), poly([[-28, 18], [-17.5, 18], [-17.5, 16.4], [-10, 16.4], [-10, 14.9], [10, 14.9], [10, 16.4], [17.5, 16.4], [17.5, 18], [28, 18], [28, 28], [-28, 28]])), capa('Esquinas, rojo', M.rojo, ...esquina(17.6)),
-    trazo('Vapor', M.negro, 1.25, linea(vapor(-12.4, -12.4, 1.12, -1), 6), linea(vapor(17.6, -11.2, 1.05, 1), 6)), trazo('Vapor, filo', M.blanco, 0.34, linea(vapor(-12.4, -12.4, 1.12, -1), 6), linea(vapor(17.6, -11.2, 1.05, 1), 6)),
+    capa('Esquinas, sombra', '#5f7379', ...esquina(30.4)),
+    capa('Filetes', M.blanco, ...esquina(29.4), poly([[-28, 17], [-18.5, 17], [-18.5, 15.4], [-11, 15.4], [-11, 13.9], [11, 13.9], [11, 15.4], [18.5, 15.4], [18.5, 17], [28, 17], [28, 28], [-28, 28]])),
+    capa('Esquinas y altar', M.negro, ...esquina(27.8), poly([[-28, 18], [-17.5, 18], [-17.5, 16.4], [-10, 16.4], [-10, 14.9], [10, 14.9], [10, 16.4], [17.5, 16.4], [17.5, 18], [28, 18], [28, 28], [-28, 28]])), capa('Esquinas, rojo', M.rojo, ...esquina(26.4)),
+    trazo('Vapor', M.negro, 1.25, linea(vapor(-11.6, -10.8, 1, -1), 6), linea(vapor(16.2, -9.8, 0.95, 1), 6)), trazo('Vapor, filo', M.blanco, 0.34, linea(vapor(-11.6, -10.8, 1, -1), 6), linea(vapor(16.2, -9.8, 0.95, 1), 6)),
     // lo que lleva la sopa, apilado
     capa('Caldo', '#c9862a', poly(barro([[-17, 3, 1], [-16.4, -2], [-12, -6], [-4, -7], [6, -8], [13, -6.4], [16.8, -2], [17, 3, 1]], 4))),
     ...placa('Jamón', [barro(JAMON, 12)], 0.5, { ...sombra, cara: M.rojo, luz: '#c65a3c' }),
@@ -51,5 +52,5 @@ export default { order: 9, id: 'lug-trujillo-shambar', name: 'Trujillo, el shám
     capa('Gradas', M.negro, ...[-13.4, -6.6, 0.2, 7].flatMap((x) => grada(x, 5.9, 1.06).map(poly))), trazo('Volutas', M.rojo, 0.8, ...[-13.4, -6.6, 0.2, 7].map((x) => voluta(x + 0.4, 5.8, 0.98))),
     ...placa('Borde', [barro([[-19.2, 1.6, 1], [19.2, 1.6, 1], [18.8, 3.8, 1], [-18.8, 3.8, 1]], 21, 0.04)], 0.4, { ...sombra, cara: M.ocre, luz: M.ocre }),
     ...rotulo('TRUJILLO', 19.3, 0.62, { cara: M.ocre, luz: '#f6cd72', canto: '#9c6a18', sombra: '#120c0b' }, 0.4),
-    gasto('Barro a la vista', M.adobe, 21, 50, (_, y) => y < -8 || (y > 5 && y < 13), 0.32),
-  ]) }; } } satisfies Template;
+    gasto('Barro a la vista', M.adobe, 21, 50, (x, y) => (y < -8 && !(x < -12 && y < -12)) || (y > 5 && y < 13), 0.32),
+  ]), ...pie('Shámbar', M.blanco)] }; } } satisfies Template;

@@ -3,6 +3,7 @@
 // medio. Las hojas de la roseta se tallan como colmillos, en tres coronas. Una sola espiga, recta y sin ramas; abajo, la falda parda de hojas viejas. Detrás, otras del mismo rodal.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { aligera, capa, disco, losa, MINERAL as Q, picado, PIEDRA as P, poly, pon, rotulo, trazo, trozo, type Nodo } from './_chavin';
+import { pie } from './_pie';
 
 /** Hoja: espada tiesa, de base ancha, con la punta hacia `g` (0 = arriba). */
 const espada = (g: number, l: number, w: number): Nodo[] => pon([[-w * 0.6, 0, 1], [-w, -l * 0.4], [0, -l, 1], [w, -l * 0.4], [w * 0.6, 0, 1]], 0, 0, g);
@@ -27,7 +28,7 @@ const fondoVetas = LEJOS.flatMap(([x, y, k]) => [0, 1, 2, 3, 4].map((i) => trozo
 
 export default { order: 17, id: 'lug-huaraz-puya', name: 'Huaraz, la puya de Raimondi', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => { const cintas = PISOS.flatMap((p) => [trozo(cinta(p, 1)), trozo(cinta(p, -1))]), hojas = (k: string, gs: number[], l: number, w: number, color: string) => [trazo(`${k}, filo`, P.caliza, 0.9, ...corona(gs, l, w)), capa(k, color, ...corona(gs, l, w))];
-    return { bg: bg({ a: Q.malaquita }), layers: aligera([
+    return { bg: bg({ a: Q.malaquita }), layers: [...aligera([
       picado('Picado claro', '#2d7a66', 3, 90), picado('Picado oscuro', '#0f4639', 9, 80),
       capa('Puyas del fondo', '#2f8068', ...fondo), trazo('Puyas del fondo, pisos', Q.malaquita, 0.5, ...fondoVetas),
       // la espiga
@@ -41,4 +42,4 @@ export default { order: 17, id: 'lug-huaraz-puya', name: 'Huaraz, la puya de Rai
       ...hojas('Hojas del medio', MEDIO, 9.8, 1.4, P.granito), trazo('Venas del medio', P.caliza, 0.3, ...venas(MEDIO, 6.2, 8.2)),
       ...hojas('Hojas de adelante', FRENTE, 6.6, 1.3, Q.malaquitaClara), trazo('Venas de adelante', P.caliza, 0.3, ...venas(FRENTE, 3.6, 5.2)),
       ...rotulo('HUARAZ', 0, 18.1, 4.1, 1.5, P.granito, Q.malaquita, 5.7),
-    ]) }; } } satisfies Template;
+    ]), ...pie('Puya de Raimondi', P.granito)] }; } } satisfies Template;
