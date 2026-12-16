@@ -9,7 +9,9 @@
 
 /* ---------- agenda ---------- */
 
-.proy-lado { position: sticky; top: var(--s4); display: grid; grid-template-rows: auto auto auto auto minmax(0, 1fr); gap: var(--s4); max-height: calc(100dvh - var(--s5)); }
+/* el alto descuenta la cabecera: si no, al abrir la página el final de la lista queda debajo de la pantalla */
+.proy-lado { position: sticky; top: var(--s4); display: flex; flex-direction: column; gap: var(--s4); max-height: calc(100dvh - 6rem); }
+.proy-lado > * { flex: none; }
 .proy h1 { font-size: 1.6rem; font-weight: 720; }
 .buscar { position: relative; }
 .buscar svg { position: absolute; left: 12px; top: 50%; width: 18px; translate: 0 -50%; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; pointer-events: none; }
@@ -29,6 +31,7 @@
 .sigue a:has(small) .sigue-cara { grid-row: span 2; }
 .sigue a.sigue-mas { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 999px; background: var(--paper-2); font-size: 0.82rem; font-weight: 640; white-space: nowrap; }
 
+.proy-lado > .agenda { flex: 0 1 auto; min-height: 9rem; }
 .agenda { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; margin-inline: -10px; }
 .agenda ul { margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--line); }
 .agenda a { display: grid; grid-template-columns: 3.8rem minmax(0, 1fr); align-items: baseline; padding: 7px 10px; border-radius: 8px; text-decoration: none; line-height: 1.3; }
@@ -176,6 +179,7 @@
   .conjunto-piezas:not([data-kind='serie'], [data-loose]) { aspect-ratio: max(2, var(--n) * 0.72); }
   /* la agenda se vuelve una fila que acompaña al bajar */
   .proy-lado { display: contents; }
+  .proy-lado > .agenda { min-height: 0; }
   .buscar, .sigue { margin-top: var(--s3); }
   .sigue ul { display: flex; gap: var(--s4); overflow-x: auto; scrollbar-width: none; }
   .sigue li { flex: 0 0 auto; max-width: 13rem; }
