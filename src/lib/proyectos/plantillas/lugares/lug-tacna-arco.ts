@@ -3,6 +3,7 @@
 // el que lleva culebras en los brazos, dos que bailan y un camélido.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { type Nodo, type Pt } from './_dibujo';
+import { pie } from './_pie';
 import { BAILA, CAMELIDO, QUIETO, ROCA, SURCO, culebra, figura, grieta, panel, persona, pon, trazo } from './_miculla';
 
 const CIMA = -22, PIE = 10, fuera = (y: number) => 11.6 * Math.sqrt((y - CIMA) / (PIE - CIMA)), dentro = (y: number) => 8.4 * Math.sqrt(Math.max(0, y - CIMA - 2) / (PIE - CIMA - 2));
@@ -15,11 +16,11 @@ const HEROE: Pt[][] = [figura([[-0.8, -7.6], [0, -8.4], [0.8, -7.6], [0.55, -6.5
 const heroe = (x: number) => HEROE.map((f) => pon(f, { x, y: 7.2, s: 1.02 })), caja = (x0: number, y0: number, x1: number, y1: number): Pt[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 
 const pieza = () => {
-  const m = panel(ROCA.azul, 77);
-  m.caras([{ tono: 1, f: [[-28, -28], [4, -28], [-5, -24.4], [-14, -20], [-19.6, -15.4], [-28, -13]] }, { tono: 2, f: [[28, -14], [24.6, -10], [22.6, 1], [23.4, 9], [20, 13.9], [28, 14.4]] }, { tono: 2, f: [[-28, 22], [-8, 24.6], [12, 23.4], [28, 25], [28, 28], [-28, 28]] }], [grieta([[-28, 13.2], [-6, 14.5], [11, 13.4], [28, 14.4]], 0.7), grieta([[-28, -13], [-19.6, -15.4], [-14, -20], [-5, -24.4], [4, -28]], 0.45)]);
+  const m = panel(ROCA.azul, 77, 1, 6);
+  m.caras([{ tono: 1, f: [[-28, -28], [4, -28], [-5, -24.4], [-14, -20], [-19.6, -15.4], [-28, -13]] }, { tono: 2, f: [[28, -7], [24.4, -4], [22.8, 2], [23.4, 9], [20, 13.9], [28, 14.4]] }, { tono: 2, f: [[-28, 22], [-8, 24.6], [12, 23.4], [28, 25], [28, 28], [-28, 28]] }], [grieta([[-28, 13.2], [-6, 14.5], [11, 13.4], [28, 14.4]], 0.7), grieta([[-28, -13], [-19.6, -15.4], [-14, -20], [-5, -24.4], [4, -28]], 0.45)]);
   const brazos: Nodo[][] = [[[-2.6, -6.7], [-3.9, -8.8, 1]], [[2.6, -6.7], [3.9, -8.8, 1]]];
   m.pica('Bailarín de las culebras', SURCO.ocre, [...persona(brazos, QUIETO, [-1, 1]), culebra(-3.9, -8.9, 9, 0.7, 3, 0.8), culebra(3.9, -8.9, 9, 0.7, 3, 0.8, -1)].map((f) => pon(f, { x: -15.9, y: -3.9, s: 0.98 })), { borde: 0.06, grano: 0.5, golpe: 0.62 });
-  m.pica('Camélidos viejos', SURCO.naranja, [{ x: 16, y: -7.4, s: 0.82, espejo: true }].flatMap((s) => CAMELIDO.map((f) => pon(f, s))), { borde: 0.06, grano: 0.5, golpe: 0.7 });
+  m.pica('Camélidos viejos', SURCO.naranja, [{ x: 14.8, y: -5.4, s: 0.76, espejo: true }].flatMap((s) => CAMELIDO.map((f) => pon(f, s))), { borde: 0.06, grano: 0.5, golpe: 0.7 });
   m.pica('Bailarines', SURCO.naranja, [-1, 1].flatMap((k) => persona([[[1.6, -5.6], [2.9, -7.2, 1]], [[-1.8, -6], [-2.8, -4.4, 1]]], BAILA, [0.6]).map((f) => pon(f, { x: 3 * k - 0.1, y: 5.2, s: 0.76 }))), { borde: 0.05, grano: 0.45, golpe: 0.62 });
   m.pica('Arco', SURCO.crema, [ARCO], { grano: 0.9, borde: 0.1 }).reserva('Juntas de cantería', JUNTAS);
   m.pica('Bolognesi y Grau', SURCO.crema, [...heroe(-14.6), ...heroe(14.6)], { grano: 0.4, borde: 0.05, golpe: 0.7 });
@@ -27,4 +28,4 @@ const pieza = () => {
   return m.tacna().capas();
 };
 export default { order: 21, id: 'lug-tacna-arco', name: 'Tacna, el Arco Parabólico', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
-  make: () => ({ bg: bg({ a: ROCA.azul[0] }), layers: pieza() }) } satisfies Template;
+  make: () => ({ bg: bg({ a: ROCA.azul[0] }), layers: [...pieza(), ...pie('Arco Parabólico', SURCO.crema[0], { esquina: 'arriba-derecha' })] }) } satisfies Template;

@@ -4,6 +4,7 @@
 import { bg, type Template } from '../../../botones/templates/kit';
 import type { Nodo, Pt } from './_dibujo';
 import { contorno } from './_dibujo';
+import { pie } from './_pie';
 import { LANA as L, figura, manto, pon, type Lana, type Sitio } from './_paracas';
 
 const CUERPO = figura([[0.2, -8], [1.9, -7.5], [2.7, -6.2], [2.3, -4.6], [3.3, -2.9], [4.2, 0.2], [4, 3.6], [2.6, 6], [0, 6.8], [-2.7, 6.1], [-4.1, 3.6], [-4.3, 0.2], [-3.4, -2.8], [-2.1, -4.6], [-2, -6.4], [-1.1, -7.6]], 3);
@@ -18,8 +19,8 @@ const PEZ = figura([[0.2, -0.4], [0.9, 0.8], [0.8, 2], [0.25, 3.2, 1], [0.9, 4.3
 /** Cuatro juegos de lana: [cuerpo, pico y patas, anchoveta]. */
 const JUEGOS: readonly (readonly [Lana, Lana, Lana])[] = [[L.guinda, L.mostaza, L.celeste], [L.noche, L.oro, L.guinda], [L.oliva, L.oro, L.guinda], [L.morado, L.mostaza, L.oliva]];
 const FILA: readonly (Sitio & { j: number })[] = [
-  { x: -15.2, y: -12.7, j: 0 }, { x: 0.4, y: -12.7, j: 1 }, { x: 16, y: -12.7, j: 2 },
-  { x: -23.6, y: 5.3, g: 180, j: 2 }, { x: -7.8, y: 5.3, g: 180, j: 3 }, { x: 8, y: 5.3, g: 180, j: 0 }, { x: 23.8, y: 5.3, g: 180, j: 1 }];
+  { x: -15.2, y: -11.8, s: 0.93, j: 0 }, { x: 0.4, y: -11.8, s: 0.93, j: 1 }, { x: 16, y: -11.8, s: 0.93, j: 2 },
+  { x: -23.6, y: 5.7, s: 0.93, g: 180, j: 2 }, { x: -7.8, y: 5.7, s: 0.93, g: 180, j: 3 }, { x: 8, y: 5.7, s: 0.93, g: 180, j: 0 }, { x: 23.8, y: 5.7, s: 0.93, g: 180, j: 1 }];
 const todos = (f: readonly Pt[], cuales = FILA) => cuales.map((s) => pon(f, s));
 
 const pieza = () => {
@@ -36,4 +37,4 @@ const pieza = () => {
   return m.capas();
 };
 export default { order: 16, id: 'lug-ica-pinguino', name: 'Ica, el pingüino de Humboldt', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
-  make: () => ({ bg: bg({ a: L.salvia[0] }), layers: pieza() }) } satisfies Template;
+  make: () => ({ bg: bg({ a: L.salvia[0] }), layers: [...pieza(), ...pie('Pingüino de Humboldt', L.noche[0], { corre: 6 })] }) } satisfies Template;

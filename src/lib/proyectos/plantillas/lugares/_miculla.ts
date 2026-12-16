@@ -35,7 +35,10 @@ export const pon = (f: readonly Pt[], { x, y, g = 0, s = 1, espejo }: Sitio): Pt
 export const culebra = (x: number, y: number, largo: number, w = 0.9, ondas = 3, ancho = 1.1, lado = 1): Pt[] => trazo(Array.from({ length: ondas * 2 + 1 }, (_, i): Nodo => [x + (i === 0 ? 0 : (i % 2 ? ancho : -ancho) * lado), y + (largo * i) / (ondas * 2)]), w, w * 0.8, 4);
 
 type Cara = { f: readonly Pt[]; tono: 0 | 1 | 2 };
-export const panel = (roca: Roca, semilla: number) => {
+/** ¿Cae bajo las letras del pie? Van a 2,9 del corte y doblan con radio 6,2; `recto` es lo que siguen derecho a cada lado de la esquina. */
+const bajoElPie = ([x, y]: Pt, lado: number, recto: number) => { const u = x * lado - 15.9, v = -y - 15.9; return Math.min(u, v) > -recto && Math.max(u, v) > 0 && Math.abs((u > 0 && v > 0 ? Math.hypot(u, v) : Math.max(u, v)) - 6.2) < 1.8; };
+/** `lado`: la esquina de arriba donde va el pie (-1 izquierda, 1 derecha); ahí la roca queda lisa. */
+export const panel = (roca: Roca, semilla: number, lado = -1, recto = 0) => {
   const p = pila(), r = azar(semilla), de = (c: string) => NOMBRE.get(c) ?? 'de la roca', masa = (c: string) => NOMBRE.has(c) ? `Picado ${NOMBRE.get(c)}` : 'Costra de la roca';
   const llena = (nombre: string, c: string, fs: readonly (readonly Pt[])[]) => p.echa(nombre, masa(c), { fill: c }, fs.map((f) => curva(f, true)));
   const granos = (nombre: string, que: string, c: string, w: number, pts: readonly Pt[]) => p.echa(nombre, `${que} ${de(c)}`, { color: c, w }, pts.map((q) => punto(q, w)));
@@ -46,7 +49,7 @@ export const panel = (roca: Roca, semilla: number) => {
       for (const t of [2, 1] as const) { const fs = cs.filter((c) => c.tono === t); if (fs.length) llena(t === 1 ? 'Cara a la luz' : 'Cara en sombra', roca[t], fs.map((c) => c.f)); }
       if (grietas.length) llena('Grietas', roca[3], grietas);
       const q = (n: number) => Array.from({ length: n }, (): Pt => [r(-27, 27), r(-27, 27)]);
-      granos('Grano oscuro', 'Grano', roca[5], 0.34, q(k)); granos('Grano claro', 'Grano', roca[4], 0.22, q(Math.round(k * 0.8))); return m; },
+      granos('Grano oscuro', 'Grano', roca[5], 0.34, q(k).filter((g) => !bajoElPie(g, lado, recto))); granos('Grano claro', 'Grano', roca[4], 0.22, q(Math.round(k * 0.8)).filter((g) => !bajoElPie(g, lado, recto))); return m; },
     /** Picar una figura: la mancha con el borde mordido, golpes sueltos alrededor, granos sin picar y golpes hondos, más claros. */
     pica: (nombre: string, s: Surco, fs: readonly (readonly Pt[])[], o: { grano?: number; borde?: number; golpe?: number } = {}) => {
       const q = o.grano ?? 1, z = o.golpe ?? 1, b = o.borde ?? 0.17, golpes: Pt[] = [], finos: Pt[] = [], sueltos: Pt[] = [], sin: Pt[] = [], hondos: Pt[] = [];

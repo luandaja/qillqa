@@ -2,6 +2,7 @@
 // encierra por atrás. El borde repite la palmera como los bordes de los mantos: una de pie, otra de cabeza, cambiando de lana.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { contorno, copa, type Nodo, type Pt } from './_dibujo';
+import { pie } from './_pie';
 import { LANA as L, bloque, cinta, figura, manto, pon, type Lana, type Sitio } from './_paracas';
 
 // palmera de pie en el origen, de 10 de alto: tronco con escamas y siete hojas con flecos
@@ -9,7 +10,7 @@ const TRONCO = cinta([[0.3, 0], [-0.2, -3.4], [0.1, -6.8]], (t) => 1.25 - 0.4 * 
 const HOJAS = PALMAS.map((p) => cinta(p, (t) => 0.5 + 1.1 * Math.sin(Math.PI * Math.min(1, t * 0.9 + 0.08)), 3)), NERVIOS = PALMAS.map((p) => contorno(p, true, 3));
 const ANILLOS: Pt[][] = [-1.2, -2.6, -4, -5.4].map((y) => [[-0.7, y], [0.7, y]]);
 type Palmera = Sitio & { h: Lana; t: Lana };
-const BORDE: readonly Palmera[] = [-1, 1].flatMap((k) => ([[-9.8, L.oliva, L.noche], [0.8, L.noche, L.guinda], [11.2, L.guinda, L.oliva]] as const).map(([y, h, t], i): Palmera => (i + (k > 0 ? 1 : 0)) % 2 ? { x: 21.3 * k, y: y - 8.2, g: 180, s: 0.68, h, t } : { x: 21.3 * k, y, s: 0.68, h, t }));
+const BORDE: readonly Palmera[] = [-1, 1].flatMap((k) => ([[-9.8, L.oliva, L.noche], [0.8, L.noche, L.guinda], [11.2, L.guinda, L.oliva]] as const).map(([y, h, t], i): Palmera => (i + (k > 0 ? 1 : 0)) % 2 ? { x: 21.3 * k, y: y - 8.2, g: 180, s: 0.68, h, t } : { x: 21.3 * k, y, s: 0.68, h, t })).filter(({ x, y }) => x < 0 || y > -12); // arriba a la derecha va el pie
 const ORILLA: readonly Palmera[] = [{ x: -11.6, y: 3.4, s: 1.02, h: L.oliva, t: L.marron }, { x: 11.2, y: 4.4, s: 0.94, espejo: true, h: L.oliva, t: L.marron }];
 
 const CRESTA: Nodo[] = [[-18, -18], [-11, -20], [-4, -18], [2, -13.6], [9, -9.6], [18, -8]];
@@ -38,4 +39,4 @@ const pieza = () => {
   return m.capas();
 };
 export default { order: 16, id: 'lug-ica-huacachina', name: 'Ica, la Huacachina', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
-  make: () => ({ bg: bg({ a: L.guinda[0] }), layers: pieza() }) } satisfies Template;
+  make: () => ({ bg: bg({ a: L.guinda[0] }), layers: [...pieza(), ...pie('Laguna Huacachina', L.crema[0], { esquina: 'arriba-derecha', corre: -5, cantonera: L.noche[0], filo: L.crema[0] })] }) } satisfies Template;

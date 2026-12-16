@@ -3,6 +3,7 @@
 // con mancha guinda al pie, amarilla al abrir y rosada al marchitarse (por eso rota el color); cápsula de tres partes, un copo por cada una.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { contorno, type Nodo, type Pt } from './_dibujo';
+import { pie } from './_pie';
 import { LANA as L, disco, figura, manto, pon, type Lana, type Sitio } from './_paracas';
 
 const O = { x: 0, y: 0 }, gira = (f: readonly Pt[], k: number, desde = 0) => Array.from({ length: k }, (_, i) => pon(f, { ...O, g: desde + (i * 360) / k }));
@@ -16,7 +17,7 @@ const ESPEJO = HOJA.map(([x, y]): Pt => [-x, y]), HOJAS = [HOJA, ESPEJO].map((f)
 
 type Cuadro = Sitio & { l: Lana; h?: Lana };
 const FLORES: readonly Cuadro[] = [{ x: 0, y: -15, l: L.oro, s: 0.94 }, { x: -16.6, y: 4.2, l: L.rosa, g: 180, s: 0.94 }, { x: 16.6, y: 4.2, l: L.crema, g: 180, s: 0.94 }];
-const CAPULLOS: readonly Cuadro[] = [{ x: -16.4, y: -15.4, l: L.oliva, h: L.mostaza, s: 0.8 }, { x: 16.4, y: -15.4, l: L.celeste, h: L.noche, s: 0.8 }, { x: 0, y: 4.6, l: L.oro, h: L.marron, g: 180, s: 0.8 }];
+const CAPULLOS: readonly Cuadro[] = [{ x: -15.2, y: -12.8, l: L.oliva, h: L.mostaza, s: 0.72 }, { x: 15.2, y: -12.8, l: L.celeste, h: L.noche, s: 0.72 }, { x: 0, y: 4.6, l: L.oro, h: L.marron, g: 180, s: 0.74 }];
 const en = (c: readonly Cuadro[], fs: readonly (readonly Pt[])[]) => c.flatMap((q) => fs.map((f) => pon(f, q)));
 
 const pieza = () => {
@@ -36,4 +37,4 @@ const pieza = () => {
   return m.capas();
 };
 export default { order: 16, id: 'lug-ica-algodon', name: 'Ica, el algodón', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
-  make: () => ({ bg: bg({ a: L.noche[0] }), layers: pieza() }) } satisfies Template;
+  make: () => ({ bg: bg({ a: L.noche[0] }), layers: [...pieza(), ...pie('Algodón', L.crema[0], { corre: 1 })] }) } satisfies Template;

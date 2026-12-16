@@ -2,6 +2,7 @@
 // en el área de conservación Vilacota Maure. Corre con sus crías detrás: es el macho quien cuida los huevos y los pollos.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { type Nodo, type Pt } from './_dibujo';
+import { pie } from './_pie';
 import { ROCA, SURCO, figura, grieta, panel, pon, trazo, type Sitio } from './_miculla';
 
 // suri a la carrera, mirando a la derecha; patas de tres dedos y plumas sueltas atrás
@@ -16,11 +17,11 @@ const PLUMAS: Pt[][] = [[[-6.4, -2], [-3, -3.4], [0.4, -3.8]], [[-5.4, 0.4], [-2
 
 const pieza = () => {
   const m = panel(ROCA.vino, 31);
-  m.caras([{ tono: 1, f: [[-28, -28], [12, -28], [4, -22], [-9, -19], [-28, -21]] }, { tono: 2, f: [[-28, 12], [-16, 14.4], [2, 13.3], [16, 14.5], [28, 12.6], [28, 28], [-28, 28]] }, { tono: 2, f: [[28, -28], [21, -28], [19.6, -18], [22.4, -6], [20.6, 4], [28, 6]] }], [grieta([[-28, -21], [-9, -19], [4, -22], [12, -28]], 0.5), grieta([[-28, 12], [-16, 14.4], [2, 13.3], [16, 14.5], [28, 12.6]], 0.6)]);
+  m.caras([{ tono: 1, f: [[-28, -28], [12, -28], [4, -23], [-9, -21], [-15.5, -19.2], [-20, -15.6], [-28, -14]] }, { tono: 2, f: [[-28, 12], [-16, 14.4], [2, 13.3], [16, 14.5], [28, 12.6], [28, 28], [-28, 28]] }, { tono: 2, f: [[28, -28], [21, -28], [19.6, -18], [22.4, -6], [20.6, 4], [28, 6]] }], [grieta([[-28, -14], [-20, -15.6], [-15.5, -19.2], [-9, -21], [4, -23], [12, -28]], 0.5), grieta([[-28, 12], [-16, 14.4], [2, 13.3], [16, 14.5], [28, 12.6]], 0.6)]);
   m.pica('Crías', SURCO.ocre, CRIAS.flatMap((s) => SURI.map((f) => pon(f, s))), { borde: 0.05, grano: 0.4 });
   m.pica('Cría vieja', SURCO.naranja, SURI.map((f) => pon(f, VIEJA)), { borde: 0.05, grano: 0.4 });
   m.pica('Suri', SURCO.crema, SURI.map((f) => pon(f, PADRE))).reserva('Ojo', [pon(OJO, PADRE)]).reserva('Plumas sin picar', PLUMAS.map((f) => pon(f, PADRE)));
   return m.tacna().capas();
 };
 export default { order: 21, id: 'lug-tacna-suri', name: 'Tacna, el suri', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
-  make: () => ({ bg: bg({ a: ROCA.vino[0] }), layers: pieza() }) } satisfies Template;
+  make: () => ({ bg: bg({ a: ROCA.vino[0] }), layers: [...pieza(), ...pie('Suri', SURCO.crema[0])] }) } satisfies Template;

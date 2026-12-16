@@ -2,6 +2,7 @@
 // marraqueta. Va como una escena de panel: uno mueve la olla con el cucharón, y arriba el ají y el pan; la olla deja ver lo que tiene adentro.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { type Nodo, type Pt } from './_dibujo';
+import { pie } from './_pie';
 import { QUIETO, ROCA, SURCO, figura, grieta, panel, persona, pon, trazo } from './_miculla';
 
 const OLLA = figura([[-7.8, -7, 1], [7.8, -7, 1], [9.2, -4.4], [11, -1], [10.6, 2.8], [7.6, 6.4], [3.4, 7.8], [-3.4, 7.8], [-7.6, 6.4], [-10.6, 2.8], [-11, -1], [-9.2, -4.4]], 4), ADENTRO = figura([[-6.6, -5.2, 1], [6.6, -5.2, 1], [7.8, -3.4], [9.2, -0.6], [8.9, 2.2], [6.4, 5], [2.8, 6.2], [-2.8, 6.2], [-6.4, 5], [-8.9, 2.2], [-9.2, -0.6], [-7.8, -3.4]], 4);
@@ -18,8 +19,8 @@ const X = 4.2, Y = -0.4, en = (fs: readonly (readonly Pt[])[], x = X, y = Y, s =
 const COCINA = en(persona([[[-2.2, -5.6], [-1, -3.9, 1]], [[2.4, -9.4], [3.9, -15.1, 1]]], QUIETO, [-1, 0, 1]), -16, 12.2, 1.45), CUCHARON = trazo([[-13.4, -10.6, 1], [0.6, -6.6, 1]], 1.15);
 
 const pieza = () => {
-  const m = panel(ROCA.negra, 12);
-  m.caras([{ tono: 1, f: [[-28, -28], [2, -28], [-8, -23.6], [-19, -20.4], [-28, -21.6]] }, { tono: 2, f: [[28, -28], [23, -28], [21.6, -19], [23.4, -9], [21.8, 3], [28, 8]] }, { tono: 2, f: [[-28, 13.3], [-12, 14.5], [6, 13.6], [20, 14.5], [28, 13.4], [28, 28], [-28, 28]] }], [grieta([[-28, -21.6], [-19, -20.4], [-8, -23.6], [2, -28]], 0.45), grieta([[-28, 13.3], [-12, 14.5], [6, 13.6], [20, 14.5], [28, 13.4]], 0.6)]);
+  const m = panel(ROCA.negra, 12, -1, 9);
+  m.caras([{ tono: 1, f: [[-28, -28], [-4.6, -28], [-6, -20.6], [-11, -18.6], [-17.6, -13.5], [-20.6, -6.5], [-28, -4.5]] }, { tono: 2, f: [[28, -28], [23, -28], [21.6, -19], [23.4, -9], [21.8, 3], [28, 8]] }, { tono: 2, f: [[-28, 13.3], [-12, 14.5], [6, 13.6], [20, 14.5], [28, 13.4], [28, 28], [-28, 28]] }], [grieta([[-28, -4.5], [-20.6, -6.5], [-17.6, -13.5], [-11, -18.6], [-6, -20.6], [-4.6, -28]], 0.45), grieta([[-28, 13.3], [-12, 14.5], [6, 13.6], [20, 14.5], [28, 13.4]], 0.6)]);
   m.pica('Leña', SURCO.ocre, en(LENA, X, 8.6), { borde: 0.08, grano: 0.5, golpe: 0.8 }).pica('Candela', SURCO.naranja, en(LLAMAS, X, 8.8), { borde: 0.08, grano: 0.5, golpe: 0.75 });
   m.pica('Olla', SURCO.ocre, en([OLLA, BORDE, ...ASAS]), { borde: 0.12, grano: 0.7 });
   m.pica('Ají panca', SURCO.naranja, en([ADENTRO]), { borde: 0.1, grano: 0.8, golpe: 0.85 });
@@ -30,4 +31,4 @@ const pieza = () => {
   return m.tacna().capas();
 };
 export default { order: 21, id: 'lug-tacna-picante', name: 'Tacna, el picante', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
-  make: () => ({ bg: bg({ a: ROCA.negra[0] }), layers: pieza() }) } satisfies Template;
+  make: () => ({ bg: bg({ a: ROCA.negra[0] }), layers: [...pieza(), ...pie('Picante a la tacneña', SURCO.crema[0])] }) } satisfies Template;

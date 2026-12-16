@@ -2,6 +2,7 @@
 // la técnica de Miculla (la escena es propia, no copia un panel): hojas angostas en pares opuestos, aceitunas colgando y dos personas que las bajan con vara y las juntan.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { contorno, type Nodo, type Pt } from './_dibujo';
+import { pie } from './_pie';
 import { QUIETO, ROCA, SURCO, figura, grieta, panel, persona, pon, trazo } from './_miculla';
 
 const TRONCO = figura([[-6.6, 12.6, 1], [-4.2, 10.6], [-3.3, 7], [-3.6, 3.4], [-2.4, 0.2], [0.6, 0.2], [2.8, 0.4], [2.6, 3.8], [3.4, 7.4], [4.4, 10.8], [7, 12.6, 1], [3.4, 12.2], [1.4, 11.2], [0, 12.8, 1], [-1.6, 11.4], [-3.4, 12.4]], 4);
@@ -33,4 +34,4 @@ const pieza = () => {
   return m.tacna().capas();
 };
 export default { order: 21, id: 'lug-tacna-olivo', name: 'Tacna, el olivo', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
-  make: () => ({ bg: bg({ a: ROCA.oxido[0] }), layers: pieza() }) } satisfies Template;
+  make: () => ({ bg: bg({ a: ROCA.oxido[0] }), layers: [...pieza(), ...pie('Olivo', SURCO.crema[0])] }) } satisfies Template;
