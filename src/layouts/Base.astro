@@ -8,8 +8,10 @@ import { base } from '../lib/materials';
 interface Props {
   title: string;
   description: string;
+  /** El id de lo primero que se ve: la transición entre páginas lo espera. */
+  primero?: string;
 }
-const { title, description } = Astro.props;
+const { title, description, primero = 'contenido' } = Astro.props;
 const full = title === 'qillqa' ? 'qillqa · diseños para cortar' : `${title} · qillqa`;
 ---
 
@@ -24,6 +26,7 @@ const full = title === 'qillqa' ? 'qillqa · diseños para cortar' : `${title} �
     <meta property="og:title" content={full} />
     <meta property="og:description" content={description} />
     <link rel="icon" href={base('favicon.svg')} type="image/svg+xml" />
+    <link rel="expect" href={`#${primero}`} blocking="render" />
   </head>
   <body>
     <a class="skip" href="#contenido">Saltar al contenido</a>

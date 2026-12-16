@@ -107,6 +107,15 @@ button { font: inherit; color: inherit; }
 .boton.secundario:hover { background: var(--paper-2); box-shadow: none; }
 .boton.acento { background: var(--cantuta); border-color: var(--cantuta); color: var(--cantuta-ink); }
 
+/* de una página a otra: un fundido corto. La marca, la raya de la página actual y la lámina que se abre se quedan a la
+   vista y van a su sitio. Donde el navegador no lo tiene, se navega como siempre. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+.marca, .volver { view-transition-name: marca; }
+::view-transition-group(*) { animation-duration: 240ms; animation-timing-function: var(--ease-out); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 160ms; animation-timing-function: ease-out; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }

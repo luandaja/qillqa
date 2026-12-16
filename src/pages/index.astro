@@ -11,7 +11,7 @@ const used = [...new Set(designs.map((d) => d.data.material))] as MaterialId[];
 const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 ---
 
-<Base title="qillqa" description="Mis diseños de corte para Cricut, con sus piezas y descargas.">
+<Base title="qillqa" description="Mis diseños de corte para Cricut, con sus piezas y descargas." primero="piezas">
   <header class="cabecera">
     <p class="marca">qillqa</p>
     <p class="definicion">quechua: escritura, dibujo</p>
@@ -36,7 +36,7 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
     )}
 
     <section class="mesa tapete" aria-label="Diseños a escala" style={`--widest: ${widest}`}>
-      <ul class="piezas" role="list" data-piezas>
+      <ul id="piezas" class="piezas" role="list" data-piezas>
         {designs.map((d) => {
           const m = MATERIALS[d.data.material];
           return (
@@ -44,7 +44,7 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
               <a href={base(`${d.id}/`)} class="pieza-enlace">
                 <span
                   class="lamina pieza-lamina"
-                  style={`--ground: ${m.ground}; --ink-piece: ${m.ink}; --mask: url('${base(`vistas/${d.id}.svg`)}')`}
+                  style={`view-transition-name: pieza-${d.id}; --ground: ${m.ground}; --ink-piece: ${m.ink}; --mask: url('${base(`vistas/${d.id}.svg`)}')`}
                   aria-hidden="true"
                 />
                 <span class="pieza-nombre">{d.data.title}{isPrivate(d.id) && <span class="pieza-privado mono" title="Solo en local: no se publica">privado</span>}</span>

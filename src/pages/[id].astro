@@ -31,7 +31,7 @@ const ROWS = [
 ] as const;
 ---
 
-<Base title={data.title} description={data.summary}>
+<Base title={data.title} description={data.summary} primero="vista">
   <header class="barra">
     <a href={base()} class="volver"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>qillqa</a>
     <p class="mono barra-medida">{mm(data.size.w)} × {mm(data.size.h)} mm</p>
@@ -40,8 +40,9 @@ const ROWS = [
   <main id="contenido" class="banco" data-design={entry.id} data-w={data.size.w} data-h={data.size.h}>
     <section class="mesa tapete" aria-label="Vista del diseño">
       <figure
+        id="vista"
         class="lamina vista"
-        style={`--ground: ${material.ground}; --ink-piece: ${material.ink}; aspect-ratio: ${data.size.w} / ${data.size.h}; --ratio: ${data.size.w / data.size.h}`}
+        style={`view-transition-name: pieza-${entry.id}; --ground: ${material.ground}; --ink-piece: ${material.ink}; aspect-ratio: ${data.size.w} / ${data.size.h}; --ratio: ${data.size.w / data.size.h}`}
         set:html={svg}
       />
       <div class="herramientas">
