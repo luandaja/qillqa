@@ -3,17 +3,18 @@
 // ganchudo rodeado de cerdas y ojo oscuro. Canela, con manchas blancas de filo negro en las cobijas.
 // En el idioma de Kotosh: cada pluma es una figura de barro con su surco adentro; la mancha es el círculo con punto; las estalactitas, los triángulos
 // seguidos, uno dentro de otro. La esquina de arriba a la derecha queda lisa.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { curva, mueve, raya } from './_mate';
 import { adentro, aro, BARRO as B, cierra, losa, POLVO as P, union } from './_kotosh';
 import { pie } from './_pie';
 import type { Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 const CANELA = '#a8572a', CLARO = '#c98d52';
 /** Pluma de punta redonda, desde el origen hacia +x. */
 const pluma = (k: number, a: number): Pt[] => curva([0, -a * 0.3, 1], [k * 0.4, -a * 0.46], [k * 0.82, -a * 0.46], [k, 0], [k * 0.82, a * 0.46], [k * 0.4, a * 0.46], [0, a * 0.3, 1]);
 
-export default { order: 20, id: 'lug-huanuco-guacharo', name: 'Huánuco, el guácharo', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 20, id: 'lug-huanuco-guacharo', name: 'Huánuco, el guácharo', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = losa(53);
     const diente = (x: number, w: number, y0: number, y1: number) => { const t: Pt[] = y0 < y1 ? [[x - w / 2, y0], [x + w / 2, y0], [x, y1]] : [[x, y1], [x + w / 2, y0], [x - w / 2, y0]]; l.zona('Estalactitas', P.rojo, t); l.zona('Estalactitas, hueco', B.negro, adentro(t, 0.8)); l.surco('Estalactitas, amarillo', 'amarillo', 0.55, cierra(adentro(t, 1.65))); };
@@ -41,4 +42,4 @@ export default { order: 20, id: 'lug-huanuco-guacharo', name: 'Huánuco, el guá
     l.puntos('Nuca, puntos', 'blanco', 0.65, v([[-1.6, -6.2], [0, -5.6], [1.6, -6.2], [-0.8, -7.6], [0.9, -7.6]]));
     l.bulto('Ojo', B.negro, 'amarillo', 0.5, v(aro(0.7, -10.6, 1.7, 22)).slice(0, -1));
     return { bg: bg({ a: B.bruno }), layers: [...l.gasto(B.bruno, 30), ...union(), ...pie('Guácharo', P.blanco, { esquina: 'arriba-derecha' })] };
-  } } satisfies Template;
+  } }, { sin: /^Estalactitas/ });

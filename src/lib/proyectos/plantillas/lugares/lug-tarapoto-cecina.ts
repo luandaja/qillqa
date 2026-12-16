@@ -1,14 +1,15 @@
 // Tarapoto, gastronomía: tacacho con cecina. Plátano verde asado, machacado con manteca y trocitos de chicharrón, hecho bola; y la cecina de Lamas: cerdo salado, teñido
 // con achiote, secado al aire y ahumado con ramas de guayaba (Slow Food). Va en una kallana negra, el engobe de fondo menos común de Chazuta, con quingos en el borde.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { pie } from './_pie';
 import { barro, E, lleva, union } from './_lamas';
 import type { Nodo, Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 const CX = 0, CY = -15.6, polar = (g: number, R: number): Pt => [CX + Math.sin((g * Math.PI) / 180) * R, CY + Math.cos((g * Math.PI) / 180) * R];
 const bola: Nodo[] = [[-1.2, -5.9], [0.6, -6.5], [2.4, -5.7], [4.3, -4.9], [5, -3], [6.4, -1.4], [5.9, 0.8], [6, 2.8], [4.2, 4], [2.8, 5.8], [0.6, 5.6], [-1.6, 6.3], [-3.4, 4.9], [-5.2, 4], [-5.6, 1.8], [-6.5, 0], [-5.6, -2], [-4.9, -4.2], [-3, -4.9]];
 
-export default { order: 25, id: 'lug-tarapoto-cecina', name: 'Tarapoto, tacacho con cecina', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 25, id: 'lug-tarapoto-cecina', name: 'Tarapoto, tacacho con cecina', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = barro(58), r = l.r; l.vetas('#bd4730', 8, -30, 14, 30, 28);
     l.acomoda(0.95, 0, -5.2);
@@ -42,4 +43,4 @@ export default { order: 25, id: 'lug-tarapoto-cecina', name: 'Tarapoto, tacacho 
     l.echa('Machacado', E.pardo, T.flatMap(([x, y, s, g]) => ([[-4.4, -1.6, -2.2, -3.4], [-1, -4.4, 1.6, -3.2], [2.6, -2.4, 4.4, -0.2], [-3.8, 2, -1.6, 0.6], [0.2, -0.8, 1.6, 1.2], [3.6, 2, 1.6, 3.8], [-2.2, 4, 0.2, 3]] as const).map(([a, b, c, d]) => l.trazo(lleva([[a, b], [(a + c) / 2 + 0.3, (b + d) / 2 - 0.5], [c, d]], x, y, g, s), 0.5, [0.7, 0.3], 4))));
     l.echa('Plátano a la luz', E.miel, reparte(10, 0.8, 1.35, -0.4, -0.5)); l.echa('Chicharrón', E.rojo, reparte(6, 0.55, 0.95, 0.3, 0)); l.echa('Plátano blanco', E.blanco, reparte(6, 0.28, 0.5, -0.5, -0.9));
     return { bg: bg({ a: E.rojo }), layers: [...l.capas, ...union(), ...pie('Tacacho con cecina', E.blanco)] };
-  } } satisfies Template;
+  } });

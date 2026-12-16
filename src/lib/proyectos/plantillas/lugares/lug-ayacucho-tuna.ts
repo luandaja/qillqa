@@ -1,10 +1,11 @@
 // Ayacucho, flora: la tuna, pintada como hoja de puerta de un cajón de San Marcos: fondo blanco, filo rojo y todo abierto a los dos
 // lados de un eje. Las pencas son pinceladas de verde que se abren en pelos; encima, la flor amarilla y los frutos; en las pencas,
 // los copos blancos de la cochinilla, que se cría sobre la tuna y tiñe de rojo.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { azar, n, type Nodo } from './_dibujo';
 import { acanto, ANILINA as C, cajon, curva, espejo, flor, lienzo, pelos, petalo, punto, talla, union, zarcillo, type Lienzo } from './_retablo';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 /** Una penca: `x`,`y` es el pie; crece en el ángulo `g`. */
 const penca = (l: Lienzo, x: number, y: number, g: number, alto: number, ancho: number, sem: number) => {
@@ -22,7 +23,7 @@ const fruto = (l: Lienzo, x: number, y: number, g: number, s = 1) => { const a =
   l.pinta('Frutos', C.guinda, petalo(x, y, a, -0.3 * s, 4.1 * s, 3 * s, 'redondo')); l.pinta('Frutos, luz', C.rojo, petalo(x, y, a, 0.5 * s, 3.5 * s, 2 * s, 'redondo')); l.pinta('Frutos, corona', C.amarillo, petalo(x, y, a, 3.5 * s, 4.25 * s, 2.3 * s, 'redondo'));
   l.pinta('Frutos, pelos', C.rosa, pelos(x, y, a, 0.5 * s, 2.5 * s, 1.5 * s, 3, Math.round(90 + x * 3))); };
 
-export default { order: 14, id: 'lug-ayacucho-tuna', name: 'Ayacucho, la tuna', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 14, id: 'lug-ayacucho-tuna', name: 'Ayacucho, la tuna', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = lienzo();
     // follaje de la puerta, en espejo: hojas marinas abajo, flor de cuatro pétalos arriba y zarcillos que salen de ella
@@ -48,4 +49,4 @@ export default { order: 14, id: 'lug-ayacucho-tuna', name: 'Ayacucho, la tuna', 
     for (const [x, y] of [[-1.2, 8.4], [-3.2, 8.1], [-0.9, 12.7], [2, 2.2], [1.9, 4.6], [-8.4, 1.4], [-8.9, 2.3], [9.6, 0.5], [8.2, 3.4], [0.9, -1]] as const) l.pinta('Cochinilla, insecto', C.guinda, punto(x, y, 0.42, 0.3));
     const m = lienzo(); cajon(m);
     return { bg: bg({ a: C.blanco }), layers: [...talla(l.capas(), 0.9, -1.5), ...m.capas(), ...union(), ...pie('Tuna y cochinilla', C.blanco, { entra: 2.6 })] };
-  } } satisfies Template;
+  } });

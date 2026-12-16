@@ -1,10 +1,11 @@
 // Lima, turismo: el balcón de cajón. El virreinal fue verde y se armaba siempre en el mismo orden: canes, antepecho de tableros,
 // ventanas de celosía (listones a 45° en los dos sentidos, para ver sin ser visto), sobreluz de balaustres con arquillos y cornisa.
 // Debajo, el portón y las ventanas de reja. En escorzo ingenuo, como los edificios que se pintaban en los paños.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { bola, brocha, campo, corta, llena, pano, perfil, recta, union, VIDRIO as V, type Masa } from './_azulejo';
 import { pie } from './_pie';
 import type { Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 const OSCURO = '#17463f', X0 = -18, X1 = 10.2, VUELO = 6.4, CALLE = (X1 - X0) / 3;
 // alturas, de la cornisa a la calle
@@ -23,7 +24,7 @@ const arquillo = (x: number, y0: number, y1: number, w: number): Masa => recta([
 /** Can en «boca de vieja»: cabeza de viga cortada en dos labios. */
 const can = (x: number): Masa => llena([[x - 0.85, Y.can, 1], [x + 0.85, Y.can, 1], [x + 0.9, Y.can + 1.1], [x + 0.55, Y.can + 1.5, 1], [x + 0.85, Y.can + 2], [x + 0.4, Y.can + 2.8], [x - 0.4, Y.can + 2.8], [x - 0.85, Y.can + 2], [x - 0.55, Y.can + 1.5, 1], [x - 0.9, Y.can + 1.1]], 2);
 
-export default { order: 1, id: 'lug-lima-balcon', name: 'Lima, el balcón de cajón', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 1, id: 'lug-lima-balcon', name: 'Lima, el balcón de cajón', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const p = pano(campo(V.blanco, 'derecha'), 41, { tol: 0.08, talla: 0.885, dx: 0.9 });
     const calles = [0, 1, 2].map((i) => X0 + CALLE * i), hojas = calles.flatMap((x) => [[x + 0.85, x + CALLE / 2 - 0.25], [x + CALLE / 2 + 0.25, x + CALLE - 0.85]]), canes = [0, 1, 2, 3, 4, 5, 6].map((i) => X0 + 1.2 + ((X1 - X0 - 2.4) / 6) * i);
@@ -42,4 +43,4 @@ export default { order: 1, id: 'lug-lima-balcon', name: 'Lima, el balcón de caj
       .pinta('Contorno', V.manganeso, [filo(frente(X0, Y.luz, X1, Y.solera), 0.5), filo(costado(0, Y.luz, 1, Y.solera), 0.5), filo(frente(X0 - 1.6, Y.corona, X1 + 0.8, Y.luz), 0.5), filo(costado(0.11, Y.corona, 1.13, Y.luz), 0.5), filo(frente(X0 - 0.7, Y.solera, X1 + 0.35, Y.can), 0.45), filo(costado(0.05, Y.solera, 1.06, Y.can), 0.45),
         ...[Y.celo - 0.55, Y.baranda + 0.55, Y.tabla + 0.1].flatMap((y) => [brocha([[X0, y], [(X0 + X1) / 2, y + 0.06], [X1, y]], 0.4, 0.8, 2), brocha([lado(0, y), lado(1, y)].map(([x, w]) => [x, w] as const), 0.36, 0.8, 1)]), ...calles.slice(1).map((x) => brocha([[x, Y.luz], [x + 0.05, -6], [x, Y.solera]], 0.42, 0.8, 2)), ...hojas.map(([a, b]) => filo(frente(a, Y.celo, b, Y.baranda), 0.3)), filo(costado(0.14, Y.celo, 0.86, Y.baranda), 0.3), ...canes.map((x) => filo(can(x), 0.32))]);
     return { bg: bg({ a: V.junta }), layers: [...p.capas, ...union(), ...pie('Balcón de cajón', V.cobalto, { esquina: 'arriba-derecha', corre: 1, letra: { font: 'Fraunces Variable', weight: 700 } })] };
-  } } satisfies Template;
+  } });

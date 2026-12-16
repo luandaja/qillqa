@@ -1,10 +1,11 @@
 // Ayacucho, fauna: la vicuña de Pampa Galeras (Lucanas) como se arma un cajón: visto de frente, con fondo liso y dos pisos. Arriba,
 // la pareja con su cría, figuras de pasta macizas, de patas cortas y ojo grande, con la lana hecha a puntadas de pincel; abajo, el
 // chaccu: la gente con la soga de flecos que cierra el cerco. Las flores llenan los huecos.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { n, type Nodo, type Pt } from './_dibujo';
 import { ANILINA as C, cabeza, cajon, curva, espejo, flor, gota, hombre, lienzo, mujer, petalo, PIEL, pincelada, punto, union, type Lienzo } from './_retablo';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 const CANELA = '#cf7a2c', OSCURO = '#93461b', PUNTADA = '#efa653', CREMA = '#fff6e2';
 const caja = (x: number, y: number, w: number, h: number) => `M${n(x)} ${n(y)}h${n(w)}v${n(h)}h${n(-w)}Z`;
@@ -25,7 +26,7 @@ const vicuna = (l: Lienzo, x: number, y: number, k: number, s: 1 | -1, cria = fa
   for (let i = 0; i < (cria ? 3 : 6); i++) for (const u of cria ? [4.2] : [3.8, 4.8]) puntada(u + i * 0.05, -13.2 + i * (cria ? 1.7 : 1) + (u > 4 ? 0.4 : 0), -0.18, 0.55);
 };
 
-export default { order: 14, id: 'lug-ayacucho-vicuna', name: 'Ayacucho, la vicuña y el chaccu', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 14, id: 'lug-ayacucho-vicuna', name: 'Ayacucho, la vicuña y el chaccu', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = lienzo(), A = 2.6, B = 12.3; // A, B: los pisos
     l.pinta('Fondo de abajo', C.amarillo, caja(-21, A, 42, B - A + 1)); l.pinta('Entrepiso', C.rojo, caja(-21, A, 42, 1.2));
@@ -48,4 +49,4 @@ export default { order: 14, id: 'lug-ayacucho-vicuna', name: 'Ayacucho, la vicu�
     l.raya('Soga', C.blanco, 0.42, curva([-20.7, -10, 0, 10, 20.7].map((x): Nodo => [x, soga(x)]), true));
     cajon(l);
     return { bg: bg({ a: C.azul }), layers: [...l.capas(), ...union(), ...pie('Vicuñas y chaccu', C.blanco, { entra: 2.6 })] };
-  } } satisfies Template;
+  } }, { k: 0.94, ancho: /^(Fondo de abajo|Entrepiso|Suelo|Soga)/ });

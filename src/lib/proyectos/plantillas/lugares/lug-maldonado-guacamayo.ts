@@ -1,13 +1,14 @@
 // Puerto Maldonado, fauna: el guacamayo rojo y verde (Ara chloropterus) que se junta en las collpas de arcilla del Tambopata, visto de
 // espaldas al posarse. Cada ala es un abanico: hombro rojo, franja verde y plumas de vuelo azules, en ese orden. La franja verde es lo
 // que lo distingue del escarlata, que la tiene amarilla. La cara va pelada, con rayitas de plumas rojas.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import type { Nodo } from './_dibujo';
 import { curva, punto } from './_retablo';
 import { pie } from './_pie';
 import { abanico, FIBRA as F, rueda, tejedora, union, type Horma, type Tinte } from './_tamshi';
+import { enRedondo } from './_redondo';
 
-export default { order: 27, id: 'lug-maldonado-guacamayo', name: 'Puerto Maldonado, el guacamayo', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 27, id: 'lug-maldonado-guacamayo', name: 'Puerto Maldonado, el guacamayo', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const t = tejedora();
     const V = '#6d4a5c', CY = 7.6;
@@ -38,4 +39,4 @@ export default { order: 27, id: 'lug-maldonado-guacamayo', name: 'Puerto Maldona
     t.fondo('Pico', F.paja, curva(baja([[3.9, -11.9, 1], [5.6, -11], [6.7, -8.8], [6.5, -6.1, 1], [5.5, -7.8], [4, -8.2, 1]])));
     t.fondo('Ojo', F.palillo, punto(...(pt(2.5, -10.2) as unknown as [number, number]), 0.8)); t.fondo('Pupila', F.huito, punto(...(pt(2.6, -10.2) as unknown as [number, number]), 0.4));
     return { bg: bg({ a: F.paja }), layers: [...t.capas(), ...union(), ...pie('Guacamayo', F.cruda, { cantonera: '#1f1e38', filo: F.palillo })] };
-  } } satisfies Template;
+  } });

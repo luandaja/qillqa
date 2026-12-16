@@ -2,16 +2,16 @@
 // nota cuenta que el pato ya estaba en la mesa mochica y chimú). No va el plato servido: va lo que lo hace. El pato entero, en lámina, con el
 // ojo y la quietud de la orfebrería sicán (mirada la cabeza de pato de oro del Museo Brüning); el ala engastada por hiladas, como las aves
 // de las orejeras; bajo las patas, el arroz: plaquitas verdes en galones, como la banda del vaso sicán; y a los lados, el culantro.
-import type { Template } from '../../../botones/templates/kit';
 import type { Nodo, Pt } from './_dibujo';
 import { cinta, COBRE, CONCHA, hilera, LAPIS, mete, fondo, mosaico, ORO, RESINA, rueda, SPONDYLUS, taller, TURQUESA, union, VERDE } from './_orfebre';
 import { pie } from './_pie';
 import { bloque, disco, figura, lleva } from './_sillar';
+import { enRedondo } from './_redondo';
 
 const SILUETA: Nodo[] = [[14.1, -18.2, 1], [13, -20.4], [10.4, -21.8], [7.4, -21.4], [5.2, -19.4], [4.8, -16.4], [5.6, -13.4], [5, -10.8], [2, -9.2], [-4, -8.6], [-10.6, -7.6], [-15.6, -7.8], [-20.6, -9, 1], [-20.2, -5.4, 1], [-21.6, -4, 1], [-18.6, -1.4, 1], [-18.8, 0.6, 1], [-14.4, 1.6], [-9.6, 4.4], [-3.4, 6], [3.4, 6], [9, 4.6], [13, 1.6], [14.8, -2.4], [14.2, -6.2], [12.4, -9.4], [12.2, -11.8], [13.6, -13.8, 1]];
 const PICO: Nodo[] = [[13.4, -18.7, 1], [15.4, -17.7], [17.8, -16.9], [20.6, -16.6], [21.7, -15.4], [20.6, -14], [17.4, -13.6], [13.5, -12.9, 1]];
 
-export default { order: 10, id: 'lug-chiclayo-arroz-con-pato', name: 'Chiclayo, el arroz con pato', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 10, id: 'lug-chiclayo-arroz-con-pato', name: 'Chiclayo, el arroz con pato', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const t = taller(41, 0.056), cuerpo = figura(SILUETA, 4);
     t.encaja(0.86, 2, 3.2);
@@ -49,4 +49,4 @@ export default { order: 10, id: 'lug-chiclayo-arroz-con-pato', name: 'Chiclayo, 
     for (let i = 0; i < 33; i++) for (let j = 0; j < 2; j++) G[(i * 2 + j * 5 + (i % 4 === 0 ? 1 : 0)) % 3].push(grano(-25.6 + i * 1.6, 10.2 + j * 1.1, j % 2 ? -38 : 38));
     G.forEach((g, i) => t.echa(['Arroz', 'Arroz, plaquita oscura', 'Arroz, plaquita clara'][i], VERDE[i], g));
     return { bg: fondo('cinabrio'), layers: [...mosaico('cinabrio'), ...t.capas(), ...union(), ...pie('Arroz con pato', ORO[0], { cantonera: RESINA, filo: ORO[1] })] };
-  } } satisfies Template;
+  } });

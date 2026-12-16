@@ -1,10 +1,11 @@
 // Quillabamba, flora: el achiote (Bixa orellana), la semilla del rojo; Cusco es la región que más lo siembra y
 // La Convención lo cultiva (Peruvian J. of Agronomy, 2020; tesis UNSAAC sobre La Convención, 2011-2015). Cápsula roja llena
 // de púas que se abre en dos valvas; flor rosada de cinco pétalos; hoja en corazón. Cushma de hombre, con las franjas a los lados.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import type { Pt } from './_dibujo';
 import { pie } from './_pie';
 import { CUSHMA as C, barro, cierra, eco, lleva, mueve, pano, raya, semillas, tela, union } from './_cushma';
+import { enRedondo } from './_redondo';
 
 // cápsula: contorno de púas, cuerpo y costura; la punta mira para arriba
 const CUERPO: Pt[] = [[0, -5.2], [2, -3], [3.2, 0], [2.8, 2.8], [1.2, 4.2], [-1.2, 4.2], [-2.8, 2.8], [-3.2, 0], [-2, -3]];
@@ -22,7 +23,7 @@ const HOJA: Pt[] = [[0, 0.8], [2.6, -0.8], [5, 0.8], [5.6, 4.4], [3.6, 8.6], [0,
 const HOJAS: [number, number, number, number][] = [[-4, 7, 76, 0.92], [4, 7, -76, 0.92], [0, 5, 0, 0.68]];
 const ho = (f: readonly Pt[]) => HOJAS.map(([x, y, g, s]) => mueve(f, x, y, g, s));
 
-export default { order: 12, id: 'lug-quillabamba-achiote', name: 'Quillabamba, el achiote', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 12, id: 'lug-quillabamba-achiote', name: 'Quillabamba, el achiote', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => ({ bg: bg({ a: C.algodon }), layers: [
     ...tela([[-18.2, 1.4, 'corteza'], [16.8, 1.4, 'corteza'], [-19.6, 0.7, 'pardo'], [18.9, 0.7, 'pardo']], true, '#d8c7a3', 21),
     ...lleva([...barro('Ramas', 1, [[[0, 8], [0, -11]], [[0, -2.6], [-5, -6.4], [-6.8, -9.6]], [[0, -2.6], [5, -6.4], [6.8, -9.8]], [[0, 2.6], [-3.4, 1], [-6, -0.4]], [[0, 5.6], [5, 5], [9, 4.4]], [[0, 5], [-2.4, 7.2], [-5, 7]], [[0, 5.2], [2.4, 7.2], [5, 7]]]),
@@ -32,4 +33,4 @@ export default { order: 12, id: 'lug-quillabamba-achiote', name: 'Quillabamba, e
     ...pano('Flor', C.blanco, FLOR, C.barro, 0.6), ...raya('Flor, línea rosada', '#dc8a78', 0.5, FLOR.map((f) => cierra(eco(f, 0.8)))),
     ...semillas('Estambres', C.achiote, 0.55, Array.from({ length: 16 }, (_, i): Pt => { const a = i * 2.4, r = 0.45 * Math.sqrt(i); return [FX + Math.cos(a) * r, FY + Math.sin(a) * r]; }))], 0.87, 0, -0.9),
     ...union(), ...pie('Achiote', C.blanco, { cantonera: C.barro, filo: C.raiz }),
-  ] }) } satisfies Template;
+  ] }) });

@@ -2,12 +2,13 @@
 // poblaciones propias (San Pablo, Celendín, Cajabamba). Contado en fotos (Commons): flor amarilla de una sola pieza, abierta en cinco
 // lóbulos, con cinco manchas oscuras junto al centro; fruto redondo dentro de un farol de papel de cinco sépalos con nervaduras; hoja ancha
 // en corazón. En el campo, las espirales enlazadas y los puntos de los cuencos.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { alfar, coma, en, enlazada, LOZA, mancha, pincel, punto, union } from './_cursivo';
 import type { Nodo } from './_dibujo';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
-export default { order: 19, id: 'lug-cajamarca-aguaymanto', name: 'Cajamarca, el aguaymanto', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 19, id: 'lug-cajamarca-aguaymanto', name: 'Cajamarca, el aguaymanto', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const c = alfar(0.92, -0.6, -2);
     // el campo, con el vocabulario del cuenco
@@ -41,4 +42,4 @@ export default { order: 19, id: 'lug-cajamarca-aguaymanto', name: 'Cajamarca, el
     c.pinta('Flor, pliegues', 'caolin', V.map((g) => pincel(en([[0, -4], [0, -0.6]], fx, fy, g + 36, 0.82), 0.6, { sale: 0.5 })));
     c.pinta('Flor, manchas', 'negro', V.map((g) => pincel(en([[0, -3.6], [0, -1.2]], fx, fy, g), 1.7, { entra: 0.9, sale: 0.3 }))); c.pinta('Flor, centro', 'caolin', [punto(fx, fy, 1.15)]); c.pinta('Flor, anteras', 'rojo', [punto(fx, fy, 0.6)]);
     return { bg: bg({ a: LOZA.caolin }), layers: [...c.capas(), ...union(), ...pie('Aguaymanto', LOZA.negro, { esquina: 'arriba-derecha' })] };
-  } } satisfies Template;
+  } });

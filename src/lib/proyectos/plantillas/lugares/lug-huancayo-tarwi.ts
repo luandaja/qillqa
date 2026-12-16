@@ -1,16 +1,17 @@
 // Huancayo, flora: el tarwi o chocho (Lupinus mutabilis), que se siembra en la zona alta del valle del Mantaro. La cáscara del mate vista de
 // cerca: caramelo, con la franja quemada abajo. Espiga de flores en ruedas, azules con la uña amarilla y la punta todavía blanca;
 // hoja en palma de ocho folíolos.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { ANILINA as T, corte, curva, estrella, FUEGO as F, hojita, mueve, pila, raya, union } from './_mate';
 import { pie } from './_pie';
 import type { Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 // flor de perfil, sale del tallo en el origen hacia la derecha: alas abajo, estandarte arriba
 const ALAS = curva([0.2, 0.5, 1], [1.3, -0.7], [3, -0.8], [4.4, 0.4], [4.5, 1.8], [3.2, 2.7], [1.6, 2.2]), ESTANDARTE = curva([0.1, 0.5, 1], [0, -1.2], [0.5, -2.8], [1.6, -3.5], [2.5, -2.7], [2.7, -1.2], [2.2, 0.2], [1.2, 0.9]), UNA = curva([1, -0.8, 1], [0.9, -1.9], [1.5, -2.8], [2, -1.9], [1.9, -0.95, 1]), QUILLA = curva([1.7, 1.5], [2.9, 0.9], [3.9, 1.3], [2.9, 2]);
 const FRENTE = { alas: curva([0, 0.2, 1], [-1.5, -0.1], [-2.1, 1.3], [-1.3, 2.8], [0, 3.3], [1.3, 2.8], [2.1, 1.3], [1.5, -0.1]), est: curva([-1.7, 0.6, 1], [-1.9, -1.2], [-1, -2.8], [0, -3.2], [1, -2.8], [1.9, -1.2], [1.7, 0.6, 1], [0, 1.1]), una: curva([-0.6, 0.4, 1], [-0.7, -1.4], [0, -2.4], [0.7, -1.4], [0.6, 0.4, 1]) };
 
-export default { order: 18, id: 'lug-huancayo-tarwi', name: 'Huancayo, el tarwi', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 18, id: 'lug-huancayo-tarwi', name: 'Huancayo, el tarwi', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = pila(0.88, 0, -2.2), cr = (fill: string, w = 0.36) => ({ fill, linea: F.crema, w }), solo = (fill: string) => ({ fill });
     // hojas: tallo propio y ocho folíolos en rueda
@@ -33,4 +34,4 @@ export default { order: 18, id: 'lug-huancayo-tarwi', name: 'Huancayo, el tarwi'
     espiga(0.1, 2.6, -12.4, 5, 1.06); espiga(-11.6, 3.4, -8.4, 4, 0.94); espiga(11.8, 4.8, -5.6, 4, 0.9);
     l.pon('Estrellitas', solo(F.crema), ...([[-6, -15.6], [6.2, -14.8], [17.6, -12.4], [-17.2, -10.4], [-21.6, -5], [22, -4], [-5.8, 2.8], [6, 1], [19, 0.4], [-19.4, 0.6], [6.6, -8]] as const).map(([x, y], i) => estrella(x, y, 1.1 - (i % 3) * 0.16, i)));
     return { bg: bg({ a: F.caramelo }), layers: [...l.capas(), ...union(), ...pie('Tarwi en flor', F.negro)] };
-  } } satisfies Template;
+  } });

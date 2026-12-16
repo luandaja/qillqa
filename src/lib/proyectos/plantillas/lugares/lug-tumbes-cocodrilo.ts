@@ -1,12 +1,13 @@
 // Tumbes, fauna: el cocodrilo de Tumbes (Crocodylus acutus), visto desde arriba, como se lo ve en el barro del estero. Hocico largo y angosto
 // en V, dientes que asoman con la boca cerrada, cinco dedos adelante y cuatro atrás, cola de casi la mitad del largo, color pardo claro con
 // escudos oscuros sueltos, nunca verde. Los escudos del lomo ya son un mosaico: cada uno, una plaquita.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { pie } from './_pie';
 import { cinta, disco, enHileras, enPedazos, mosaico, orilla, RESINA, suave, UNION, union, VALVA as V, type Celda } from './_mullu';
 import type { Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
-export default { order: 22, id: 'lug-tumbes-cocodrilo', name: 'Tumbes, el cocodrilo', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 22, id: 'lug-tumbes-cocodrilo', name: 'Tumbes, el cocodrilo', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const m = mosaico(7, 0.86, 13.4, 11.2, 1.3);
     const cuerpo = cinta([[-8.4, -9.9, 2.7], [-4.6, -8.8, 3.3], [1.2, -7, 4.7], [7.6, -4, 4.8], [13, 0.8, 3.7], [14.8, 6, 2.7], [11.4, 10.4, 2.1], [4.8, 11.6, 1.75], [-2, 9.4, 1.4], [-8, 7, 1.1], [-13.6, 7, 0.8], [-18, 9.4, 0.4]], 8);
@@ -32,4 +33,4 @@ export default { order: 22, id: 'lug-tumbes-cocodrilo', name: 'Tumbes, el cocodr
     const ojos: Pt[] = [[-10.9, -13.8], [-12.5, -10.6]];
     m.cama('Ojos, resina', ojos.map(([x, y]) => disco(x, y, 1.35, 1.05, 14, 0.55)), 0); m.nivel('Ojos').suelta(ojos.map(([x, y]) => disco(x, y, 1.04, 0.76, 12, 0.55)), [V.naranja[1]]); m.cama('Pupilas y narinas', [...ojos.map(([x, y]) => disco(x, y, 0.8, 0.22, 8, 0.55)), disco(-20.9, -17.5, 0.34, 0.24, 7, 0.5), disco(-20.4, -16.6, 0.34, 0.24, 7, 0.5)], 0);
     return { bg: bg({ a: RESINA }), layers: [...m.capas(), ...union(), ...pie('Cocodrilo de Tumbes', RESINA, { esquina: 'arriba-derecha', corre: 1.6, cantonera: V.nacar[0], filo: RESINA })] };
-  } } satisfies Template;
+  } });

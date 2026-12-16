@@ -2,11 +2,12 @@
 // fase Wairajirca, una forma propia de Kotosh y Shillacoto, con su panel de óvalos y rectángulos uno dentro de otro (lám. 48-1 del informe).
 // La presa va entera, hundida en el caldo; con ella, papas, un ají colorado y una ramita de orégano.
 // Los ojos de grasa del caldo son el círculo con punto del mismo repertorio. Juntar la olla antigua con el plato de hoy es composición propia.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { curva, mueve, raya } from './_mate';
 import { aro, BARRO as B, losa, POLVO as P, union } from './_kotosh';
 import { pie } from './_pie';
 import type { Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 const CALDO = '#d98a1f', GALLINA = '#b8733c', PAPA = '#f3c650', BLANCA = '#f0dfb4';
 // boca: triángulo de lados curvos visto desde arriba, con una punta hacia quien mira
@@ -15,7 +16,7 @@ const CUERPO = curva([-20, -7.4, 1], [-18.4, -1], [-16.8, 4], [-17, 9, 1], [-10,
 /** Cara de la vasija: `u` de la esquina de afuera (0) a la arista del centro (1); `v` de la boca (0) a la base (1). */
 const cara = (s: 1 | -1) => ([u, v]: Pt): Pt => { const t = 1 - u, arriba = 4.2 - 11 * t ** 1.12, abajo = 14.4 - 5.4 * t ** 1.25, w = 19.6 - 4.6 * Math.sin(Math.PI * Math.min(1, v * 0.62)) ; return [s * t * w, arriba + (abajo - arriba) * v]; };
 
-export default { order: 20, id: 'lug-huanuco-locro', name: 'Huánuco, locro de gallina', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 20, id: 'lug-huanuco-locro', name: 'Huánuco, locro de gallina', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = losa(23);
     l.brunido('#9a3c26', 22);
@@ -47,4 +48,4 @@ export default { order: 20, id: 'lug-huanuco-locro', name: 'Huánuco, locro de g
       [0, 1, 2].forEach((i) => l.surco(i === 1 ? 'Vasija, amarillo' : 'Vasija, rojo', i === 1 ? 'amarillo' : 'rojo', 0.55, oval(0.2, 0.57, 0.15 - i * 0.045, 0.24 - i * 0.075), rec(0.42 + i * 0.05, 0.35 + i * 0.075, 0.95 - i * 0.05, 0.8 - i * 0.075)));
       l.puntos('Vasija, puntos', 'blanco', 0.7, [c([0.2, 0.57]), c([0.64, 0.57]), c([0.73, 0.57])]); }
     return { bg: bg({ a: B.rojo }), layers: [...l.gasto('#5d2014', 40), ...union(), ...pie('Locro de gallina', P.blanco)] };
-  } } satisfies Template;
+  } });

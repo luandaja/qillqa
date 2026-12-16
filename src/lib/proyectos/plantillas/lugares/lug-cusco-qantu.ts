@@ -1,7 +1,8 @@
 // Cusco, flora: el qantu (Cantua buxifolia), con sus campanas colgando de la rama, cáliz pardo, tubo anaranjado y borde rosado.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { conUnion, LANA, M, telar, type Hilo } from './_telar';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 const tela = () => {
   const t = telar('a', 0, -8);
@@ -27,4 +28,4 @@ const tela = () => {
   t.punteado('k');
   return t.capas();
 };
-export default { order: 5, id: 'lug-cusco-qantu', name: 'Cusco, el qantu', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'], make: () => ({ bg: bg({ a: LANA.a }), layers: conUnion(tela(), pie('Flor de qantu', LANA.c, { cantonera: LANA.s, filo: LANA.y, entra: 2.6 })) }) } satisfies Template;
+export default enRedondo({ order: 5, id: 'lug-cusco-qantu', name: 'Cusco, el qantu', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'], make: () => ({ bg: bg({ a: LANA.a }), layers: conUnion(tela(), pie('Flor de qantu', LANA.c, { cantonera: LANA.s, filo: LANA.y, entra: 2.6 })) }) });

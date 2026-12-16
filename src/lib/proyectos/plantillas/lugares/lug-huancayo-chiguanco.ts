@@ -2,10 +2,11 @@
 // Es la cáscara del mate vista de cerca: la franja quemada abajo y, encima, el campo color miel lleno de motivos chicos apretados
 // (ramitas, pajaritos y estrellas). El plumaje no se pinta: son hileras de muescas de buril que siguen el cuerpo, de la cabeza a la cola.
 // Del natural: cuerpo pardo parejo, pico fino y patas anaranjados, aro claro en el ojo, cola larga.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { ANILINA as T, corte, curva, disco, estrella, FUEGO as F, hojita, mueve, pila, raya, union } from './_mate';
 import { pie } from './_pie';
 import { azar, type Nodo, type Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 // la esquina del rótulo queda sin motivos
 const ROTULO: Pt[] = [[-29, -29], [-1, -29], [-1, -22.4], [-15, -22.4], [-21, -17], [-21, -2], [-29, -2]];
@@ -16,7 +17,7 @@ const PAJARITO: Nodo[] = [[2.7, -0.7, 1], [1.9, -1.1, 1], [1.3, -1.45], [0.6, -1
 const lejos = ([x, y]: Pt, f: readonly Pt[]) => Math.min(...f.map(([a, b]) => Math.hypot(a - x, b - y)));
 const en = ([x, y]: Pt, f: readonly Pt[]) => { let d = false; for (let i = 0, j = f.length - 1; i < f.length; j = i++) { const [a, b] = f[i], [u, v] = f[j]; if (b > y !== v > y && x < ((u - a) * (y - b)) / (v - b) + a) d = !d; } return d; };
 
-export default { order: 18, id: 'lug-huancayo-chiguanco', name: 'Huancayo, el chiguanco', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 18, id: 'lug-huancayo-chiguanco', name: 'Huancayo, el chiguanco', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = pila(0.9, 0.5, -2.4), r = azar(77), cr = (fill: string, g = 0.45) => ({ fill, linea: F.crema, w: g }), solo = (fill: string) => ({ fill }), ocupa: Pt[][] = [];
     const RAMA: Nodo[] = [[-30, 11], [-20, 9.6], [-8, 9.7], [4, 9.2], [13, 8.4], [18, 5.8], [20.4, 1], [20.8, -4]];
@@ -55,4 +56,4 @@ export default { order: 18, id: 'lug-huancayo-chiguanco', name: 'Huancayo, el ch
     l.pon('Cobijas', { linea: F.crema, w: 0.36 }, ...cob);
     l.pon('Ojo', { fill: F.negro, linea: T.amarillo, w: 0.42 }, disco(OJO[0], OJO[1], 1.1, 18));
     return { bg: bg({ a: F.miel }), layers: [...l.capas(), ...union(), ...pie('Zorzal chiguanco', F.negro)] };
-  } } satisfies Template;
+  } });

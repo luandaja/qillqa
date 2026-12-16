@@ -52,6 +52,13 @@ Lo que ya nos pasó:
 
 Un punto especial (un santuario, una parada en la ruta) no es una ciudad: va con una sola pieza, la más propia del sitio, y no lleva unión.
 
+## En redondo
+
+Cada ciudad va también en botón de 58 mm (`_redondo.ts`). No se dibuja de nuevo ni se recorta: sale del cuadrado, armado como una medalla. El dibujo va en una ventana redonda; la franja sin nombre se dobla por el aro; «Qué es» corre por arriba; y el zócalo queda de exergo, con el nombre y el motivo chico de abajo. El motivo de los costados no va, porque aquí nada se une.
+
+- En el archivo de la pieza, `export default enRedondo({ …la plantilla… }, { … })`. Lo de toda la ciudad (color del aro, filo, franja) va en `CIUDAD`; lo de una sola pieza, en el segundo argumento: `k` la achica, `sin` quita capas, `quita` trazos sueltos y `ancho` estira un piso que en el cuadrado llegaba a un marco.
+- `pnpm -s tsx tools/redondos.ts <ciudad>,<ciudad> --out ruta.png` las pinta recortadas a lo que se ve. Se mira que el aro no corte una figura por la mitad, que no queden restos de una esquina del cuadrado y que «Qué es» se lea.
+
 ## Revisión antes de entregar
 - **Tangentes:** nada roza el borde, ni una figura a otra, ni la letra al dibujo. O se pisa claramente o hay aire.
 - **Margen:** lo que importa, dentro de ±22 mm (el corte está en ±25, con esquinas muy redondas: en la esquina, menos). El fondo sangra hasta ±28.

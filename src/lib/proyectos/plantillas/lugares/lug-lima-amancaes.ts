@@ -1,10 +1,11 @@
 // Lima, flora: la flor de amancaes (Ismene amancaes), que sale en las lomas con la garúa de junio y era la protagonista de la fiesta de
 // Amancaes, en el Rímac. Seis tépalos angostos, corona ancha de borde deshilachado con una estrella de seis franjas verdes y seis estambres.
 // Pintada como los paisajes de los paños: loma aguada en cobalto, neblina en el blanco del vidriado.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { bola, brocha, campo, llena, mueve, pano, perfil, union, VIDRIO as V } from './_azulejo';
 import { pie } from './_pie';
 import { azar, type Nodo } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 /** El amarillo con poca agua: el filo de la flor a contraluz. */
 const LUZ = '#fbdf76', CX = -5, CY = -5.8, GIRO = -8;
@@ -22,7 +23,7 @@ const HOJAS: Nodo[][] = [[[1, 19, 1], [-3, 9], [-10, 5.6], [-16.6, 6.6], [-22, 1
 const ESCAPO: Nodo[] = [[2.6, 19, 1], [3, 10], [4.4, 4.6], [7.4, 4.6], [6.4, 10], [6.2, 19, 1]];
 const BOTON: Nodo[] = [[8.4, 2.6, 1], [8.2, -1.4], [10.6, -6.6], [12.4, -8.8, 1], [12.4, -5], [11, -0.6], [9.8, 2.8, 1]];
 
-export default { order: 1, id: 'lug-lima-amancaes', name: 'Lima, la flor de amancaes', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 1, id: 'lug-lima-amancaes', name: 'Lima, la flor de amancaes', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const p = pano(campo(V.blanco, 'derecha'), 23, { tol: 0.1, talla: 0.87 });
     const r = azar(5), corrido = [0.2, 0.18] as const, fondo = { fondo: true }, pet = [0, 1, 2, 3, 4, 5].map(tepalo);
@@ -45,4 +46,4 @@ export default { order: 1, id: 'lug-lima-amancaes', name: 'Lima, la flor de aman
       .pinta('Contorno de corona', V.manganeso, [perfil(CORONA, 0.46, 1)])
       .pinta('Estambres', V.blanco, [0, 1, 2, 3, 4, 5].map((i) => brocha([labio(i, 0.1, 30), labio(i, 0.4, 20), labio(i, 0.58, 34)].map(([x, y]): Nodo => [x, y]), 0.5, 0.8))).pinta('Anteras', V.manganeso, [0, 1, 2, 3, 4, 5].map((i) => { const [x, y] = labio(i, 0.58, 35); return bola(x, y, 1.1, 0.5, 8, ((i * 60 + 10) * Math.PI) / 180); }));
     return { bg: bg({ a: V.junta }), layers: [...p.capas, ...union(), ...pie('Flor de amancaes', V.cobalto, { esquina: 'arriba-derecha', corre: 1.4, letra: { font: 'Fraunces Variable', weight: 700 } })] };
-  } } satisfies Template;
+  } });

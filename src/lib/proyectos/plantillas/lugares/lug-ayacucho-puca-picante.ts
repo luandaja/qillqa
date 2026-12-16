@@ -1,16 +1,17 @@
 // Ayacucho, gastronomía: el puca picante («puka» es rojo en quechua) visto desde arriba. El plato se pinta como la flor grande de
 // una puerta de retablo, en aros de pétalos, y la comida va al centro como figura de pasta: papas en su salsa roja de betarraga y
 // maní, arroz blanco y chicharrón.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { azar, n, type Nodo } from './_dibujo';
 import { acanto, ANILINA as C, cajon, curva, espejo, flor, gota, lienzo, petalo, punto, talla, union } from './_retablo';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 const SALSA = '#b3152a', PELLEJO = '#8f3d14';
 /** Bulto a mano: redondo que no llega a ser círculo. */
 const bulto = (x: number, y: number, rx: number, ry: number, g: number, sem: number, k = 9, m = 0.12): Nodo[] => { const r = azar(sem), c = Math.cos(g), s = Math.sin(g); return Array.from({ length: k }, (_, i): Nodo => { const t = (i / k) * 6.283, q = 1 + r(-m, m), u = Math.cos(t) * rx * q, v = Math.sin(t) * ry * q; return [x + u * c - v * s, y + u * s + v * c]; }); };
 
-export default { order: 14, id: 'lug-ayacucho-puca-picante', name: 'Ayacucho, puca picante', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 14, id: 'lug-ayacucho-puca-picante', name: 'Ayacucho, puca picante', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = lienzo(), cy = -4.2;
     // la puerta: ramos en las esquinas
@@ -45,4 +46,4 @@ export default { order: 14, id: 'lug-ayacucho-puca-picante', name: 'Ayacucho, pu
     l.raya('Perejil, nervio', C.bosque, 0.3, ...[[7.2, -7.4], [3.6, -6.4], [7.6, -4]].map(([x, y]) => `M5.6 ${n(cy - 5.1)}L${x} ${n(cy + y)}`));
     const m = lienzo(); cajon(m);
     return { bg: bg({ a: C.blanco }), layers: [...talla(l.capas(), 0.86, -0.5), ...m.capas(), ...union(), ...pie('Puca picante', C.blanco, { entra: 2.6 })] };
-  } } satisfies Template;
+  } });

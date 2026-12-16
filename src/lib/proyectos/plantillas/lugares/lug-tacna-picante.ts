@@ -1,9 +1,10 @@
 // Tacna, gastronomía: el picante a la tacneña, que se hace a leña y en olla de barro: papa, mondongo, pata de res, charqui y ají panca, y se come con
 // marraqueta. Va como una escena de panel: uno mueve la olla con el cucharón, y arriba el ají y el pan; la olla deja ver lo que tiene adentro.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { type Nodo, type Pt } from './_dibujo';
 import { pie } from './_pie';
 import { QUIETO, ROCA, SURCO, figura, grieta, panel, persona, pon, trazo, union } from './_miculla';
+import { enRedondo } from './_redondo';
 
 const OLLA = figura([[-7.8, -7, 1], [7.8, -7, 1], [9.2, -4.4], [11, -1], [10.6, 2.8], [7.6, 6.4], [3.4, 7.8], [-3.4, 7.8], [-7.6, 6.4], [-10.6, 2.8], [-11, -1], [-9.2, -4.4]], 4), ADENTRO = figura([[-6.6, -5.2, 1], [6.6, -5.2, 1], [7.8, -3.4], [9.2, -0.6], [8.9, 2.2], [6.4, 5], [2.8, 6.2], [-2.8, 6.2], [-6.4, 5], [-8.9, 2.2], [-9.2, -0.6], [-7.8, -3.4]], 4);
 const BORDE = trazo([[-9.4, -7.5, 1], [9.4, -7.5, 1]], 2), ASAS = [-1, 1].map((k) => trazo([[8.8 * k, -4.4], [11.8 * k, -5], [12.8 * k, -2.8], [10.8 * k, -1.2]], 1.15));
@@ -31,5 +32,5 @@ const pieza = () => {
   m.pica('Marraqueta', SURCO.crema, en([PAN], 13, -16.4, 1.5, -10), { borde: 0.09, grano: 0.8 }).reserva('Tajos del pan', en(TAJOS, 13, -16.4, 1.5, -10));
   return m.capas();
 };
-export default { order: 21, id: 'lug-tacna-picante', name: 'Tacna, el picante', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
-  make: () => ({ bg: bg({ a: ROCA.negra[0] }), layers: [...pieza(), ...union(), ...pie('Picante a la tacneña', SURCO.crema[0])] }) } satisfies Template;
+export default enRedondo({ order: 21, id: 'lug-tacna-picante', name: 'Tacna, el picante', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+  make: () => ({ bg: bg({ a: ROCA.negra[0] }), layers: [...pieza(), ...union(), ...pie('Picante a la tacneña', SURCO.crema[0])] }) });

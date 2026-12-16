@@ -1,11 +1,12 @@
 // Ica, fauna: el pingüino de Humboldt (Spheniscus humboldti) de Paracas y Ballestas, repetido como en el campo de un manto: a tresbolillo,
 // con los colores rotando en diagonal y una fila de pie y otra de cabeza, que aquí es la que se zambulle. La herradura negra del pecho, la
 // cinta clara que rodea la cara y la piel rosada del pico son las señas de la especie; en el vientre, la anchoveta que acaba de comer.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import type { Nodo, Pt } from './_dibujo';
 import { contorno } from './_dibujo';
 import { pie } from './_pie';
 import { CAMPO, LANA as L, union, figura, manto, pon, type Lana, type Sitio } from './_paracas';
+import { enRedondo } from './_redondo';
 
 const CUERPO = figura([[0.2, -8], [1.9, -7.5], [2.7, -6.2], [2.3, -4.6], [3.3, -2.9], [4.2, 0.2], [4, 3.6], [2.6, 6], [0, 6.8], [-2.7, 6.1], [-4.1, 3.6], [-4.3, 0.2], [-3.4, -2.8], [-2.1, -4.6], [-2, -6.4], [-1.1, -7.6]], 3);
 const VIENTRE = figura([[0.5, -3.5], [2.2, -2.5], [3.1, 0.2], [3, 3.2], [1.8, 5.2], [0.2, 5.8], [-1.6, 5.1], [-2.8, 3], [-2.8, 0.2], [-1.6, -2.4]], 3);
@@ -34,5 +35,5 @@ const pieza = () => {
   m.punto('Ojos', L.oro, 1.15, todos([[1, -6]]).flat()).punto('Pupilas', L.noche, 0.5, todos([[1, -6]]).flat());
   return m.capas();
 };
-export default { order: 16, id: 'lug-ica-pinguino', name: 'Ica, el pingüino de Humboldt', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
-  make: () => ({ bg: bg({ a: L.guinda[0] }), layers: [...pieza(), ...union(), ...pie('Pingüino de Humboldt', L.crema[0], { corre: -0.6 })] }) } satisfies Template;
+export default enRedondo({ order: 16, id: 'lug-ica-pinguino', name: 'Ica, el pingüino de Humboldt', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+  make: () => ({ bg: bg({ a: L.guinda[0] }), layers: [...pieza(), ...union(), ...pie('Pingüino de Humboldt', L.crema[0], { corre: -0.6 })] }) });

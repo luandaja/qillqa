@@ -1,9 +1,10 @@
 // Puno, gastronomía: la quinua del altiplano. La panoja se arma grano por grano, con perla y lentejuela cosida en racimos; la
 // hoja, de rombo dentado, es raso que abre desde la nervadura.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { azar, contorno, type Nodo, type Pt } from './_dibujo';
 import { HILO as H, TELA, achica, acolchado, cordoncillo, hebras, pasos, puntos, sobre, union } from './_bordado';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 /** Glomérulos: racimos disparejos que se aprietan alrededor del eje; la panoja engorda cerca de la base, suelta ramitas a los lados y se afina
  *  hasta terminar en granos sueltos. Dos granos nunca caen en el mismo sitio. */
@@ -24,7 +25,7 @@ const hoja = ([ax, ay]: Pt, [bx, by]: Pt, gorda = 1) => { const dx = bx - ax, dy
 const HOJAS = [hoja([-3, 11.6], [-20, 9.4], 0.82), hoja([3, 11.6], [20, 9.8], 0.82), hoja([0, 11], [-4.6, 5.2], 1.1), hoja([0, 11], [4.6, 5.4], 1.1)];
 const grano = (nombre: string, pts: readonly Pt[], sombra: string, color: string, luz: string) => [...puntos(`${nombre}, engaste`, sombra, 1.75, pts), ...puntos(nombre, color, 1.16, pts), ...puntos(`${nombre}, brillo`, luz, 0.42, pts.filter((_, i) => i % 8 < 5).map(([x, y]): Pt => [x - 0.22, y - 0.24]))];
 
-export default { order: 15, id: 'lug-puno-quinua', name: 'Puno, la quinua', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 15, id: 'lug-puno-quinua', name: 'Puno, la quinua', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => ({ bg: bg({ a: TELA.morado }), layers: [
     ...achica([
       ...cordoncillo('Tallos', [contorno([[0, 14.2], ...MEDIO], true, 4), contorno([[-0.6, 13.8], [-5.4, 9.4], ...IZQ], true, 4), contorno([[0.6, 13.8], [5.4, 9.8], ...DER], true, 4)], 1, ['#3c5210', H.lima, '#f4fbb8']),
@@ -33,4 +34,4 @@ export default { order: 15, id: 'lug-puno-quinua', name: 'Puno, la quinua', styl
     ], 0.84, 0, -2),
     ...union(),
     ...pie('Quinua', H.luz),
-  ] }) } satisfies Template;
+  ] }) });

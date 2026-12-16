@@ -1,9 +1,10 @@
 // Puno, flora: la totora del Titicaca. El tallo es raso que se afina hasta la punta; la flor, espiguillas de hebras canela que se abren en borla.
 // Bajo el agua se ve lo que se come: el «chullu», la base blanca del tallo, y el rizoma que la amarra al fondo.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { azar, contorno, type Pt } from './_dibujo';
 import { HILO as H, TELA, achica, hebras, huso, lentejuelas, onda, raso, union, type Tira } from './_bordado';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 const AGUA = 7, K = 0.84, DY = -1.6;
 /** Dos matas: los tallos salen juntos del rizoma y se abren. */
@@ -19,7 +20,7 @@ const flor = (x: number, y: number, lado: number, s = 1): { rayos: Pt[][]; espig
   return { rayos, espigas, puntas }; };
 const FLOR = [flor(-13.2, -13, 1), flor(4.4, -15.4, -1), flor(16.2, -6, 1, 0.8)];
 
-export default { order: 15, id: 'lug-puno-totora', name: 'Puno, la totora', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 15, id: 'lug-puno-totora', name: 'Puno, la totora', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => ({ bg: bg({ a: TELA.morado }), layers: [
     ...achica([
       ...raso('Tallos de atrás', ATRAS, ['#083d24', '#16763f', '#4fbf78'], 3, 0.66), ...raso('Tallos', DELANTE, ['#3c5210', '#7fb52e', '#e2f58a'], 4, 0.56),
@@ -34,4 +35,4 @@ export default { order: 15, id: 'lug-puno-totora', name: 'Puno, la totora', styl
     ], K, 0, DY),
     ...union(),
     ...pie('Totora', H.luz, { esquina: 'arriba-derecha' }),
-  ] }) } satisfies Template;
+  ] }) });

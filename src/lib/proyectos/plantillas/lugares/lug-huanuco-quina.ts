@@ -1,15 +1,16 @@
 // Huánuco, flora: la quina o cascarilla (Cinchona), el género del árbol que va en el escudo del Perú (Cinchona officinalis). La expedición botánica de Ruiz y Pavón (siglo XVIII) la recogió en las montañas
 // de Huánuco (Pillao). Dibujada como las plantas de los frascos de la cuenca (lám. 47-2): tallo recto, hojas enfrentadas y surcos en arco que caen del nervio
 // a los dos lados. Flor en tubo, cinco lóbulos blancos con el borde lleno de pelitos, que acá son punzonado; siete pares de nervios por hoja.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { curva, hojita, mueve, raya } from './_mate';
 import { BARRO as B, losa, POLVO as P, union } from './_kotosh';
 import { pie } from './_pie';
 import type { Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 const LOBULO = curva([0.35, 0, 1], [0.7, -0.62], [1.7, -0.98], [2.75, -0.5], [3.05, 0], [2.75, 0.5], [1.7, 0.98], [0.7, 0.62]);
 
-export default { order: 20, id: 'lug-huanuco-quina', name: 'Huánuco, la quina', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 20, id: 'lug-huanuco-quina', name: 'Huánuco, la quina', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = losa(37);
     l.brunido('#9a3c26', 24);
@@ -30,4 +31,4 @@ export default { order: 20, id: 'lug-huanuco-quina', name: 'Huánuco, la quina',
       l.puntos('Pelitos del borde', 'blanco', 0.42, Array.from({ length: 5 }, (_, i) => [-34, -18, 0, 18, 34].map((d): Pt => { const a = ((i * 72 - 90 + d * 0.86) * Math.PI) / 180, r = (d === 0 ? 3.62 : Math.abs(d) < 20 ? 3.45 : 2.6) * s; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r]; })).flat());
       l.puntos('Garganta', 'rojo', 1.5 * s, [[cx, cy]]); l.puntos('Estambres', 'amarillo', 0.6, [[cx, cy]]); }
     return { bg: bg({ a: B.rojo }), layers: [...l.gasto('#5d2014', 36), ...union(), ...pie('Flor de la quina', P.blanco)] };
-  } } satisfies Template;
+  } });

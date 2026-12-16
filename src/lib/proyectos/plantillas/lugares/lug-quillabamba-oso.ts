@@ -1,10 +1,11 @@
 // Quillabamba, fauna: el oso de anteojos (Tremarctos ornatus), maeni en matsigenka. Según los pueblos de la zona la flora y la fauna de
 // Megantoni, en La Convención, las protege Tasorinshi Maeni, el oso de anteojos (Field Museum, Rapid Inventories 15, 2004). Va de frente y
 // sentado, y su cuerpo negro sale de la franja del nombre, sobre una «cushma de venado» toda parda; la máscara clara de su cara se arma con el mismo quiebre de línea.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import type { Pt } from './_dibujo';
 import { pie } from './_pie';
 import { CUSHMA as C, barro, cierra, corta, eco, espejo, lleva, pano, raya, semillas, tela, traba, union } from './_cushma';
+import { enRedondo } from './_redondo';
 
 const par = (...f: Pt[][]): Pt[][] => f.flatMap((g) => [g, espejo(g)]);
 const sim = (m: Pt[]): Pt[] => [...m, ...espejo(m).reverse()];
@@ -19,7 +20,7 @@ const PECHERA = sim(([[0, 5.6], [1.6, 3.4], [2.8, 0], [4.4, -2.8], [2.8, -3.2], 
 const garra = (x: number, y: number): Pt[] => [[x - 0.45, y], [x + 0.45, y], [x, y + 1.8]];
 const GARRAS = [4.5, 5.8, 7.1, 8.4, 9.7].map((x, i) => garra(x, [11.9, 12.8, 12.9, 12.9, 12.9][i]));
 
-export default { order: 12, id: 'lug-quillabamba-oso', name: 'Quillabamba, el oso de anteojos', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 12, id: 'lug-quillabamba-oso', name: 'Quillabamba, el oso de anteojos', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => ({ bg: bg({ a: C.corteza }), layers: [
     ...tela([[-18.2, 1.4, 'algodon'], [16.8, 1.4, 'algodon'], [-19.6, 0.7, 'pardo'], [18.9, 0.7, 'pardo']], true, '#8f4a30', 9),
     ...lleva([...pano('Oso', C.barro, [CUERPO, CABEZA, OREJA, espejo(OREJA)], C.raiz, 0.5), ...pano('Oso, barro', C.barro, [CUERPO, CABEZA, OREJA, espejo(OREJA)]),
@@ -33,4 +34,4 @@ export default { order: 12, id: 'lug-quillabamba-oso', name: 'Quillabamba, el os
     ...raya('Frente', C.pardo, 0.42, [[[-2.2, -18.9], [0, -17.4], [2.2, -18.9]], [[-3.8, -19.2], [0, -16.2], [3.8, -19.2]]]),
     ...pano('Garras', C.blanco, par(...GARRAS))], 0.86, 0, -1.8),
     ...union(), ...pie('Oso de anteojos', C.algodon, { cantonera: C.barro, filo: C.raiz, corre: -4 }),
-  ] }) } satisfies Template;
+  ] }) });

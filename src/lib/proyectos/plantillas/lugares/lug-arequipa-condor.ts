@@ -1,10 +1,11 @@
 // Arequipa, fauna: el cóndor del Colca (Vultur gryphus). Va de frente y con las alas abiertas, la postura del águila de dos cabezas que los
 // canteros labraron en la portada de la Compañía, pero con sus señas: cresta carnosa y collar blanco de macho, panel blanco en el ala, siete dedos
 // abiertos en la punta. Abajo, los andenes del cañón.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { BLANCA, bloque, figura, lleva, muro, NEGRA, OCRE, ROJA, union, type Piedra } from './_sillar';
 import { pie } from './_pie';
 import type { Nodo, Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 /** La piedra negra, un tono más clara: para que la cresta se separe de la cabeza. */
 const GRIS: Piedra = [NEGRA[0], NEGRA[0], NEGRA[1], NEGRA[3], NEGRA[4]];
@@ -17,7 +18,7 @@ const alas = (fs: readonly (readonly [x: number, y: number, g: number, l: number
 const DEDOS = [[16.4, -14.8, -103, 4.6, 1.8], [16.7, -13.6, -90, 5, 1.85], [16.6, -12.4, -76, 5.6, 1.9], [16.2, -11.4, -62, 6.6, 2], [15.4, -10.4, -46, 8, 2.05], [14.2, -9.6, -32, 9.4, 2.1], [12.8, -9, -20, 10.2, 2.1]] as const;
 const SECUNDARIAS = [[10.9, -8.2, -11, 9.8, 2.35], [9, -7.5, -7, 9.4, 2.35], [7.1, -6.8, -3, 9, 2.3], [5.3, -6, 0, 8.4, 1.9]] as const;
 
-export default { order: 8, id: 'lug-arequipa-condor', name: 'Arequipa, el cóndor del Colca', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 8, id: 'lug-arequipa-condor', name: 'Arequipa, el cóndor del Colca', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = muro('ocre', 77, { liso: 5, s: 0.84, piso: 17.2 });
     // el cañón: andenes en escalera a los dos lados
@@ -51,4 +52,4 @@ export default { order: 8, id: 'lug-arequipa-condor', name: 'Arequipa, el cóndo
     l.talla('Pico', [figura([[-4, -17.2, 1], [-6.2, -17.2], [-8.2, -15.8], [-8.6, -13.2, 1], [-7.2, -14.3], [-4, -14.5, 1]], 3)], { cortes: [0.45], sombra: false });
     l.echa('Ojo', OCRE[1], [figura([[-2.1, -16.5], [-1.3, -17.2], [-0.5, -16.5], [-1.3, -15.8]], 3)]); l.echa('Pupila', NEGRA[4], [figura([[-1.7, -16.5], [-1.3, -16.9], [-0.9, -16.5], [-1.3, -16.1]], 2)]);
     return { bg: bg({ a: l.fondo }), layers: [...l.capas(), ...union(), ...pie('Cóndor del Colca', NEGRA[4], { esquina: 'arriba-derecha', corre: -3, letra: { font: 'Fraunces Variable', weight: 700 } })] };
-  } } satisfies Template;
+  } });

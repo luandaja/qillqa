@@ -1,9 +1,10 @@
 // Ica, turismo: la laguna de Huacachina. La laguna alargada, su anillo de árboles y palmeras, las casas del malecón y la duna enorme que la
 // encierra por atrás. Las palmeras de la orilla son las mismas que pasan de una pieza a la otra.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { contorno, copa, type Nodo, type Pt } from './_dibujo';
 import { pie } from './_pie';
 import { CAMPO, LANA as L, PALMERA, bloque, figura, manto, pon, union, type Sitio } from './_paracas';
+import { enRedondo } from './_redondo';
 
 const ORILLA: readonly Sitio[] = [{ x: -12.2, y: 2.6, s: 1 }, { x: 12.2, y: 3.2, s: 0.92 }], orilla = (fs: readonly (readonly Pt[])[]) => ORILLA.flatMap((q) => fs.map((f) => pon(f, q)));
 const CRESTA: Nodo[] = [[-29, -12], [-21, -16.4], [-12.6, -20], [-4.6, -18.6], [2.6, -14.4], [10.6, -10.6], [20, -8.4], [29, -7.8]];
@@ -26,5 +27,5 @@ const pieza = () => {
   m.linea('Nervios y escamas', L.crema, 0.28, orilla([...PALMERA.escamas, ...PALMERA.nervios]));
   return m.capas();
 };
-export default { order: 16, id: 'lug-ica-huacachina', name: 'Ica, la Huacachina', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
-  make: () => ({ bg: bg({ a: L.guinda[0] }), layers: [...pieza(), ...union(), ...pie('Laguna Huacachina', L.crema[0], { esquina: 'arriba-derecha', corre: -1.2 })] }) } satisfies Template;
+export default enRedondo({ order: 16, id: 'lug-ica-huacachina', name: 'Ica, la Huacachina', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+  make: () => ({ bg: bg({ a: L.guinda[0] }), layers: [...pieza(), ...union(), ...pie('Laguna Huacachina', L.crema[0], { esquina: 'arriba-derecha', corre: -1.2 })] }) });

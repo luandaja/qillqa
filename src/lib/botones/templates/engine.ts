@@ -93,6 +93,13 @@ export function fromTemplate(t: AnyTemplate | Design, shape: SurfaceId): Design 
   made.layers.forEach((l) => (l.id = uid()));
   return { id: uid(), name: t.name, qty: 1, updated: Date.now(), ...made };
 }
+/** Si `d` es una plantilla tal como salió de fábrica y esa plantilla tiene un diseño propio para `to`, ese diseño.
+ *  Lo que comparte con las piezas de su proyecto (`link`) no cuenta como cambio. Con algo cambiado no hay: se pasa el de la persona (`reshape`), para no perder lo suyo. */
+export function ownFor(d: Design, to: SurfaceId, list: readonly AnyTemplate[]): Design | undefined {
+  const bare = ({ bg: ground, layers }: Pick<Design, 'bg' | 'layers'>) => JSON.stringify([ground, layers.map((l) => ({ ...l, id: '', link: undefined, own: undefined }))]), mine = d.name.split(' · ')[0];
+  const t = list.find((x) => x.name === mine && !isAreaTemplate(x) && (x.variants?.[to as ShapeId] || x.variants?.[d.shape as ShapeId]) && fitsIn(x, to) && fitsIn(x, d.shape));
+  return t && !d.frame && bare(fromTemplate(t, d.shape)) === bare(d) ? fromTemplate(t, to) : undefined;
+}
 const edgeFor = (t: AreaTemplate, on: SurfaceId) => scaleEdge(edgeOf(t), shapeOf(on).side / shapeOf(areaIn(t.product, undefined, t.zone)).side);
 /** Lo que se ve de un diseño guardado, sin su identidad. */
 const copyOf = ({ bg, layers, shape, frame, base, tech, edge }: Design) =>

@@ -9,9 +9,15 @@ const lugar = (id: string, nombre: string, about: string, [a, b, c, d]: readonly
 });
 /** El mismo cuadro, con una pieza que es solo el título en el centro y las demás sin nombre. */
 const conTitulo = (p: Project): Project => ({
-  ...p, id: `${p.id}-titulo`, name: p.name.replace('rompecabezas', 'con el título al centro'), about: 'El nombre en grande, en una sola pieza. Alrededor, los cuatro dibujos y dos fotos, una horizontal y una vertical.', titulo: true,
+  ...p, id: `${p.id}-titulo`, name: p.name.replace('rompecabezas', 'con el título al centro'), about: 'El nombre en grande, en una sola pieza. Alrededor, los cuatro dibujos y dos fotos, una horizontal y una vertical.', titulo: true, version: { de: p.id, enlace: 'Con el título al centro' },
   // en el orden de `lugar`, la foto cuadrada es la cuarta y el tercer dibujo está al centro: ese dibujo pasa al sitio de la foto
   pieces: p.pieces.map((x, i) => (i === 3 ? p.pieces[4] : i === 4 ? { template: p.pieces[3].template.replace(/-foto$/, '-titulo'), label: 'Título' } : x)),
+});
+
+/** Lo mismo en botones redondos de 58 mm, cada uno por su cuenta: los cuatro dibujos, uno con foto y uno con el título. */
+const enRedondo = ({ cuadro: _, ...p }: Project): Project => ({
+  ...p, id: `${p.id}-redondo`, name: p.name.replace('rompecabezas', 'en redondo'), about: 'Seis botones de 58 mm: los cuatro dibujos, uno con tu foto y uno con el nombre en grande.', version: { de: p.id, enlace: 'En redondo' },
+  pieces: [...p.pieces.filter((x) => !/-foto/.test(x.template)), p.pieces[3], { template: p.pieces[3].template.replace(/-foto$/, '-titulo'), label: 'Título' }].map((x) => ({ ...x, on: 'round' as const })),
 });
 
 const SETS: Project[] = [
@@ -68,7 +74,7 @@ const SETS: Project[] = [
 ];
 // Cusco primero, que es la casa; los demás por orden alfabético, para encontrarlos
 SETS.sort((a, b) => Number(b.id === 'lug-set-cusco') - Number(a.id === 'lug-set-cusco') || a.name.localeCompare(b.name, 'es'));
-export default SETS.flatMap((p) => [p, conTitulo(p)]);
+export default SETS.flatMap((p) => [p, conTitulo(p), enRedondo(p)]);
 const esFoto = (template: string) => /-foto(-|$)/.test(template);
 /** Cada ciudad con sus cuatro dibujos y las fotos que encajan con ellos, para las colecciones de viajes. */
 const CIUDADES = SETS.map((p) => {

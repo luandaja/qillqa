@@ -2,10 +2,11 @@
 // Blanca. Es el mismo par de piedras con que se hizo el templo de Chavín, granito blanco y caliza negra. Las dos cumbres como se ven desde
 // Yungay: la norte a la izquierda, chata; la sur a la derecha, redonda y con hombro largo; y la Garganta entre las dos. La montaña se
 // arma con cintas que repiten su perfil, y los glaciares bajan como colmillos que pisan el labio.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { aligera, capa, losa, masa, MINERAL as Q, picado, PIEDRA as P, poly, punto, talla, trazo, union, trozo, type Nodo, type Pt } from './_chavin';
 import { contorno } from './_dibujo';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 // el cielo de la esquina queda libre para decir qué es
 const bajo = (y: number) => -2.4 + (y + 2.4) * 0.84;
@@ -28,7 +29,7 @@ const ceja = (x: number, y: number, m: number) => trozo(([[-3.9, 1.8], [-4.2, -0
 const rombo = (x: number, y: number, g: number) => poly(losa([[-1.5, 0, 1], [0, -0.75, 1], [1.5, 0, 1], [0, 0.75, 1]].map(([u, v]): Nodo => [x + u * Math.cos(g) - v * Math.sin(g), y + u * Math.sin(g) + v * Math.cos(g), 1]), 2));
 const corre = (p: readonly Nodo[], d: number): Nodo[] => p.map((q) => punto(q, (x, y) => [x, y + d]));
 
-export default { order: 17, id: 'lug-huaraz-cordillera', name: 'Huaraz, el Huascarán entre dos cordilleras', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 17, id: 'lug-huaraz-cordillera', name: 'Huaraz, el Huascarán entre dos cordilleras', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => ({ bg: bg({ a: Q.crisocola }), layers: [...talla(aligera([
     picado('Picado del cielo', '#2a7f96', 5, 120, (_, y) => y < -6),
     trazo('Nieve, filo', P.caliza, 1.1, poly(cierra(PERFIL, 6))), capa('Roca', P.pizarra, poly(cierra(NIEVE, 6))),
@@ -42,4 +43,4 @@ export default { order: 17, id: 'lug-huaraz-cordillera', name: 'Huaraz, el Huasc
     trazo('Río Santa, filo', P.caliza, 4.2, trozo(RIO)), trazo('Río Santa', Q.crisocolaClara, 3.1, trozo(RIO)), trazo('Corriente', Q.crisocola, 0.4, trozo(RIO)), capa('Marcas del río', P.granito, rombo(-12.6, 5.35, 0.2), rombo(6.6, 6.5, -0.15)),
     // la Negra, adelante
     trazo('Cordillera Negra, filo', P.granito, 0.9, trozo(NEGRA)), capa('Cordillera Negra', P.caliza, poly(cierra(NEGRA, 28))), trazo('Cintas de la Negra', P.gris, 0.42, trozo(corre(NEGRA, 1.7))),
-  ]), 1, -1), ...aligera(union()), ...pie('Nevado Huascarán', P.granito, { corre: 1.6, entra: 2.7 })] }) } satisfies Template;
+  ]), 1, -1), ...aligera(union()), ...pie('Nevado Huascarán', P.granito, { corre: 1.6, entra: 2.7 })] }) });

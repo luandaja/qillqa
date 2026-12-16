@@ -1,12 +1,13 @@
 // Pucallpa, gastronomía: patarashca, pescado de río entero, sazonado y asado a la brasa dentro de hojas de bijao. Aquí recién abierta:
 // una palometa con sus cortes, tomate, cebolla, ají dulce y, al lado, plátano sancochado, como la sirve el recetario del INS
 // para Ucayali. La hoja es una chapa abierta en libro: dos mitades en espejo, en bandas que siguen las venas.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { contorno, type Nodo, type Pt } from './_dibujo';
 import { pie } from './_pie';
 import { banco, espina, gira, ovalo, union, type Especie } from './_parque';
+import { enRedondo } from './_redondo';
 
-export default { order: 24, id: 'lug-pucallpa-patarashca', name: 'Pucallpa, la patarashca', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 24, id: 'lug-pucallpa-patarashca', name: 'Pucallpa, la patarashca', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const b = banco(53), PISO: Especie[] = ['shihuahuaco', 'quinilla', 'estoraque'];
     espina(b, 'Mesa', 3.6, (i, j, s) => PISO[(((i + j * 2 + s) % 3) + 3) % 3], 13);
@@ -39,4 +40,4 @@ export default { order: 24, id: 'lug-pucallpa-patarashca', name: 'Pucallpa, la p
     b.pieza('Ají', 'pumaquiro', [[4.6, -18.4], [6.6, -19.6], [9.2, -19], [9.8, -16.8], [8.4, -15.2], [6.8, -14], [5.8, -15.2], [4.4, -16.4]], { tipo: 'recta', g: 70, paso: 0.9 }); b.pieza('Ají, rabo', 'tahuari', [[6.8, -19], [7.6, -20.6], [9.4, -21.4, 1], [8.8, -20.2], [8.4, -18.7], [7.4, -18.2]]);
     for (const [x, y, R] of [[-9.4, -13.6, 2.3], [11.6, 6.4, 2.2]] as const) { b.pieza('Cebolla', 'marupa', ovalo(x, y, R, R * 0.92, 0, 9)); b.pieza('Cebolla, aro', 'cedro', ovalo(x, y, R * 0.68, R * 0.62, 0, 9)); b.pieza('Cebolla, centro', 'marupa', ovalo(x, y, R * 0.42, R * 0.38, 0, 8)); }
     return { bg: bg({ a: '#4a2618' }), layers: [...b.capas(), ...union(), ...pie('Patarashca', '#f4e6c3', { cantonera: '#4a2618', filo: '#24100b' })] };
-  } } satisfies Template;
+  } });

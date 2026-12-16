@@ -1,14 +1,15 @@
 // Tarapoto, turismo: la catarata de Ahuashiyacu, a 14 km, en la Cordillera Escalera. Una sola caída delgada que sale de una hendidura
 // alta, tropieza con un saliente a media altura y se abre en hilos hasta una poza baja. Contada en quingos, como los lee Chazuta: los cerros, de punta;
 // el agua, de onda. Las volutas dentadas son los brotes enrollados de los helechos.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { pie } from './_pie';
 import { barro, E, lleva, union } from './_lamas';
 import type { Nodo, Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 const FRONDA: Nodo[] = [[0, 0, 1], [2.2, -1.7], [5, -2], [7.6, -0.8], [9, 1.2, 1], [6.8, 0.5], [4.6, 0], [2.2, 0.1]];
 
-export default { order: 25, id: 'lug-tarapoto-ahuashiyacu', name: 'Tarapoto, Ahuashiyacu', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 25, id: 'lug-tarapoto-ahuashiyacu', name: 'Tarapoto, Ahuashiyacu', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = barro(77); l.vetas(E.miel, 22, -30, -28, 30, 0); l.acomoda(0.94, 0, -1.6, 0.87);
     const linea = (p: readonly Pt[], d = 0): Nodo[] => p.map(([x, y]): Nodo => [x, y + d, 1]);
@@ -39,4 +40,4 @@ export default { order: 25, id: 'lug-tarapoto-ahuashiyacu', name: 'Tarapoto, Ahu
     l.echa('Poza', E.blanco, [l.mancha([[-32, 8.8, 1], [-20, 8.2], [-12, 9], [-5.6, 7.8], [5.6, 7.8], [12, 9], [20, 8.2], [32, 8.8, 1], [32, 18, 1], [-32, 18, 1]], 5, 0.04)]);
     l.echa('Quingos del río', E.negro, l.quingo(-32.5, 32.5, 10.6, 5, 1, { k: 2, aire: 2.8, w: 0.52, onda: true })); l.echa('Quingo rojo del río', E.rojo, l.quingo(-32.5, 32.5, 12, 5, 1, { k: 1, w: 0.7, onda: true }));
     return { bg: bg({ a: E.tierra }), layers: [...l.capas, ...union(), ...pie('Catarata de Ahuashiyacu', E.negro, { corre: 1.1, letra: { size: 2 } })] };
-  } } satisfies Template;
+  } });

@@ -1,12 +1,13 @@
 // Pucallpa, turismo: un peque-peque en la laguna de Yarinacocha, el brazo viejo del Ucayali a un cuarto de hora de la ciudad. Bote
 // largo con techo sobre parantes y, atrás, el motor de eje largo que le da el nombre. El sol es una rodaja de tronco, con su corteza,
 // su albura y sus anillos; el agua, tablones puestos en escalera que se aclaran donde cae la luz.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { contorno, type Nodo, type Pt } from './_dibujo';
 import { pie } from './_pie';
 import { banco, caja, ovalo, union, type Especie } from './_parque';
+import { enRedondo } from './_redondo';
 
-export default { order: 24, id: 'lug-pucallpa-yarinacocha', name: 'Pucallpa, laguna de Yarinacocha', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 24, id: 'lug-pucallpa-yarinacocha', name: 'Pucallpa, laguna de Yarinacocha', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const b = banco(29), r = b.azar;
     // cielo: tablillas paradas, de canto disparejo
@@ -39,4 +40,4 @@ export default { order: 24, id: 'lug-pucallpa-yarinacocha', name: 'Pucallpa, lag
     en('Techo', 'estoraque', [[-17, -3.9, 1], [-16.4, -5.3], [-10, -6.2], [-4, -6.4], [3, -6.1], [8, -5.2], [8.6, -3.9, 1], [-4, -4.7]], { tipo: 'recta', g: 0, paso: 0.6 });
     en('Techo', 'marupa', [[-17, -3.9, 1], [-4, -4.7], [8.6, -3.9, 1], [8.5, -3.1, 1], [-4, -3.9], [-16.9, -3.1, 1]]);
     return { bg: bg({ a: '#4a2618' }), layers: [...b.capas(), ...union(), ...pie('Laguna de Yarinacocha', '#3b1a12', { corre: -2.6, cantonera: '#f4e6c3', filo: '#24100b' })] };
-  } } satisfies Template;
+  } });

@@ -1,10 +1,11 @@
 // Arequipa, flora: el texao (Tropaeolum majus), la flor trepadora de los muros y andenes de la ciudad. Cinco pétalos: los dos de arriba con
 // sus guías, los tres de abajo angostos en la uña; espuela larga atrás; hoja redonda con el pecíolo al centro y los nervios en rueda.
 // Las hojas hacen aquí de rosetas y veneras: la misma talla, la planta del lugar.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { BLANCA, disco, figura, lleva, muro, OCRE, ROJA, tallo, union } from './_sillar';
 import { pie } from './_pie';
 import { azar, type Nodo } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 type H = readonly [x: number, y: number, r: number, g: number, sem: number];
 const K = 8;
@@ -19,7 +20,7 @@ const ALTO: Nodo[] = [[0.9, -0.5, 1], [3, -2.2], [6.4, -4.3], [9.2, -3.5], [9.6,
 const BAJO: Nodo[] = [[1.2, -0.4, 1], [3.6, -0.7, 1], [4.6, -3], [7.4, -4], [9.4, -2.7], [9.8, -0.4], [9.9, 1.6], [8.8, 3.4], [6.4, 3.8], [4.4, 2.8], [3.6, 0.7, 1], [1.2, 0.4, 1]];
 const X = 2.2, Y = -2.6;
 
-export default { order: 8, id: 'lug-arequipa-texao', name: 'Arequipa, el texao', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 8, id: 'lug-arequipa-texao', name: 'Arequipa, el texao', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = muro('almagre', 52, { liso: -11, s: 0.83, piso: 17.6 });
     l.talla('Guía', [tallo([[-13, 20], [-9.6, 15], [-7, 10.6], [-6.6, 6], [-8, -1.6], [-4.8, -9], [2, -14.4], [9, -16.4], [13.4, -12], [12.6, -4], [12.6, 2], [13.6, 6]], 1.7)], { cortes: [0.65] });
@@ -37,4 +38,4 @@ export default { order: 8, id: 'lug-arequipa-texao', name: 'Arequipa, el texao',
     l.canal('Pliegues de abajo', [18, 90, 162].flatMap((g) => [[[4.6, 0], [8, 0]]].map((c) => lleva(c as unknown as Nodo[], X, Y, g))), 0.6, OCRE);
     l.echa('Garganta', ROJA[4], [disco(X, Y, 1.75, 12)]); l.echa('Estambres', OCRE[0], [0, 72, 144, 216, 288].map((g) => disco(X + Math.cos((g * Math.PI) / 180) * 0.85, Y + Math.sin((g * Math.PI) / 180) * 0.85, 0.4, 6)));
     return { bg: bg({ a: l.fondo }), layers: [...l.capas(), ...union(), ...pie('Flor de texao', BLANCA[0], { corre: 1.7, letra: { font: 'Fraunces Variable', weight: 700 } })] };
-  } } satisfies Template;
+  } }, { k: 0.88, sin: /^Pintura gastada/ });

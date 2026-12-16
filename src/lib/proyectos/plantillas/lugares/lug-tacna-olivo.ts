@@ -1,9 +1,10 @@
 // Tacna, flora: el olivo. La región da más de siete de cada diez aceitunas del Perú. Es un olivo viejo, de tronco retorcido y hueco, hecho con
 // la técnica de Miculla (la escena es propia, no copia un panel): hojas angostas en pares opuestos, aceitunas colgando y dos personas que las bajan con vara y las juntan.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { contorno, type Nodo, type Pt } from './_dibujo';
 import { pie } from './_pie';
 import { QUIETO, ROCA, SURCO, figura, panel, persona, pon, trazo, union } from './_miculla';
+import { enRedondo } from './_redondo';
 
 const TRONCO = figura([[-6.6, 12.6, 1], [-4.2, 10.6], [-3.3, 7], [-3.6, 3.4], [-2.4, 0.2], [0.6, 0.2], [2.8, 0.4], [2.6, 3.8], [3.4, 7.4], [4.4, 10.8], [7, 12.6, 1], [3.4, 12.2], [1.4, 11.2], [0, 12.8, 1], [-1.6, 11.4], [-3.4, 12.4]], 4);
 const HUECO = figura([[-0.6, 4.2], [0.6, 5.4], [0.9, 8], [0.2, 10.2], [-0.8, 8.4], [-1.1, 6]], 3), VETAS = [trazo([[-2.1, 2.2], [-2, 6], [-2.8, 10.4]], 0.3, 0.6), trazo([[1.8, 2.4], [1.9, 6.4], [3.2, 10.6]], 0.3, 0.6)];
@@ -34,5 +35,5 @@ const pieza = () => {
   m.pica('Quienes cosechan', SURCO.crema, [...VAREA, VARA, ...JUNTA], { borde: 0.06, grano: 0.5, golpe: 0.7 }).pica('Canasta', SURCO.ocre, CANASTA, { borde: 0.05, grano: 0.6, golpe: 0.6 });
   return m.capas();
 };
-export default { order: 21, id: 'lug-tacna-olivo', name: 'Tacna, el olivo', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
-  make: () => ({ bg: bg({ a: ROCA.vino[0] }), layers: [...pieza(), ...union(), ...pie('Olivo', SURCO.crema[0])] }) } satisfies Template;
+export default enRedondo({ order: 21, id: 'lug-tacna-olivo', name: 'Tacna, el olivo', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+  make: () => ({ bg: bg({ a: ROCA.vino[0] }), layers: [...pieza(), ...union(), ...pie('Olivo', SURCO.crema[0])] }) });

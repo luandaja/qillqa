@@ -1,10 +1,11 @@
 // Nazca, flora: el geoglifo del Árbol, que suele leerse como huarango, calcado de la foto aérea: tronco en cuña, raíces como dedos
 // y ramas de línea doble que ondean.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { capa, poly, type Nodo } from './_dibujo';
 import { ENGOBE as E, geoglifo, motas, mover, pulso, union } from './_pampa';
 import { aligera } from './_friso';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 const px = (pts: readonly Nodo[]) => mover(pts.map(([x, y, e]): Nodo => e ? [x - 350, y - 300, 1] : [x - 350, y - 300]), 0.28, -5.3, 0, 0.0685);
 const ejeX = (pts: readonly Nodo[], s: number): Nodo[] => pts.map(([x, y, e]): Nodo => e ? [346 + (346 - x) * s, y, 1] : [346 + (346 - x) * s, y]);
@@ -18,9 +19,9 @@ const ramas: Nodo[][] = [
 ];
 const todo = [tronco, raices, ...ramas, ejeX(ramas[0], 0.96).map(([x, y, e], i): Nodo => e ? [x, y, 1] : [x, y + (i % 2 ? -5 : 4)]), ejeX(ramas[1], 1.05), ejeX(ramas[2], 0.94).map(([x, y, e]): Nodo => e ? [x, y, 1] : [x + 4, y + 6]), ejeX(ramas[3], 1).map(([x, y, e]): Nodo => e ? [x, y, 1] : [x + (212 - y) * 0.34, y + 6])].map(px);
 
-export default { order: 2, id: 'lug-nazca-arbol', name: 'Nazca, el huarango', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 2, id: 'lug-nazca-arbol', name: 'Nazca, el huarango', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => ({ bg: bg({ a: E.guinda }), layers: aligera([
     capa('Rectas de la pampa', '#6e3130', poly([[-29, 4], [29, -9], [29, -5], [-29, 6]]), poly([[-29, -24], [29, 6], [29, 10], [-29, -22]])), motas(1971, '#7a3d38'),
     ...geoglifo('Árbol', 0.42, E.naranja, ...todo.map((t, i) => pulso(t, 20 + i, 0.05, 4))),
     ...union(), ...pie('Geoglifo del árbol', E.crema),
-  ]) }) } satisfies Template;
+  ]) }) });

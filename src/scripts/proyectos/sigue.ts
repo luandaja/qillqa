@@ -45,7 +45,7 @@ export async function resume(box: HTMLElement, series: HTMLElement, items: HTMLE
 
   for (const li of items) {
     const id = li.querySelector<HTMLElement>('[data-project]')?.dataset.project;
-    const list = id && groups.find(([d]) => d.project?.from === id || d.project?.from === `${id}-titulo`);
+    const list = id && groups.find(([d]) => d.project?.from === id || projectById(d.project?.from ?? '')?.version?.de === id);
     if (!list) continue;
     li.querySelector('small')!.textContent += li.dataset.add ? `, llevas ${list.length}` : ', ya empezado';
     if (li.dataset.add) li.dataset.more = add(list[0]);

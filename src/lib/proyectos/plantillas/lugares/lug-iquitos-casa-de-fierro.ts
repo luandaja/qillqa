@@ -1,12 +1,13 @@
 // Iquitos, turismo: la Casa de Fierro, en la esquina de la Plaza de Armas, pintada con tintes sobre llanchama. Se ve por la esquina,
 // con los vanos que tiene: seis a la izquierda y cinco a la derecha; arriba arco rebajado y baranda de dos aspas, abajo vano recto
 // entre postes de base roja; techo en dos niveles y linterna. Adelante pasa un motocarro y detrás asoman aguajes.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { n, poly, type Nodo, type Pt } from './_dibujo';
 import { curva, lienzo, pincelada, punto, type Lienzo } from './_retablo';
 import { lleva } from './_cushma';
 import { hojaMonte, llanchama, margen, puntos, TINTE as T, union } from './_llanchama';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 /** Aguaje: tronco con anillos y hojas en abanico. */
 const aguaje = (l: Lienzo, x: number, y: number, pie: number, e: number) => {
@@ -19,7 +20,7 @@ const aguaje = (l: Lienzo, x: number, y: number, pie: number, e: number) => {
     l.cubre(nombre, atras ? T.monte : T.hoja, T.huito, 0.26, curva(b)); if (!atras) l.raya(`${nombre}, rayas`, T.monte, 0.22, ...Array.from({ length: k - 4 }, (_, j) => { const t = a - 1.75 + ((j + 2) / (k - 1)) * 3.5; return `M${n(cx)} ${n(cy)}L${n(cx + Math.cos(t) * 2.2 * e)} ${n(cy + Math.sin(t) * 2.2 * e)}`; })); });
 };
 
-export default { order: 23, id: 'lug-iquitos-casa-de-fierro', name: 'Iquitos, la Casa de Fierro', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 23, id: 'lug-iquitos-casa-de-fierro', name: 'Iquitos, la Casa de Fierro', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = lienzo(), X0 = 2.2, H = 4.6, R = 0.64, linea = (...p: Pt[]) => p.map(([x, y], i) => `${i ? 'L' : 'M'}${n(x)} ${n(y)}`).join('');
     aguaje(l, -12.6, -12, -2, 0.74); aguaje(l, 15.6, -13.6, -2, 0.84);
@@ -67,4 +68,4 @@ export default { order: 23, id: 'lug-iquitos-casa-de-fierro', name: 'Iquitos, la
     // plantas al pie
     hojaMonte(l, [-16, 14.6], [-20.4, 9.4], 1.4, 0.6, 'hoja', 3); hojaMonte(l, [-15.4, 14.6], [-15, 9.6], 1.2, 0.4, 'hoja', 3); hojaMonte(l, [-14.6, 14.6], [-9.8, 11], 1.3, -0.6, 'hoja', 3); hojaMonte(l, [17.8, 14.4], [20.8, 9.8], 1.2, 0.5, 'hoja', 3);
     return { bg: bg({ a: T.fibra }), layers: [...llanchama(63, 20), ...margen(21, { lado: 'izquierda', arriba: 11.3, costado: 11.4 }), ...lleva(l.capas(), 0.86, 0, -1.2), ...union(), ...pie('Casa de Fierro', T.clara)] };
-  } } satisfies Template;
+  } });

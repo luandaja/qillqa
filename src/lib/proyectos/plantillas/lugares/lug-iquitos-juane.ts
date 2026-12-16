@@ -1,14 +1,15 @@
 // Iquitos, gastronomía: el juane de la fiesta de San Juan (24 de junio), pintado con tintes sobre llanchama. Uno cerrado, en su hoja
 // de bijao fruncida y amarrada, y otro abierto: arroz amarillo, presa de gallina, huevo y aceituna. Los nervios apretados del bijao
 // son los que llenan el dibujo.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { azar, n, type Nodo, type Pt } from './_dibujo';
 import { curva, lienzo, pincelada, punto } from './_retablo';
 import { lleva } from './_cushma';
 import { linea, llanchama, margen, perfil, puntos, TINTE as T, union } from './_llanchama';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
-export default { order: 23, id: 'lug-iquitos-juane', name: 'Iquitos, el juane', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 23, id: 'lug-iquitos-juane', name: 'Iquitos, el juane', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = lienzo(), r = azar(19);
     /** Hoja ancha de bijao: nervio grueso y venas paralelas, muy juntas, que se curvan hacia la punta. */
@@ -54,4 +55,4 @@ export default { order: 23, id: 'lug-iquitos-juane', name: 'Iquitos, el juane', 
     // el amarre
     l.pinta('Amarre, huito', T.huito, pincelada([[cx - 2.6, -5.2, 2], [cx, -4.7, 2.1], [cx + 2.6, -5.2, 2]]), pincelada([[cx + 1.6, -4.8, 1.2], [cx + 4.4, -3.6, 1.2], [cx + 5.4, -0.8, 1.2]]), pincelada([[cx + 1.6, -5.2, 1.2], [cx + 4.6, -6.4, 1.2], [cx + 6.6, -5.6, 1.2]])); l.pinta('Amarre', T.clara, pincelada([[cx - 2.4, -5.2, 1.2], [cx, -4.7, 1.3], [cx + 2.4, -5.2, 1.2]]), pincelada([[cx + 1.6, -4.8, 0.55], [cx + 4.4, -3.6, 0.55], [cx + 5.3, -1, 0.5]]), pincelada([[cx + 1.6, -5.2, 0.55], [cx + 4.6, -6.4, 0.55], [cx + 6.4, -5.65, 0.5]]));
     return { bg: bg({ a: T.fibra }), layers: [...llanchama(47, -40), ...margen(14, { lado: 'derecha', arriba: 11, costado: 8, radio: 14.6 }), ...lleva(l.capas(), 0.88, 0, -0.6), ...union(), ...pie('Juane', T.clara, { esquina: 'arriba-derecha', entra: 2.6 })] };
-  } } satisfies Template;
+  } });

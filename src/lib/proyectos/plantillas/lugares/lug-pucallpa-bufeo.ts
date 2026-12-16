@@ -1,10 +1,11 @@
 // Pucallpa, fauna: el bufeo colorado (Inia geoffrensis) entre los troncos del bosque inundado, donde entra a pescar cuando sube el
 // río. Cuerpo laminado: listones de cedro y marupá doblados del pico a la cola. Pico largo y fino, frente abombada, ojo chico,
 // aletas como remos y, en el lomo, solo una cresta baja y larga: no es un delfín de mar.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { contorno, type Nodo, type Pt } from './_dibujo';
 import { pie } from './_pie';
 import { banco, ovalo, union, type Especie } from './_parque';
+import { enRedondo } from './_redondo';
 
 // de la cola (0) a la frente (1)
 const EJE = contorno([[-14.8, 6.5], [-11.8, 3.7], [-6.8, 0.1], [-0.6, -2.6], [5.4, -4], [10.6, -5.4]], true, 14);
@@ -17,7 +18,7 @@ const MUESCA: Pt = [-17.4, 8.9];
 /** Una veta que corre del hombro a la cola y sale por donde le toca. */
 const veta = (v: number, ...sale: Pt[]): Pt[] => contorno([...SE(v), ...sale], true, 5);
 
-export default { order: 24, id: 'lug-pucallpa-bufeo', name: 'Pucallpa, el bufeo colorado', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 24, id: 'lug-pucallpa-bufeo', name: 'Pucallpa, el bufeo colorado', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const b = banco(17);
     // agua: tablas anchas y oscuras con el canto ondeado; troncos inundados de pie
@@ -41,4 +42,4 @@ export default { order: 24, id: 'lug-pucallpa-bufeo', name: 'Pucallpa, el bufeo 
     // aleta de adelante, como remo
     b.pieza('Aleta', 'cedro', [[1.2, 0.2, 1], [4.4, -0.4], [5.6, 1.6], [4.8, 5], [2.4, 9.4], [0, 11.6], [-2, 11], [-1.8, 7.6], [-0.4, 3.6]], { tipo: 'arco', g: 108, paso: 0.9, agudo: 1.6 });
     return { bg: bg({ a: '#4a2618' }), layers: [...b.capas(), ...union(), ...pie('Bufeo colorado', '#f4e6c3', { cantonera: '#4a2618', filo: '#24100b' })] };
-  } } satisfies Template;
+  } });

@@ -1,12 +1,13 @@
 // Iquitos, flora: la victoria regia (Victoria amazonica), pintada con tintes sobre llanchama. Las hojas se ven desde arriba, con sus
 // nervios que se parten en dos y el canto levantado; la flor va de perfil y blanca, como en su primera noche. Entre hoja y hoja,
 // agua, peces y los botones con espinas.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { azar, n, type Nodo, type Pt } from './_dibujo';
 import { curva, gota, lienzo, pincelada, punto, type Lienzo } from './_retablo';
 import { lleva } from './_cushma';
 import { aguas, fondoVivo, llanchama, margen, pececito, TINTE as T, union } from './_llanchama';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 /** Hoja flotante: canto, plato, muesca y nervios. `m` = hacia dónde mira la muesca (grados). */
 const plato = (l: Lienzo, x: number, y: number, r: number, m: number, sem: number, nervios: number, color: string) => {
@@ -31,7 +32,7 @@ const boton = (l: Lienzo, x: number, y: number, g: number, s: number) => { const
   l.pinta('Tallos y espinas', T.huito, ...[[0.4, -1.1, -0.2, -2], [1.4, -1.5, 1.1, -2.5], [2.5, -1.45, 2.5, -2.4], [3.6, -1, 3.9, -1.9], [0.4, 1.1, -0.2, 2], [1.4, 1.5, 1.1, 2.5], [2.5, 1.45, 2.5, 2.4], [3.6, 1, 3.9, 1.9]].map(([p, q, u, v]) => gota(en(u, v), en(p, q), 0.4 * s)), pincelada([[...en(0.2, 0), 1 * s], [...en(-1, 0.2), 0.9 * s], [...en(-2.2, 0), 0.8 * s]]));
   l.pinta('Centros y botón', T.achiote, curva(b)); l.raya('Botones, huito', T.huito, 0.36, curva(b)); };
 
-export default { order: 23, id: 'lug-iquitos-victoria', name: 'Iquitos, la victoria regia', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 23, id: 'lug-iquitos-victoria', name: 'Iquitos, la victoria regia', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = lienzo();
     aguas(l, [[2.4, -15.2, 4], [2.8, -13.9, 4], [-20.4, 4.4, 8], [-20.4, 11, 8], [-20.6, 12.3, 9], [-20, 13.6, 8], [-13, 5, 5], [8.8, 2.4, 5], [9.6, 3.7, 4], [-20.4, 2.9, 5], [-5, 13.4, 4], [4.4, 13.4, 6], [6, 12.1, 4]], T.agua, 0.32);
@@ -55,4 +56,4 @@ export default { order: 23, id: 'lug-iquitos-victoria', name: 'Iquitos, la victo
     l.pinta('Tallos y espinas', T.huito, pincelada([[fx, fy + 1, 1.6], [fx + 0.5, fy + 3.4, 1.4], [fx - 0.2, fy + 5.2, 1.3]]));
     filas.forEach(([nombre, ps], j) => ps.forEach(([g, la, w, sube], k) => { const i = j === 3 ? Math.floor(k / 2) : k; const p = pet(g, la, w, sube, j === 3 && k === 2 ? -1.5 : 0.6); const capa = `${nombre} ${i % 2 ? 'b' : 'a'}`; l.cubre(capa, j % 2 ? '#fff3d8' : T.clara, T.huito, 0.38, p.tinte); if (j < 3 || k === 2) l.raya(`${capa}, rayas`, T.achiote, 0.22, ...p.rayas); }));
     return { bg: bg({ a: T.fibra }), layers: [...llanchama(31, 8), ...margen(9, { lado: 'derecha', arriba: 9.6, costado: 14.4, adentro: 19.5 }), ...lleva(l.capas(), 0.84, 0.1, -0.7), ...union(), ...pie('Victoria regia', T.clara, { esquina: 'arriba-derecha', corre: -3.4 })] };
-  } } satisfies Template;
+  } });

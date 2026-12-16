@@ -1,11 +1,12 @@
 // Trujillo, fauna: la ardilla de nuca blanca (Simosciurus nebouxii), la de los algarrobales. Un estudio reciente propone que los famosos
 // «anzumitos» de la plaza de Nik An son ella y no nutrias, siempre en parejas de adulto y cría. Se arma como en el muro: lomo y cola son
 // una sola franja en C que termina en dedos, el ojo es un aro y los huecos llevan triángulos. Ella le alcanza a la cría una vaina de algarrobo.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import type { Layer } from '../../../botones/model';
 import { capa, poly, trazo, type Nodo } from './_dibujo';
 import { pie } from './_pie';
 import { aligera, barro, encoge, gasto, linea, MURAL as M, pano, placa, ronda, surcos, T, union } from './_friso';
+import { enRedondo } from './_redondo';
 
 // adulta, mirando a la izquierda: cabeza, cuerpo sentado y la cola que sube por detrás y pasa por encima
 const COLA: Nodo[] = [[12.6, 10.6, 1], [18.2, 6.6], [20.4, 0], [19.6, -7.4], [15.4, -13.6], [8.6, -17], [0, -17.6], [-11.4, -17.2, 1], [-11.8, -9.6, 1], [-3, -9.8], [5, -9.4], [10, -6.8], [12.4, -2], [11.8, 3.4], [8.4, 8, 1]];
@@ -21,7 +22,7 @@ const C_CABEZA: Nodo[] = [[-9.2, 3.2], [-9.2, 2], [-10.6, 0.5], [-12.4, -0.2], [
 const C_OREJAS: Nodo[][] = [[[-12.5, 0.6, 1], [-12.6, -1], [-11.6, -2.8, 1], [-11.1, -1], [-11.2, 0.6, 1]], [[-14.6, 1, 1], [-14.7, -0.8], [-13.9, -2.4, 1], [-13.3, -0.8], [-13.3, 0.6, 1]]];
 
 const dedos = (a: readonly (readonly [number, number])[]): Nodo[] => a.map(([x, y]): Nodo => [x, y]);
-export default { order: 9, id: 'lug-trujillo-ardilla', name: 'Trujillo, la ardilla del algarrobal', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 9, id: 'lug-trujillo-ardilla', name: 'Trujillo, la ardilla del algarrobal', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => ({ bg: bg({ a: M.adobe }), layers: [...aligera([
     // olas: líneas horizontales en relieve sobre el paño
     ...surcos('Líneas de ola', 0.42, [-23.4, -21.9, -20.4].map((y) => [[-29, y, 1], [29, y, 1]] as Nodo[])),
@@ -37,4 +38,4 @@ export default { order: 9, id: 'lug-trujillo-ardilla', name: 'Trujillo, la ardil
     { ...capa('Ojo', M.blanco, poly(ronda(-3.5, -1.5, 1.32, 1.32, 20)), poly(ronda(-11.9, 1.5, 0.88, 0.88, 18))), stroke: 0.5, strokeColor: M.negro } as Layer,
     capa('Pupila y nariz', M.negro, poly(ronda(-3.7, -1.5, 0.64)), poly(ronda(-12, 1.5, 0.4)), poly(ronda(-7.3, 0.2, 0.5, 0.42)), poly(ronda(-9.2, 2.5, 0.36, 0.3))),
     ], 0.88, 0.3, 1.7), ...aligera([gasto(5, 50, (x, y) => y > -18 && !(x < -8 && y < -10)),
-  ]), ...union(), ...pie('Ardilla del algarrobal', M.blanco, { cantonera: M.negro, filo: M.blanco, corre: 2.6, letra: { size: 2 } })] }) } satisfies Template;
+  ]), ...union(), ...pie('Ardilla del algarrobal', M.blanco, { cantonera: M.negro, filo: M.blanco, corre: 2.6, letra: { size: 2 } })] }) }, { sin: /^Triángulos/ });

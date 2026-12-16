@@ -3,10 +3,11 @@
 // blancas hasta el filo, con las muescas de las costillas, y una charnela recta de dientecitos (contado en fotos de la especie). La carne va cruda
 // en su valva: cuerpo crema, manto de borde oscuro y pie anaranjado (visto en foto de un ceviche de conchas negras). Con su limón y su ají. En los
 // talleres de Tumbes también se trabajó Anadara.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { pie } from './_pie';
 import { disco, enHileras, enPedazos, cinta, mosaico, orilla, RESINA, suave, UNION, union, VALVA as V, type Celda, type Curva } from './_mullu';
 import { contorno, type Nodo, type Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 const BORDE: Nodo[] = [[-5.4, -5.7], [-7.8, -2.8], [-8.1, 1], [-6.7, 4.7], [-3.4, 7.2], [1, 8], [5.4, 7], [8.4, 3.9], [9.1, 0.1], [7.9, -3.5], [5.2, -5.9]], PICO: Pt = [-1.2, -7.2];
 /** Una valva: `u` recorre el borde de un lado al otro de la charnela; `v` va del pico al borde. */
@@ -17,7 +18,7 @@ const valva = (x: number, y: number, s: number, giro: number, espejo = false) =>
 /** Celdas en abanico: una columna por costilla. */
 const abanico = (en: Curva, costillas: number, vs: readonly number[]): Celda[] => Array.from({ length: costillas }, (_, i) => vs.slice(1).map((b, j): Celda => { const a = vs[j], u0 = -1 + (2 * i) / costillas, u1 = u0 + 2 / costillas, k = (i % 2 ? 0.025 : -0.025) * (j && j < vs.length - 2 ? 1 : 0), q = (i % 2 ? 0.025 : -0.025) * (j > 1 ? 1 : 0); return { f: [en(u0, a + q), en(u1, a + q), en(u1, b + k), en((u0 + u1) / 2, b + k + (j === vs.length - 2 ? 0.025 : 0)), en(u0, b + k)], u: (u0 + u1) / 2, v: (a + b) / 2, i, j }; })).flat();
 
-export default { order: 22, id: 'lug-tumbes-conchas', name: 'Tumbes, las conchas negras', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 22, id: 'lug-tumbes-conchas', name: 'Tumbes, las conchas negras', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const m = mosaico(23, 0.84, 14.6, 11.1), A = valva(-8.2, -8.6, 1.36, -14), B = valva(9.2, 3.2, 1.2, 12, true), C = valva(-12.6, 8.4, 0.72, 10), lima: Pt = [12.3, -12.6], R = 4.6;
     const fig = [A.silueta, B.silueta, C.silueta, disco(...lima, R, R, 26)];
@@ -47,4 +48,4 @@ export default { order: 22, id: 'lug-tumbes-conchas', name: 'Tumbes, las conchas
     const entero = cinta([[-5.4, 10.9, 0.5], [-3.8, 12.5, 1.05], [-0.6, 13.5, 1], [2.8, 13.6, 0.55], [5, 12.9, 0.12]], 6), rabo = cinta([[-5.2, 11.2, 0.5], [-5.9, 9.8, 0.3], [-5.4, 8.5, 0.36]], 4);
     m.cama('Ají, cama', [entero.silueta, rabo.silueta], 0.36).nivel('Ají').pega(enHileras(entero.en, entero.largo, 2, 1.7, 70), (c) => c.i ? V.naranja.slice(0, 1) : V.naranja.slice(1, 2)).pega(enHileras(rabo.en, rabo.largo, 1, 1.4, 71), V.verde);
     return { bg: bg({ a: RESINA }), layers: [...m.capas(), ...union(), ...pie('Conchas negras', RESINA, { esquina: 'arriba-derecha', cantonera: V.nacar[0], filo: RESINA })] };
-  } } satisfies Template;
+  } });

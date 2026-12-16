@@ -1,17 +1,18 @@
 // Tarapoto, fauna: el mono tocón de San Martín (Plecturocebus oenanthe), que no vive en ningún otro sitio del mundo. Pelaje pardo y espeso, pecho y vientre anaranjados,
 // cara oscura con una franja clara que va sobre los ojos y baja por los lados; manos peludas; la cola, más larga que el cuerpo, cuelga y no agarra.
 // Las parejas descansan con las colas enlazadas: aquí hacen la soga, que en la cerámica de Chazuta alude al agua y su fertilidad.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { pie } from './_pie';
 import { barro, E, lleva, union } from './_lamas';
 import { contorno, type Nodo, type Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 const CUERPO: Nodo[] = [[-2.6, -8], [-6, -5.4], [-7.6, -0.6], [-7.4, 4], [-5.6, 6.8], [0, 7.4], [5.4, 6.8], [6.6, 3.6], [6.4, -1.4], [4.8, -5.8], [2.4, -8]];
 const CABEZA: Nodo[] = [[0, -5], [2.9, -4.4], [4.7, -2.2], [4.9, 0.6], [3.9, 3], [2, 4.5], [0, 5], [-2, 4.5], [-3.9, 3], [-4.9, 0.6], [-4.7, -2.2], [-2.9, -4.4]];
 const MASCARA: Nodo[] = [[0, -2.5], [1.7, -3.2], [3.3, -2.2], [3.9, 0], [3.3, 2.4], [1.6, 3.9], [0, 4.3], [-1.6, 3.9], [-3.3, 2.4], [-3.9, 0], [-3.3, -2.2], [-1.7, -3.2]];
 const CARA: Nodo[] = [[0, -1], [1.3, -1.7], [2.6, -1], [2.7, 0.5], [1.7, 1.6], [1.5, 2.8], [0, 3.4], [-1.5, 2.8], [-1.7, 1.6], [-2.7, 0.5], [-2.6, -1], [-1.3, -1.7]];
 
-export default { order: 25, id: 'lug-tarapoto-mono-tocon', name: 'Tarapoto, el mono tocón', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 25, id: 'lug-tarapoto-mono-tocon', name: 'Tarapoto, el mono tocón', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = barro(23); l.vetas('#bd4730', 30); l.acomoda(0.83, 0, -3.8);
     const M = [{ x: -8.6, y: -2.6, e: false }, { x: 8.6, y: -2.6, e: true }], cada = <T,>(f: (m: (typeof M)[number], p: (q: readonly Nodo[], dx?: number, dy?: number, s?: number) => Nodo[]) => T[]): T[] => M.flatMap((m) => f(m, (q, dx = 0, dy = 0, s = 1) => lleva(lleva(q, dx, dy, 0, s), m.x, m.y, 0, 1, m.e)));
@@ -51,4 +52,4 @@ export default { order: 25, id: 'lug-tarapoto-mono-tocon', name: 'Tarapoto, el m
     const F = [[27, -13, 178, 0.9], [26.6, -18.4, 160, 0.95], [24.6, -24, 136, 0.9], [18.6, -27, 112, 0.85]] as const;
     l.echa('Follaje', E.negro, F.map(([x, y, g, s]) => l.dentada(lleva(H, x, y, g, s), 0.6, 0.45))); l.echa('Nervios del follaje', E.tierra, F.map(([x, y, g, s]) => l.trazo(lleva([[1.2, 0], [4, 0.1], [7, 0]], x, y, g, s), 0.42, [0.9, 0.3], 3)));
     return { bg: bg({ a: E.rojo }), layers: [...l.capas, ...union(), ...pie('Mono tocón', E.blanco)] };
-  } } satisfies Template;
+  } }, { sin: /ollaje$/ });

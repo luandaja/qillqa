@@ -1,10 +1,11 @@
 // Arequipa, gastronomía: el rocoto (Capsicum pubescens), el de la picantería. Redondo como manzana, carne gruesa, semillas negras y flor
 // morada: eso lo separa de los demás ajíes. Compuesto como los tableros del claustro de la Compañía: una mata que sale de un macetón y dos
 // tallos que se cruzan varias veces y encierran el fruto.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { BLANCA, disco, figura, HOJA, lleva, muro, NERVIO, NEGRA, OCRE, ROJA, tallo, union } from './_sillar';
 import { pie } from './_pie';
 import type { Nodo, Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 const FRUTO: Nodo[] = [[0, -5.3], [2.6, -6.1], [5.6, -4.9], [6.7, -1.5], [5.8, 2.6], [3.6, 5.6], [0.4, 6.5], [-3, 5.8], [-5.6, 3], [-6.7, -1.2], [-5.5, -4.9], [-2.6, -6]];
 const CALIZ: Nodo[] = [[-0.8, -6.9], [0.9, -6.9], [2.2, -6.2], [4.2, -5.6, 1], [2, -4.9], [1.6, -3.4, 1], [0.1, -4.5], [-1.6, -3.3, 1], [-2, -4.8], [-4.2, -5.4, 1], [-2.2, -6.2]];
@@ -13,7 +14,7 @@ const CELDA: Nodo[] = [[-0.9, -3.6, 1], [-2.6, -4.3], [-4.6, -3.2], [-5, -0.6], 
 const lado = (s: number) => [s * 16.3, -0.6, s * -7, 0.78, s < 0] as const;
 const FLOR: Nodo[] = [[0.5, 0, 1], [1.3, -1.1], [2.6, -1.2], [3.7, 0, 1], [2.6, 1.2], [1.3, 1.1]];
 
-export default { order: 8, id: 'lug-arequipa-rocoto', name: 'Arequipa, el rocoto', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 8, id: 'lug-arequipa-rocoto', name: 'Arequipa, el rocoto', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = muro('anil', 31, { liso: -11, s: 0.83, piso: 17.6 }), S = 1.13, OY = -4.4, en = (f: readonly Nodo[], e = false) => figura(lleva(f, 0, OY, 0, S, e), 5);
     // dos tallos desde el macetón: se cruzan abajo, encierran el fruto, se cruzan arriba y cuelgan los rocotos de los lados
@@ -38,4 +39,4 @@ export default { order: 8, id: 'lug-arequipa-rocoto', name: 'Arequipa, el rocoto
     // macetón gallonado
     l.talla('Macetón', [figura([[-4.8, 10.6, 1], [4.8, 10.6, 1], [4.8, 12, 1], [3.6, 12.2, 1], [4.4, 14], [3, 16.6], [2.6, 18, 1], [-2.6, 18, 1], [-3, 16.6], [-4.4, 14], [-3.6, 12.2, 1], [-4.8, 12, 1]], 4)], { p: OCRE, cortes: [0.6] }).canal('Gallones', [[[-1.9, 12.6], [-2.2, 14.6], [-1.3, 16.6]], [[0, 12.6], [0, 16.7]], [[1.9, 12.6], [2.2, 14.6], [1.3, 16.6]]], 0.7, OCRE, 1);
     return { bg: bg({ a: l.fondo }), layers: [...l.capas(), ...union(), ...pie('Rocoto', BLANCA[0], { letra: { font: 'Fraunces Variable', weight: 700 } })] };
-  } } satisfies Template;
+  } });

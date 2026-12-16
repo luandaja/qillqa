@@ -1,15 +1,16 @@
 // Andahuaylas, fauna: la parihuana o flamenco chileno (Phoenicopterus chilensis), que llega a la laguna de Pacucha según la guía de
 // aves acuáticas del Field Museum. Cuerpo rosado pálido, ala con plumas rojas, pico blanquecino de punta negra y patas grises con la
 // rodilla rosada. Aquí el cuello es una sola waraka y la rodilla, una paycha.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { achica } from './_bordado';
 import { LANA, telar, union } from './_waraka';
 import { contorno } from './_dibujo';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 const { palo, rosa, rojo, guinda, fucsia, cruda, negra, celeste, azul, marino, amarillo } = LANA;
 
-export default { order: 4, id: 'lug-andahuaylas-parihuana', name: 'Andahuaylas, la parihuana', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 4, id: 'lug-andahuaylas-parihuana', name: 'Andahuaylas, la parihuana', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const t = telar(), patas = telar(), agua = telar(), entra = (l: ReturnType<typeof telar>) => achica(l.capas(), 0.88, -0.8, 0.3);
     patas.raya('Patas', '#5f6672', 0.95, [[[4, 1], [3, 7], [3.6, 13]], [[8.6, 1], [9, 7], [10, 13]]]);
@@ -30,4 +31,4 @@ export default { order: 4, id: 'lug-andahuaylas-parihuana', name: 'Andahuaylas, 
     t.trenzas('Pico', [{ e: [[-11.4, -17], [-14, -15.2], [-15.5, -12.2]], w: (s) => 2.5 - 0.5 * s, c: [cruda, rosa] }], guinda);
     t.masa('Ojo', negra, [contorno([[-10.5, -17.2], [-9.7, -17.9], [-8.9, -17.2], [-9.7, -16.5]], false, 2)]);
     return { bg: bg({ a: amarillo }), layers: [...entra(patas), ...agua.capas(), ...entra(t), ...union(), ...pie('Parihuana de Pacucha', guinda, { esquina: 'arriba-derecha' })] };
-  } } satisfies Template;
+  } });

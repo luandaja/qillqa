@@ -1,15 +1,16 @@
 // Andahuaylas, flora: el llaulli (Barnadesia sp.), arbusto espinoso de flor rosada que una tesis registra en los cerros de
 // Sóndor y Curamba. En las fotos de B. horrida se cuentan unas once lígulas rosadas con la punta deshilachada en flecos blancos, un
 // cáliz largo de brácteas pardas montadas como trenza, hojas angostas y espinas largas. Las lígulas son trenzas que acaban en fleco.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { achica } from './_bordado';
 import { LANA, telar, type Trenza, union } from './_waraka';
 import type { Nodo, Pt } from './_dibujo';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 const { guinda, fucsia, rosa, palo, cruda, verde, castana, musgo, tierno, tostada, tierra } = LANA;
 
-export default { order: 4, id: 'lug-andahuaylas-llaulli', name: 'Andahuaylas, la flor de llaulli', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 4, id: 'lug-andahuaylas-llaulli', name: 'Andahuaylas, la flor de llaulli', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const t = telar(), X = 4, Y = -5.6;
     // once lígulas, más juntas abajo, como cuelga la flor
@@ -28,4 +29,4 @@ export default { order: 4, id: 'lug-andahuaylas-llaulli', name: 'Andahuaylas, la
     t.flecos('Estambres', palo, [[X, Y, 1.2, 3.6, 1.1]], 9, 0.4);
     t.paychas('Corazón de la flor', [[X, Y, 1.9]], guinda, cruda);
     return { bg: bg({ a: LANA.celeste }), layers: [...achica(t.capas(), 0.87, 0.4, -0.4), ...union(), ...pie('Flor de llaulli', guinda)] };
-  } } satisfies Template;
+  } });

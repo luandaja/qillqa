@@ -1,11 +1,12 @@
 // Machu Picchu, turismo: la ciudadela como escena de quero. El Huayna Picchu en lajas de pasta, con su hombro largo a la derecha; el cerro
 // chico a la izquierda; el morro del Intihuatana, los hastiales sin techo y los andenes. La escena va enmarcada, como en los vasos, por el
 // arco iris que sale de la boca de dos felinos: acá, dos pumas de perfil que miran hacia afuera.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { contorno, type Nodo, type Pt } from './_dibujo';
 import { achica, pasos } from './_bordado';
 import { MADERA, PASTA, caja, campo, curva, disco, incision, mellas, mueve, pasta, rombo, union, UNION, veta } from './_quero';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 const MEDIO_ARCO: Nodo[] = [[14.8, 5.5], [17.8, 5.2], [20.4, 3.6], [21.2, 0], [20.8, -5], [19, -11], [14.6, -16.4], [8.2, -19.9], [0, -20.9]];
 const ARCO = pasos(contorno([...MEDIO_ARCO, ...MEDIO_ARCO.slice(0, -1).reverse().map(([x, y]): Nodo => [-x, y])], true, 8), 1.1);
@@ -40,7 +41,7 @@ const MONTE: Pt[][] = ([[-6, -2.4, 20], [-4.2, -8.4, 18], [-1, -12.6, 6], [-1.8,
 const K = 0.82, DY = -0.5, entra = (fs: readonly (readonly Pt[])[]) => fs.map((f) => f.map(([x, y]): Pt => [x * K, y * K + DY]));
 const CIELO = [...entra([arco(-1.8, 1.8), ...PICO, ...CHICO, ...puma(PUMA)]), ...UNION];
 
-export default { order: 6, id: 'lug-machupicchu-ciudadela', name: 'Machu Picchu, la ciudadela', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 6, id: 'lug-machupicchu-ciudadela', name: 'Machu Picchu, la ciudadela', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => ({ bg: bg({ a: MADERA }), layers: [
     ...veta(3),
     ...campo(5, [-15, -15.4, 15, -0.6], CIELO, ['crema', 'amarillo', 'rojo', 'turquesa'], 20, 0.7),
@@ -56,4 +57,4 @@ export default { order: 6, id: 'lug-machupicchu-ciudadela', name: 'Machu Picchu,
     ], K, 0, DY),
     ...mellas(7), ...union(),
     ...pie('La ciudadela', PASTA.crema, { corre: 1.4 }),
-  ] }) } satisfies Template;
+  ] }) });

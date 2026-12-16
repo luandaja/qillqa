@@ -2,10 +2,11 @@
 // cuerpos que se achican, con cornisas que sobresalen como aleros; reloj solo en el cuerpo alto de la izquierda; cúpulas color ladrillo.
 // Fachada de dos pisos: cuatro columnas blancas en cada uno, tímpano de medio punto sobre la puerta, frontón partido, ventana de cuatro
 // lóbulos, cuatro pináculos y cruz. El claro es lo reservado; puertas, vanos y cielo los hizo el humo.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { pie } from './_pie';
 import { BARRO as B, bola, florPuntos, llena, pieza, recta, trazo, union, type Masa } from './_negativo';
 import type { Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 const caja = (a: number, b: number, c: number, d: number): Masa => recta([a, b], [c, b], [c, d], [a, d]);
 /** Alero de una torre de ocho lados vista desde abajo: el frente arriba, los costados caen. */
@@ -32,7 +33,7 @@ const torre = ({ x, s, pie, reloj }: Torre) => {
   return { muro, sombra, luz, cornisa, vano, pilastra, cupula, gajos, remate: [bola(x, cy - 4.3 * s, 0.75 * s, 0.6 * s, 12), bola(x, cy - 5.2 * s, 0.42 * s, 0.5 * s, 10), ...cruz(x, cy - 5.4 * s, 2.5 * s, 0.4 * s)], reloj: reloj ? [x, pie - (7.4 + 6 + 5 * 0.5 + 1.5) * s] as Pt : null };
 };
 
-export default { order: 11, id: 'lug-piura-catedral', name: 'Piura, la catedral', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 11, id: 'lug-piura-catedral', name: 'Piura, la catedral', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const q = pieza(0.87, 15.9, 12.5), I = torre({ x: -13.4, s: 1, pie: 3.4, reloj: true }), D = torre({ x: 15.2, s: 0.84, pie: 4 }), T = [I, D], X = 1.6;
     const p = { echa: (n: string, c: string, ms: readonly Masa[]) => { q.echa(n, c, enPanza(ms)); return p; }, reserva: (n: string, c: string, ms: readonly Masa[], f: number, h: string) => { q.reserva(n, c, enPanza(ms), f, h); return p; } };
@@ -60,4 +61,4 @@ export default { order: 11, id: 'lug-piura-catedral', name: 'Piura, la catedral'
     p.echa('Basamento', B.terracota, [caja(-19.6, 13.6, X - 2.5, 15), caja(X + 2.5, 13.6, 20.2, 15)]);
     q.reserva('Flores del cielo', B.arena, [...florPuntos(-2.6, -15.2, 2.2), ...florPuntos(6, -18.6, 1.7), ...florPuntos(4.6, -11.8, 1.25), ...florPuntos(-21.3, -7, 1.3)], 0.16);
     return { bg: bg({ a: B.humo }), layers: [...q.capas(), ...union(), ...pie('Catedral de Piura', B.crema, { esquina: 'arriba-derecha' })] };
-  } } satisfies Template;
+  } });

@@ -1,12 +1,13 @@
 // Pucallpa, flora: la yarina (Phytelephas macrocarpa), la palmera que le da nombre a Yarinacocha. Tronco corto y grueso, hojas
 // larguísimas que nacen casi del suelo y, pegadas a él, cabezas leñosas erizadas de puntas; adentro, semillas blancas y duras como
 // marfil. Cada hoja es un abanico de tablillas encajadas a los dos lados de un listón.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { contorno, type Nodo, type Pt } from './_dibujo';
 import { pie } from './_pie';
 import { banco, espina, ovalo, union, type Especie } from './_parque';
+import { enRedondo } from './_redondo';
 
-export default { order: 24, id: 'lug-pucallpa-yarina', name: 'Pucallpa, la yarina', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 24, id: 'lug-pucallpa-yarina', name: 'Pucallpa, la yarina', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const b = banco(41);
     espina(b, 'Piso', 3.6, (i, j, s) => s ? 'capirona' : (i + j) % 3 ? 'marupa' : 'capirona', 13);
@@ -35,4 +36,4 @@ export default { order: 24, id: 'lug-pucallpa-yarina', name: 'Pucallpa, la yarin
     // tronco corto, con las huellas de las hojas caídas
     b.pieza('Tronco', 'caoba', [[-2.9, 15.4, 1], [-2.5, 10], [-2.9, 5, 1], [0, 3.6], [2.9, 5, 1], [2.5, 10], [2.9, 15.4, 1]], { tipo: 'arco', g: -90, paso: 0.9, agudo: 0.5 });
     return { bg: bg({ a: '#4a2618' }), layers: [...b.capas(), ...union(), ...pie('Yarina', '#f4e6c3', { cantonera: '#4a2618', filo: '#24100b' })] };
-  } } satisfies Template;
+  } });

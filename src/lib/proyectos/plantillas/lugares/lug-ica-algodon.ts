@@ -1,10 +1,11 @@
 // Ica, flora: el algodón peruano (Gossypium barbadense). De algodón es la tela de base de muchos mantos paracas, e Ica sigue siendo la región
 // que más produce. Va en damero, como el manto 1935.32.0187 de Gotemburgo: un bloque bordado y otro con la tela a la vista. Flor de cinco pétalos
 // con mancha guinda al pie, amarilla al abrir y rosada al marchitarse (por eso rota el color); cápsula de tres partes, un copo por cada una.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { contorno, type Nodo, type Pt } from './_dibujo';
 import { pie } from './_pie';
 import { CAMPO, LANA as L, union, disco, figura, manto, pon, type Lana, type Sitio } from './_paracas';
+import { enRedondo } from './_redondo';
 
 const O = { x: 0, y: 0 }, gira = (f: readonly Pt[], k: number, desde = 0) => Array.from({ length: k }, (_, i) => pon(f, { ...O, g: desde + (i * 360) / k }));
 const PETALO = figura([[0, -0.6, 1], [-1.7, -2.4], [-3.5, -4.6], [-3.3, -6.5], [-1.5, -7.2], [-0.1, -6.5, 1], [1.5, -7.2], [3.3, -6.3], [3.4, -4.5], [1.6, -2.3]], 3);
@@ -35,5 +36,5 @@ const pieza = () => {
   m.color('Copos', L.crema, en(CAPULLOS, COPOS), { filo: L.noche[0], wf: 0.16, paso: 0.95, luz: false });
   return m.capas();
 };
-export default { order: 16, id: 'lug-ica-algodon', name: 'Ica, el algodón', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
-  make: () => ({ bg: bg({ a: L.noche[0] }), layers: [...pieza(), ...union(), ...pie('Algodón', L.crema[0], { corre: 1 })] }) } satisfies Template;
+export default enRedondo({ order: 16, id: 'lug-ica-algodon', name: 'Ica, el algodón', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+  make: () => ({ bg: bg({ a: L.noche[0] }), layers: [...pieza(), ...union(), ...pie('Algodón', L.crema[0], { corre: 1 })] }) });

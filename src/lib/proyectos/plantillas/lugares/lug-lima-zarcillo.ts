@@ -1,10 +1,11 @@
 // Lima, fauna: el zarcillo (Larosterna inca), gaviotín de los acantilados y muelles de Miraflores. Pintado como las aves de los paños de
 // Santo Domingo: pájaro de cobalto sobre campo amarillo con roleos. Bigote blanco que nace en el pico, pasa bajo el ojo y cae en curva, pico y patas rojas, carúncula amarilla
 // en la comisura y filo blanco en el ala, contados en fotos tomadas en Lima.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { bola, brocha, campo, llena, pano, perfil, roleo, union, VIDRIO as V, type Masa } from './_azulejo';
 import { pie } from './_pie';
 import type { Nodo } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 const PIZARRA = '#6d82ae', SOMBRA = '#43588f';
 const CUERPO: Nodo[] = [[-12.8, -13.4], [-12.2, -16.4], [-8.8, -19], [-4.6, -18], [-2.2, -14.6], [-0.4, -10.4], [3.6, -7.2], [8.6, -3.4], [12.6, 0.6], [13.6, 4.4, 1], [12, 5.4], [8, 6.4], [3, 8], [-3, 7.6], [-8, 4.2], [-10.8, -1], [-10.9, -6], [-11.6, -10.2, 1]];
@@ -16,7 +17,7 @@ const ROCA: Nodo[] = [[-28, 18, 1], [-28, 13, 1], [-21, 12.4], [-17, 10.6], [-11
 const pata = (x: number): Masa[] => [brocha([[x + 0.2, 6], [x + 0.5, 8.6], [x + 0.2, 10.8]], 1.7, 0.95), llena([[x + 1.3, 10], [x - 0.6, 9.8], [x - 5.2, 10.9, 1], [x - 4, 11.8], [x - 4.4, 13.1, 1], [x - 2, 12.5], [x - 0.6, 13.6, 1], [x + 1.4, 11.8]], 3)];
 const ola = (x: number, y: number): Masa => brocha([[x - 3.4, y + 1.1], [x - 1.4, y - 0.7], [x + 0.8, y - 0.9], [x + 1.6, y + 0.4], [x + 0.6, y + 0.9]], 0.7, 0.4, 4);
 
-export default { order: 1, id: 'lug-lima-zarcillo', name: 'Lima, el zarcillo', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 1, id: 'lug-lima-zarcillo', name: 'Lima, el zarcillo', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const p = pano(campo(V.amarillo), 11, { tol: 0.07, talla: 0.86 });
     const R = [roleo(13, -14.4, 0.98, 14)], corrido = [0.22, 0.16] as const;
@@ -37,4 +38,4 @@ export default { order: 1, id: 'lug-lima-zarcillo', name: 'Lima, el zarcillo', s
       .pinta('Contorno del bigote', V.manganeso, [brocha([[-11.9, -13.75], ...BIGOTE.slice(1, 6)], 0.34, 0.6, 5), brocha([...BIGOTE.slice(5, 10), [-11.9, -12.35]], 0.34, 0.6, 5)])
       .pinta('Ojo, aro', V.celeste, [bola(-8.6, -15.6, 1.25)]).pinta('Ojo', V.manganeso, [bola(-8.6, -15.6, 0.85)]).pinta('Ojo, brillo', V.blanco, [bola(-8.9, -15.9, 0.27, 0.27, 6)]);
     return { bg: bg({ a: V.junta }), layers: [...p.capas, ...union(), ...pie('Zarcillo', V.cobalto, { letra: { font: 'Fraunces Variable', weight: 700 } })] };
-  } } satisfies Template;
+  } });

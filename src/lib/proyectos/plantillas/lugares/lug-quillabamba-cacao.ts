@@ -1,9 +1,10 @@
 // Quillabamba, gastronomía: el cacao chuncho, nativo de La Convención y domesticado por los matsigenka (Mincetur, 2019; ICCO T1.84). Mazorca
 // chica, amarilla, que cuelga del tronco mismo; adentro, el grano va envuelto en pulpa blanca. Cushma de mujer: franjas echadas.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import type { Pt } from './_dibujo';
 import { pie } from './_pie';
 import { CUSHMA as C, barro, cierra, eco, espejo, mueve, pano, raya, semillas, tela, traba, union } from './_cushma';
+import { enRedondo } from './_redondo';
 
 // mazorca parada, de 10 × 17: lomos que la recorren de punta a punta
 const MAZORCA: Pt[] = [[-1.1, -8.4], [1.1, -8.4], [3.6, -6.2], [5, -2.4], [4.8, 2], [3, 6], [0.5, 8.8], [-0.5, 8.8], [-3, 6], [-4.8, 2], [-5, -2.4], [-3.6, -6.2]];
@@ -24,7 +25,7 @@ const ho = (f: readonly Pt[]) => HOJAS.map(([x, y, g, s]) => mueve(f, x, y, g, s
 // la flor del cacao sale del tronco, chiquita, de cinco puntas
 const FLORES: Pt[] = [[-0.8, -9.4], [0.9, -13], [0.8, -5.8]], PETALOS = FLORES.flatMap(([x, y]) => [0, 1, 2, 3, 4].map((i): Pt => { const a = i * 1.2566 - 1.5708; return [x + Math.cos(a) * 0.95, y + Math.sin(a) * 0.95]; }));
 
-export default { order: 12, id: 'lug-quillabamba-cacao', name: 'Quillabamba, el cacao chuncho', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 12, id: 'lug-quillabamba-cacao', name: 'Quillabamba, el cacao chuncho', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => ({ bg: bg({ a: C.algodon }), layers: [
     ...tela([[-28, 6, 'corteza'], [-20.6, 1.2, 'pardo'], [-13, 2.4, 'corteza'], [-9.4, 1, 'pardo'], [-2.6, 1.2, 'pardo']], false, '#d8c7a3', 12),
     ...pano('Tronco', C.pardo, [TRONCO], C.barro, 0.8), ...barro('Tronco, dibujo', 0.5, [...traba(-2.6, 2.6, -13, 13, 5.2), RAMA, espejo(RAMA)]),
@@ -35,4 +36,4 @@ export default { order: 12, id: 'lug-quillabamba-cacao', name: 'Quillabamba, el 
     ...pano('Granos con su pulpa', C.blanco, GRANOS, C.barro, 0.4), ...raya('Granos, línea', C.pardo, 0.3, GRANOS.map((g) => cierra(eco(g, 0.6)))),
     ...semillas('Flores, borde', C.barro, 1.5, PETALOS), ...semillas('Flores del tronco', C.blanco, 0.95, PETALOS), ...semillas('Flores, centro', C.achiote, 0.85, FLORES),
     ...union(), ...pie('Cacao chuncho', C.blanco, { cantonera: C.barro, filo: C.raiz, corre: -5.4 }),
-  ] }) } satisfies Template;
+  ] }) });

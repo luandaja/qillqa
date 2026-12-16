@@ -1,10 +1,11 @@
 // Puno, turismo: la balsa de totora de los uros. Cada rollo de totora es un haz de hilo tendido de proa a popa, y cada amarre,
 // un cordoncillo. El balsero va con su pértiga; las olas son los roleos de plata de la pechera de la diablada.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import type { Layer } from '../../../botones/model';
 import { contorno, type Nodo } from './_dibujo';
 import { HILO as H, TELA, achica, acolchado, cierra, cordoncillo, giro, hebras, hileras, huso, onda, puntos, raso, roleo, tendido, union } from './_bordado';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 const BORDA: Nodo[] = [[-20.6, -10], [-18.6, -4], [-14, -0.4], [-7, 1.3], [0, 1.7], [7, 1.3], [14, -0.4], [18.6, -4], [20.6, -10]];
 const QUILLA: Nodo[] = [[-20.6, -10], [-21.6, -3.4], [-18, 4], [-9.4, 8], [0, 8.8], [9.4, 8], [18, 4], [21.6, -3.4], [20.6, -10]];
@@ -21,7 +22,7 @@ const CHULLO: Nodo[][] = [[[-0.2, -16.8], [3, -17.5], [6.6, -16.4]], [[0.9, -19.
 const PALO: [number, number][] = [[-3.2, -21.6], [-10.9, 10.2]], palo = (y: number) => -3.2 - ((y + 21.6) / 31.8) * 7.7, PUNOS = [-9.6, -4.8];
 const dedos = PUNOS.flatMap((y) => [-0.96, -0.32, 0.32, 0.96].map((d): [number, number][] => [[palo(y + d) + 1.1, y + d + 0.12], [palo(y + d) - 0.85, y + d]]));
 
-export default { order: 15, id: 'lug-puno-balsa', name: 'Puno, la balsa de totora', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 15, id: 'lug-puno-balsa', name: 'Puno, la balsa de totora', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => ({ bg: bg({ a: TELA.noche }), layers: [
     ...tendido('Cerros', cierra(CERRO, ORILLA, 2), hileras(CERRO, ORILLA, 7, 2), ['#3a1650', '#7a3a9c', ''], 0.72),
     ...hebras('Lago', H.azul, 0.6, Array.from({ length: 11 }, (_, i) => onda(-3 + i * 1.4, i * 0.6))),
@@ -43,4 +44,4 @@ export default { order: 15, id: 'lug-puno-balsa', name: 'Puno, la balsa de totor
     ], 0.86, 0, 0.9),
     ...union(),
     ...pie('Balsa de totora', H.luz),
-  ] }) } satisfies Template;
+  ] }) });

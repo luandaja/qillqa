@@ -1,11 +1,12 @@
 // Nazca, fauna: el camarón de río, tal como lo pintaron en una botella nasca temprana: dos ojos redondos, tenazas, bigotes rojos que
 // salen del pico, cola en gajos con la panza clara y rayada, y abanico al final. Dos que se persiguen.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import type { Layer } from '../../../botones/model';
 import { capa, contorno, poly, type Nodo } from './_dibujo';
 import { ENGOBE as E, motas, mover, pincel, union } from './_pampa';
 import { aligera } from './_friso';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 // dibujo propio en un cuadro de ~40 × 34, mirando a la izquierda
 const CABEZA: Nodo[] = [[-9.6, 0.2, 1], [-6.6, -3.4], [-3.4, -5.6], [1.4, -7.2, 1], [2.6, -3], [2.6, 1], [1.6, 5, 1], [-2.2, 5], [-5.6, 3.4]];
@@ -33,8 +34,8 @@ const camaron = (k: string, x: number, y: number, g: number, s: number, piel: st
     capa(`${k}, mirada`, E.negro, ...[[-4.2, -2.3], [-3.2, 2.1]].flatMap(([a, b], i) => [L(ojo(a, b, 1.75), 0.5, 50 + i, true), poly(contorno(m(ojo(a, b, 0.68))))]), L([[-9.6, 0.2], [-5.6, -0.1], [2.4, -1]], 0.42, 53)),
   ]; };
 
-export default { order: 2, id: 'lug-nazca-camaron', name: 'Nazca, el camarón de río', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 2, id: 'lug-nazca-camaron', name: 'Nazca, el camarón de río', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => ({ bg: bg({ a: E.crema }), layers: aligera([motas(31, '#d9c79d'),
     ...camaron('Camarón', -0.3, -5.6, 0, 0.95, E.naranja, E.rojo, 100),
     ...union(), ...pie('Camarón de río', E.negro, { esquina: 'arriba-derecha' }),
-  ]) }) } satisfies Template;
+  ]) }) });

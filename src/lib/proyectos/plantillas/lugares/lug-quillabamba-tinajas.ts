@@ -2,10 +2,11 @@
 // hondas y resbala de una a otra por canales inclinados (foto del blog Turismo Quillabamba - La Convención, 2020). Cushma de hombre: las
 // líneas que repiten a la línea son la roca gastada alrededor del agua, y las franjas paradas, quebradas, son las laderas.
 // Las siete pozas están contadas de arriba abajo; tamaño, giro y recorrido son esquema, no un plano.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import type { Pt } from './_dibujo';
 import { pie } from './_pie';
 import { CUSHMA as C, barro, cierra, eco, mueve, pano, raya, tela, union } from './_cushma';
+import { enRedondo } from './_redondo';
 
 // cada poza: centro, medio ancho, medio alto y giro. El hueco se ve desde arriba y de frente: al fondo la pared oscura, adelante el agua al ras
 const POZAS: [x: number, y: number, a: number, b: number, g: number][] = [[4.2, -18, 1.9, 1.4, 12], [-2.2, -14.6, 2.5, 1.6, -14], [4.2, -10.6, 3, 1.9, 12], [-4, -6.8, 3.7, 2.1, -10], [4.8, -2.4, 3.3, 2, 14], [-4.6, 1.7, 4.6, 2.4, -7], [4.2, 6.8, 6.6, 2.6, 4]];
@@ -30,7 +31,7 @@ const PALMA: Pt[][] = [[[0, 0], [1.1, -3.4], [2.9, -3.9]], [[0, 0], [2.4, -2], [
 const PALMAS: [number, number, number][] = [[17.8, -14.6, 1.15]];
 const HOJAS = PALMAS.flatMap(([x, y, k]) => [false, true].flatMap((e) => PALMA.map((f) => mueve(f, x, y, 0, k, e)))), TALLOS = PALMAS.map(([x, y, k]): Pt[] => [[x, y], [x, y + 9 * k]]);
 
-export default { order: 12, id: 'lug-quillabamba-tinajas', name: 'Quillabamba, Siete Tinajas', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 12, id: 'lug-quillabamba-tinajas', name: 'Quillabamba, Siete Tinajas', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => ({ bg: bg({ a: C.corteza }), layers: [
     ...tela([], true, '#8f4a30', 3),
     ...pano('Laderas, franjas pardas', C.pardo, [-1, 1].flatMap((s) => [franja(s, 0, 0.2), franja(s, 0.56, 0.74)])), ...pano('Laderas, franjas crudas', C.algodon, [-1, 1].flatMap((s) => [franja(s, 0.3, 0.46), franja(s, 0.84, 0.94)])),
@@ -42,4 +43,4 @@ export default { order: 12, id: 'lug-quillabamba-tinajas', name: 'Quillabamba, S
     ...pano('Agua de las tinajas', C.blanco, aguas), ...pano('Agua que resbala', C.blanco, CANALES), ...raya('Agua, hilos', C.pardo, 0.28, HILOS),
     ...raya('Tinajas, ondas', C.pardo, 0.34, aguas.flatMap((t, i) => (i < 2 ? [0.5] : i < 5 ? [0.6] : [0.6, 1.2]).map((d) => eco(t, d).slice(4)))),
     ...union(), ...pie('Siete Tinajas', C.blanco, { cantonera: C.barro, filo: C.raiz }),
-  ] }) } satisfies Template;
+  ] }) });

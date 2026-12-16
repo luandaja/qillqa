@@ -1,10 +1,11 @@
 // Tarapoto, flora: el sacha inchi (Plukenetia volubilis), el maní del inca; San Martín es la región que más produce y Lamas, una de las provincias con
 // más sembradores. Enredadera de hoja acorazonada, borde aserrado y tres nervios; el fruto es una cápsula en estrella, casi siempre de cuatro puntas
 // (a veces cinco), que al madurar se pone negra y guarda una semilla por celda. La panza de las vasijas de Chazuta lleva un tallo en S con roleos: aquí es el bejuco.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { pie } from './_pie';
 import { barro, E, lleva, union } from './_lamas';
 import type { Nodo } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 /** Hoja: el pecíolo entra por el origen, entre los dos lóbulos, y la punta mira a +x. */
 const HOJA: Nodo[] = [[0, 0, 1], [-1.5, -1.5], [-0.9, -3.5], [1.5, -4.2], [4.6, -3.2], [7.4, -1.5], [10.4, 0, 1], [7.4, 1.5], [4.6, 3.2], [1.5, 4.2], [-0.9, 3.5], [-1.5, 1.5]];
@@ -12,7 +13,7 @@ const NERVIOS: Nodo[][] = [[[0, 0], [4, 0.12], [8.6, 0]], [[0.2, -0.3], [1.6, -1
 const estrella = (k: number, R: number, q: number): Nodo[] => Array.from({ length: k }, (_, i) => { const a = (i * 2 * Math.PI) / k - Math.PI / 2, p = Math.PI / k, pt = (t: number, s: number): Nodo => [Math.cos(a + t) * s, Math.sin(a + t) * s]; return [pt(-p * 0.52, R * 0.71), [Math.cos(a) * R, Math.sin(a) * R, 1] as Nodo, pt(p * 0.52, R * 0.71), [Math.cos(a + p) * q, Math.sin(a + p) * q, 1] as Nodo]; }).flat();
 const SEMILLA: Nodo[] = [[0, -1.75], [1.2, -0.9], [1.3, 0.5], [0, 1.6], [-1.3, 0.5], [-1.2, -0.9]], CELDA: Nodo[] = [[0, -1.6, 1], [1.8, -3.2], [1.95, -5.4], [0, -8.1, 1], [-1.95, -5.4], [-1.8, -3.2]];
 
-export default { order: 25, id: 'lug-tarapoto-sacha-inchi', name: 'Tarapoto, el sacha inchi', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 25, id: 'lug-tarapoto-sacha-inchi', name: 'Tarapoto, el sacha inchi', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = barro(41); l.vetas(E.miel, 34); l.acomoda(0.86, 0, -2.3);
     // el bejuco: sube del zócalo por la izquierda, da la vuelta a la cápsula grande y se enrolla a la derecha
@@ -38,4 +39,4 @@ export default { order: 25, id: 'lug-tarapoto-sacha-inchi', name: 'Tarapoto, el 
     l.echa('Cápsulas tiernas', E.naranja, ch.map(([x, y, s, a]) => l.mancha(lleva(estrella(4, s, s * 0.5), x, y, a), 5, 0.02)));
     l.echa('Costuras tiernas', E.negro, ch.flatMap(([x, y, s, a]) => [0, 1, 2, 3].map((i) => l.trazo(lleva([[0, -0.4], [0, -s * 0.8]], x, y, a + i * 90), 0.42, [0.9, 0.4], 2))));
     return { bg: bg({ a: E.tierra }), layers: [...l.capas, ...union(), ...pie('Sacha inchi', E.negro, { esquina: 'arriba-derecha' })] };
-  } } satisfies Template;
+  } });

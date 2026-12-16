@@ -1,12 +1,13 @@
 // Chachapoyas, turismo: Kuélap, en Luya. Muralla de caliza de 10 a 20 m; la entrada es una ranura altísima que se angosta
 // hasta dejar pasar a una persona. Arriba hubo más de cuatrocientas casas, casi todas redondas; algunos muros llevan friso de rombos o zigzag bajo
 // una cornisa que los cuida de la lluvia. En el sitio se ve una casa rehecha con su techo cónico de paja; de las demás queda la base, como la de al lado.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { pie } from './_pie';
 import { caja, cantera, curva, P, union } from './_lajas';
 import type { Nodo, Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
-export default { order: 26, id: 'lug-chachapoyas-kuelap', name: 'Chachapoyas, Kuélap', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 26, id: 'lug-chachapoyas-kuelap', name: 'Chachapoyas, Kuélap', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = cantera(91).gasta('#e8d7b4', 14, -27, -26, 27, -6).acomoda(0.95, 0, -1.6, 0.87);
     // cerros de bosque, también en hiladas
@@ -33,4 +34,4 @@ export default { order: 26, id: 'lug-chachapoyas-kuelap', name: 'Chachapoyas, Ku
     const mata = (x: number, y: number, s: number): Pt[][] => [-64, -34, -8, 20, 48, 74].map((g) => { const a = ((g - 90) * Math.PI) / 180, w = 0.42 * s, L = s * (3 - Math.abs(g) / 60); return [[x - Math.sin(a) * w, y + Math.cos(a) * w], [x + Math.cos(a) * L, y + Math.sin(a) * L], [x + Math.sin(a) * w, y - Math.cos(a) * w]]; });
     const mm = [...mata(-20.6, -1.6, 1.1), ...mata(-14.8, -3.2, 0.9), ...mata(20, -2.4, 1.1), ...mata(5.2, -4, 0.8), ...mata(-5.4, -4.4, 0.8)]; l.echa('Achupallas, barro', P.barro, mm, 0.5); l.reparte('Achupallas', P.musgo.slice(2), mm);
     return { bg: bg({ a: P.enlucido }), layers: [...l.capas, ...union(), ...pie('Fortaleza de Kuélap', P.hondo, { corre: 0.4 })] };
-  } } satisfies Template;
+  } });

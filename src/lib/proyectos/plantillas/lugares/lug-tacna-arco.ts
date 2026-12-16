@@ -1,10 +1,11 @@
 // Tacna, turismo: el Arco Parabólico del Paseo Cívico, de cantería rosada, con Bolognesi a la izquierda y Grau a la derecha, cada uno en su
 // pedestal, por delante y por fuera de los pies del arco. Está picado sobre un bloque de Miculla: alrededor quedan, más viejos y más oscuros,
 // el que lleva culebras en los brazos, dos que bailan y un camélido.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { type Nodo, type Pt } from './_dibujo';
 import { pie } from './_pie';
 import { BAILA, CAMELIDO, QUIETO, ROCA, SURCO, culebra, figura, grieta, panel, persona, pon, trazo, union } from './_miculla';
+import { enRedondo } from './_redondo';
 
 const CIMA = -22, PIE = 10, fuera = (y: number) => 11.6 * Math.sqrt((y - CIMA) / (PIE - CIMA)), dentro = (y: number) => 8.4 * Math.sqrt(Math.max(0, y - CIMA - 2) / (PIE - CIMA - 2));
 const paso = (a: number, b: number, k: number) => Array.from({ length: k + 1 }, (_, i) => a + (b - a) * (i / k) ** 2);
@@ -28,5 +29,5 @@ const pieza = () => {
   m.pica('Pedestales y gradas', SURCO.ocre, [caja(-17.4, 7.7, -12.1, 9.9), caja(12.1, 7.7, 17.4, 9.9), caja(-2.4, 7.5, 2.4, 9.9), caja(-19.4, 10.6, 19.4, 11.8)], { grano: 0.6, borde: 0.08, golpe: 0.8 });
   return m.capas();
 };
-export default { order: 21, id: 'lug-tacna-arco', name: 'Tacna, el Arco Parabólico', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
-  make: () => ({ bg: bg({ a: ROCA.vino[0] }), layers: [...pieza(), ...union(), ...pie('Arco Parabólico', SURCO.crema[0], { esquina: 'arriba-derecha' })] }) } satisfies Template;
+export default enRedondo({ order: 21, id: 'lug-tacna-arco', name: 'Tacna, el Arco Parabólico', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+  make: () => ({ bg: bg({ a: ROCA.vino[0] }), layers: [...pieza(), ...union(), ...pie('Arco Parabólico', SURCO.crema[0], { esquina: 'arriba-derecha' })] }) });

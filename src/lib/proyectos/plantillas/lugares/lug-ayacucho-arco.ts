@@ -1,13 +1,14 @@
 // Ayacucho, turismo: un cajón de dos pisos, como los de San Marcos: arriba, el Arco del Triunfo del jirón 28 de Julio con sus cerros;
 // abajo, la gente de fiesta, en figuras de pasta: tinya, wakrapuku y baile. En el cielo, los claveles de las puertas.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { poly, type Nodo } from './_dibujo';
 import { acanto, ANILINA as C, cabeza, cajon, curva, espejo, gota, hombre, lienzo, mujer, pelos, petalo, PIEL, punto, union, zarcillo } from './_retablo';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 const caja = (x: number, y: number, w: number, h: number) => `M${x} ${y}h${w}v${h}h${-w}Z`;
 
-export default { order: 14, id: 'lug-ayacucho-arco', name: 'Ayacucho, el Arco del Triunfo en su retablo', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 14, id: 'lug-ayacucho-arco', name: 'Ayacucho, el Arco del Triunfo en su retablo', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = lienzo(), P = 2.6, S = 12.2; // P: piso de arriba; S: el de abajo
     l.pinta('Piso de abajo', C.amarillo, caja(-21, P, 42, 11)); l.pinta('Entrepiso', C.rojo, caja(-21, P, 42, 1.2));
@@ -47,4 +48,4 @@ export default { order: 14, id: 'lug-ayacucho-arco', name: 'Ayacucho, el Arco de
     l.pinta('Cintas y tinya', C.rojo, punto(-7.3, S - 3.9, 1.15)); l.pinta('Tinya, cuero', C.blanco, punto(-7.3, S - 3.9, 0.78));
     cajon(l);
     return { bg: bg({ a: C.azul }), layers: [...l.capas(), ...union(), ...pie('Arco del Triunfo', C.blanco, { entra: 2.6 })] };
-  } } satisfies Template;
+  } }, { k: 0.94, ancho: /^(Piso|Entrepiso|Cerros$)/ });

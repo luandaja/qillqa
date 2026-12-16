@@ -3,9 +3,10 @@
 // el cuerpo de frente; la cola sale de una boca. De la cabeza de cóndor en piedra del Museo Nacional Chavín: bloque macizo, pico grueso que
 // baja, ojo redondo con la pupila pegada arriba y la comisura que se dobla. De la pata en piedra del mismo museo: dedos en gancho y
 // espolón. Los colores son los del macho: negro, franja blanca en el ala, collar blanco, cabeza gris parda y cresta carnosa.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { aligera, capa, colmillo, disco, espejo, losa, masa, PIEDRA as P, poly, pon, pupila, campo, MINERAL as Q, talla, trazo, union, trozo, type Nodo, type Pt } from './_chavin';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 const FONDO = Q.limonita, PARDO = '#9a8a80', CARNE = '#6f5a55';
 const par = (f: readonly Nodo[]): Nodo[][] => [[...f], espejo(f)];
@@ -36,7 +37,7 @@ const gancho = (x: number, y: number, g: number, m: 1 | -1, s = 1): Pt[] => losa
 const GARRAS: Pt[][] = [gancho(17.2, 10, -26, 1), gancho(13.4, 11.2, -22, 1, 0.9), gancho(8.5, 11, 14, -1, 0.85)];
 const dos = (g: readonly Pt[]) => [g, g.map(([x, y]): Pt => [-x, y])].map((q) => poly(q));
 
-export default { order: 17, id: 'lug-huaraz-condor', name: 'Huaraz, el cóndor', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 17, id: 'lug-huaraz-condor', name: 'Huaraz, el cóndor', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const pluma = (f: (m: number, l: number) => Nodo[]) => PLUMAS.flatMap(([x, y, m, l]) => par(pon(f(m, l), x, y, G)));
     const largas = pluma((_, l) => [[0, -1.28, 1], [l - 1.1, -1.28, 1], [l - 0.3, -1, 1], [l + 0.1, -0.4, 1], [l + 0.1, 0.3, 1], [l - 0.5, 1.05, 1], [l - 1.4, 1.28, 1], [0, 1.28, 1]]), cortas = pluma((m) => [[0, -1.28, 1], [m - 0.9, -1.28, 1], [m - 0.25, -0.95, 1], [m, -0.4, 1], [m, 0.4, 1], [m - 0.25, 0.95, 1], [m - 0.9, 1.28, 1], [0, 1.28, 1]]);
@@ -63,4 +64,4 @@ export default { order: 17, id: 'lug-huaraz-condor', name: 'Huaraz, el cóndor',
       trazo('Incisiones de la cabeza', P.caliza, 0.42, trozo([[-4.6, -17.6, 1], [-4.2, -14.6], [-4.6, -11.8, 1]]), trozo([[-7.71, -11.2], [-7.56, -12.8], [-6.38, -13.6], [-4.6, -13.3], [-2.6, -12.6], [-1.6, -11.9, 1], [-0.4, -12.6], [1, -12.4], [1.8, -11.4]]), trozo([[-6.08, -15.4], [-6.67, -15.6], [-6.52, -16.1], [-5.78, -16]]), trozo([[-5.64, -18.4], [-4.6, -19.8], [-2.4, -20.2], [0, -19.6]]), trozo([[-3, -10, 1], [0.6, -9.5], [4.8, -10, 1]])),
       capa('Ojo, filo', P.caliza, disco(0.4, -15, 2.25)), capa('Ojo', P.granito, disco(0.4, -15, 1.8)), capa('Pupila', P.caliza, pupila(0.4, -15, 1.8)),
       trazo('Collar, filo', P.caliza, 0.8, ...cuello), capa('Collar blanco', P.granito, ...cuello),
-    ]), 0.84, -1.2), ...aligera(union()), ...pie('Cóndor andino', P.caliza)] }; } } satisfies Template;
+    ]), 0.84, -1.2), ...aligera(union()), ...pie('Cóndor andino', P.caliza)] }; } });

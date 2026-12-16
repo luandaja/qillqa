@@ -1,10 +1,11 @@
 // Huancayo, gastronomía: papa a la huancaína servida en medio mate: la calabaza partida a lo largo queda como una fuente con forma de pera;
 // el borde va burilado y por dentro es clara, porque ahí no se talla.
 // Papas sancochadas en rodajas sobre hojas de lechuga, la crema de queso y ají amarillo, huevo duro y aceituna de botija.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { ANILINA as T, corte, curva, disco, estrella, FUEGO as F, hojita, mueve, pila, union } from './_mate';
 import { pie } from './_pie';
 import type { Nodo, Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 const CREMA = '#ee9d1a', PAPA = '#fbdc8c';
 // media calabaza: barriga abajo a la izquierda, cuello arriba a la derecha
@@ -19,7 +20,7 @@ const adentro = (p: Pt, f: readonly Pt[], m = 0) => { let d = false; for (let i 
 // hoja de lechuga: abanico de borde rizado, con la penca blanca
 const rizo = (r: number, n: number, m: number): Pt[] => [[-0.9, 0.6], ...Array.from({ length: n * 6 + 1 }, (_, i): Pt => { const t = i / (n * 6), a = -2.95 + t * 2.76, q = r * (0.72 + 0.28 * Math.sin(Math.PI * t)) * (1 + m * Math.sin(t * n * 6.2832 - 1.2)); return [Math.cos(a) * q * 0.86, Math.sin(a) * q]; }), [0.9, 0.6]];
 
-export default { order: 18, id: 'lug-huancayo-huancaina', name: 'Huancayo, papa a la huancaína', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 18, id: 'lug-huancayo-huancaina', name: 'Huancayo, papa a la huancaína', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = pila(0.86, 0.6, -1.5), cr = (fill: string, w = 0.36) => ({ fill, linea: F.crema, w }), solo = (fill: string) => ({ fill }), borde = curva(...FUENTE), dentro = curva(...HONDO_FUENTE);
     l.pon('Sombra de la fuente', solo(F.caramelo), borde.map(([x, y]): Pt => [x + 1.1, y + 1.7]));
@@ -48,4 +49,4 @@ export default { order: 18, id: 'lug-huancayo-huancaina', name: 'Huancayo, papa 
     // el campo: estrellitas cortadas
     l.pon('Estrellitas', solo(F.crema), ...([[21.4, -8.6], [20, -0.6], [-19, 12], [12.8, 12.2], [3.4, -21.6], [24.4, -15], [-23.6, -4.4], [-13.6, 13.6]] as const).map(([x, y], i) => estrella(x, y, 1.05 - (i % 3) * 0.15, i)));
     return { bg: bg({ a: F.miel }), layers: [...l.capas(), ...union(), ...pie('Papa a la huancaína', F.negro)] };
-  } } satisfies Template;
+  } });

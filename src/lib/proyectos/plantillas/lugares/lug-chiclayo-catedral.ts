@@ -2,13 +2,13 @@
 // nov. 2026): dos pisos de seis columnas blancas, tres puertas abajo y cinco vanos arriba, frontón bajo con estatua, dos torres iguales de
 // campanario ochavado, cúpula y linterna de casquete rojo. El reloj es uno solo, en la torre derecha; la izquierda lleva ventana de arco.
 // En la lámina, el amarillo es oro, el blanco es concha y el reloj es turquesa.
-import type { Template } from '../../../botones/templates/kit';
 import type { Pt } from './_dibujo';
 import { cinta, CONCHA, fondo, mosaico, ORO, RESINA, rueda, SPONDYLUS, taller, TURQUESA, union, vano } from './_orfebre';
 import { pie } from './_pie';
 import { bloque, figura } from './_sillar';
+import { enRedondo } from './_redondo';
 
-export default { order: 10, id: 'lug-chiclayo-catedral', name: 'Chiclayo, la Catedral', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 10, id: 'lug-chiclayo-catedral', name: 'Chiclayo, la Catedral', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const t = taller(17), LADOS = [-1, 1] as const, T = 15.9;
     const concha = (n: string, f: readonly (readonly Pt[])[], paso = 0, cama = 0.2) => t.incrusta(n, f, CONCHA, { paso, cama });
@@ -42,4 +42,4 @@ export default { order: 10, id: 'lug-chiclayo-catedral', name: 'Chiclayo, la Cat
     concha('Estatua', [figura([[-1.35, -15.4, 1], [-1.2, -16.6], [-1.5, -18], [-1.1, -19.3], [-0.95, -20.4], [0, -21.1], [0.95, -20.4], [1.1, -19.3], [1.5, -18], [1.2, -16.6], [1.35, -15.4, 1]], 4)], 0, 0.22);
     t.echa('Estatua, pliegues', CONCHA[1], [figura([[-0.55, -19.9], [0, -20.5], [0.55, -19.9], [0.45, -19.2], [0, -18.9], [-0.45, -19.2]], 3)]); t.echa('Estatua, surcos', ORO[3], [cinta([[-1.3, -18], [-0.3, -17.6], [0, -15.5]], 0.2), cinta([[1.3, -18], [0.3, -17.6], [0.2, -17.2]], 0.2), cinta([[0.8, -17], [0.75, -15.5]], 0.18)]);
     return { bg: fondo('lapis'), layers: [...mosaico('lapis'), ...t.capas(), ...union(), ...pie('Catedral de Chiclayo', ORO[0], { cantonera: RESINA, filo: ORO[1], corre: -2.2 })] };
-  } } satisfies Template;
+  } });

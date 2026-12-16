@@ -1,16 +1,17 @@
 // Arequipa, turismo: el Misti desde un arco de sillar, como en el mirador de Yanahuara, con el muro
 // pintado de almagre como en Santa Catalina. Las jambas llevan el zigzag del tercio bajo de las columnas de la Compañía. El volcán se talla como la piedra:
 // planos netos, faldas anchas cortadas por quebradas, cumbre apenas truncada.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { AZUL, BLANCA, bloque, disco, figura, muro, OCRE, roseta, tallo, union } from './_sillar';
 import { pie } from './_pie';
 import type { Nodo, Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 const CY = -0.5, R = 14.8, RA = 21.2;
 const arco = (r: number, a0 = 180, a1 = 360, k = 28): Pt[] => Array.from({ length: k + 1 }, (_, i): Pt => { const t = ((a0 + ((a1 - a0) * i) / k) * Math.PI) / 180; return [Math.cos(t) * r, CY + Math.sin(t) * r]; });
 const f = (...p: Nodo[]) => figura(p, 1), e = (...p: Pt[]) => f(...p.map(([x, y]): Nodo => [x, y, 1]));
 
-export default { order: 8, id: 'lug-arequipa-misti', name: 'Arequipa, el Misti', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 8, id: 'lug-arequipa-misti', name: 'Arequipa, el Misti', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = muro('almagre', 12, { liso: -11, s: 0.8, piso: 19.4 });
     l.echa('Cielo', AZUL[2], [[[-R - 0.5, 30], ...arco(R + 0.5), [R + 0.5, 30]]]);
@@ -37,4 +38,4 @@ export default { order: 8, id: 'lug-arequipa-misti', name: 'Arequipa, el Misti',
     const medio = (RA - 1.4 + R + 1.9) / 2;
     l.talla('Cuentas de la rosca', Array.from({ length: 13 }, (_, i) => { const t = ((192 + i * 13) * Math.PI) / 180; return disco(Math.cos(t) * medio, CY + Math.sin(t) * medio, 1.2, 10); }), { cortes: [0.4], sombra: 0.4, sobre: OCRE[4] });
     return { bg: bg({ a: l.fondo }), layers: [...l.capas(), ...union(), ...pie('Volcán Misti', BLANCA[0], { letra: { font: 'Fraunces Variable', weight: 700 } })] };
-  } } satisfies Template;
+  } }, { sin: /^(Roseta, sombra|Sillar, tapa 6|Sillar, filo a la luz 6|Sillar, cara en sombra 9)$/ });

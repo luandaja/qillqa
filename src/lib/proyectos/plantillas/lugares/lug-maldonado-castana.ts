@@ -1,13 +1,14 @@
 // Puerto Maldonado, gastronomía: la castaña (Bertholletia excelsa), que en el Perú se cosecha casi solo en Madre de Dios. El coco
 // abierto se mira desde arriba, como un cesto: cáscara gruesa, borde claro y adentro los gajos de cáscara arrugada, acomodados en
 // rueda. Cada coco trae unas quince a veinte; una ya está pelada.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import type { Nodo, Pt } from './_dibujo';
 import { curva, punto } from './_retablo';
 import { pie } from './_pie';
 import { FIBRA as F, rueda, tejedora, union, type Horma, type Tinte } from './_tamshi';
+import { enRedondo } from './_redondo';
 
-export default { order: 27, id: 'lug-maldonado-castana', name: 'Puerto Maldonado, la castaña', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 27, id: 'lug-maldonado-castana', name: 'Puerto Maldonado, la castaña', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const t = tejedora(), X = 0, Y = -5.4, AROS: Tinte[] = ['palillo', 'palillo', 'sanipanga', 'rosado', 'rosado', 'sanipanga', 'palillo', 'palillo', 'verde', 'verde', 'palillo', 'sanipanga', 'sanipanga'];
     // el cesto: filas en rueda
@@ -30,4 +31,4 @@ export default { order: 27, id: 'lug-maldonado-castana', name: 'Puerto Maldonado
     // sueltas, sobre el cesto
     gajo(-14.6, 8.9, 152, 4.1, 2.4, false, ' sueltos'); gajo(14.6, 8.9, 28, 4.1, 2.4, true, ' suelta');
     return { bg: bg({ a: F.tamshi }), layers: [...t.capas(), ...union(), ...pie('Castaña', F.cruda, { cantonera: '#1f1e38', filo: F.palillo })] };
-  } } satisfies Template;
+  } });

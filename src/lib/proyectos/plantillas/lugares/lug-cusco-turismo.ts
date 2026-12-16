@@ -1,8 +1,9 @@
 // Cusco, turismo. Se lee de arriba abajo como una lliclla: la Compañía de Jesús en la Plaza de Armas, las murallas en
 // zigzag de Saqsaywaman y, en el zócalo, los apus (urqu puntas).
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { LANA, conUnion, M, telar } from './_telar';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 const tela = () => {
   const t = telar('f', 0, -5);
@@ -35,4 +36,4 @@ const tela = () => {
   t.punteado('r');
   return t.capas();
 };
-export default { order: 5, id: 'lug-cusco-turismo', name: 'Cusco, la Compañía', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'], make: () => ({ bg: bg({ a: LANA.f }), layers: conUnion(tela(), pie('La Compañía', LANA.c, { cantonera: LANA.s, filo: LANA.y, entra: 2.6 })) }) } satisfies Template;
+export default enRedondo({ order: 5, id: 'lug-cusco-turismo', name: 'Cusco, la Compañía', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'], make: () => ({ bg: bg({ a: LANA.f }), layers: conUnion(tela(), pie('La Compañía', LANA.c, { cantonera: LANA.s, filo: LANA.y, entra: 2.6 })) }) });

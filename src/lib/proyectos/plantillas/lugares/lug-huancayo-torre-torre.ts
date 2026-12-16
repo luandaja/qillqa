@@ -1,10 +1,11 @@
 // Huancayo, turismo: Torre Torre, los pilares de tierra que la lluvia talla al este de la ciudad, contados en la cáscara de un mate.
 // En la franja grande, los pilares (acanalados de arriba abajo, cima en muñón, unos sueltos y otros pegados en muro) con los eucaliptos y los
 // cerros detrás; en la de abajo, la gente que baja a la feria, con el sombrero negro de ala ancha del valle.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { ANILINA as T, corte, curva, disco, estrella, FUEGO as F, hojita, mueve, pila, union, vuelta } from './_mate';
 import { pie } from './_pie';
 import type { Nodo, Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 /** Pilares de tierra, cada uno con su cima rota. Pie en el origen; la luz entra por la izquierda. */
 const pilares: { en: Pt; cuerpo: Nodo[]; luz: Nodo[]; surcos: [Pt, Pt, number][] }[] = [
@@ -25,7 +26,7 @@ const GENTE = {
 // oveja de la feria, de perfil
 const LANA = curva([-1.9, -2.2], [-1.6, -3], [-0.9, -3.1], [-0.4, -3.5], [0.3, -3.2], [0.9, -3.4], [1.4, -2.8], [1.5, -2], [1, -1.4], [0.2, -1.2], [-0.6, -1.4], [-1.4, -1.3]), CABEZA = curva([1.1, -3.2], [1.5, -3.9], [2.2, -3.8], [2.8, -3], [2.5, -2.6], [1.7, -2.5]), PATAS = [-1.2, -0.5, 0.5, 1].map((x): Pt[] => [[x, -1.6], [x + 0.06, 0], [x + 0.42, 0], [x + 0.42, -1.6]]);
 
-export default { order: 18, id: 'lug-huancayo-torre-torre', name: 'Huancayo, Torre Torre', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 18, id: 'lug-huancayo-torre-torre', name: 'Huancayo, Torre Torre', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = pila(1.06, 0, 41), v = vuelta(0, () => 30, () => 0, 0.74), cr = (fill: string, w = 0.34) => ({ fill, linea: F.crema, w }), solo = (fill: string) => ({ fill });
     // cerros y eucaliptos
@@ -48,4 +49,4 @@ export default { order: 18, id: 'lug-huancayo-torre-torre', name: 'Huancayo, Tor
       const g = GENTE[q]; l.pon('Pies', solo(F.negro), ...g.pies.map((x) => en(mueve(PIE, x, 0)))); l.pon('Ropa', cr(a, 0.26), en(g.abajo)); l.pon('Ropa', cr(b, 0.24), en(g.arriba)); l.pon('Caras', solo(F.caramelo), en(disco(0, -4.75, 0.66, 9))); l.pon('Sombreros', solo(F.negro), ...SOMBRERO.map(en)); });
     l.pon('Rayas del buril', { linea: F.crema, w: 0.5 }, v.aro(5.9), v.aro(8));
     return { bg: bg({ a: F.negro }), layers: [...l.capas(), ...union(), ...pie('Torre Torre', F.crema)] };
-  } } satisfies Template;
+  } });

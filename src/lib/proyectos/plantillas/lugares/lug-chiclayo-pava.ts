@@ -2,15 +2,15 @@
 // (Wikipedia es). Visto en foto de campo con el ala abierta (Commons, White-winged Guan P1012481): plumaje negro, nueve plumas de vuelo
 // blancas, cola larga en abanico, papada roja bajo el pico, pico gris azulado de punta negra, patas rosadas. Acá el ave entera es una
 // lámina: ala y cola se abren en plumas como las de oro sicán, las nueve blancas son de concha y lo negro es lapislázuli.
-import type { Template } from '../../../botones/templates/kit';
 import type { Nodo, Pt } from './_dibujo';
 import { cinta, COBRE, CONCHA, hilera, LAPIS, mete, fondo, mosaico, NOCHE, ORO, pluma, RESINA, rueda, SPONDYLUS, taller, TURQUESA, union } from './_orfebre';
 import { pie } from './_pie';
 import { disco, figura, lleva } from './_sillar';
+import { enRedondo } from './_redondo';
 
 const CUERPO: Nodo[] = [[-7.4, 3], [-3.4, -1.2], [2, -4], [6.8, -6.8], [9.4, -10.4], [10.2, -14], [11.4, -17], [13.8, -18.6], [16.4, -17.8], [17.4, -15.6], [16.6, -13.2], [15, -10.8], [14.8, -7], [13.8, -2], [10.8, 3], [6, 6], [0, 7.2], [-5, 6.4]];
 
-export default { order: 10, id: 'lug-chiclayo-pava', name: 'Chiclayo, la pava aliblanca', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 10, id: 'lug-chiclayo-pava', name: 'Chiclayo, la pava aliblanca', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const t = taller(29, 0.04);
     t.encaja(0.84, 4.6, 5.6);
@@ -45,4 +45,4 @@ export default { order: 10, id: 'lug-chiclayo-pava', name: 'Chiclayo, la pava al
     t.engasta('Pico', [figura([[16.8, -16.5, 1], [18.2, -16.4], [19.6, -15.8], [20.4, -14.9, 1], [18.9, -14.8], [16.9, -14.4, 1]], 3)], '#9db4c2', { aro: 0.22 }); t.echa('Punta del pico', RESINA, [figura([[19, -16.1, 1], [19.6, -15.8], [20.4, -14.9, 1], [18.9, -14.8, 1]], 3)]);
     t.ojo(14, -15.6, 0.95); t.puntos(hilera([[11.6, -13.2], [12.6, -12.7], [13.8, -12.6], [14.6, -12.9]], 0.95, true), 0.22);
     return { bg: fondo('lapis'), layers: [...mosaico('lapis'), ...t.capas(), ...union(), ...pie('Pava aliblanca', ORO[0], { cantonera: RESINA, filo: ORO[1] })] };
-  } } satisfies Template;
+  } });

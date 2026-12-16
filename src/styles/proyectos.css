@@ -52,7 +52,8 @@
 .escenario h3 { font-size: 1.25rem; font-weight: 680; letter-spacing: -0.01em; }
 .escenario-obra p { margin: 6px 0 var(--s4); font-size: 0.98rem; line-height: 1.45; max-width: 34ch; }
 .escenario .boton { background: var(--paper); border-color: var(--paper); color: var(--ink); }
-.escenario-otra { display: flex; align-items: center; width: fit-content; min-height: 44px; margin-top: var(--s2); color: inherit; font-weight: 600; text-underline-offset: 3px; }
+.escenario-otras { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin-top: var(--s2); }
+.escenario-otras a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 600; text-underline-offset: 3px; }
 .escenario a:focus-visible { outline-color: var(--paper); }
 .escenario-piezas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); place-content: center; align-items: center; gap: var(--s4); padding: var(--s5); }
 .escenario-piezas a { display: grid; place-items: center; min-width: 0; }
@@ -102,7 +103,8 @@
 .conjuntos li:not([hidden]) { display: grid; grid-row: span 5; grid-template-rows: subgrid; }
 .conjuntos a:first-child { display: grid; grid-row: span 4; grid-template-rows: subgrid; }
 .conjuntos li { margin-bottom: var(--s6); }
-.proy .conjunto-otra { justify-self: start; display: inline-flex; align-items: center; min-height: 40px; font-size: 0.95rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.conjunto-otras { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0; }
+.proy .conjunto-otras a { display: inline-flex; align-items: center; min-height: 40px; font-size: 0.95rem; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .conjuntos + .sueltas { margin-top: var(--s4); }
 .sueltas { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: var(--s6) var(--s5); }
 .conjuntos a, .sueltas a { text-decoration: none; align-content: start; }

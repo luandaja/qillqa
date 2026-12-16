@@ -2,12 +2,13 @@
 // Chonta, a las puertas de la ciudad, su lugar más seguro. De las fotos (Commons, 195800882 y 195800737) y las fichas: pico largo y recto,
 // manchita blanca detrás del ojo, garganta de color, vientre gris claro sin escamas y cola larguísima en horquilla con las puntas doradas.
 // Visita las achupallas (Tillandsia), la flor más repetida de sus quebradas.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { alfar, coma, en, enlazada, espiral, LOZA, mancha, pincel, punto, union, type Tinta } from './_cursivo';
 import type { Nodo, Pt } from './_dibujo';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
-export default { order: 19, id: 'lug-cajamarca-cometa', name: 'Cajamarca, el cometa ventrigrís', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 19, id: 'lug-cajamarca-cometa', name: 'Cajamarca, el cometa ventrigrís', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const c = alfar();
     // el dibujo entero, recogido sobre el zócalo
@@ -37,4 +38,4 @@ export default { order: 19, id: 'lug-cajamarca-cometa', name: 'Cajamarca, el com
     pinta('Reservas', 'caolin', [punto(-6.1, -11.6, 0.8), punto(-4.3, -11.3, 0.5), ...[[-1.8, -9], [0, -7.5], [1.4, -5.8], [2.9, -4.2], [4.3, -2.4]].map(([x, y]) => coma(x, y, 52, 1.5, 0.55)), ...[[-6.6, -9], [-5.2, -8.4], [-6, -7.4], [-4.6, -6.9]].map(([x, y]) => punto(x, y, 0.3, 7))]);
     pinta('Pupila', 'negro', [punto(-6.1, -11.6, 0.4, 7)]);
     return { bg: bg({ a: LOZA.caolin }), layers: [...c.capas(), ...union(), ...pie('Cometa ventrigrís', LOZA.negro, { esquina: 'arriba-derecha' })] };
-  } } satisfies Template;
+  } });

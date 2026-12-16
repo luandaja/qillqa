@@ -1,10 +1,11 @@
 // Machu Picchu, gastronomía: el café de Santa Teresa y Huadquiña (denominación de origen), al otro lado del cerro. Al centro,
 // una rama con sus hojas opuestas y las cerezas apretadas en cada nudo; en el campo, entre rombos y gotas, los granos ya tostados.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { azar, type Pt } from './_dibujo';
 import { achica } from './_bordado';
 import { MADERA, PASTA, caja, campo, disco, incision, lamina, mellas, mueve, pasta, union, UNION } from './_quero';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 type Nudo = { p: Pt; hojas: ReturnType<typeof lamina>[]; frutos: Pt[] };
 const nudo = (x: number, y: number, izq: Pt, der: Pt, w: number, frutos: Pt[]): Nudo => ({ p: [x, y], hojas: [lamina([x - 0.5, y], izq, w, 0.16), lamina([x + 0.5, y], der, w, 0.16)], frutos: frutos.map(([a, b]): Pt => [x + a, y + b]) });
@@ -23,7 +24,7 @@ const GRANOS: [number, number, number][] = [[-17.8, -3.4, 62], [-20.6, -8.8, 118
 const K = 0.92, DY = 1.2, entra = (fs: readonly (readonly Pt[])[]) => fs.map((f) => f.map(([x, y]): Pt => [x * K, y * K + DY]));
 const libre = [...entra([...HOJAS.flatMap((h) => h.mitades), ...frutos.map((p) => disco(...p, 1.5, 8)), TALLO]), ...GRANOS.map(([x, y]) => disco(x, y, 1.6, 8)), ...UNION, caja(-29, -29, 19, 10), caja(-29, -29, 9, 18)];
 
-export default { order: 6, id: 'lug-machupicchu-cafe', name: 'Machu Picchu, el café', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 6, id: 'lug-machupicchu-cafe', name: 'Machu Picchu, el café', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => ({ bg: bg({ a: PASTA.crema }), layers: [
     ...campo(3, [-22.4, -22, 22.4, 11.6], libre, ['amarillo', 'ocre', 'turquesa', 'rojo'], 40, 0.6),
     ...pasta('Granos', 'ocre', GRANOS.map(([x, y, g]) => mueve(disco(0, 0, 1.7, 14, 1.2), x, y, g)), 0.4), ...incision('Raya del grano', null, 0.4, GRANOS.map(([x, y, g]) => mueve([[-1.6, 0.1], [-0.6, -0.25], [0.5, 0.25], [1.6, -0.1]], x, y, g))),
@@ -35,4 +36,4 @@ export default { order: 6, id: 'lug-machupicchu-cafe', name: 'Machu Picchu, el c
     ], K, 0, DY),
     ...mellas(21), ...union(),
     ...pie('Café', MADERA),
-  ] }) } satisfies Template;
+  ] }) });

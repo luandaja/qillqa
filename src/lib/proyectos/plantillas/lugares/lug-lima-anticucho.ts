@@ -1,9 +1,10 @@
 // Lima, gastronomía: anticuchos, la comida de carretilla de la ciudad: corazón de res en palito de caña, con papa dorada y choclo.
 // Servidos en un plato vidriado sobre un paño de cobalto con la flor de cuatro losetas, la manera en que se alfombraban los claustros.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { bola, brocha, campo, llena, mueve, pano, PASO, perfil, poner, union, VIDRIO as V, XS, YS, type Masa } from './_azulejo';
 import { pie } from './_pie';
 import type { Nodo } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 const PX = 0, PY = -3.8, G = -40, SG = Math.sin((G * Math.PI) / 180), CG = Math.cos((G * Math.PI) / 180);
 /** `u` a lo largo del palito y `v` a través, desde el centro del plato. */
@@ -19,7 +20,7 @@ const SITIO = [-10.4, -3.4, 3.5, 10.5].flatMap((u, i) => [[u, -4.3, i], [u - 0.6
 const PAPA: Nodo[] = [[-4.3, -0.4], [-3.2, -2.8], [0.4, -3.6], [3.6, -2.6], [4.4, 0.4], [3, 2.8], [-0.6, 3.4], [-3.6, 2.4]];
 const PAPAS = [[-4.6, -11.2, 10], [4, -11, -14]] as const, CHOCLO: Nodo[] = [[-6, -2.4], [-4, -3.4], [0, -3.2], [4, -3.5], [6.2, -2.2], [6.6, 0.2], [6, 2.5], [3.6, 3.3], [0, 3.1], [-4, 3.4], [-6.2, 2.2], [-6.6, 0]];
 
-export default { order: 1, id: 'lug-lima-anticucho', name: 'Lima, anticuchos', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 1, id: 'lug-lima-anticucho', name: 'Lima, anticuchos', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const p = pano(campo(V.cobalto), 67, { tol: 0.085, talla: 0.83, dy: -0.4 });
     // la flor de cuatro losetas va donde entra completa
@@ -39,4 +40,4 @@ export default { order: 1, id: 'lug-lima-anticucho', name: 'Lima, anticuchos', s
       .pinta('Corazón, adobo', V.ocre, SITIO.map(([u, v, i]) => brocha(en([[-2.4, -1.7 - (i % 2) * 0.4], [-0.4, -2.1], [1.8, -1.9 + (i % 2) * 0.3]], u, v), 0.8, 0.2)))
       .pinta('Contorno del corazón', V.manganeso, [...lonjas.map((t) => perfil(t, 0.52)), ...SITIO.map(([u, v, i]) => brocha(en(PLIEGUE[i], u, v), 0.42, 0.3))]);
     return { bg: bg({ a: V.junta }), layers: [...p.capas, ...union(), ...pie('Anticuchos', V.blanco, { corre: 0.9, letra: { font: 'Fraunces Variable', weight: 700 } })] };
-  } } satisfies Template;
+  } });

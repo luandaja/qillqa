@@ -1,7 +1,8 @@
 // Cusco, gastronomía: el choclo del Valle Sagrado. El grano se teje con el damero que los q'ero llaman «rurukuna».
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { conUnion, LANA, telar, type Hilo } from './_telar';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 const tela = () => {
   const t = telar('a');
@@ -28,4 +29,4 @@ const tela = () => {
   t.punteado('k');
   return t.capas();
 };
-export default { order: 5, id: 'lug-cusco-maiz', name: 'Cusco, el choclo', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'], make: () => ({ bg: bg({ a: LANA.a }), layers: conUnion(tela(), pie('Maíz andino', LANA.c, { cantonera: LANA.s, filo: LANA.y, entra: 2.6 })) }) } satisfies Template;
+export default enRedondo({ order: 5, id: 'lug-cusco-maiz', name: 'Cusco, el choclo', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'], make: () => ({ bg: bg({ a: LANA.a }), layers: conUnion(tela(), pie('Maíz andino', LANA.c, { cantonera: LANA.s, filo: LANA.y, entra: 2.6 })) }) });

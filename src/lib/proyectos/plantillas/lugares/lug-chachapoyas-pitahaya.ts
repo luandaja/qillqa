@@ -1,12 +1,13 @@
 // Chachapoyas, gastronomía: la pitahaya amarilla (Selenicereus megalanthus), que en la región Amazonas crece silvestre y se siembra (guía del INIA). Fruto ovalado de cáscara
 // amarilla con mamelones; adentro, pulpa blanca con semillas negras repartidas. Sale de un cacto trepador de tallo de tres aristas.
 // Los mamelones van en rombo uno tras otro: la fruta entera se arma con el friso de rombos de las casas, y la partida, con hiladas.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { pie } from './_pie';
 import { cantera, curva, lleva, P, union } from './_lajas';
 import type { Nodo, Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
-export default { order: 26, id: 'lug-chachapoyas-pitahaya', name: 'Chachapoyas, la pitahaya', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 26, id: 'lug-chachapoyas-pitahaya', name: 'Chachapoyas, la pitahaya', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = cantera(37).gasta('#97301f', 16, -26, -26, 26, 11).acomoda(0.84, 0.6, -2.4), r = l.r;
     // el cacto: tallo de tres aristas con los bordes en onda
@@ -35,4 +36,4 @@ export default { order: 26, id: 'lug-chachapoyas-pitahaya', name: 'Chachapoyas, 
     l.arma('Pulpa', [curva(en(C.map(([x, y]): Nodo => [x * 0.74, y * 0.79 + 0.1])), 4)], { tonos: P.crema, giro: 14, alto: [1.5, 2], largo: [2.2, 4], junta: 0.18, base: '#cdb78c', filo: 0.3 });
     const sem: Pt[][] = []; for (let i = 0; i < 46; i++) { const t = i * 2.39996, R = Math.sqrt((i + 0.5) / 46) * 0.66, [x, y] = en([[Math.cos(t) * R * 7.9, Math.sin(t) * R * 10.6 + 0.1]])[0], g = r(0, 3), s = r(0.36, 0.48); sem.push([0, 1, 2, 3].map((j): Pt => { const a = g + j * 1.571, k = j % 2 ? s * 0.62 : s; return [x + Math.cos(a) * k, y + Math.sin(a) * k]; })); } l.echa('Semillas', P.barro, sem);
     return { bg: bg({ a: P.rojo }), layers: [...l.capas, ...union(), ...pie('Pitahaya amarilla', P.enlucido)] };
-  } } satisfies Template;
+  } });

@@ -1,12 +1,13 @@
 // Iquitos, fauna: el paiche, pintado con tintes sobre llanchama. Sube a tomar aire, como hace cada tanto porque respira por la
 // vejiga; cada escama se dibuja con su orilla de atrás en achiote, que es donde el paiche es rojo ladrillo, más cuanto más cerca de la
 // cola. Alrededor, hojas, peces y agua sin dejar aire.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { contorno, n, type Nodo, type Pt } from './_dibujo';
 import { curva, lienzo, punto } from './_retablo';
 import { lleva } from './_cushma';
 import { aguas, fondoVivo, hojaMonte, linea, llanchama, margen, pececito, puntos, TINTE as T, union } from './_llanchama';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 // el lomo del pez: de la cola (0) al hocico (1)
 const EJE = contorno([[-15.4, 6.6], [-11.8, 6.9], [-7.4, 5.6], [-2.4, 2.6], [2.2, -1.8], [7.2, -7.2], [12, -12.4], [16.2, -16.6]], true, 14);
@@ -16,7 +17,7 @@ const ancho = (t: number) => { const i = Math.max(0, ANCHO.findIndex(([u]) => u 
 /** Punto del pez: `t` a lo largo, `v` de lomo (-1) a panza (1), `mas` en mm hacia afuera. */
 const en = (t: number, v: number, mas = 0): Pt => { const [[x, y], [u, w]] = eje(t), h = v * ancho(t) + Math.sign(v) * mas; return [x - w * h, y + u * h]; };
 
-export default { order: 23, id: 'lug-iquitos-paiche', name: 'Iquitos, el paiche', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 23, id: 'lug-iquitos-paiche', name: 'Iquitos, el paiche', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = lienzo();
     // el agua corre en rayas y puntos entre todo lo demás
@@ -52,4 +53,4 @@ export default { order: 23, id: 'lug-iquitos-paiche', name: 'Iquitos, el paiche'
     const [ox, oy] = en(0.9, -0.2); l.pinta('Ojo, aro', T.huito, punto(ox, oy, 1.15)); l.pinta('Ojo', T.guisador, punto(ox, oy, 0.82)); l.pinta('Ojo, huito', T.huito, punto(ox, oy, 0.4));
     l.raya('Cabeza, puntos', T.guisador, 0.42, puntos([en(0.8, 0.1), en(0.86, 0.3), en(0.91, 0.36)], 0.95));
     return { bg: bg({ a: T.fibra }), layers: [...llanchama(12, -20), ...margen(3, { lado: 'izquierda', arriba: 11, costado: 8, radio: 14.6 }), ...lleva(l.capas(), 0.87, 0.2, -0.7), ...union(), ...pie('Paiche', T.clara)] };
-  } } satisfies Template;
+  } });

@@ -1,13 +1,14 @@
 // Puerto Maldonado, flora: el aguaje (Mauritia flexuosa), la palmera de los suelos inundados. De su cogollo sale una de las fibras
 // de la cestería ese eja, y su hoja ya viene en abanico: por eso cada una está tejida como un abanico, con las varillas abiertas
 // desde el pecíolo. Todas nacen del mismo cogollo, y de él cuelgan los racimos de frutos rojo vino, cubiertos de escamas.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import type { Nodo, Pt } from './_dibujo';
 import { curva } from './_retablo';
 import { pie } from './_pie';
 import { abanico, estera, FIBRA as F, onda, rueda, tejedora, union, type Tinte } from './_tamshi';
+import { enRedondo } from './_redondo';
 
-export default { order: 27, id: 'lug-maldonado-aguaje', name: 'Puerto Maldonado, el aguaje', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 27, id: 'lug-maldonado-aguaje', name: 'Puerto Maldonado, el aguaje', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const t = tejedora(), CY = -5.6;
     // cielo de palillo y naranja; agua quieta abajo
@@ -37,4 +38,4 @@ export default { order: 27, id: 'lug-maldonado-aguaje', name: 'Puerto Maldonado,
     // cogollo: las vainas de donde sale todo
     t.fondo('Cogollo, borde', F.huito, curva([[-1.9, CY + 2.4, 1], [-1.9, CY - 0.4], [0, CY - 2.6, 1], [1.9, CY - 0.4], [1.9, CY + 2.4, 1]])); t.fondo('Cogollo', F.paja, curva([[-1.45, CY + 2, 1], [-1.45, CY - 0.2], [0, CY - 1.9, 1], [1.45, CY - 0.2], [1.45, CY + 2, 1]])); t.raya('Cogollo, vainas', F.tamshi, 0.34, `M-.9 ${CY + 1.8}L0 ${CY - 0.6}L.9 ${CY + 1.8}`);
     return { bg: bg({ a: '#c98a2b' }), layers: [...t.capas(), ...union(), ...pie('Aguaje', F.cruda, { cantonera: '#1f1e38', filo: F.palillo })] };
-  } } satisfies Template;
+  } });

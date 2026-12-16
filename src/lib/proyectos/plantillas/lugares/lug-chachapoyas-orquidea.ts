@@ -1,12 +1,13 @@
 // Chachapoyas, flora: Phragmipedium kovachii, orquídea que solo se conoce de unas pocas localidades de Amazonas y San Martín; crece sobre peñas de caliza a 1600–1950 m.
 // Dos pétalos enormes y redondos (la flor llega a 20 cm), un sépalo chico arriba y otro detrás del labio, y el labio en copa, más oscuro; una flor por vara, hojas largas en abanico.
 // Los pétalos se arman con hiladas que salen del centro; la peña de abajo es la misma caliza de los muros.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { pie } from './_pie';
 import { cantera, curva, P, union } from './_lajas';
 import type { Nodo, Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
-export default { order: 26, id: 'lug-chachapoyas-orquidea', name: 'Chachapoyas, la orquídea kovachii', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 26, id: 'lug-chachapoyas-orquidea', name: 'Chachapoyas, la orquídea kovachii', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = cantera(52).gasta('#e8d7b4', 16, -26, -26, 26, 8).acomoda(0.87, 0, -2.3);
     // hojas en abanico, desde la peña
@@ -30,4 +31,4 @@ export default { order: 26, id: 'lug-chachapoyas-orquidea', name: 'Chachapoyas, 
     l.arma('Columna', [sep([[-3, -1.8, 1], [-1.6, -2.8], [1.6, -2.8], [3, -1.8, 1], [2.5, 1.2], [1, 3.8], [-1, 3.8], [-2.5, 1.2]])], (i) => ({ tonos: ['#efc24a', '#f6d67c', '#e3ad33'], alto: [1.1, 1.5], largo: [1.5 + i, 2.4], junta: 0.2 }));
 
     return { bg: bg({ a: P.enlucido }), layers: [...l.capas, ...union(), ...pie('Orquídea kovachii', P.vino[0], { corre: 0.6 })] };
-  } } satisfies Template;
+  } });

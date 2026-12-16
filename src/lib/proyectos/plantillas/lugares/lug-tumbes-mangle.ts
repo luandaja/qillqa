@@ -1,13 +1,14 @@
 // Tumbes, flora: el mangle rojo (Rhizophora mangle). Se para sobre raíces en arco que salen del tronco y entran al agua; las hojas, ovaladas
 // y gruesas, van en roseta en la punta de cada rama; y la semilla germina colgada del árbol: el propágulo, largo como un lápiz (visto en foto).
 // Cada raíz es una hilera de mullu, que le da el rojo del nombre; las hojas, de piedra verde partida en dos por el nervio.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { pie } from './_pie';
 import { cinta, enCampo, enHileras, enHoja, enPedazos, juntoAUnion, mosaico, RESINA, siluetaHoja, UNION, union, VALVA as V } from './_mullu';
 import type { Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 const AGUA = 8.6;
-export default { order: 22, id: 'lug-tumbes-mangle', name: 'Tumbes, el mangle rojo', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 22, id: 'lug-tumbes-mangle', name: 'Tumbes, el mangle rojo', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const m = mosaico(31, 0.8, AGUA, 7.6);
     // [altura de donde sale, dónde entra al agua, medio ancho]: ninguna igual a su par
@@ -34,4 +35,4 @@ export default { order: 22, id: 'lug-tumbes-mangle', name: 'Tumbes, el mangle ro
     const tandas = [[[-11.4, -16, -110, 6, 5.3], [11.6, -16.2, -70, 6, 5.3], [0.2, -18.6, -90, 6, 5], [-4.4, -9.6, -120, 6, 4.9], [5.2, -9.8, -60, 6, 4.9]], [[-17.6, -11.6, -150, 6, 5.1], [17.6, -11.8, -30, 6, 5.1], [-6.4, -18, -110, 6, 5], [6.8, -18.2, -70, 6, 5]], [[-11.4, -9.8, -100, 7, 5.1], [11.4, -10, -80, 7, 5.1], [0.2, -13, -90, 7, 5.2]]] as const;
     tandas.forEach((t, i) => { const hs = t.flatMap(([x, y, g, k, l]) => roseta(x, y, g, k, l)), name = ['Hojas de atrás', 'Hojas', 'Hojas de adelante'][i]; m.cama(`${name}, cama`, hs.map(([a, b, w]) => siluetaHoja(a, b, w)), 0.3).nivel(name); hs.forEach(([a, b, w]) => m.pega(enHoja(a, b, w, 1), (c) => i ? (c.u < 0 ? V.verde : V.agua).slice(0, 2) : [c.u < 0 ? V.verde[2] : V.verde[1]])); });
     return { bg: bg({ a: RESINA }), layers: [...m.capas(), ...union(), ...pie('Mangle rojo', RESINA, { cantonera: V.nacar[0], filo: RESINA })] };
-  } } satisfies Template;
+  } });

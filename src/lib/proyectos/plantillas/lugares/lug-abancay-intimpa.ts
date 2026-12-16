@@ -3,11 +3,12 @@
 // y ramas a la vista, y hojas angostas en punta, apretadas a lo largo de ramillas que miran hacia arriba y afuera. Nada de copas
 // redondas: la silueta la hacen las ramillas, talladas en relieve como el resto de la maqueta (grueso en sombra abajo a la derecha);
 // el tronco es muro de barro, con sus hiladas.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { BARRO, maqueta, PISO, SUELO, terreno, union } from './_sayhuite';
 import { achica, pasos } from './_bordado';
 import { azar, contorno, type Nodo, type Pt } from './_dibujo';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 /** Brazo que se adelgaza: el cuerpo y su lado en sombra. */
 const brazo = (eje: readonly Nodo[], a: number, b: number): [Pt[], Pt[]] => {
@@ -25,7 +26,7 @@ const ramilla = (x: number, y: number, g: number, largo: number, l: number): Pt[
 /** Mechón: ramillas en abanico desde la punta de una rama. `g` hacia dónde mira, `abre` cuánto, en grados. */
 type Mechon = readonly [x: number, y: number, g: number, abre: number, k: number, largo: number];
 
-export default { order: 3, id: 'lug-abancay-intimpa', name: 'Abancay, la intimpa', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 3, id: 'lug-abancay-intimpa', name: 'Abancay, la intimpa', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const suelo = maqueta(), m = maqueta(), r = azar(12);
     const mechones = (ms: readonly Mechon[]) => ms.flatMap(([x, y, g, abre, k, largo]) => Array.from({ length: k }, (_, i) => { const a = ((g + (k > 1 ? (i / (k - 1) - 0.5) * abre : 0)) * Math.PI) / 180 + r(-0.1, 0.1), e = r(0.2, 1); return ramilla(x + Math.cos(a) * e, y + Math.sin(a) * e, a, largo * r(0.82, 1.12), r(2.1, 2.5)); }));
@@ -51,4 +52,4 @@ export default { order: 3, id: 'lug-abancay-intimpa', name: 'Abancay, la intimpa
     const luz = alto(mechones([[1.74, -14.4, -105, 110, 4, 4.2], [-6.09, -8.8, -135, 90, 3, 3.6], [-8, -1.2, -135, 90, 3, 3.2], [7.31, -9.6, -100, 100, 3, 3.8], [8.53, -2.4, -85, 90, 2, 3.2], [0.35, -6.4, -110, 100, 3, 3]]));
     m.masa('Follaje, grueso', '#344722', baja(medio, 0.9)).masa('Follaje', '#6f8f3d', medio).masa('Follaje a la luz, grueso', '#4b612d', baja(luz, 0.6)).masa('Follaje a la luz', PISO.tierno, luz);
     return { bg: bg({ a: SUELO.ichu[0] }), layers: [...suelo.capas(), ...achica(m.capas(), 0.88, 0, -1.8), ...union(), ...pie('Intimpa del Ampay', '#344722')] };
-  } } satisfies Template;
+  } });

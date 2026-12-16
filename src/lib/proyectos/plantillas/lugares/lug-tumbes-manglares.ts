@@ -1,13 +1,14 @@
 // Tumbes, turismo: el paseo en bote por el estero de Puerto Pizarro, entre dos paredes de mangle, hasta la Isla de los Pájaros, donde anida la
 // fragata (Fregata magnificens; El Peruano, suplemento Lo Nuestro 251). Contado en fotos: bote de proa celeste y casco claro con rayas oscuras,
 // paseantes con chaleco naranja; la fragata, negra, de alas largas en ángulo, cola en horquilla, pico largo y ganchudo y buche rojo en el macho.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { pie } from './_pie';
 import { cinta, disco, enCampo, enHileras, enPedazos, juntoAUnion, mosaico, RESINA, suave, UNION, union, VALVA as V } from './_mullu';
 import type { Nodo, Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 const AGUA = 4.4;
-export default { order: 22, id: 'lug-tumbes-manglares', name: 'Tumbes, los manglares', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 22, id: 'lug-tumbes-manglares', name: 'Tumbes, los manglares', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const m = mosaico(43, 0.86, 12.4, 10.8);
     // fragata, desde abajo
@@ -42,4 +43,4 @@ export default { order: 22, id: 'lug-tumbes-manglares', name: 'Tumbes, los mangl
     m.cama('Pelo, junta', gente.map(pelo), 0.14).nivel('Pelo y sombrero'); gente.forEach((g, i) => m.suelta([pelo(g)], [[V.nacar[0], V.concha[0], V.rojo[0], V.concha[0]][i]]));
     m.cama('Bote, cama', [casco], 0.45).nivel('Bote').pega(enHileras(eje.en, eje.largo, 4, 2.4, 160), (c) => (c.i === 0 ? V.agua : c.i === 2 ? V.verde : V.nacar).slice(0, 2), { figura: casco });
     return { bg: bg({ a: RESINA }), layers: [...m.capas(), ...union(), ...pie('Manglares de Tumbes', RESINA, { corre: -1.8, cantonera: V.nacar[0], filo: RESINA })] };
-  } } satisfies Template;
+  } });

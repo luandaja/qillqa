@@ -226,6 +226,27 @@ test('el nombre de la ciudad va en todas las piezas o solo en una, y un cambio e
   assert.equal(samePlace(viajes, viajes[0]).length, 0);
 });
 
+test('cada ciudad va también en redondo: seis botones sueltos, con la misma letra y el mismo aro, y la foto en su ventana', () => {
+  const redondos = (lugares as Project[]).filter((p) => p.id.endsWith('-redondo'));
+  assert.deepEqual(redondos.map((p) => p.version!.de), CUADROS.map((p) => p.id));
+  for (const p of redondos) {
+    const list = openProject(p, find), [a, ...rest] = list.slice(0, 4), one = (d: Design, name: string) => d.layers.find((l) => l.name === name);
+    assert.ok(list.length === 6 && list.every((d) => d.shape === 'round'), p.name);
+    const tone = (d: Design) => [(one(d, 'Aro') as ShapeLayer).fill, (one(d, 'Qué es') as TextLayer).color, (one(d, 'Qué es') as TextLayer).size];
+    for (const d of rest) assert.deepEqual(tone(d), tone(a), `${p.name}: ${d.name}`);
+    for (const d of list) {
+      const names = d.layers.map((l) => l.name), kb = JSON.stringify(d).length / 1024;
+      assert.ok(d.layers.length <= 60 && kb < 48, `${d.name}: ${d.layers.length} capas, ${kb.toFixed(1)} KB`);
+      assert.equal(new Set(names).size, names.length, `${d.name}: capas con el mismo nombre`);
+      assert.ok(!d.layers.some((l) => l.hidden || / de unión/.test(l.name)), `${d.name}: aquí nada se une`);
+    }
+    assert.equal(list[4].layers.filter((l) => l.type === 'image').length, 1);
+    assert.ok(one(list[5], 'Título') && !list[5].layers.some((l) => l.name.startsWith('Nombre de la ciudad')), 'el título no repite el nombre');
+  }
+  // y las cuadradas siguen abriendo en cuadrado
+  for (const p of [...CUADROS, ...TITULOS]) assert.ok(openProject(p, find).every((d) => d.shape === 'square'), p.name);
+});
+
 test('la foto de una ciudad con rompecabezas es la suya, no se pinta y queda pegada a su dibujo', () => {
   const p = get('col-viajes'), list = start(p), d = nextPiece(list, p, find, 'lug-huanuco-locro', { Lugar: 'Huánuco' });
   assert.deepEqual(pairsOf(p.serie, 'lug-huanuco-locro').map((x) => x.template), ['lug-huanuco-foto', 'lug-huanuco-foto-izquierda', 'lug-huanuco-foto-arriba']);

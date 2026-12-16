@@ -2,11 +2,11 @@
 // los pardos (Andina). Visto en fotos (Commons, Starr-110215-1299): el copo abierto cuelga en tres mechones bajo sus brácteas secas; la hoja
 // lleva tres lóbulos largos en punta; la flor, cinco pétalos con mancha roja al pie. Armado como joya de taller lambayecano: una
 // planta de lámina, simétrica, y de cada rama un colgante.
-import type { Template } from '../../../botones/templates/kit';
 import { contorno, type Nodo, type Pt } from './_dibujo';
 import { cinta, CONCHA, mete, fondo, mosaico, ORO, PARDO, RESINA, SPONDYLUS, taller, TURQUESA, union } from './_orfebre';
 import { pie } from './_pie';
 import { disco, figura, lleva } from './_sillar';
+import { enRedondo } from './_redondo';
 
 const LADO: Nodo[] = [[0, 0, 1], [-0.8, -1.7], [0.6, -3.6], [3, -5.4], [6.6, -7.8, 1], [6.8, -5], [6.2, -2.9, 1], [9, -2.6], [11.4, -1.5]];
 const HOJA: Nodo[] = [...LADO, [14.6, 0, 1], ...LADO.slice(1).reverse().map(([x, y, e]): Nodo => e ? [x, -y, 1] : [x, -y])];
@@ -16,7 +16,7 @@ const MECHON: Nodo[] = [[0, -3.2], [1.2, -2.7], [1.5, -1.5], [2, -0.6], [1.85, 0
 const CAPUCHA: Nodo[] = [[-0.6, -2.2, 1], [0.6, -2.2, 1], [1.4, -1.5], [3, -0.9], [4.5, 0.7, 1], [2.9, 0.5], [2.5, 2.2, 1], [1.2, 0.9], [0, 2.9, 1], [-1.2, 0.9], [-2.5, 2.2, 1], [-2.9, 0.5], [-4.5, 0.7, 1], [-3, -0.9], [-1.4, -1.5]];
 const LADOS = [1, -1] as const;
 
-export default { order: 10, id: 'lug-chiclayo-algodon', name: 'Chiclayo, el algodón nativo', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 10, id: 'lug-chiclayo-algodon', name: 'Chiclayo, el algodón nativo', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const t = taller(53, 0.06);
     t.encaja(0.8, 0, -6);
@@ -44,4 +44,4 @@ export default { order: 10, id: 'lug-chiclayo-algodon', name: 'Chiclayo, el algo
     // discos que penden de las ramas
     t.penden(LADOS.flatMap((m): Pt[] => [[m * 7.4, -12.6], [m * 8.6, 2]]), 0.95, 0.9);
     return { bg: fondo('cinabrio'), layers: [...mosaico('cinabrio'), ...t.capas(), ...union(), ...pie('Algodón nativo', ORO[0], { cantonera: RESINA, filo: ORO[1] })] };
-  } } satisfies Template;
+  } });

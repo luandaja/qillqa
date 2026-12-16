@@ -2,9 +2,10 @@
 // cara; el tallo es una cinta; cada rama se abre en arco, con un ojo en el nudo, y termina en un manojo de hojas en punta; lo que cuelga
 // abajo va rayado con bandas curvas. Acá la cara es la papa madre, con los ojos de la papa hechos ojos de Chavín; de las comisuras de su
 // boca salen los estolones, y en la punta de cada uno hay una papa. En Pamparomás (Áncash) se cosechan 198 variedades nativas.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { aligera, capa, colmillo, disco, espejo, losa, masa, MINERAL as Q, picado, PIEDRA as P, poly, pon, campo, talla, trazo, union, trozo, type Nodo } from './_chavin';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 const par = (f: readonly Nodo[]): Nodo[][] => [[...f], espejo(f)];
 // ramas de la derecha: base gruesa en el tallo, punta fina; luego su nudo y hacia dónde abren las hojas
@@ -25,7 +26,7 @@ const COLMILLOS = [-1, 1].flatMap((m) => [poly(colmillo(m * 2.9, 8.5, 1.15, 5, m
 const YEMAS: [number, number, number][] = [[14.2, 6.9, 1.15], [18.2, 9.2, 0.95], [14.6, 11.3, 0.65]]; // los ojos de cada papa, con su ceja
 const BANDAS: Nodo[][] = [[[11.3, 4.9, 1], [10.9, 7.2], [11.3, 10.2, 1]], [[20.8, 8.6, 1], [20.2, 11.2], [18.8, 13.8, 1]]];
 
-export default { order: 17, id: 'lug-huaraz-papa', name: 'Huaraz, la papa nativa', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 17, id: 'lug-huaraz-papa', name: 'Huaraz, la papa nativa', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => { const hojas = HOJAS.flatMap(([x, y, g, l]) => par(pon(hoja(l), x, y, g))).map((h) => poly(losa(h))), hija = par(HIJO).map((h) => poly(losa(h))), ojo = (k: number) => par(pon(OJO, 3.5, 6, 0, k)).map((o) => poly(losa(o)));
     return { bg: bg({ a: Q.limonita }), layers: [...aligera(campo('amarillo')), ...talla(aligera([
       // la tierra es una quijada: labio claro y dientes hacia abajo
@@ -46,4 +47,4 @@ export default { order: 17, id: 'lug-huaraz-papa', name: 'Huaraz, la papa nativa
       trazo('Boca, filo', P.caliza, 1.7, poly(losa(BOCA))), trazo('Labio', P.granito, 0.7, poly(losa(BOCA))), capa('Boca', P.cinabrio, poly(losa(BOCA))),
       capa('Dientes', P.granito, ...[-1.65, -0.55, 0.55, 1.65].map((x) => poly([[x - 0.45, 9.3], [x + 0.45, 9.3], [x + 0.42, 11.9], [x - 0.42, 11.9]]))), trazo('Mordida', P.caliza, 0.34, 'M-2.2 10.6H2.2'),
       trazo('Colmillos, filo', P.caliza, 0.5, ...COLMILLOS), capa('Colmillos', P.granito, ...COLMILLOS), capa('Nariz', P.caliza, ...[-1, 1].map((m) => disco(m * 0.75, 7.5, 0.4))),
-    ]), 0.84, -1.4), ...aligera(union()), ...pie('Papa nativa', P.caliza)] }; } } satisfies Template;
+    ]), 0.84, -1.4), ...aligera(union()), ...pie('Papa nativa', P.caliza)] }; } });

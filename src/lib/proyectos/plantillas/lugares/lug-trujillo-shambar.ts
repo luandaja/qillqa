@@ -1,11 +1,12 @@
 // Trujillo, gastronomía: el shámbar de los lunes. El plato se ve como los moche pintaban la comida: la vasija de perfil y encima, apilado y
 // entero, lo que lleva adentro. Trigo, garbanzo, haba, arveja, frejol, el jamón con su cuero y su hueso, y el ají mochero. El vapor sale en
 // los mismos rizos negros que rodean a la divinidad de Huaca de la Luna, y la vasija lleva la ola escalonada.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import type { Layer } from '../../../botones/model';
 import { capa, masa, poly, trazo, type Nodo, type Pt } from './_dibujo';
 import { pie } from './_pie';
 import { aligera, barro, caja, encoge, esquinas, gasto, linea, llano, MURAL as M, placa, ronda, T, union } from './_friso';
+import { enRedondo } from './_redondo';
 
 type Grano = [x: number, y: number, giro: number];
 const en = (f: readonly Nodo[], [x, y, g]: Grano, s = 1): Nodo[] => { const a = (g * Math.PI) / 180, c = Math.cos(a) * s, q = Math.sin(a) * s; return f.map(([u, v, e]): Nodo => e ? [x + u * c - v * q, y + u * q + v * c, 1] : [x + u * c - v * q, y + u * q + v * c]); };
@@ -28,7 +29,7 @@ const vapor = (x: number, y: number, s: number, g: 1 | -1): Nodo[] => ([[-1.2, 6
 const grada = (x: number, y: number, s: number): Pt[][] => [caja(x, y, s, s * 4), caja(x + s, y + s * 1.33, s, s * 2.67), caja(x + 2 * s, y + s * 2.67, s, s * 1.33)];
 const voluta = (x: number, y: number, s: number) => linea([[x + 5 * s, y + 4 * s, 1], [x + 5.1 * s, y + 1.4 * s], [x + 4 * s, y + 0.5 * s], [x + 2.9 * s, y + 1.2 * s], [x + 3.4 * s, y + 2.2 * s], [x + 4 * s, y + 1.8 * s]]);
 
-export default { order: 9, id: 'lug-trujillo-shambar', name: 'Trujillo, el shámbar', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 9, id: 'lug-trujillo-shambar', name: 'Trujillo, el shámbar', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => { const g = (f: readonly Nodo[], l: readonly Grano[], sem: number, s = 1) => l.map((p, i) => barro(en(f, p, s), sem + i, 0.03, 4));
     return { bg: bg({ a: M.gris }), layers: [...aligera([
     // las esquinas de la red del muro y el altar donde se apoya
@@ -51,4 +52,4 @@ export default { order: 9, id: 'lug-trujillo-shambar', name: 'Trujillo, el shám
     capa('Gradas', M.negro, poly(caja(-17.1, 4.95, 34.2, 0.5)), poly(caja(-14, 9.95, 28, 0.5)), ...[-13.4, -6.6, 0.2, 7].flatMap((x) => grada(x, 5.9, 1.06).map(poly))), trazo('Volutas', M.rojo, 0.8, ...[-13.4, -6.6, 0.2, 7].map((x) => voluta(x + 0.4, 5.8, 0.98))),
     ...placa('Borde', [barro([[-19.2, 1.6, 1], [19.2, 1.6, 1], [18.8, 3.8, 1], [-18.8, 3.8, 1]], 21, 0.04)], 0.4, { ...T.ocre, canto: M.negro }),
     ], 0.86, 0, -3), ...aligera([gasto(21, 30, (x, y) => y < 8 && (y < -18 || Math.abs(x) > 17.5) && !(x < -8 && y < -10)),
-  ]), ...union(), ...pie('Shámbar', M.blanco)] }; } } satisfies Template;
+  ]), ...union(), ...pie('Shámbar', M.blanco)] }; } }, { sin: /^(Filetes|Esquinas)/, dy: 1 });

@@ -1,12 +1,13 @@
 // Puerto Maldonado, turismo: el puente Continental (Guillermo Billinghurst) sobre el Madre de Dios, visto desde la orilla. Colgante, con
 // dos torres rojas de patas rectas y cruces en zigzag, apoyadas en pórticos de concreto, y viga de celosía bajo el tablero. Los
 // cables son cordón de fibra; el río, filas de fibra parda, porque baja cargado de tierra.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import type { Nodo, Pt } from './_dibujo';
 import { pie } from './_pie';
 import { abanico, FIBRA as F, onda, tejedora, union, type Tinte } from './_tamshi';
+import { enRedondo } from './_redondo';
 
-export default { order: 27, id: 'lug-maldonado-puente', name: 'Puerto Maldonado, el puente Continental', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 27, id: 'lug-maldonado-puente', name: 'Puerto Maldonado, el puente Continental', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const t = tejedora(), monte = (x: number) => -3.4 + 0.05 * (x + 28) + 0.9 * Math.sin(x * 0.55) + 0.6 * Math.sin(x * 1.3), RIO = 1.6;
     const nube = (x: number, y: number) => [[-11, -12.4, 7.5, 2.4], [-5.4, -14.6, 4.6, 2.4], [20, -14.8, 7, 2], [-21, -8.4, 5, 1.2]].some(([a, b, p, q]) => ((x - a) / p) ** 2 + ((y - b) / q) ** 2 < 1);
@@ -33,4 +34,4 @@ export default { order: 27, id: 'lug-maldonado-puente', name: 'Puerto Maldonado,
     t.raya('Celosía, orilla', R, 0.85, `M${xs.map((x, i) => (i % 2 ? abajo(x) : arriba(x)).map((v) => v.toFixed(2)).join(' ')).join('L')}`); t.raya('Celosía', F.naranja, 0.46, `M${xs.map((x, i) => (i % 2 ? abajo(x) : arriba(x)).map((v) => v.toFixed(2)).join(' ')).join('L')}`);
     t.cordon('Tablero', 'achiote', F.palillo, 0.76, [[-36, yt(-36), 1], [38, yt(38), 1]], 2.1); t.cordon('Tablero', 'achiote', F.palillo, 0.76, [[-36, yt(-36) + canto(-36), 1], [-22, yt(-22) + canto(-22), 1], [38, yt(38) + canto(38), 1]], 2.1);
     return { bg: bg({ a: '#5d93b8' }), layers: [...t.capas(), ...union(), ...pie('Puente Continental', F.cruda, { cantonera: '#1f1e38', filo: F.palillo })] };
-  } } satisfies Template;
+  } });

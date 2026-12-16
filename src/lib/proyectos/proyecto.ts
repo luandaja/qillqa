@@ -40,11 +40,14 @@ export interface Project {
   cuadro?: number;
   /** El nombre de la ciudad va solo en la pieza del título. */
   titulo?: boolean;
+  /** Es otra forma de armar el proyecto `de`: en la galería sale como un enlace en la tarjeta de ese. */
+  version?: { de: string; enlace: string };
 }
 
-/** Dónde se abre una plantilla si no se dice: la medida de referencia de su zona, o la primera forma donde funciona. */
+/** Dónde se abre una plantilla si no se dice: la medida de referencia de su zona, el botón redondo si es una de las suyas, o la primera.
+ *  Una plantilla cuadrada que además tiene versión en redondo sigue abriendo en cuadrado. */
 export const homeOf = (t: AnyTemplate): SurfaceId =>
-  isAreaTemplate(t) ? areaIn(t.product, undefined, t.zone) : fitsOf(t).find((s) => s === 'round') ?? fitsOf(t)[0];
+  isAreaTemplate(t) ? areaIn(t.product, undefined, t.zone) : t.fits && !t.fits.includes('round') ? t.fits[0] : fitsOf(t).find((s) => s === 'round') ?? fitsOf(t)[0];
 
 /** Un diseño por pieza, unidos por `project` y por las capas que tienen en común (el máster). */
 export function openProject(p: Project, find: (id: string) => AnyTemplate | undefined): Design[] {

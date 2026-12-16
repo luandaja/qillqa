@@ -1,15 +1,16 @@
 // Piura, fauna: la ballena jorobada (Megaptera novaeangliae), la que salta frente a Los Órganos y Máncora. La panza va a la vista, con sus
 // surcos (tiene de 14 a 35; aquí se ven los de un lado), la aleta de un tercio del cuerpo con nudos en el filo, y los nudos de la cabeza.
 // El cuerpo es un rollo de barro: el lomo lo ennegrece el humo y la panza es lo que se tapó con arcilla.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { pie } from './_pie';
 import { aro, BARRO as B, bola, crece, hilo, llena, lunar, pieza, rollo, union, type Masa } from './_negativo';
 import type { Nodo, Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 const pasos = (a: number, b: number, k: number) => Array.from({ length: k + 1 }, (_, i) => a + ((b - a) * i) / k);
 const ola = (y: number, alto: number, largo: number, fase: number): Pt[] => pasos(-32, 32, 96).map((x): Pt => [x, y - alto + alto * Math.abs(Math.cos(((x + fase) / largo) * Math.PI))]);
 
-export default { order: 11, id: 'lug-piura-ballena', name: 'Piura, la ballena jorobada', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 11, id: 'lug-piura-ballena', name: 'Piura, la ballena jorobada', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const p = pieza(0.86, 14, 11), c = rollo([[9.8, 20, 9.4], [9.4, 12, 9.2], [7.6, 4, 9.2], [4, -3.4, 8.9], [-1.6, -9.8, 7.9], [-8.2, -14.4, 5.9], [-13.6, -17, 3.5], [-15.6, -17.8, 2.2]], 0.3), en = c.en;
     // el agua que levantó: lunares que siguen el lomo, cada vez más chicos
@@ -43,4 +44,4 @@ export default { order: 11, id: 'lug-piura-ballena', name: 'Piura, la ballena jo
     p.reserva('Espuma', B.crema, [capaOla(13.6, 1.5, 4.6, 0), ...[[-1.2, 11.8, 1.9], [1.4, 12, 1.8], [17, 11.8, 1.9], [19.6, 13, 1.7], [-4, 12.4, 1.3]].map(([x, y, r]) => bola(x, y, r, r, 18))], 0.3);
     p.echa('Ola', B.ocre, [capaOla(14.9, 1.2, 4.6, 2.3)]);
     return { bg: bg({ a: B.terracota }), layers: [...p.capas(), ...union(), ...pie('Ballena jorobada', B.crema)] };
-  } } satisfies Template;
+  } });

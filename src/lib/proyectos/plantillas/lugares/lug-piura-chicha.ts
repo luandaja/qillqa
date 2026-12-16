@@ -1,14 +1,15 @@
 // Piura, gastronomía: la chicha de jora de Catacaos, la que acompaña al seco de chabelo. La chichera saca la chicha de la tinaja con un poto
 // (calabaza seca) y ofrece otro; la bandera blanca es la señal de que hay chicha. La blusa de lunares, el sombrero de paja y las trenzas se
 // ven en las figuras de Chulucanas; la postura y el dibujo son propios. Los ojos cerrados van como una sola curva, serenos.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { pie } from './_pie';
 import { aro, BARRO as B, bola, faja, hilo, llena, lunar, pieza, plano, raya, rollo, trazo, union, vasija, type Masa } from './_negativo';
 import type { Pt } from './_dibujo';
+import { enRedondo } from './_redondo';
 
 const pasos = (a: number, b: number, k: number) => Array.from({ length: k + 1 }, (_, i) => a + ((b - a) * i) / k);
 
-export default { order: 11, id: 'lug-piura-chicha', name: 'Piura, la chicha de jora', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 11, id: 'lug-piura-chicha', name: 'Piura, la chicha de jora', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const p = pieza(0.83, 16.2, 12.1, 0.55);
     // bandera blanca en su caña
@@ -65,4 +66,4 @@ export default { order: 11, id: 'lug-piura-chicha', name: 'Piura, la chicha de j
     p.reserva('Poto que ofrece', B.arena, [mate.silueta], 0.3, B.humo).echa('Poto, dibujo', B.siena, [...pasos(-0.75, 0.75, 6).map((u) => lunar(mate.en, u, 0.45, 0.07, 0.13, 10))]);
     p.echa('Poto, filo', B.crema, [bola(5.2, 1.2, 4.2, 1.2, 26)]).echa('Poto, chicha', B.ocre, [bola(5.2, 1.35, 3.5, 0.85, 22)]).echa('Dedos de la otra mano', piel, [0, 1, 2].map((i) => bola(8.7 - i * 0.35, 2.7 + i * 0.95, 1, 0.55, 10, 0.15)));
     return { bg: bg({ a: B.ocre }), layers: [...p.capas(), ...union(), ...pie('Chicha de jora', B.humo, { esquina: 'arriba-derecha' })] };
-  } } satisfies Template;
+  } });

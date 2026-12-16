@@ -1,9 +1,10 @@
 // Tacna, fauna: el suri (Rhea pennata), el ñandú de la puna. Tacna guarda más suris que ninguna otra región del Perú (166 en el censo de 2016),
 // en el área de conservación Vilacota Maure. Corre con sus crías detrás: es el macho quien cuida los huevos y los pollos.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { type Nodo, type Pt } from './_dibujo';
 import { pie } from './_pie';
 import { ROCA, SURCO, figura, grieta, panel, pon, trazo, union, type Sitio } from './_miculla';
+import { enRedondo } from './_redondo';
 
 // suri a la carrera, mirando a la derecha; patas de tres dedos y plumas sueltas atrás
 const CUERPO = figura([[8.4, -2.6], [6, -5], [1.6, -6.6], [-3.4, -6], [-7.6, -3.6], [-11.2, 0.4, 1], [-8.2, -0.2, 1], [-9.8, 2.8, 1], [-6.4, 1.6, 1], [-7, 4.6, 1], [-3.6, 2.8, 1], [-2.4, 4.6], [1.6, 4.4], [5.4, 2.6], [7.8, 0.2]], 4);
@@ -24,5 +25,5 @@ const pieza = () => {
   m.pica('Suri', SURCO.crema, SURI.map((f) => pon(f, PADRE))).reserva('Ojo', [pon(OJO, PADRE)]).reserva('Plumas sin picar', PLUMAS.map((f) => pon(f, PADRE)));
   return m.capas();
 };
-export default { order: 21, id: 'lug-tacna-suri', name: 'Tacna, el suri', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
-  make: () => ({ bg: bg({ a: ROCA.negra[0] }), layers: [...pieza(), ...union(), ...pie('Suri', SURCO.crema[0])] }) } satisfies Template;
+export default enRedondo({ order: 21, id: 'lug-tacna-suri', name: 'Tacna, el suri', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+  make: () => ({ bg: bg({ a: ROCA.negra[0] }), layers: [...pieza(), ...union(), ...pie('Suri', SURCO.crema[0])] }) });

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SHAPES, type ShapeId } from '../src/lib/botones/config';
 import type { Template } from '../src/lib/botones/templates/kit';
-import { build as made, fitsOf, isAreaTemplate, legible } from '../src/lib/botones/templates/engine';
+import { build as made, fitsOf, fromTemplate, isAreaTemplate, legible, ownFor } from '../src/lib/botones/templates/engine';
 import { loadTemplates } from '../tools/load-templates';
 import { decodeDesigns, encodeDesigns, shareable } from '../src/lib/botones/share';
 import { uid, type Design } from '../src/lib/botones/model';
@@ -40,11 +40,20 @@ test('cada plantilla se comparte y vuelve idéntica', async () => {
   }
 });
 
+test('cambiar de medida una plantilla sin tocar da su diseño propio para esa medida; con un cambio, no', () => {
+  const t = all.find((x) => x.id === 'lug-lima-zarcillo')!, d = fromTemplate(t, 'square'), round = ownFor(d, 'round', all)!;
+  assert.ok(round.shape === 'round' && round.layers.some((l) => l.name === 'Aro'));
+  assert.equal(ownFor(round, 'square', all)!.layers.length, d.layers.length);
+  assert.equal(ownFor(d, 'round37', all), undefined);
+  d.layers[0].x += 1;
+  assert.equal(ownFor(d, 'round', all), undefined);
+});
+
 test('medidas: las adaptables se escalan desde 58, y cada exclusiva solo sale donde dice', () => {
   const k = SHAPES.round25.face / SHAPES.round.face;
   for (const t of all) {
     const f = fitsOf(t);
-    if (t.fits) assert.deepEqual([...f].sort(), [...t.fits].sort(), t.id);
+    if (t.fits) assert.deepEqual([...f].sort(), [...new Set([...t.fits, ...Object.keys(t.variants ?? {})])].sort(), t.id);
     else {
       assert.ok(f.includes('square') && f.includes('round') && !f.includes('heart'), `${t.id}: ${f}`);
       // lo que sale en 25 mm es el diseño de 58 a escala, con letra legible

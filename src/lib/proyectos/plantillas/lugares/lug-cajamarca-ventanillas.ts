@@ -2,12 +2,13 @@
 // de que esa misma cultura pintara esta loza. Mirado en dos fotos de Commons: nichos de esquinas redondas, negros por dentro, en filas de dos a
 // seis, varios dentro de un paño rebajado; peña clara con líquenes naranjas; pencas al pie. Compuesto en bandas, como la pared del
 // cuenco, sobre el mismo engobe claro de las otras tres.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { alfar, coma, enlazada, espiral, LOZA, mancha, pincel, union } from './_cursivo';
 import { azar, type Pt } from './_dibujo';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
-export default { order: 19, id: 'lug-cajamarca-ventanillas', name: 'Cajamarca, las Ventanillas de Otuzco', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 19, id: 'lug-cajamarca-ventanillas', name: 'Cajamarca, las Ventanillas de Otuzco', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const c = alfar(1, 0, -2), r = azar(23);
     // cielo: espirales enlazadas
@@ -30,4 +31,4 @@ export default { order: 19, id: 'lug-cajamarca-ventanillas', name: 'Cajamarca, l
     const P: [number, number, number, number][] = [[-16.6, 14.8, 9.4, 9], [15.4, 15, 10.4, 9], [0.6, 14.6, 6.4, 7]];
     c.pinta('Pencas', 'negro', P.flatMap((p) => penca(...p)));
     return { bg: bg({ a: LOZA.caolin }), layers: [...c.capas(), ...union(), ...pie('Ventanillas de Otuzco', LOZA.negro, { esquina: 'arriba-derecha', corre: -2 })] };
-  } } satisfies Template;
+  } });

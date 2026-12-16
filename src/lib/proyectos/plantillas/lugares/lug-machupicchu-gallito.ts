@@ -1,11 +1,12 @@
 // Machu Picchu, fauna: el tunqui, gallito de las rocas (Rupicola peruvianus), macho: rojo naranja, la cresta en disco que casi le tapa
 // el pico, ala y cola negras, el parche gris perla sobre el ala, ojo claro y patas amarillas. De perfil, como los pájaros de los queros,
 // hecho de plumas cortadas una por una.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { contorno, type Pt } from './_dibujo';
 import { achica } from './_bordado';
 import { MADERA, caja, campo, curva, disco, incision, lamina, mellas, mueve, pasta, PASTA, union, UNION } from './_quero';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 const CUERPO = curva([-12, 3.6], [-9.4, -2], [-4.8, -3.6], [-1.2, -1.8], [2.6, 0.4], [6.6, 4], [9.6, 8.6], [8.4, 11.8], [4, 13.6], [-1.6, 13.8], [-6.8, 12], [-10.6, 8.2]);
 // cabeza y cresta son un solo disco; el pico apenas asoma por debajo
@@ -27,7 +28,7 @@ const HOJAS = [lamina([-19.6, 9], [-13.6, 8.6], 2.8), lamina([-19.8, 6.4], [-23.
 const K = 0.86, DY = -9.4, entra = (fs: readonly (readonly Pt[])[]) => fs.map((f) => f.map(([x, y]): Pt => [x * K, y * K + DY]));
 const libre = [...entra([CUERPO, CABEZA, PICO, ALA, ...COLA, ...HOJAS.flatMap((h) => h.mitades), RAMA, ...RAMITAS, ...PATAS]), ...UNION, caja(3, -29, 26, 9), caja(18, -29, 11, 18)];
 
-export default { order: 6, id: 'lug-machupicchu-gallito', name: 'Machu Picchu, el gallito de las rocas', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 6, id: 'lug-machupicchu-gallito', name: 'Machu Picchu, el gallito de las rocas', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => ({ bg: bg({ a: PASTA.crema }), layers: [
     ...campo(14, [-22.6, -22, 22.6, 11.6], libre, ['amarillo', 'ocre', 'turquesa', 'guinda'], 40, 0.6),
     ...achica([
@@ -40,4 +41,4 @@ export default { order: 6, id: 'lug-machupicchu-gallito', name: 'Machu Picchu, e
     ], K, 0, DY),
     ...mellas(33, 70), ...union(),
     ...pie('Gallito de las rocas', MADERA, { esquina: 'arriba-derecha', corre: -3 }),
-  ] }) } satisfies Template;
+  ] }) });

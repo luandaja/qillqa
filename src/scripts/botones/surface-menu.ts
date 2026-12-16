@@ -1,6 +1,7 @@
 // Menú de arriba «Producto y medida»: botón (formas de la botonera) o un producto con sus tallas y modelos.
 import { shapeIcon, type ShapeId } from '../../lib/botones/config';
 import { reshape, type Reshaped } from '../../lib/botones/reshape';
+import { TEMPLATES, ownFor } from '../../lib/botones/templates';
 import type { ProductId } from '../../lib/productos/catalogo';
 import { areaIn, areaOf, isButton, isSurface, shapeOf, type SurfaceId } from '../../lib/productos/superficies';
 import { closePop, togglePop } from './controls';
@@ -18,7 +19,9 @@ const menu = $('[data-shape-menu]');
 export function setSurface(id: SurfaceId) {
   if (id === S.d.shape) return;
   const from = S.d.shape;
-  const done = reshape(S.d, id, aspectOf);
+  const own = ownFor(S.d, id, TEMPLATES);
+  if (own) Object.assign(S.d, { shape: id, bg: own.bg, layers: own.layers });
+  const done = own ? { moved: 0, frameHidden: false } : reshape(S.d, id, aspectOf);
   commit();
   fit();
   toast(tell(from, id, done), undo);

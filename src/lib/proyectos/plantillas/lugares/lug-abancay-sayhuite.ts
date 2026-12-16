@@ -1,17 +1,18 @@
 // Abancay, turismo: la piedra de Saywite (Sayhuite), en Curahuasi. Bloque suelto de granito, ovalado, con el costado liso y toda la cara
 // de arriba labrada: en las fotos se cuentan cinco o más agujeros de desagüe en el borde, una escalera larga, recintos en U, pozas y
 // cuatro felinos echados a los que les falta la cabeza. El dibujo ordena ese paisaje; no es un calco de cada figura.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { achica } from './_bordado';
 import { CANTO, maqueta, PIEDRA, PISO, poner, ruedo, SUELO, terreno, union } from './_sayhuite';
 import type { Nodo } from './_dibujo';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 /** Felino echado de costado, sin cabeza, como quedó: lomo, anca, patas recogidas y cola. */
 const FELINO: Nodo[] = [[4.4, -1.1, 1], [3.6, -2.4], [1.6, -2.5], [-0.8, -2], [-3, -2.5], [-4.3, -1.2], [-4.1, 0.5], [-5.2, 0.7], [-5.5, -0.8, 1], [-6.3, -0.6, 1], [-6, 1.5], [-4, 1.8], [-1.6, 1.7], [-1.4, 0.7], [1, 0.7], [1.6, 1.7], [5.2, 1.7], [5.3, 0.8, 1], [3.6, 0.5]];
 const RANA: Nodo[] = [[0, -2], [1.3, -1.2], [1.3, -0.1], [2.8, -0.9], [3, 0.6], [1.8, 1], [2.5, 2], [1, 1.5], [0, 1.2], [-1, 1.5], [-2.5, 2], [-1.8, 1], [-3, 0.6], [-2.8, -0.9], [-1.3, -0.1], [-1.3, -1.2]];
 
-export default { order: 3, id: 'lug-abancay-sayhuite', name: 'Abancay, la piedra de Sayhuite', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 3, id: 'lug-abancay-sayhuite', name: 'Abancay, la piedra de Sayhuite', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const suelo = maqueta(), m = maqueta(), en = (f: readonly Nodo[], x: number, y: number, s = 1, e = false, g = 0) => terreno(poner(f, x, y, g, s, e), 3), S = SUELO.teja[1];
     suelo.surcos(S, [[[5, -22], [13, -20], [20.4, -15.6], [24, -11]], [[7, -18.8], [13.6, -16.8], [19.2, -12.6], [23, -7.6]], [[-24.4, -10.6], [-21, -7.6], [-18.6, -4.2]]]);
@@ -37,4 +38,4 @@ export default { order: 3, id: 'lug-abancay-sayhuite', name: 'Abancay, la piedra
     const F = [en(FELINO, -14.2, 0.2, 0.72, true, 4), en(FELINO, 13.6, -0.6, 0.78, false, -10), en(FELINO, -10.2, -7.6, 0.56, false, -8), en(FELINO, 9.4, -10.2, 0.56, true, 8), en(RANA, 2.6, 1.6, 0.66)];
     m.anden('Felinos y rana', F, { piso: '#ece2cc', h: 0.9, muro: ['#5d5246', '#5d5246', '#5d5246'], paso: 0, canto: false });
     return { bg: bg({ a: SUELO.teja[0] }), layers: [...suelo.capas(), ...achica(m.capas(), 0.82, 0, -1.8), ...union(), ...pie('Piedra de Sayhuite', CANTO)] };
-  } } satisfies Template;
+  } });

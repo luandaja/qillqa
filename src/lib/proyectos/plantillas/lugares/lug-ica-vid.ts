@@ -1,9 +1,10 @@
 // Ica, gastronomía: la uva y la botija del pisco. La botija es la de las bodegas iqueñas: de bala, sin asas, de boca angosta. La vid sale de ella como
 // los apéndices que nacen de las figuras en los mantos: una cinta con dientes que se dobla y termina en otra figura, aquí el racimo y la hoja.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { contorno, type Nodo, type Pt } from './_dibujo';
 import { pie } from './_pie';
 import { CAMPO, LANA as L, union, cinta, dientes, disco, figura, manto, pon, zigzag, type Lana } from './_paracas';
+import { enRedondo } from './_redondo';
 
 const par = (f: readonly Pt[]): Pt[] => f.map(([x, y]): Pt => [-x, y]), ambos = (fs: readonly (readonly Pt[])[]) => fs.flatMap((f) => [f, par(f)]);
 const BOTIJA = figura([[-1.6, -11.2, 1], [-1.9, -12.6], [0, -13], [1.9, -12.6], [1.6, -11.2, 1], [2, -9.8], [4.6, -6.6], [6.3, -1], [6.7, 5], [6, 10], [4.6, 12.4, 1], [-4.6, 12.4, 1], [-6, 10], [-6.7, 5], [-6.3, -1], [-4.6, -6.6], [-2, -9.8]], 4);
@@ -33,5 +34,5 @@ const pieza = () => {
   m.color('Racimo menor', L.guinda, RACIMO.slice(0, 14).map(([u, v]) => disco(u * 0.62, 1.4 + v * 0.56, 0.62, 8)), { liso: true, filo: L.crema[0], wf: 0.12 });
   return m.capas();
 };
-export default { order: 16, id: 'lug-ica-vid', name: 'Ica, la uva y la botija', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
-  make: () => ({ bg: bg({ a: L.noche[0] }), layers: [...pieza(), ...union(), ...pie('Uva y botija de pisco', L.crema[0], { corre: -0.4 })] }) } satisfies Template;
+export default enRedondo({ order: 16, id: 'lug-ica-vid', name: 'Ica, la uva y la botija', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+  make: () => ({ bg: bg({ a: L.noche[0] }), layers: [...pieza(), ...union(), ...pie('Uva y botija de pisco', L.crema[0], { corre: -0.4 })] }) });

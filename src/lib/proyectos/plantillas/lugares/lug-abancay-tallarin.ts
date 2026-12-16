@@ -1,13 +1,14 @@
 // Abancay, gastronomía: el tallarín hecho en casa. El INEI lo describe para Apurímac servido con estofado de gallina, kapchi de chuño o
 // rocoto relleno, y queso rallado. Aquí el plato es la piedra: los fideos son andenes de surcos largos, el jugo del estofado se
 // junta en una poza y baja por canales, y el rocoto relleno es un cerro aparte con su tapa.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { achica } from './_bordado';
 import { BARRO, CANTO, cinta, maqueta, MIGA, MONTE, PISO, ruedo, SUELO, terreno, union } from './_sayhuite';
 import type { Nodo } from './_dibujo';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
-export default { order: 3, id: 'lug-abancay-tallarin', name: 'Abancay, el tallarín de casa', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 3, id: 'lug-abancay-tallarin', name: 'Abancay, el tallarín de casa', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const suelo = maqueta(), m = maqueta(), F = { piso: '#eec25c', muro: MIGA, paso: 0, canto: '#f9e2a0', filo: 0.3 }, S = '#b98228';
     suelo.surcos(SUELO.ichu[1], [[[6, -22], [14, -20.4], [20.6, -16.4], [24, -11.6]], [[-24.4, -10.4], [-22, -8], [-20.2, -5]]]);
@@ -34,4 +35,4 @@ export default { order: 3, id: 'lug-abancay-tallarin', name: 'Abancay, el tallar
     m.anden('Rocoto, tapa', [tapa], { piso: '#d8452a', h: 1.6, muro: ['#9c2416', '#701a10', '#4b1f15'], paso: 0 });
     m.raya('Rabito', MONTE[0], 1, [[[10.8, -7.6], [11.2, -10], [12.6, -11.4]]]);
     return { bg: bg({ a: SUELO.ichu[0] }), layers: [...suelo.capas(), ...achica(m.capas(), 0.86, 0, -2.6), ...union(), ...pie('Tallarín de casa', '#4b1f15')] };
-  } } satisfies Template;
+  } });

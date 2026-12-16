@@ -1,12 +1,13 @@
 // Chachapoyas, fauna: el colibrí cola de espátula (Loddigesia mirabilis), que solo vive en el norte del Perú, sobre todo junto al Utcubamba. El macho tiene cuatro plumas
 // en la cola y nada más: dos rectas en punta y dos larguísimas, peladas como alambre, que se cruzan y acaban en un disco azul violeta. Corona violeta azulada, garganta turquesa,
 // pecho blanco con una línea oscura, espalda verde bronce. Cada pluma es una hilada que sigue el cuerpo; el alambre de la cola, una fila de lajas de canto.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { pie } from './_pie';
 import { cantera, curva, lleva, P, union } from './_lajas';
 import type { Nodo } from './_dibujo';
+import { enRedondo } from './_redondo';
 
-export default { order: 26, id: 'lug-chachapoyas-colibri', name: 'Chachapoyas, el colibrí cola de espátula', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 26, id: 'lug-chachapoyas-colibri', name: 'Chachapoyas, el colibrí cola de espátula', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = cantera(63).gasta('#97301f', 16, -26, -26, 26, 11).acomoda(0.84, 0, -2.9);
     // la rama, en dos tramos
@@ -35,4 +36,4 @@ export default { order: 26, id: 'lug-chachapoyas-colibri', name: 'Chachapoyas, e
     // patas
     l.hilera('Patas', [3.7, 5.3].flatMap((x) => [-0.42, 0, 0.42].map((d) => ({ eje: [[x - 0.5, -0.2], [x + d, 0.7], [x + d * 1.3, 2.1]] as Nodo[], ancho: (t: number) => 0.2 * (1 - t * 0.4), paso: 1.3 }))), [P.gris[2]], 0.1, 0.3);
     return { bg: bg({ a: P.rojo }), layers: [...l.capas, ...union(), ...pie('Colibrí cola de espátula', P.enlucido, { corre: 0.5, letra: { size: 1.95, spacing: 0.03 } })] };
-  } } satisfies Template;
+  } });

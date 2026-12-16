@@ -1,9 +1,10 @@
 // Trujillo, turismo: Huaca de la Luna. El rombo moche con el rostro de la divinidad de cejas prominentes, en relieve pintado: campo rojo,
 // filete blanco, banda negra con dieciséis cabezas escalonadas (una en cada punta y tres por lado) y rizos negros alrededor de la cara.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { capa, masa, poly, trazo, type Nodo, type Pt } from './_dibujo';
 import { pie } from './_pie';
 import { aligera, barro, CRUCE, cuadros, encoge, gasto, linea, llano, MURAL as M, placa, reflejo, ronda, T, union } from './_friso';
+import { enRedondo } from './_redondo';
 
 const CY = -3, R = 1.16, S = 0.805;
 const rombo = (k: number, x = 0, y = CY): Pt[] => [[x, y - k], [x + k * R, y], [x, y + k], [x - k * R, y]];
@@ -46,7 +47,7 @@ const rizo = (x: number, y: number, a: number, s: number, g: 1 | -1): Nodo[] => 
   return ([[-0.6, 0], [0.9, -0.1], [2.1, 0.5], [2.4, 1.6], [1.6, 2.3], [0.8, 1.8], [1.2, 1.15]] as Nodo[]).map(([u, v]): Nodo => [x + (u * c - v * g * q) * s, y + (u * q + v * g * c) * s]); };
 const RIZOS: [number, number, number, number, 1 | -1][] = [[1.9, -6, -1.75, 0.98, 1], [4.5, -5.7, -0.95, 0.95, 1], [6.1, -3.4, -0.3, 0.95, 1], [6.4, 3.1, 0, 0.8, -1], [4.6, 5.6, 0.95, 0.75, -1], [1.9, 6.2, 1.75, 0.95, -1]];
 
-export default { order: 9, id: 'lug-trujillo-luna', name: 'Trujillo, Huaca de la Luna', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 9, id: 'lug-trujillo-luna', name: 'Trujillo, Huaca de la Luna', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => ({ bg: bg({ a: M.rojo }), layers: [...encoge([
     capa('Rojo gastado', '#973220', ...[[-20, -16, 5], [17, -19, 6], [21, 7, 5], [-19, 9, 6]].map(([x, y, r], i) => poly(barro([[x - r, y], [x - r * 0.3, y - r * 0.5], [x + r, y - r * 0.2], [x + r * 0.5, y + r * 0.5], [x - r * 0.4, y + r * 0.4]], i + 5, 0.2)))),
     // los rombos vecinos asoman en las esquinas
@@ -70,4 +71,4 @@ export default { order: 9, id: 'lug-trujillo-luna', name: 'Trujillo, Huaca de la
     capa('Bigote', '#7f9097', poly(barro(en(BIGOTE), 6, 0.03))), capa('Labio', M.blanco, poly(barro(en(BOCA.map(([x, y, e]): Nodo => e ? [x * 1.06, 4.2 + (y - 4.2) * 1.2, 1] : [x * 1.06, 4.2 + (y - 4.2) * 1.2])), 7, 0.03))), capa('Boca', '#c9452e', poly(barro(en(BOCA), 7, 0.03))),
     capa('Dientes', M.blanco, ...DIENTES.map(([x, y, w, h]) => poly(barro(en([[x, y, 1], [x + w, y, 1], [x + w, y + h, 1], [x, y + h, 1]]), 9, 0.04))), masa(...COLMILLO.flatMap(doble))),
     ...placa('Nariz', [barro(en(NARIZ), 5, 0.03)], 0.28, { ...T.rojo, sombra: T.rojo.canto }), capa('Fosas', M.negro, ...[-1, 1].map((s) => poly(ronda(s * 1.05, CY + 1.45, 0.5, 0.34, 9)))),
-  ], S, 0, CRUCE - CY * S), ...aligera([gasto(21, 36, (x, y) => Math.abs(x) / R + Math.abs(y - CRUCE) > 8.5 && !(x < -8 && y < -8))]), ...union(), ...pie('Huaca de la Luna', M.blanco)] }) } satisfies Template;
+  ], S, 0, CRUCE - CY * S), ...aligera([gasto(21, 36, (x, y) => Math.abs(x) / R + Math.abs(y - CRUCE) > 8.5 && !(x < -8 && y < -8))]), ...union(), ...pie('Huaca de la Luna', M.blanco)] }) }, { k: 0.85, sin: /^Cuellos vecinos$/, quita: [/^(Cabezas almenadas|Ojos de las cabezas)/, (x, y) => Math.abs(x) * 0.93 + Math.abs(y - CY) > 21] });

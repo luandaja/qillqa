@@ -1,8 +1,9 @@
 // Cusco, fauna: el puma. Cuerpo de perfil y cara de frente, como en la imaginería inca; en el lomo lleva rombos «inti» y
 // alrededor van las garras («partinhakas»), que en Chinchero se tejen en las esquinas de la manta.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { conUnion, LANA, telar } from './_telar';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 const tela = () => {
   const t = telar('r', 0, -8);
@@ -50,4 +51,4 @@ const tela = () => {
   t.punteado('s');
   return t.capas();
 };
-export default { order: 5, id: 'lug-cusco-puma', name: 'Cusco, el puma', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'], make: () => ({ bg: bg({ a: LANA.r }), layers: conUnion(tela(), pie('Puma andino', LANA.c, { cantonera: LANA.s, filo: LANA.y, entra: 2.6, corre: 2 })) }) } satisfies Template;
+export default enRedondo({ order: 5, id: 'lug-cusco-puma', name: 'Cusco, el puma', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'], make: () => ({ bg: bg({ a: LANA.r }), layers: conUnion(tela(), pie('Puma andino', LANA.c, { cantonera: LANA.s, filo: LANA.y, entra: 2.6, corre: 2 })) }) });

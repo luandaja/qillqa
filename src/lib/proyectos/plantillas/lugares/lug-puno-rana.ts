@@ -1,9 +1,10 @@
 // Puno, fauna: la rana gigante del Titicaca (Telmatobius culeus), vista desde arriba. Respira por la piel y por eso le sobra en
 // pliegues: acá cada pliegue es un cordón acolchado. Cuatro dedos sueltos adelante; atrás, cinco unidos por membrana.
-import { bg, type Template } from '../../../botones/templates/kit';
+import { bg } from '../../../botones/templates/kit';
 import { contorno, type Nodo, type Pt } from './_dibujo';
 import { HILO as H, TELA, achica, aro, cierra, cordoncillo, giro, hebras, hileras, huso, lentejuelas, puntos, raso, tendido, union, type Tira } from './_bordado';
 import { pie } from './_pie';
+import { enRedondo } from './_redondo';
 
 const IZQ: Nodo[] = [[0, -19], [-5.4, -17.4], [-8.2, -12.6], [-7.6, -8], [-9.4, -2], [-8.6, 5], [-4.8, 10.6], [0, 12.6]], DER = IZQ.map(([x, y]): Nodo => [-x, y]);
 const ambos = (t: readonly Tira[]): Tira[] => t.flatMap((a) => [a, { ...a, eje: a.eje.map(([x, y, q]): Nodo => q ? [-x, y, 1] : [-x, y]) }]);
@@ -14,7 +15,7 @@ const rayas = DEDOS.slice(1).flatMap((d, i) => [0.25, 0.5, 0.75].map((f): Pt[] =
 const DEDO = espejo([...DEDOS.map((d): Pt[] => [TOBILLO, d]), ...([[10.8, -18], [13.6, -19.6], [16.8, -19], [19.2, -16]] as Pt[]).map((d): Pt[] => [[14.6, -12.8], d])]);
 const VERDE = ['#0c4a2c', H.verde, '#8fe0a0'] as const, MUSGO = ['#3c5210', H.lima, '#eef7a8'] as const;
 
-export default { order: 15, id: 'lug-puno-rana', name: 'Puno, la rana del Titicaca', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
+export default enRedondo({ order: 15, id: 'lug-puno-rana', name: 'Puno, la rana del Titicaca', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => ({ bg: bg({ a: TELA.noche }), layers: [
     ...achica([
       ...tendido('Membranas', [...membrana], rayas, ['#0d5b64', H.turquesa, ''], 0.5), ...tendido('Otra membrana', membrana.map(([x, y]): Pt => [-x, y]), rayas.map((l) => l.map(([x, y]): Pt => [-x, y])), ['#0d5b64', H.turquesa, ''], 0.5),
@@ -30,4 +31,4 @@ export default { order: 15, id: 'lug-puno-rana', name: 'Puno, la rana del Titica
     ], 0.8, 0, -1.6),
     ...union(),
     ...pie('Rana del Titicaca', H.luz, { entra: 2.6 }),
-  ] }) } satisfies Template;
+  ] }) });
