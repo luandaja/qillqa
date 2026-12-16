@@ -5,7 +5,8 @@ import { fitted, type Design, type ShapeLayer, type TextLayer } from '../src/lib
 import { colorsOf } from '../src/lib/botones/recolor';
 import { review } from '../src/lib/productos/revision';
 import series from '../src/lib/proyectos/colecciones/series';
-import { hasPair, isOwn, isPair, isSerie, nextPiece, paceOf, pairPiece, serieLabel, toneOf, type SerieProject } from '../src/lib/proyectos/serie';
+import lugares from '../src/lib/proyectos/colecciones/lugares';
+import { hasPair, isOwn, isPair, isSerie, nextPiece, paceOf, pairPiece, placeOf, serieLabel, toneOf, type SerieProject } from '../src/lib/proyectos/serie';
 import { scopeOf, spread } from '../src/lib/proyectos/maestro';
 import { fromTemplate } from '../src/lib/botones/templates/engine';
 import { homeOf, openProject, type Project } from '../src/lib/proyectos/proyecto';
@@ -23,7 +24,8 @@ test('cada colección tiene moldes que existen, preguntas que alguno responde y 
   for (const p of projects) {
     assert.ok(isSerie(p), p.id);
     const { molds, ask, tones, count } = p.serie;
-    const made = molds.map((m) => { const t = find(m.template); assert.ok(t, m.template); return fromTemplate(t, homeOf(t)); });
+    for (const x of molds.flatMap((m) => m.place ?? [])) assert.ok(find(x.template), x.template);
+    const made = molds.filter((m) => !m.place).map((m) => { const t = find(m.template); assert.ok(t, m.template); return fromTemplate(t, homeOf(t)); });
     for (const name of [...ask.map((a) => a.layer), ...(count ? [count] : [])]) assert.ok(made.some((d) => text(d, name) !== undefined), `${p.id}: ${name}`);
     // toda la pieza cambia de tono: no queda un color suelto del primero
     for (const d of made) assert.deepEqual(colorsOf(d).filter((c) => !tones[toneOf(d, tones)].includes(c) && c !== '#ffffff'), [], d.name);
@@ -44,7 +46,7 @@ test('agregar diez seguidas: números corridos, tonos que se turnan y nada que f
     assert.equal(new Set(list.map((d) => d.id)).size, list.length);
     assert.equal(new Set(list.map((d) => d.project!.id)).size, 1);
     for (const d of list) assert.deepEqual(review({ ...d, layers: d.layers.filter((l) => l.type !== 'image') }, fitted, () => 1), [], `${p.id}: ${d.name}`);
-    if (p.serie.count) { const n = list.map((d) => Number(text(d, p.serie.count!)!.match(/\d+/)![0])); n.slice(1).forEach((x, i) => assert.equal(x, n[i] + 1, p.id)); }
+    if (p.serie.count) { list.forEach((d, i) => { const said = text(d, p.serie.count!)?.match(/\d+/)?.[0]; if (said) assert.equal(Number(said), i + Number(text(list[0], p.serie.count!)?.match(/\d+/)?.[0] ?? 1), p.id); }); }
   }
 });
 
@@ -79,7 +81,7 @@ test('los imanes que siguen de borde a borde llegan a los lados a la misma altur
     const t = find(id)!, l = fromTemplate(t, 'square').layers.find((x) => x.name === layer) as ShapeLayer;
     return [...l.drawing!.d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]).filter(([x]) => Math.abs(Math.abs(x) - 25) < 0.01).map(([, y]) => y).sort((a, b) => a - b).join();
   };
-  const land = [...get('col-viajes').serie.molds, ...get('col-termas').serie.molds, ...get('col-viajes').serie.pair!].map((m) => m.template).filter((m) => m !== 'col-viaje-foto');
+  const land = [...get('col-viajes').serie.molds.filter((m) => !m.place), ...get('col-termas').serie.molds, ...get('col-viajes').serie.pair!].map((m) => m.template).filter((m) => m !== 'col-viaje-foto');
   for (const id of land) for (const [layer, y] of [['Lejos', '-1'], ['Cerca', '4']]) {
     if (id === 'col-par-foto' && layer === 'Lejos') continue; // ahí va la foto
     const at = edge(id, layer).split(',');
@@ -102,14 +104,17 @@ test('ritmo: sale de la distancia y el tiempo, y no se inventa si falta uno', ()
 
 test('la foto va pegada a su dibujo: mismo lugar, mismo tono, y la cuenta sigue', () => {
   const p = get('col-viajes'), list = start(p);
-  const nazca = nextPiece(list, p, find, 'lug-nazca', { Lugar: 'Nazca', Dato: '520 m' });
+  const nazca = nextPiece(list, p, find, 'lug-nazca-colibri', { Lugar: 'Nazca', Dato: '520 m' });
   list.push(nazca);
   const foto = pairPiece(list, p, find, 'col-par-sol', nazca);
-  list.push(foto, nextPiece([...list, foto], p, find, 'lug-cusco', { Lugar: 'Cusco' }));
+  list.push(foto, nextPiece([...list, foto], p, find, 'col-viaje-montana', { Lugar: 'Cusco' }));
   assert.ok(isPair(foto, p.serie) && hasPair(list, nazca, p.serie) && !hasPair(list, list[0], p.serie));
   assert.deepEqual([foto.project!.tone, text(foto, 'Lugar'), serieLabel(foto, p.serie)], [nazca.project!.tone, 'NAZCA', 'Foto, NAZCA']);
   assert.ok(colorsOf(foto).every((c) => c === '#ffffff' || p.serie.tones[nazca.project!.tone!].includes(c)));
   assert.equal(text(list.at(-1)!, 'Número'), 'N.º 3');
+  // el dibujo de un lugar no se pinta del tono ni comparte capas con otra pieza
+  assert.deepEqual(colorsOf(nazca), colorsOf(fromTemplate(find('lug-nazca-colibri')!, 'square')));
+  assert.ok(nazca.layers.every((l) => l.link && !list.some((d) => d !== nazca && d.layers.some((x) => x.link === l.link))));
   // ordenadas por `at`, la foto queda entre su dibujo y el que sigue
   assert.deepEqual([...list].sort((a, b) => a.project!.at - b.project!.at).map((d) => d.id), list.map((d) => d.id));
   // otra foto del mismo molde no arrastra la de la anterior
@@ -122,14 +127,26 @@ test('road trip: abre las nueve paradas con su foto al lado y la ruta al final',
   const p = get('col-roadtrip'), list = openProject(p, find);
   assert.equal(list.length, 19);
   assert.deepEqual(list.map((d) => d.project!.at), [...Array.from({ length: 9 }, (_, i) => [i, i + 0.5]).flat(), 9]);
-  for (let i = 0; i < 18; i += 2) assert.deepEqual([list[i + 1].project!.tone, text(list[i + 1], 'Lugar')], [list[i].project!.tone, text(list[i], 'Lugar')]);
-  assert.equal(text(nextPiece(list, p, find, 'lug-puno', { Lugar: 'Puno' }), 'Número'), 'N.º 10');
+  for (let i = 0; i < 18; i += 2) assert.deepEqual([list[i + 1].project!.tone, text(list[i + 1], 'Lugar')], [list[i].project!.tone, serieLabel(list[i], p.serie).toLocaleUpperCase('es')]);
+  assert.equal(text(nextPiece(list, p, find, 'col-viaje-playa', { Lugar: 'Puno' }), 'Número'), 'N.º 10');
 });
 
-test('cada lugar trae su nombre y un dato que caben en el imán', () => {
-  for (const m of get('col-viajes').serie.molds.filter((x) => x.place)) {
-    const d = fromTemplate(find(m.template)!, 'square');
-    assert.equal(text(d, 'Lugar'), m.label.toLocaleUpperCase('es'));
-    assert.ok(text(d, 'Dato')!.length > 3, m.template);
+test('cada lugar trae cuatro dibujos y dice en chico qué es lo que se ve', () => {
+  const places = get('col-viajes').serie.molds.filter((m) => m.place);
+  assert.ok(places.length >= 20);
+  for (const m of places) {
+    assert.equal(m.place!.length, 4, m.label);
+    assert.equal(m.place![0].template, m.template);
+    for (const x of m.place!) assert.ok((text(fromTemplate(find(x.template)!, 'square'), 'Qué es') ?? '').length >= 4, x.template);
+    assert.equal(placeOf(get('col-viajes').serie, m.place![3].template), m);
   }
+});
+
+test('en un set de lugar, mover o borrar una capa no toca los otros dibujos', () => {
+  const p = (lugares as Project[]).find((x) => x.id === 'lug-set-ayacucho')!, list = openProject(p, find), was = structuredClone(list[0]);
+  const others = JSON.stringify(list.slice(1));
+  list[0].layers = list[0].layers.filter((l) => l.name !== 'Hojas');
+  list[0].layers[3].x += 6;
+  spread(was, list[0], list.slice(1));
+  assert.equal(JSON.stringify(list.slice(1)), others);
 });

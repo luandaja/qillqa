@@ -263,7 +263,7 @@ function linkSaved() {
   for (const [id, from] of sets) {
     const pieces = S.designs.filter((d) => d.project?.id === id && !d.template), p = from ? projectById(from) : undefined;
     if (!p || pieces.length < 2 || isLinked(pieces)) continue;
-    linkPieces(pieces, p.kind).forEach((d) => void store.putDesign(d).catch(() => {}));
+    linkPieces(pieces, p.kind, p.loose).forEach((d) => void store.putDesign(d).catch(() => {}));
   }
 }
 

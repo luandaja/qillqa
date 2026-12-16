@@ -113,7 +113,7 @@
 .proy .conjunto-piezas[data-kind='familia'] canvas.puesto { border-radius: 0; }
 .proy .conjunto-piezas[data-kind='familia'] canvas:first-child.puesto { border-radius: 12px 0 0 12px; }
 .proy .conjunto-piezas[data-kind='familia'] canvas:last-child.puesto { border-radius: 0 12px 12px 0; }
-.conjunto-piezas[data-kind='serie'] { aspect-ratio: auto; align-self: end; }
+:is(.conjunto-piezas[data-kind='serie'], .conjunto-piezas[data-loose]) { aspect-ratio: auto; align-self: end; }
 .conjunto-piezas[data-flush] { column-gap: 2px; }
 .proy .conjunto-piezas canvas { align-self: end; }
 .proy .conjunto-piezas canvas.puesto { width: auto; max-height: 100%; }
@@ -163,7 +163,7 @@
 @media (max-width: 820px) {
   .proy { display: block; }
   /* con más piezas cada una es más baja: sin aire de sobra encima */
-  .conjunto-piezas:not([data-kind='serie']) { aspect-ratio: max(2, var(--n) * 0.72); }
+  .conjunto-piezas:not([data-kind='serie'], [data-loose]) { aspect-ratio: max(2, var(--n) * 0.72); }
   /* la agenda se vuelve una fila que acompaña al bajar */
   .proy-lado { display: contents; }
   .buscar, .sigue { margin-top: var(--s3); }

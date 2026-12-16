@@ -12,7 +12,7 @@ export interface Serie {
   /** Lo que se pregunta al agregar: la capa de texto que llena, la etiqueta y un ejemplo. La primera da nombre a la pieza. */
   ask: readonly { layer: string; label: string; hint: string }[];
   /** Plantillas de donde puede salir la pieza. */
-  molds: readonly { template: string; label: string; /** Un lugar con nombre: al elegirlo se escriben su nombre y su dato. */ place?: boolean }[];
+  molds: readonly { template: string; label: string; /** Un lugar con dibujos propios, con sus colores y su nombre ya puestos; el primero es `template`. */ place?: readonly { template: string; label?: string }[] }[];
   /** Lugares que se sugieren al escribir, sin dibujo propio. */
   places?: readonly { name: string; about: string }[];
   /** La foto que acompaña a una pieza ilustrada: mismo tono y mismo lugar, pegada a su derecha. */
@@ -31,9 +31,18 @@ export const isSerie = (p: Project | undefined): p is SerieProject => Boolean(p?
 /** Cuántas piezas lleva una colección como mucho. */
 export const SERIE_MAX = 60;
 
+/** El lugar al que pertenece un dibujo. */
+export const placeOf = (serie: Serie, mold = '') => serie.molds.find((m) => m.place?.some((x) => x.template === mold));
 const textOf = (d: Design, name: string) => d.layers.find((l): l is TextLayer => l.type === 'text' && l.name === name);
 const LAST_INT = /\d+(?!.*\d)/s;
 const countIn = (d: Design, name: string) => Number(textOf(d, name)?.text.match(LAST_INT)?.[0] ?? 0);
+
+/** El número que sigue. Los dibujos de lugares no lo llevan escrito, pero cuentan como una parada. */
+function nextCount(list: Design[], serie: Serie) {
+  let n = 0;
+  for (const d of list) if (!isPair(d, serie)) n = countIn(d, serie.count!) ? Math.max(n, countIn(d, serie.count!)) : placeOf(serie, d.project?.mold) ? n + 1 : n;
+  return n + 1;
+}
 
 /** Va todo en mayúsculas, como su ejemplo. */
 const isLoud = (hint: string) => hint === hint.toLocaleUpperCase('es') && hint !== hint.toLocaleLowerCase('es');
@@ -59,8 +68,9 @@ export function nextPiece(list: Design[], p: SerieProject, find: (id: string) =>
   const { serie } = p, last = list.at(-1)!, at = Math.floor(last.project!.at) + 1, tone = nextTone(list, serie.tones);
   // la última de ese molde ya trae la letra y los arreglos que se le hicieron
   const twin = [...list].reverse().find((d) => d.project!.mold === mold);
-  const d = twin ? another(twin, at) : joined(openPiece(find(mold)!, {}), list, serie, find);
-  repaint(d, serie.tones[twin?.project!.tone ?? toneOf(d, serie.tones)], serie.tones[tone]);
+  const place = placeOf(serie, mold);
+  const d = twin ? another(twin, at) : place ? alone(openPiece(find(mold)!, {})) : joined(openPiece(find(mold)!, {}), list, serie, find);
+  if (!place) repaint(d, serie.tones[twin?.project!.tone ?? toneOf(d, serie.tones)], serie.tones[tone]);
   d.project = { ...last.project!, at, mold, tone };
   for (const { layer, hint } of serie.ask) {
     const l = textOf(d, layer), said = (values[layer] ?? '').trim();
@@ -69,10 +79,10 @@ export function nextPiece(list: Design[], p: SerieProject, find: (id: string) =>
   const pace = textOf(d, 'Ritmo');
   if (pace) pace.text = paceOf(values.Distancia ?? '', values.Tiempo ?? '') ?? '';
   if (serie.count) {
-    const l = textOf(d, serie.count), next = String(Math.max(...list.map((x) => countIn(x, serie.count!))) + 1);
+    const l = textOf(d, serie.count), next = String(nextCount(list, serie));
     if (l) l.text = l.text.replace(LAST_INT, (was) => next.padStart(was.length, '0'));
   }
-  d.name = `${p.name} · ${values[serie.ask[0].layer]?.trim() || `Pieza ${at + 1}`}`;
+  d.name = `${p.name} · ${values[serie.ask[0].layer]?.trim() || place?.label || `Pieza ${at + 1}`}`;
   return d;
 }
 
@@ -85,12 +95,17 @@ export function pairPiece(list: Design[], p: SerieProject, find: (id: string) =>
   const d = twin ? another(twin, at) : joined(openPiece(find(template)!, {}), list, serie, find);
   repaint(d, serie.tones[twin?.project!.tone ?? toneOf(d, serie.tones)], serie.tones[tone]);
   d.project = { ...of.project!, at, mold: template, tone };
-  const name = textOf(d, lead), said = textOf(of, lead)?.text ?? '';
-  if (name) name.text = said;
+  const name = textOf(d, lead), said = textOf(of, lead)?.text ?? serieLabel(of, serie);
+  if (name) name.text = isLoud(serie.ask[0].hint) ? said.toLocaleUpperCase('es') : said;
   d.name = `${of.name} · Foto`;
   return d;
 }
 
+/** El dibujo de un lugar va por su cuenta: no comparte capas con las demás. */
+function alone(d: Design) {
+  for (const l of d.layers) l.link = uid();
+  return d;
+}
 /** Une una pieza de un molde nuevo con las demás: lo que se llama igual es lo mismo, y toma la letra si se le cambió. */
 function joined(d: Design, list: Design[], serie: Serie, find: (id: string) => AnyTemplate | undefined): Design {
   for (const l of d.layers) {
@@ -110,7 +125,7 @@ export const isOwn = (name: string, serie: Serie) => name === serie.count || nam
 
 /** Las muestras de una colección quedan unidas de una vez, aunque se abra solo la primera. */
 export function linkSerie(pieces: Design[], serie: Serie) {
-  linkPieces(pieces, 'serie');
+  linkPieces(pieces.filter((d) => !placeOf(serie, d.project?.mold)), 'serie');
   for (const l of pieces.flatMap((d) => d.layers)) {
     l.link ??= uid();
     if (isOwn(l.name, serie)) l.own = true;

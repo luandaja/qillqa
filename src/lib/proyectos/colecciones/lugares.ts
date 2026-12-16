@@ -2,11 +2,11 @@ import type { Project } from '../proyecto';
 
 /** Un lugar en cuatro piezas (turismo, gastronomía, flora y fauna), dibujadas con la técnica de ahí. */
 const lugar = (id: string, nombre: string, about: string, piezas: readonly (readonly [tema: string, label: string])[]): Project => ({
-  id: `lug-set-${id}`, name: `${nombre} en cuatro`, occasion: 'Lugares del Perú', kind: 'set', about,
+  id: `lug-set-${id}`, name: `${nombre} en cuatro`, loose: true, occasion: 'Lugares del Perú', kind: 'set', about,
   pieces: piezas.map(([tema, label]) => ({ template: `lug-${id}-${tema}`, label })),
 });
 
-export default [
+const SETS: Project[] = [
   lugar('cusco', 'Cusco', 'Tejido en cuadrícula, un cuadro por hilo, como se diagrama el pallay: los apus, el sol y el maíz en franjas de lana.',
     [['turismo', 'La Compañía'], ['maiz', 'Choclo'], ['qantu', 'Qantu'], ['puma', 'Puma']]),
   lugar('nazca', 'Nazca', 'Dos geoglifos trazados sobre la pampa y dos cuencos pintados a pincel, con las tierras de la cerámica nasca.',
@@ -49,4 +49,21 @@ export default [
     [['manos', 'Manos Cruzadas'], ['locro', 'Locro de gallina'], ['quina', 'Flor de la quina'], ['guacharo', 'Guácharo']]),
   lugar('huanca', 'Señor de Huanca', 'Con brocado, flores de tela y filete dorado, como la pintura devocional cusqueña.',
     [['santuario', 'Santuario'], ['chicharron', 'Chicharrón con mote'], ['waranway', 'Cruz de huaranhuay'], ['jakakllo', "Jak'akllo"]]),
-] satisfies Project[];
+  lugar('tumbes', 'Tumbes', 'En mosaico de concha y piedra, con los colores del mullu que se trabajaba en la costa norte.',
+    [['manglares', 'Manglares'], ['conchas', 'Conchas negras'], ['mangle', 'Mangle rojo'], ['cocodrilo', 'Cocodrilo de Tumbes']]),
+  lugar('tarapoto', 'Tarapoto', 'Con las tierras y los quingos de la cerámica de Chazuta.',
+    [['ahuashiyacu', 'Catarata de Ahuashiyacu'], ['cecina', 'Tacacho con cecina'], ['sacha-inchi', 'Sacha inchi'], ['mono-tocon', 'Mono tocón']]),
+  lugar('chachapoyas', 'Chachapoyas', 'Armado laja por laja, como los muros y los frisos de Kuélap.',
+    [['kuelap', 'Kuélap'], ['pitahaya', 'Pitahaya'], ['orquidea', 'Orquídea kovachii'], ['colibri', 'Colibrí cola de espátula']]),
+  lugar('abancay', 'Abancay', 'Una maqueta de piedra con andenes, gradas y canales con agua, como la piedra de Sayhuite.',
+    [['sayhuite', 'Piedra de Sayhuite'], ['tallarin', 'Tallarín de casa'], ['intimpa', 'Intimpa'], ['cola-espina', 'Cola-espina de Apurímac']]),
+  lugar('andahuaylas', 'Andahuaylas', 'Trenzado en lana, como las warakas, las paychas y las cintas del carnaval.',
+    [['pacucha', 'Laguna de Pacucha'], ['puchero', 'Puchero'], ['llaulli', 'Flor de llaulli'], ['parihuana', 'Parihuana']]),
+  lugar('chalhuanca', 'Chalhuanca', 'Tierra de color a dedo sobre la roca, a la manera de las pinturas rupestres de las alturas de Apurímac.',
+    [['caraybamba', 'Andenes de Caraybamba'], ['cuy', 'Cuy al palo'], ['quenua', 'Queñua'], ['vicunas', 'Vicuñas']]),
+];
+// Cusco primero, que es la casa; los demás por orden alfabético, para encontrarlos
+SETS.sort((a, b) => Number(b.id === 'lug-set-cusco') - Number(a.id === 'lug-set-cusco') || a.name.localeCompare(b.name, 'es'));
+export default SETS;
+/** Cada lugar con sus cuatro dibujos, para las colecciones de viajes. */
+export const LUGARES = SETS.map((p) => ({ template: p.pieces[0].template, label: p.name.replace(/ en cuatro$/, ''), place: p.pieces.map(({ template, label }) => ({ template, label })) }));

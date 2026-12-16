@@ -26,9 +26,12 @@ function mixed(list: AnyTemplate[]): AnyTemplate[] {
   return Array.from({ length: Math.max(...kinds.map((k) => k.length)) }, (_, i) => kinds.flatMap((k) => k[i] ?? [])).flat();
 }
 
+/** Los dibujos de un set de lugar ya se ven uno por uno en el set: no se repiten sueltos. */
+const inSet = new Set(PROJECTS.filter((p) => p.loose).flatMap((p) => p.pieces.map((x) => x.template)));
+
 export interface Shelf { occasion: Occasion | typeof EVERYDAY; projects: Project[]; templates: AnyTemplate[] }
 export const SHELVES: Shelf[] = [...OCCASIONS, EVERYDAY as typeof EVERYDAY]
-  .map((occasion) => ({ occasion, projects: PROJECTS.filter((p) => p.occasion === occasion), templates: mixed(TEMPLATES.filter((t) => occasionOf(t) === occasion)) }))
+  .map((occasion) => ({ occasion, projects: PROJECTS.filter((p) => p.occasion === occasion), templates: mixed(TEMPLATES.filter((t) => occasionOf(t) === occasion && !inSet.has(t.id))) }))
   .filter((s) => s.projects.length + s.templates.length > 0);
 
 export * from './proyecto';

@@ -4,7 +4,7 @@ import { areaOf, shapeOf, surfaceClass } from '../../lib/productos/superficies';
 import { hasScene } from '../../lib/mockups/producto';
 import type { Design } from '../../lib/botones/model';
 import { plain } from '../../lib/texto';
-import { SERIE_MAX, hasPair, isPair, isSerie, nextPiece, paceOf, pairPiece, openPiece, projectById, serieLabel, templateById, type SerieProject } from '../../lib/proyectos';
+import { SERIE_MAX, hasPair, isPair, isSerie, nextPiece, paceOf, pairPiece, placeOf, projectById, serieLabel, templateById, type SerieProject } from '../../lib/proyectos';
 import { another, pieceLabel } from '../../lib/proyectos/maestro';
 import { closePop, togglePop } from './controls';
 import { S, addPieces, ensureFonts, ensurePhotos, esc, mates, on, open, removeWithUndo, say } from './state';
@@ -112,12 +112,14 @@ drop.addEventListener('click', () => {
 const next = document.querySelector<HTMLElement>('[data-next]')!;
 const form = next.querySelector('form')!;
 const part = (name: string) => next.querySelector<HTMLElement>(`[data-next-${name}]`)!;
-const first = part('first'), molds = part('molds'), fields = part('fields'), pairs = part('pair'), note = part('note'), places = part('places');
+const first = part('first'), molds = part('molds'), art = part('art'), fields = part('fields'), pairs = part('pair'), note = part('note'), places = part('places');
 const dropOne = part('drop'), addPhoto = part('photo');
 const inputs = () => [...next.querySelectorAll<HTMLInputElement>('.siguiente-campos input')];
 const written = () => Object.fromEntries(inputs().map((i) => [i.name, i.value]));
 const moldOf = (template: string) => molds.querySelector<HTMLInputElement>(`input[value="${template}"]`)!;
-const chosen = () => molds.querySelector<HTMLInputElement>('input:checked')!.value;
+/** El paisaje o el lugar marcado y, si es un lugar, cuál de sus dibujos. */
+const marked = () => molds.querySelector<HTMLInputElement>('input:checked')!.value;
+const chosen = () => (art.hidden ? undefined : art.querySelector<HTMLInputElement>('input:checked'))?.value ?? marked();
 
 function nextButton(p: SerieProject) {
   const b = Object.assign(document.createElement('button'), { type: 'button', className: 'piezas-lista sumar', textContent: p.serie.add });
@@ -156,9 +158,9 @@ const field = (a: SerieProject['serie']['ask'][number], required: boolean) => {
   l.innerHTML = `${esc(a.label)}<input name="${esc(a.layer)}" maxlength="40" autocomplete="off" placeholder="${esc(a.hint)}"${required ? ' required' : ''} />`;
   return l;
 };
-const moldCard = ({ template, label }: { template: string; label: string }) => {
+const moldCard = ({ template, label }: { template: string; label: string }, group = 'molde') => {
   const l = document.createElement('label');
-  l.innerHTML = `<input type="radio" name="molde" value="${template}" /><span class="molde-cara" data-mold="${template}"></span>${esc(label)}`;
+  l.innerHTML = `<input type="radio" name="${group}" value="${template}" /><span class="molde-cara" data-mold="${template}"></span>${esc(label)}`;
   return l;
 };
 
@@ -169,16 +171,12 @@ function fill(p: SerieProject) {
   const last = [...list].reverse().find((d) => plainOnes.some((m) => m.template === d.project!.mold))?.project!.mold;
   fallback = plainOnes[(plainOnes.findIndex((m) => m.template === last) + 1) % plainOnes.length].template;
   picked = false; auto = {};
-  known = [...own.map((m) => {
-    const texts = openPiece(templateById(m.template)!, {}).layers, said = (name: string) => texts.find((l) => l.type === 'text' && l.name === name);
-    const about = said(ask[1].layer);
-    return { name: m.label, about: about?.type === 'text' ? about.text : '', mold: m.template };
-  }), ...(p.serie.places ?? [])];
+  known = [...own.map((m) => ({ name: m.label, about: '', mold: m.template })), ...(p.serie.places ?? [])];
 
   molds.hidden = kinds.length < 2;
   molds.classList.toggle('largo', kinds.length > 9);
   const heading = (text: string) => Object.assign(document.createElement('p'), { textContent: text });
-  molds.querySelector('div')!.replaceChildren(...(own.length ? [heading('Lugares del Perú'), ...own.map(moldCard), heading('Para cualquier otro lugar')] : []), ...plainOnes.map(moldCard));
+  molds.querySelector('div')!.replaceChildren(...(own.length ? [heading('Lugares del Perú'), ...own.map((m) => moldCard(m)), heading('Para cualquier otro lugar')] : []), ...plainOnes.map((m) => moldCard(m)));
   moldOf(fallback).checked = true;
 
   places.replaceChildren(...known.map((k) => Object.assign(document.createElement('option'), { value: k.name })));
@@ -195,31 +193,44 @@ function fill(p: SerieProject) {
 
   const here = S.d, name = labelOf(here);
   addPhoto.textContent = `Foto para ${name}`;
-  addPhoto.hidden = !pair.length || isPair(here, p.serie) || hasPair(list, here, p.serie) || !here.layers.some((l) => l.name === ask[0].layer);
+  addPhoto.hidden = !pair.length || isPair(here, p.serie) || hasPair(list, here, p.serie) || !(placeOf(p.serie, here.project?.mold) || here.layers.some((l) => l.name === ask[0].layer));
   dropOne.textContent = `Quitar ${name}`;
   dropOne.hidden = list.length < 2;
+  drawings(p);
   preview(p, true);
 }
-let turn = 0;
-/** Cada modelo como va a quedar. Los lugares salen con su nombre; los demás, con lo que se va escribiendo o el ejemplo. */
-function preview(p: SerieProject, all = false) {
-  const list = mates(S.d), now = written(), mine = ++turn;
-  const shownAs = Object.fromEntries(p.serie.ask.map((a) => [a.layer, now[a.layer] || a.hint])), [lead, about] = p.serie.ask;
-  const made = p.serie.molds.filter((m) => all || !m.place).map((m) => {
-    const k = m.place && known.find((x) => x.mold === m.template);
-    const texts = k ? { ...shownAs, [lead.layer]: k.name, [about.layer]: k.about } : shownAs;
-    return { id: m.template, d: nextPiece(list, p, templateById, m.template, texts) };
-  });
+/** Los dibujos del lugar marcado. Traen su texto puesto: no preguntan el dato ni la fecha. */
+function drawings(p: SerieProject) {
+  const place = placeOf(p.serie, marked());
+  art.hidden = !place;
+  fields.hidden = Boolean(place);
+  const box = art.querySelector('div')!;
+  if (!place || box.dataset.of === place.template) return;
+  box.dataset.of = place.template;
+  art.querySelector('legend')!.textContent = `¿Qué de ${place.label}?`;
+  box.replaceChildren(...place.place!.map((x) => moldCard({ template: x.template, label: x.label ?? '' }, 'dibujo')));
+  box.querySelector('input')!.checked = true;
+  paint(box, place.place!.map((x) => ({ id: x.template, d: nextPiece(mates(S.d), p, templateById, x.template) })));
+}
+/** Pone la miniatura de cada modelo, y otra vez cuando llegan sus letras y fotos. */
+function paint(box: HTMLElement, made: { id: string; d: Design }[], fresh = () => true) {
   const put = () => {
     for (const { id, d } of made) {
       const pic = thumb(d, 88);
       pic.className = surfaceClass(d.shape);
-      molds.querySelector(`[data-mold="${id}"]`)?.replaceChildren(pic);
+      box.querySelector(`[data-mold="${id}"]`)?.replaceChildren(pic);
     }
   };
   put();
   const designs = made.map((x) => x.d);
-  void Promise.all([ensurePhotos(designs), ensureFonts(designs)]).then(() => { if ((all || mine === turn) && !next.hidden) put(); });
+  void Promise.all([ensurePhotos(designs), ensureFonts(designs)]).then(() => { if (fresh() && !next.hidden) put(); });
+}
+let turn = 0;
+/** Cada modelo como va a quedar, con lo que se va escribiendo o el ejemplo. Los lugares no cambian: se dibujan una vez. */
+function preview(p: SerieProject, all = false) {
+  const list = mates(S.d), now = written(), mine = ++turn;
+  const shownAs = Object.fromEntries(p.serie.ask.map((a) => [a.layer, now[a.layer] || a.hint]));
+  paint(molds, p.serie.molds.filter((m) => all || !m.place).map((m) => ({ id: m.template, d: nextPiece(list, p, templateById, m.template, shownAs) })), () => all || mine === turn);
   const pace = paceOf(now.Distancia ?? '', now.Tiempo ?? '');
   note.textContent = !('Tiempo' in now) ? '' : pace ? `Ritmo: ${pace} por kilómetro.` : now.Tiempo && now.Distancia ? 'Escribe el tiempo como 1:58:40 o 52:10 para calcular el ritmo.' : 'Con distancia y tiempo, el ritmo sale calculado.';
   note.hidden = !note.textContent;
@@ -248,10 +259,11 @@ form.addEventListener('input', (e) => {
     tell(k);
   } else if (el === lead && known.length) {
     const k = known.find((x) => plain(x.name) === plain(el.value.trim()));
-    if (k?.mold) { moldOf(k.mold).checked = true; picked = false; } else if (!picked && known.some((x) => x.mold === chosen())) moldOf(fallback).checked = true;
+    if (k?.mold) { moldOf(k.mold).checked = true; picked = false; } else if (!picked && known.some((x) => x.mold === marked())) moldOf(fallback).checked = true;
     tell(k);
     showMold();
   }
+  if (p) drawings(p);
   clearTimeout(wait);
   wait = window.setTimeout(() => { if (p && !next.hidden) preview(p); }, 160);
 });

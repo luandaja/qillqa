@@ -56,6 +56,7 @@
 .personas label { font-size: 0.88rem; font-weight: 620; }
 .personas textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: inherit; font: inherit; resize: vertical; }
 .siguiente-campos { display: grid; gap: var(--s2); }
+.siguiente-campos[hidden] { display: none; }
 .personas .siguiente-campos label { display: grid; gap: 4px; }
 .siguiente-campos input { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: inherit; font: inherit; font-size: 1rem; font-weight: 450; }
 .siguiente-campos input::placeholder { color: var(--muted); opacity: 1; }
@@ -65,6 +66,8 @@
 .moldes > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .personas .moldes label { position: relative; display: grid; justify-items: center; gap: 4px; padding: 8px 4px 6px; border-radius: 10px; font-size: 0.82rem; line-height: 1.2; text-align: center; cursor: pointer; }
 .moldes.largo > div { max-height: 250px; margin: 0 -4px; padding: 0 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.moldes.cuatro > div { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0 -4px; }
+@media (max-width: 640px) { .moldes.largo > div { max-height: 218px; } }
 .moldes > div > p { grid-column: 1 / -1; padding: 6px 4px 0; font-size: 0.82rem; color: var(--muted); }
 .con-foto { min-width: 0; margin: 0; padding: 0; border: 0; }
 .con-foto[hidden] { display: none; }

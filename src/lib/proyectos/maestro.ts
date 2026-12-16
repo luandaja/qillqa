@@ -21,8 +21,9 @@ const twinOf = (d: Design, l: Layer) => (l.link ? d.layers.find((x) => x.link ==
 
 /* ---------- unir ---------- */
 
-/** Une las capas que se llaman igual en dos o más piezas. Lo que ya difiere (textos) o es de cada uno (fotos) queda propio. */
-export function linkPieces(pieces: Design[], kind: Project['kind']) {
+/** Une las capas que se llaman igual en dos o más piezas. Lo que ya difiere (textos) o es de cada uno (fotos) queda propio.
+ *  `loose`: cada pieza es otro dibujo; «Hojas» de una no es «Hojas» de la otra, solo se une lo que es idéntico. */
+export function linkPieces(pieces: Design[], kind: Project['kind'], loose = false) {
   const seen = new Map<string, Layer[]>();
   for (const d of pieces) {
     const names = d.layers.map((l) => `${l.type}:${l.name}`);
@@ -33,6 +34,7 @@ export function linkPieces(pieces: Design[], kind: Project['kind']) {
   }
   for (const copies of seen.values()) {
     if (copies.length < 2) continue;
+    if (loose && copies.some((l) => l.type === 'shape' && !same(l.drawing, (copies[0] as typeof l).drawing))) continue;
     const link = uid(), own = differs(copies, kind);
     for (const l of copies) { l.link = link; if (own) l.own = true; }
   }

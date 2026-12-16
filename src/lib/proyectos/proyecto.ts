@@ -5,7 +5,7 @@ import { uid, type Design } from '../botones/model';
 import { fitsOf, fromTemplate, isAreaTemplate, type AnyTemplate } from '../botones/templates/engine';
 import { areaIn, type SurfaceId } from '../productos/superficies';
 import { linkPieces } from './maestro';
-import { isPair, isSerie, linkSerie, toneOf, type Serie } from './serie';
+import { isPair, isSerie, linkSerie, placeOf, toneOf, type Serie } from './serie';
 import type { Occasion } from './ocasiones';
 
 export interface Piece {
@@ -33,6 +33,8 @@ export interface Project {
   /** Una frase: qué es y por qué van juntas. */
   about: string;
   pieces: Piece[];
+  /** Cada pieza es un dibujo distinto: mover o borrar algo en una no toca a las demás, aunque se llame igual. */
+  loose?: boolean;
 }
 
 /** Dónde se abre una plantilla si no se dice: la medida de referencia de su zona, o la primera forma donde funciona. */
@@ -49,13 +51,14 @@ export function openProject(p: Project, find: (id: string) => AnyTemplate | unde
     const d: Design = { ...openPiece(t, piece), project: { id, name: p.name, at: i, from: p.id } };
     if (!tones) return [d];
     const from = toneOf(d, tones), tone = piece.tone ?? from;
-    mapColors(d, (c) => tones[tone][tones[from].indexOf(c)] ?? c);
+    // el dibujo de un lugar trae sus propios colores
+    if (!placeOf(p.serie!, piece.template)) mapColors(d, (c) => tones[tone][tones[from].indexOf(c)] ?? c);
     Object.assign(d.project!, { mold: piece.template, tone });
     // la foto de un lugar va pegada a su dibujo
     d.project!.at = p.serie && isPair(d, p.serie) ? turn + 0.5 : (turn += 1);
     return [d];
   });
-  return isSerie(p) ? linkSerie(pieces, p.serie) : linkPieces(pieces, p.kind);
+  return isSerie(p) ? linkSerie(pieces, p.serie) : linkPieces(pieces, p.kind, p.loose);
 }
 
 export function openPiece(t: AnyTemplate, { on, base, texts = {}, colors = {}, label, qty = 1 }: Omit<Piece, 'template'>): Design {

@@ -1,4 +1,5 @@
 import { TONOS } from '../plantillas/_coleccion';
+import { LUGARES } from './lugares';
 import type { Piece, Project } from '../proyecto';
 
 const VIAJE = [
@@ -6,26 +7,17 @@ const VIAJE = [
   { layer: 'Dato', label: 'Un dato del lugar', hint: 'Kuélap, 3000 m' },
   { layer: 'Fecha', label: '¿Cuándo?', hint: 'jul 2027' },
 ] as const;
-/** Los lugares con dibujo propio (`plantillas/lugares`), en el orden en que se ofrecen. */
-const LUGARES = [
-  ['lima', 'Lima'], ['cusco', 'Cusco'], ['machupicchu', 'Machu Picchu'], ['arequipa', 'Arequipa'], ['trujillo', 'Trujillo'], ['chiclayo', 'Chiclayo'], ['piura', 'Piura'],
-  ['nazca', 'Nazca'], ['chalhuanca', 'Chalhuanca'], ['abancay', 'Abancay'], ['andahuaylas', 'Andahuaylas'], ['ayacucho', 'Ayacucho'], ['quillabamba', 'Quillabamba'], ['huanca', 'Señor de Huanca'],
-  ['puno', 'Puno'], ['ica', 'Ica'], ['huaraz', 'Huaraz'], ['huancayo', 'Huancayo'], ['cajamarca', 'Cajamarca'], ['huanuco', 'Huánuco'], ['tacna', 'Tacna'], ['tumbes', 'Tumbes'],
-  ['iquitos', 'Iquitos'], ['pucallpa', 'Pucallpa'], ['tarapoto', 'Tarapoto'], ['chachapoyas', 'Chachapoyas'], ['maldonado', 'Puerto Maldonado'],
-].map(([id, label]) => ({ template: `lug-${id}`, label, place: true }));
 const PAISAJES = [
   { template: 'col-viaje-montana', label: 'Montaña' }, { template: 'col-viaje-ciudad', label: 'Ciudad' }, { template: 'col-viaje-playa', label: 'Playa' },
   { template: 'col-viaje-selva', label: 'Selva' }, { template: 'col-viaje-camino', label: 'Carretera' }, { template: 'col-viaje-foto', label: 'Tu foto' },
 ];
 const PAREJA = [{ template: 'col-par-foto', label: 'Foto entera' }, { template: 'col-par-sol', label: 'Foto en el sol' }];
 const VIAJES = { add: 'Otro viaje', count: 'Número', flush: true, tones: TONOS, ask: VIAJE, molds: [...LUGARES, ...PAISAJES], pair: PAREJA };
-/** Las paradas de una ruta: el dibujo de cada lugar y, al lado, su foto. */
+const lugar = (id: string) => LUGARES.find((x) => x.template.startsWith(`lug-${id}-`))!;
+/** Las paradas de una ruta: un dibujo de cada lugar y, al lado, su foto. */
 const paradas = (ids: readonly string[]): Piece[] => ids.flatMap((id, i): Piece[] => {
-  const { label } = LUGARES.find((x) => x.template === `lug-${id}`)!, tone = [4, 5, 1, 0, 2, 3, 4, 1, 0][i % 9];
-  return [
-    { template: `lug-${id}`, label, tone, texts: { Número: `N.º ${i + 1}` } },
-    { template: PAREJA[i % 2].template, label: `${label}, foto`, tone, texts: { Lugar: label.toLocaleUpperCase('es') } },
-  ];
+  const { template, label } = lugar(id), tone = [4, 5, 1, 0, 2, 3, 4, 1, 0][i % 9];
+  return [{ template, label, tone }, { template: PAREJA[i % 2].template, label: `${label}, foto`, tone, texts: { Lugar: label.toLocaleUpperCase('es') } }];
 });
 const viaje = (molde: string, label: string, tone: number) => ({ template: `col-viaje-${molde}`, label, tone });
 const tramo = (n: number, molde: string, label: string, tone: number) => ({ template: `col-ruta-${molde}`, label, tone, texts: { Número: `N.º ${n}` } });
@@ -35,21 +27,21 @@ const sello = (molde: string, label: string, tone: number) => ({ template: `col-
 export default [
   {
     id: 'col-viajes', name: 'Imanes de mis viajes', occasion: 'Viajes', kind: 'serie',
-    about: 'Un imán por viaje. El paisaje llega a los lados siempre a la misma altura, así que cada imán nuevo alarga el panorama en la refri.',
+    about: 'Un imán por viaje. Puestos en fila, los paisajes se juntan y el panorama sigue en la refri. Para 27 lugares del Perú hay además dibujos propios.',
     pieces: [viaje('montana', 'Ausangate', 0), viaje('ciudad', 'Arequipa', 1), viaje('playa', 'Máncora', 2), viaje('selva', 'Tambopata', 3), viaje('camino', 'Patapampa', 4), viaje('foto', 'Huchuy Qosqo', 5)],
     serie: VIAJES,
   },
   {
     id: 'col-roadtrip', name: 'Road trip: Lima, Cusco y Ayacucho', occasion: 'Viajes', kind: 'serie',
-    about: 'Nueve paradas, cada una con su dibujo y tu foto al lado, y un imán con toda la ruta. Puestos en fila, el paisaje no se corta.',
+    about: 'Nueve paradas, cada una dibujada con la técnica de su tierra y con tu foto al lado, y un imán con toda la ruta.',
     pieces: [...paradas(['lima', 'nazca', 'chalhuanca', 'abancay', 'cusco', 'quillabamba', 'huanca', 'andahuaylas', 'ayacucho']), { template: 'col-itinerario', label: 'La ruta', tone: 5 }],
-    serie: { ...VIAJES, add: 'Otra parada', whole: true },
+    serie: { ...VIAJES, add: 'Otra parada', whole: true, flush: false },
   },
   {
     id: 'col-peru', name: 'Perú, ciudad por ciudad', occasion: 'Lugares del Perú', kind: 'serie',
-    about: 'Empieza por la tuya y suma las que vayas conociendo. Hay 27 lugares con dibujo propio, y a cada uno le puedes poner tu foto al lado.',
-    pieces: ['cusco', 'lima', 'arequipa', 'iquitos'].map((id) => LUGARES.find((x) => x.template === `lug-${id}`)!).map(({ template, label }, i) => ({ template, label, texts: { Número: `N.º ${i + 1}` } })),
-    serie: { ...VIAJES, add: 'Otro lugar' },
+    about: 'Empieza por la tuya y suma las que vayas conociendo. Hay 27 lugares con cuatro dibujos cada uno, y a cualquiera le puedes poner tu foto al lado.',
+    pieces: ['cusco', 'lima', 'arequipa', 'iquitos'].map(lugar).map(({ template, label }) => ({ template, label })),
+    serie: { ...VIAJES, add: 'Otro lugar', flush: false },
   },
   {
     id: 'col-termas', name: 'Aguas termales del Perú', occasion: 'Aguas termales', kind: 'serie',
