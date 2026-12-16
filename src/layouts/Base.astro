@@ -26,10 +26,18 @@ const full = title === 'qillqa' ? 'qillqa · diseños para cortar' : `${title} �
     <meta property="og:title" content={full} />
     <meta property="og:description" content={description} />
     <link rel="icon" href={base('favicon.svg')} type="image/svg+xml" />
+    <link rel="apple-touch-icon" href={base('icono-180.png')} />
+    <link rel="manifest" href={base('manifest.webmanifest')} />
     <link rel="expect" href={`#${primero}`} blocking="render" />
   </head>
   <body>
     <a class="skip" href="#contenido">Saltar al contenido</a>
     <slot />
+    <div class="nueva" popover="manual" role="status" data-nueva>
+      <span>Hay una versión nueva de qillqa.</span>
+      <button type="button" data-nueva-si>Actualizar</button>
+      <button type="button" data-nueva-no>Después</button>
+    </div>
+    <script>import '../offline/registro';</script>
   </body>
 </html>

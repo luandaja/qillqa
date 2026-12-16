@@ -41,6 +41,8 @@ function load(): Palette[] {
 }
 let own = load();
 export const ownPalettes = () => own;
+/** Vuelve a leerlas, si llegaron en una copia. */
+export const reloadPalettes = () => { own = load(); };
 /** Guarda la lista; `false` si el navegador no deja. */
 function keep(list: Palette[]) {
   own = list;

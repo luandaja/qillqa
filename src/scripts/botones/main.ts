@@ -20,6 +20,7 @@ import { isSticker } from '../../lib/botones/pieza';
 import { isButton } from '../../lib/productos/superficies';
 import './mesa';
 import { backfillThumbs } from './thumbs';
+import { saveEverything } from './backup';
 import { openReceive, receiveFromHash, shareCurrent } from './share-ui';
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -85,7 +86,7 @@ moreMenu.addEventListener('keydown', (e) => {
   else if (e.key === 'End') { e.preventDefault(); list[list.length - 1].focus(); }
   else if (e.key === 'Tab') closePop('outside');
 });
-const MORE: Record<string, () => unknown> = { template: saveAsTemplate, share: shareCurrent, receive: () => openReceive(), png: downloadPng, keys: openKeys, credits: openCredits };
+const MORE: Record<string, () => unknown> = { template: saveAsTemplate, share: shareCurrent, receive: () => openReceive(), backup: saveEverything, png: downloadPng, keys: openKeys, credits: openCredits };
 moreMenu.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-more-act]');
   if (!b) return;

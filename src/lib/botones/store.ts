@@ -35,6 +35,10 @@ export const putDesign = (d: Design) => {
 };
 export const dropDesign = (id: string) => run('designs', 'readwrite', (s) => s.delete(id));
 
+/** Pide que el navegador no borre esto por su cuenta cuando le falte espacio. Algunos lo dan solos; Firefox pregunta. */
+export const protect = async () => Boolean(await navigator.storage?.persisted?.().catch(() => false)) || Boolean(await navigator.storage?.persist?.().catch(() => false));
+export const isProtected = async () => Boolean(await navigator.storage?.persisted?.().catch(() => false));
+
 export const getPhoto = (id: string) => run<Blob | undefined>('photos', 'readonly', (s) => s.get(id));
 export const putPhoto = (id: string, blob: Blob) => run('photos', 'readwrite', (s) => s.put(blob, id));
 export const photoIds = () => run<IDBValidKey[]>('photos', 'readonly', (s) => s.getAllKeys());

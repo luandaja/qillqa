@@ -133,7 +133,11 @@ export const mates = (d: Design) => {
 };
 
 const NO_ROOM = 'Este navegador no deja guardar: descarga o comparte el diseño antes de cerrar.';
-const keep = (d: Design) => store.putDesign(d).then(() => hooks.saved(d), () => toast(NO_ROOM));
+let asked = false;
+const keep = (d: Design) => store.putDesign(d).then(() => {
+  hooks.saved(d);
+  if (!asked) { asked = true; void store.protect().then(() => emit('library')); }
+}, () => toast(NO_ROOM));
 
 let saveTimer = 0;
 const unsaved = new Set<string>();
@@ -426,10 +430,16 @@ export async function savePhoto(c: HTMLCanvasElement, alpha: boolean) {
   return id;
 }
 
+/** Deja a mano una foto que vino en un archivo, antes de guardarla. */
+export const showPhoto = async (id: string, blob: Blob) => { if (!bitmaps.has(id)) { bitmaps.set(id, await createImageBitmap(blob)); pending.delete(id); } };
+
 /** Fotos subidas por la persona (las versiones sin fondo no entran aquí). */
 const LIB_KEY = 'qillqa:botones:fotos';
 export const photoLibrary = (): string[] => JSON.parse(localStorage.getItem(LIB_KEY) ?? '[]');
 const setLibrary = (ids: string[]) => { localStorage.setItem(LIB_KEY, JSON.stringify(ids)); emit('photos'); };
+
+/** Suma a «Fotos» las que falten. */
+export const addToLibrary = (ids: string[]) => { const now = photoLibrary(); setLibrary([...now, ...ids.filter((id) => !now.includes(id))]); };
 
 export async function importPhoto(file: File): Promise<string | undefined> {
   if (!file.type.startsWith('image/')) return;

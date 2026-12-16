@@ -60,13 +60,14 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         <div class="menu" id="menu-mas" role="menu" aria-label="Más acciones" data-more-menu hidden>
           <button type="button" role="menuitem" tabindex="-1" data-more-act="template">Guardar como plantilla</button>
           <button type="button" role="menuitem" tabindex="-1" data-more-act="share" class="solo-telefono">Compartir este diseño</button>
-          <button type="button" role="menuitem" tabindex="-1" data-more-act="receive">Abrir código compartido…</button>
+          <button type="button" role="menuitem" tabindex="-1" data-more-act="receive">Abrir código o archivo…</button>
+          <button type="button" role="menuitem" tabindex="-1" data-more-act="backup">Guardar copia de todo</button>
           <hr role="separator" />
           <button type="button" role="menuitem" tabindex="-1" data-more-act="png">Descargar PNG (300 dpi)</button>
           <hr role="separator" />
           <button type="button" role="menuitem" tabindex="-1" data-more-act="keys">Atajos de teclado <kbd>?</kbd></button>
           <button type="button" role="menuitem" tabindex="-1" data-more-act="credits">Créditos de elementos</button>
-          <p class="menu-version mono" role="none">qillqa v{VERSION} · © {new Date().getFullYear()} luandaja</p>
+          <p class="menu-version mono" role="none">qillqa v{VERSION} · © {new Date().getFullYear()} luandaja<span data-sin-conexion hidden><br />Funciona sin conexión</span></p>
         </div>
       </div>
       <button class="boton chico oscuro compartir-boton" type="button" data-share-current aria-label="Compartir" title="Compartir este diseño (enlace o código)"><Fragment set:html={ic('<path d="M10 12.5V3M6.5 6 10 2.8 13.5 6M5.5 9H4.2v8h11.6V9h-1.3"/>')} /><span>Compartir</span></button>
@@ -208,6 +209,14 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         </div>
         <ul class="lista-botones" role="list" data-library></ul>
         <p class="nota">Se guardan en este navegador, con sus fotos, cuando les cambias algo. Abrir una plantilla sin tocarla no cuenta.</p>
+        <div class="resguardo">
+          <p class="nota" data-kept></p>
+          <div class="resguardo-acciones">
+            <button class="boton chico" type="button" data-backup>Guardar copia de todo</button>
+            <button class="boton chico secundario" type="button" data-restore>Abrir una copia…</button>
+          </div>
+          <p class="nota">La copia es un archivo con tus diseños, fotos y ajustes. Ábrela en otra computadora para seguir ahí.</p>
+        </div>
       </section>
     </aside>
 
@@ -396,7 +405,8 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
     <div class="compartir-cuerpo">
       <ul class="compartir-vista" role="list" data-share-thumbs></ul>
       <p class="nota">Quien lo abra ve el diseño y lo puede editar, imprimir o cortar en su equipo. No hace falta cuenta.</p>
-      <p class="nota aviso-fotos" data-share-photos hidden>Las fotos no se envían: llegan como «Tu foto aquí» para que pongan la suya.</p>
+      <p class="nota aviso-fotos" data-share-photos hidden>El enlace y el código van sin fotos: llegan como «Tu foto aquí». Para mandarlas, descarga el archivo.</p>
+      <button class="boton chico secundario abrir-archivo" type="button" data-share-file>Descargar archivo</button>
       <p class="nota" data-share-size></p>
       <details class="compartir-codigo">
         <summary>Ver el código</summary>
@@ -423,9 +433,15 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         <span>Pega el enlace o el código que te pasaron</span>
         <textarea rows="4" spellcheck="false" autocomplete="off" data-receive-input></textarea>
       </label>
+      <label class="boton chico secundario abrir-archivo" data-receive-pick>Elegir un archivo .qillqa…<input type="file" class="visually-hidden" data-receive-file /></label>
       <p class="error-compartir" role="alert" data-receive-error hidden></p>
       <ul class="compartir-vista" role="list" data-receive-thumbs hidden></ul>
       <ul class="nota compartir-notas" role="list" data-receive-notes hidden></ul>
+      <fieldset class="choque" data-receive-clash hidden>
+        <legend data-receive-clash-title></legend>
+        <label><input type="radio" name="choque" value="ambos" checked /><span>Quedarme con los dos <small>Los del archivo entran con «(copia)» en el nombre.</small></span></label>
+        <label><input type="radio" name="choque" value="reciente" /><span>Usar el más reciente <small>Se puede deshacer.</small></span></label>
+      </fieldset>
     </div>
     <div class="dialogo-pie">
       <button class="boton chico secundario" type="button" data-receive-cancel>Ahora no</button>
@@ -1010,6 +1026,15 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .aviso-fotos { color: var(--ink); background: var(--paper-2); padding: 6px 10px; border-radius: 8px; }
   .compartir-codigo summary { cursor: pointer; font-size: 0.82rem; color: var(--muted); }
   .compartir-codigo textarea { width: 100%; margin-top: 6px; font: 0.72rem/1.35 ui-monospace, monospace; word-break: break-all; border: 1px solid var(--line); border-radius: 8px; padding: 6px; background: var(--paper-2); resize: vertical; }
+  .abrir-archivo { justify-self: start; cursor: pointer; }
+  .abrir-archivo:focus-within { outline: 2px solid var(--cantuta); outline-offset: 2px; }
+  .compartir .dialogo-cabeza { flex-wrap: nowrap; }
+  .choque { font-size: 0.92rem; margin: 0; padding: 0; border: 0; display: grid; gap: var(--s2); }
+  .choque legend { padding: 0; margin-bottom: var(--s2); font-weight: 650; }
+  .choque label { display: flex; gap: var(--s2); align-items: baseline; cursor: pointer; }
+  .choque small { display: block; color: var(--muted); font-size: 0.82rem; }
+  .resguardo { display: grid; gap: var(--s2); margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--line); }
+  .resguardo-acciones { display: flex; flex-wrap: wrap; gap: var(--s2); }
   .compartir-notas { margin: 0; padding-left: 1.1rem; display: grid; gap: 4px; }
   .error-compartir { color: var(--cantuta); font-size: 0.86rem; font-weight: 560; }
   .panel-cabeza .acciones { flex-wrap: nowrap; }

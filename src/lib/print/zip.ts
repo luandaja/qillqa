@@ -58,3 +58,36 @@ export const zipBytes = (files: readonly ZipFile[]): Uint8Array => {
   const start = locals.reduce((sum, { length }) => sum + length, 0);
   return joined([...locals, central, packed([[END, 4], [0, 2], [0, 2], [files.length, 2], [files.length, 2], [central.length, 4], [start, 4], [0, 2]])]);
 };
+
+/** Lee un zip: los archivos sin comprimir (los de aquí) y los comprimidos por otro programa. `max`: bytes por archivo. */
+export async function unzip(bytes: Uint8Array, max = 256 * 1024 * 1024): Promise<Map<string, Uint8Array>> {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength), out = new Map<string, Uint8Array>();
+  let end = bytes.length - 22;
+  while (end >= 0 && view.getUint32(end, true) !== END) end--;
+  if (end < 0) throw new Error('zip');
+  let at = view.getUint32(end + 16, true);
+  for (let n = view.getUint16(end + 10, true); n > 0; n--) {
+    if (view.getUint32(at, true) !== CENTRAL) throw new Error('zip');
+    const method = view.getUint16(at + 10, true), crc = view.getUint32(at + 16, true), size = view.getUint32(at + 20, true), full = view.getUint32(at + 24, true);
+    const long = view.getUint16(at + 28, true), local = view.getUint32(at + 42, true);
+    const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + long));
+    at += 46 + long + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
+    if (name.endsWith('/')) continue;
+    if (full > max || (method !== 0 && method !== 8) || view.getUint32(local, true) !== LOCAL) throw new Error('zip');
+    const from = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true), raw = bytes.subarray(from, from + size);
+    const file = method === 0 ? raw : await inflated(raw, full);
+    if (file.length !== full || crc32(file) !== crc) throw new Error('zip');
+    out.set(name, file);
+  }
+  return out;
+}
+async function inflated(raw: Uint8Array, size: number) {
+  const reader = new Blob([raw as BlobPart]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), all = new Uint8Array(size);
+  for (let at = 0; ;) {
+    const { done, value } = await reader.read();
+    if (done) return all.subarray(0, at);
+    if (at + value.length > size) { await reader.cancel(); throw new Error('zip'); }
+    all.set(value, at);
+    at += value.length;
+  }
+}

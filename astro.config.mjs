@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import { readFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import offline from './src/offline/armar.mjs';
 
 /** Los diseños de src/privados.json no se publican: se borra su SVG de public/ del sitio armado. */
 const privateDesigns = {
@@ -26,5 +27,6 @@ export default defineConfig({
   site: cloudflare ? 'https://qillqa.luandaja.dev' : 'https://luandaja.github.io',
   base: cloudflare ? '/' : '/qillqa',
   trailingSlash: 'always',
-  integrations: [privateDesigns],
+  // la lista para usar sin conexión va al final: después de quitar lo privado
+  integrations: [privateDesigns, offline],
 });

@@ -6,6 +6,7 @@ import {
 } from '../../lib/botones/share';
 import { S, addDesign, ensureFonts, ensurePhotos, esc, open, removeDesigns, saved, say, toast } from './state';
 import { faceThumb } from './thumbs';
+import { applyCopy, openCopy, saveFile, type Opened } from './backup';
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 
@@ -51,17 +52,19 @@ async function copy(text: string, b: HTMLButtonElement) {
 /* ---------- enviar ---------- */
 
 const shareDialog = $<HTMLDialogElement>('[data-share]');
-let outgoing = { link: '', text: '', count: 0 };
+let outgoing = { link: '', text: '', count: 0, list: [] as Design[] };
 
 export async function openShare(list: Design[]) {
   if (!list.length) return;
   const code = await encodeDesigns(list);
   const link = shareLink(code, location.origin + location.pathname);
   const fits = link.length <= LINK_MAX;
-  outgoing = { link, text: shareText(code), count: list.length };
+  outgoing = { link, text: shareText(code), count: list.length, list };
   $('[data-share-title]').textContent = list.length === 1 ? `Compartir «${list[0].name}»` : `Compartir ${list.length} diseños`;
-  $('[data-share-photos]').hidden = !hasPhotos(list);
-  $('[data-share-size]').textContent = fits ? '' : 'Es muy largo para un enlace: copia el código y que lo abra en «Mis diseños → Abrir código».';
+  const photos = hasPhotos(list);
+  $('[data-share-photos]').hidden = !photos;
+  $('[data-share-file]').textContent = photos ? 'Descargar con fotos' : 'Descargar archivo';
+  $('[data-share-size]').textContent = fits ? '' : 'Es muy largo para un enlace: copia el código y que lo abra en «Más → Abrir código o archivo».';
   $<HTMLTextAreaElement>('[data-share-code]').value = outgoing.text;
   $<HTMLButtonElement>('[data-share-copy="link"]').hidden = !fits;
   $<HTMLButtonElement>('[data-share-send]').hidden = !fits || !navigator.canShare?.({ url: link });
@@ -77,6 +80,7 @@ shareDialog.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
   if (!b) return;
   if (b.dataset.shareCopy) void copy(b.dataset.shareCopy === 'link' ? outgoing.link : outgoing.text, b);
+  if (b.matches('[data-share-file]')) void saveFile(outgoing.list).then(() => shareDialog.close());
   if (b.matches('[data-share-send]')) {
     const what = outgoing.count === 1 ? 'un diseño' : `${outgoing.count} diseños`;
     navigator.share({ title: 'Botones de qillqa', text: `Te paso ${what} de qillqa. Ábrelos aquí:`, url: outgoing.link })
@@ -93,16 +97,23 @@ const receiveDialog = $<HTMLDialogElement>('[data-receive]');
 const input = $<HTMLTextAreaElement>('[data-receive-input]');
 const go = $<HTMLButtonElement>('[data-receive-go]');
 let incoming: Design[] = [];
+/** Lo que trajo un archivo: se junta con lo que ya hay, con sus fotos. */
+let copied: Opened | null = null;
+const clash = $<HTMLFieldSetElement>('[data-receive-clash]'), file = $<HTMLInputElement>('[data-receive-file]');
 
-function showError(problem: ShareProblem | null) {
+function showError(problem: ShareProblem | null, text = problem ? PROBLEM[problem] : '') {
   const el = $('[data-receive-error]');
-  el.hidden = !problem;
-  el.textContent = problem ? PROBLEM[problem] : '';
+  el.hidden = !text;
+  el.textContent = text;
 }
 
 function pasteMode() {
   incoming = [];
-  $('[data-receive-title]').textContent = 'Abrir un código';
+  copied = null;
+  clash.hidden = true;
+  go.disabled = false;
+  $('[data-receive-pick]').hidden = false;
+  $('[data-receive-title]').textContent = 'Abrir un código o un archivo';
   $('[data-receive-paste]').hidden = false;
   $('[data-receive-thumbs]').hidden = true;
   $('[data-receive-notes]').hidden = true;
@@ -117,6 +128,7 @@ async function read(text: string) {
     showError(null);
     $('[data-receive-title]').textContent = designs.length === 1 ? 'Te compartieron un diseño' : `Te compartieron ${designs.length} diseños`;
     $('[data-receive-paste]').hidden = true;
+    $('[data-receive-pick]').hidden = true;
     const ul = $('[data-receive-notes]');
     ul.innerHTML = notes.map((n) => `<li>${esc(n)}</li>`).join('');
     ul.hidden = !notes.length;
@@ -130,6 +142,35 @@ async function read(text: string) {
     $('[data-receive-paste]').hidden = false;
     input.focus();
   }
+}
+
+/** Un archivo `.qillqa`: qué trae, qué ya estaba y, si algo cambió en los dos lados, con cuál quedarse. */
+async function readFile(f: File) {
+  try {
+    const got = (copied = await openCopy(f));
+    showError(null);
+    $('[data-receive-title]').textContent = got.title;
+    $('[data-receive-paste]').hidden = true;
+    $('[data-receive-pick]').hidden = true;
+    const ul = $('[data-receive-notes]');
+    ul.innerHTML = got.lines.map((n) => `<li>${esc(n)}</li>`).join('');
+    ul.hidden = false;
+    clash.hidden = !got.plan.changed.length;
+    $('[data-receive-clash-title]').textContent = got.clash;
+    go.textContent = got.empty ? 'Listo' : 'Agregar a Mis diseños';
+    $('[data-receive-thumbs]').hidden = false;
+    await preview($('[data-receive-thumbs]'), got.show);
+    go.focus();
+  } catch (e) {
+    pasteMode();
+    showError(null, (e as { problem?: string }).problem === 'newer' ? PROBLEM.newer : 'Este archivo no es una copia de qillqa o está dañado. Elige el que termina en .qillqa.');
+  }
+}
+file.addEventListener('change', () => { const f = file.files?.[0]; file.value = ''; if (f) void readFile(f); });
+async function keepFile(got: Opened) {
+  go.disabled = true;
+  const how = clash.querySelector<HTMLInputElement>('input:checked')!.value as 'ambos' | 'reciente';
+  try { await applyCopy(got, how); receiveDialog.close(); } catch { showError(null, 'No hay espacio en este navegador para guardar la copia.'); } finally { go.disabled = false; }
 }
 
 /** Abre el diálogo de recibir: con un enlace/código ya puesto (desde `#c=`), o vacío para pegar. */
@@ -157,7 +198,7 @@ async function keep() {
   toast(`${fresh.length === 1 ? 'Guardado' : `${fresh.length} guardados`} en Mis diseños${extra}.`, () => void removeDesigns(ids));
 }
 
-go.addEventListener('click', () => void (incoming.length ? keep() : read(input.value)));
+go.addEventListener('click', () => void (copied ? keepFile(copied) : incoming.length ? keep() : read(input.value)));
 $('[data-receive-cancel]').addEventListener('click', () => receiveDialog.close());
 input.addEventListener('paste', () => setTimeout(() => void read(input.value)));
 input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void read(input.value); } });
@@ -170,3 +211,5 @@ export function receiveFromHash() {
   openReceive(hash);
 }
 window.addEventListener('hashchange', receiveFromHash);
+
+$('[data-restore]').addEventListener('click', () => openReceive());
