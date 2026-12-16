@@ -16,8 +16,8 @@ const VIAJES = { add: 'Otro viaje', count: 'Número', flush: true, tones: TONOS,
 const lugar = (id: string) => LUGARES.find((x) => x.template.startsWith(`lug-${id}-`))!;
 /** Las paradas de una ruta: un dibujo de cada lugar y, al lado, su foto. */
 const paradas = (ids: readonly string[]): Piece[] => ids.flatMap((id, i): Piece[] => {
-  const { template, label } = lugar(id), tone = [4, 5, 1, 0, 2, 3, 4, 1, 0][i % 9];
-  return [{ template, label, tone }, { template: PAREJA[i % 2].template, label: `${label}, foto`, tone, texts: { Lugar: label.toLocaleUpperCase('es') } }];
+  const { template, label, photo } = lugar(id), tone = [4, 5, 1, 0, 2, 3, 4, 1, 0][i % 9];
+  return [{ template, label, tone }, { template: photo ?? PAREJA[i % 2].template, label: `${label}, foto`, tone, texts: { Lugar: label.toLocaleUpperCase('es') } }];
 });
 const viaje = (molde: string, label: string, tone: number) => ({ template: `col-viaje-${molde}`, label, tone });
 const tramo = (n: number, molde: string, label: string, tone: number) => ({ template: `col-ruta-${molde}`, label, tone, texts: { Número: `N.º ${n}` } });
@@ -27,7 +27,7 @@ const sello = (molde: string, label: string, tone: number) => ({ template: `col-
 export default [
   {
     id: 'col-viajes', name: 'Imanes de mis viajes', occasion: 'Viajes', kind: 'serie',
-    about: 'Un imán por viaje. Puestos en fila, los paisajes se juntan y el panorama sigue en la refri. Para 27 lugares del Perú hay además dibujos propios.',
+    about: 'Un imán por viaje. Puestos en fila, los paisajes se juntan y el panorama sigue en la refri. Para 25 ciudades del Perú y dos puntos especiales hay además dibujos propios.',
     pieces: [viaje('montana', 'Ausangate', 0), viaje('ciudad', 'Arequipa', 1), viaje('playa', 'Máncora', 2), viaje('selva', 'Tambopata', 3), viaje('camino', 'Patapampa', 4), viaje('foto', 'Huchuy Qosqo', 5)],
     serie: VIAJES,
   },
@@ -39,7 +39,7 @@ export default [
   },
   {
     id: 'col-peru', name: 'Perú, ciudad por ciudad', occasion: 'Lugares del Perú', kind: 'serie',
-    about: 'Empieza por la tuya y suma las que vayas conociendo. Hay 27 lugares con cuatro dibujos cada uno, y a cualquiera le puedes poner tu foto al lado.',
+    about: 'Empieza por la tuya y suma las que vayas conociendo. Hay 25 ciudades con cuatro dibujos cada una y dos puntos especiales, y a cualquiera le puedes poner tu foto al lado.',
     pieces: ['cusco', 'lima', 'arequipa', 'iquitos'].map(lugar).map(({ template, label }) => ({ template, label })),
     serie: { ...VIAJES, add: 'Otro lugar', flush: false },
   },

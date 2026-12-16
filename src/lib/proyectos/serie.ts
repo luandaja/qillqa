@@ -12,7 +12,7 @@ export interface Serie {
   /** Lo que se pregunta al agregar: la capa de texto que llena, la etiqueta y un ejemplo. La primera da nombre a la pieza. */
   ask: readonly { layer: string; label: string; hint: string }[];
   /** Plantillas de donde puede salir la pieza. */
-  molds: readonly { template: string; label: string; /** Un lugar con dibujos propios, con sus colores y su nombre ya puestos; el primero es `template`. */ place?: readonly { template: string; label?: string }[] }[];
+  molds: readonly { template: string; label: string; /** Un lugar con dibujos propios, con sus colores y su nombre ya puestos; el primero es `template`. */ place?: readonly { template: string; label?: string }[]; /** Su foto, que encaja con los dibujos. */ photo?: string; /** Un punto en el camino, no una ciudad: un solo dibujo. */ special?: boolean }[];
   /** Lugares que se sugieren al escribir, sin dibujo propio. */
   places?: readonly { name: string; about: string }[];
   /** La foto que acompaña a una pieza ilustrada: mismo tono y mismo lugar, pegada a su derecha. */
@@ -32,7 +32,9 @@ export const isSerie = (p: Project | undefined): p is SerieProject => Boolean(p?
 export const SERIE_MAX = 60;
 
 /** El lugar al que pertenece un dibujo. */
-export const placeOf = (serie: Serie, mold = '') => serie.molds.find((m) => m.place?.some((x) => x.template === mold));
+export const placeOf = (serie: Serie, mold = '') => serie.molds.find((m) => m.place?.some((x) => x.template === mold) || (m.photo && m.photo === mold));
+/** Las fotos que pueden acompañar a un dibujo: la de su lugar, si la tiene, o las de la colección. */
+export const pairsOf = (serie: Serie, mold = ''): readonly { template: string; label: string }[] => { const photo = placeOf(serie, mold)?.photo; return photo ? [{ template: photo, label: 'Con tu foto' }] : serie.pair ?? []; };
 const textOf = (d: Design, name: string) => d.layers.find((l): l is TextLayer => l.type === 'text' && l.name === name);
 const LAST_INT = /\d+(?!.*\d)/s;
 const countIn = (d: Design, name: string) => Number(textOf(d, name)?.text.match(LAST_INT)?.[0] ?? 0);
@@ -49,7 +51,7 @@ const isLoud = (hint: string) => hint === hint.toLocaleUpperCase('es') && hint !
 
 /** El tono en que está escrita una plantilla: el que trae todos sus colores. */
 export const toneOf = (d: Design, tones: Serie['tones']) => Math.max(0, tones.findIndex((t) => colorsOf(d).every((c) => c === '#ffffff' || t.includes(c))));
-export const isPair = (d: Design, serie: Serie) => Boolean(serie.pair?.some((x) => x.template === d.project?.mold));
+export const isPair = (d: Design, serie: Serie) => Boolean(serie.pair?.some((x) => x.template === d.project?.mold) || (d.project?.mold && serie.molds.some((m) => m.photo === d.project!.mold)));
 
 /** El tono menos usado, sin repetir el de la última pieza. */
 export function nextTone(list: Design[], tones: Serie['tones']) {
@@ -92,8 +94,9 @@ export const hasPair = (list: Design[], of: Design, serie: Serie) => list.some((
 export function pairPiece(list: Design[], p: SerieProject, find: (id: string) => AnyTemplate | undefined, template: string, of: Design): Design {
   const { serie } = p, at = of.project!.at + 0.5, tone = of.project!.tone ?? 0, lead = serie.ask[0].layer;
   const twin = [...list].reverse().find((d) => d.project!.mold === template);
-  const d = twin ? another(twin, at) : joined(openPiece(find(template)!, {}), list, serie, find);
-  repaint(d, serie.tones[twin?.project!.tone ?? toneOf(d, serie.tones)], serie.tones[tone]);
+  const place = placeOf(serie, template), fresh = () => openPiece(find(template)!, {});
+  const d = twin ? another(twin, at) : place ? alone(fresh()) : joined(fresh(), list, serie, find);
+  if (!place) repaint(d, serie.tones[twin?.project!.tone ?? toneOf(d, serie.tones)], serie.tones[tone]);
   d.project = { ...of.project!, at, mold: template, tone };
   const name = textOf(d, lead), said = textOf(of, lead)?.text ?? serieLabel(of, serie);
   if (name) name.text = isLoud(serie.ask[0].hint) ? said.toLocaleUpperCase('es') : said;
@@ -136,6 +139,7 @@ export function linkSerie(pieces: Design[], serie: Serie) {
 /** Cómo se llama la pieza en la tira: lo primero que se preguntó. */
 export const serieLabel = (d: Design, serie: Serie) => {
   const said = textOf(d, serie.ask[0].layer)?.text.replace(/\s+/g, ' ').trim();
+  if (!said && isPair(d, serie)) return `Foto, ${placeOf(serie, d.project?.mold)?.label ?? ''}`;
   return said ? (isPair(d, serie) ? `Foto, ${said}` : said) : d.name.split(' · ').at(-1)!;
 };
 

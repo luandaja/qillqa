@@ -97,3 +97,19 @@ export const perfil = (pts: readonly (readonly [number, number])[]) => {
   const c = contorno(pts.map(([y, r]): Nodo => [r, y]), true, 5), medio = (y: number) => { if (y <= c[0][1]) return c[0][0]; for (let i = 1; i < c.length; i++) if (y <= c[i][1]) { const [a, b] = c[i - 1], [u, v] = c[i]; return a + ((u - a) * (y - b)) / (v - b || 1); } return c[c.length - 1][0]; };
   return { medio, silueta: (cx: number): Pt[] => [...c.map(([r, y]): Pt => [cx + r, y]), ...[...c].reverse().map(([r, y]): Pt => [cx - r, y])] };
 };
+
+/** Lo que se repite igual en las piezas de Huancayo para que encajen puestas en fila: en cada costado, media flor burilada que se
+ *  completa con la pieza vecina; abajo, la franja quemada con su raya, el zigzag (un diente cada 2,5 mm) y el nombre a la misma altura. */
+export const union = (): Layer[] => {
+  const l = pila(), solo = (fill: string) => ({ fill }), lados = [-25, 25], Y = 6.4;
+  const rueda = (f: Pt[], g: number) => lados.flatMap((x) => Array.from({ length: 8 }, (_, i) => mueve(f, x, Y, i * 45 + g)));
+  l.pon('Flor de unión, filo', { fill: FUEGO.crema, linea: FUEGO.crema, w: 1.1 }, ...rueda(hojita([0, 0], [4.6, 0], 2.9, 0, 0.62, 7), 22.5));
+  l.pon('Flor de unión, pétalos', solo(FUEGO.negro), ...rueda(hojita([0, 0], [4.6, 0], 2.9, 0, 0.62, 7), 22.5));
+  l.pon('Flor de unión, cortes', solo(FUEGO.miel), ...rueda(hojita([1.3, 0], [3.9, 0], 1.25, 0, 0.6, 5), 22.5));
+  l.pon('Flor de unión, centro', solo(ANILINA.rojo), ...lados.map((x) => disco(x, Y, 0.85, 14)));
+  l.pon('Zócalo', solo(FUEGO.negro), [[-29, 12.4], [29, 12.4], [29, 29], [-29, 29]]);
+  l.pon('Zócalo, raya de buril', { linea: FUEGO.crema, w: 0.6 }, [[-29, 12.4], [29, 12.4]]);
+  l.pon('Zócalo, zigzag', { linea: FUEGO.miel, w: 0.55 }, Array.from({ length: 47 }, (_, i): Pt => [-28.75 + i * 1.25, i % 2 ? 15.3 : 14]));
+  l.pon('Huancayo', solo(FUEGO.crema), ...letras('HUANCAYO', 4.3, 0.74, ([x, y]) => [x, y + 19.4]));
+  return l.capas();
+};

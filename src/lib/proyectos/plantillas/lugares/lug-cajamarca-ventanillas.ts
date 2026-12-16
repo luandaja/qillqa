@@ -1,15 +1,15 @@
 // Cajamarca, turismo: las Ventanillas de Otuzco, nichos funerarios que la cultura Cajamarca talló en un farallón volcánico, siglos antes
 // de que esa misma cultura pintara esta loza. Mirado en dos fotos de Commons: nichos de esquinas redondas, negros por dentro, en filas de dos a
 // seis, varios dentro de un paño rebajado; peña clara con líquenes naranjas; pencas al pie. Compuesto en bandas, como la pared del
-// cuenco, con el cielo en el engobe naranja que esa loza también usa.
+// cuenco, sobre el mismo engobe claro de las otras tres.
 import { bg, type Template } from '../../../botones/templates/kit';
-import { alfar, coma, enlazada, espiral, LOZA, mancha, pincel } from './_cursivo';
+import { alfar, coma, enlazada, espiral, LOZA, mancha, pincel, union } from './_cursivo';
 import { azar, type Pt } from './_dibujo';
 import { pie } from './_pie';
 
 export default { order: 19, id: 'lug-cajamarca-ventanillas', name: 'Cajamarca, las Ventanillas de Otuzco', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
-    const c = alfar(), r = azar(23);
+    const c = alfar(1, 0, -2), r = azar(23);
     // cielo: espirales enlazadas
     c.pinta('Cielo', 'rojo', [pincel(enlazada(5.4, -17.1, 2.7, 10), 0.75, { sale: 0.5 }), pincel(espiral(16.6, -14, 2, 2, 200), 0.7, { sale: 0.5 })]);
     // el farallón, de una carga, con sus grietas
@@ -29,8 +29,5 @@ export default { order: 19, id: 'lug-cajamarca-ventanillas', name: 'Cajamarca, l
     const penca = (x: number, y: number, l: number, k: number) => Array.from({ length: k }, (_, i) => { const a = -168 + (i * 156) / (k - 1) + r(-4, 4), d = Math.abs(a + 90) / 78, L = l * (1.06 - d * 0.22), co = Math.cos(a * 0.01745), si = Math.sin(a * 0.01745); return pincel([[x + co * 0.6, y], [x + co * L * 0.5, y + si * L * 0.56], [x + co * L, y + si * L * (1 - d * 0.1)]], l * 0.2, { entra: 0.7, sale: 0.04, panza: 0.4 }); });
     const P: [number, number, number, number][] = [[-16.6, 14.8, 9.4, 9], [15.4, 15, 10.4, 9], [0.6, 14.6, 6.4, 7]];
     c.pinta('Pencas', 'negro', P.flatMap((p) => penca(...p)));
-    c.pinta('Franja', 'caolin', [mancha([-30, 14.4, 1], [-10, 14.1], [12, 14.5], [30, 14.2, 1], [30, 30, 1], [-30, 30, 1])]);
-    c.pinta('Líneas paralelas', 'negro', [pincel([[-29, 14.4], [-10, 14.1], [12, 14.5], [29, 14.2]], 1, { sale: 0.8 })]); c.pinta('Líneas paralelas', 'rojo', [pincel([[-29, 15.7], [-8, 15.5], [14, 15.8], [29, 15.5]], 0.45, { sale: 0.8 })]);
-    c.nombre('CAJAMARCA', 0, 19.2, 3.9, 0.85, 'negro');
-    return { bg: bg({ a: LOZA.naranja }), layers: [...c.capas(), ...pie('Ventanillas de Otuzco', LOZA.negro, { esquina: 'arriba-derecha', corre: -3 })] };
+    return { bg: bg({ a: LOZA.caolin }), layers: [...c.capas(), ...union(), ...pie('Ventanillas de Otuzco', LOZA.negro, { esquina: 'arriba-derecha', corre: -3 })] };
   } } satisfies Template;

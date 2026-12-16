@@ -57,5 +57,5 @@ export default { order: 13, id: 'lug-huanca-santuario', name: 'Señor de Huanca,
     ...orla('Flores', [{ x: -20.6, y: 12.1, r: 2.3, tipo: 'rosa' }, { x: -16.2, y: 12.5, r: 2, tipo: 'azucena', g: 20 }, { x: -12.7, y: 12.8, r: 1.6, tipo: 'rosa', g: 40 }, { x: 20.6, y: 12.1, r: 2.3, tipo: 'rosa', g: 30 }, { x: 16.2, y: 12.5, r: 2, tipo: 'azucena' }, { x: 12.7, y: 12.8, r: 1.6, tipo: 'rosa', g: 10 }],
       [-1, 1].flatMap((s): [Pt, Pt, number, number?][] => [[[s * 18.4, 12.7], [s * 18.6, 8.7], 1.6, s * 0.3], [[s * 14.6, 12.7], [s * 13.6, 9.3], 1.5, s * -0.3], [[s * 11.8, 13.1], [s * 8.6, 12.3], 1.4, s * 0.3], [[s * 22, 11.7], [s * 23.4, 8.5], 1.4, s * 0.3]])),
     ...cartela(0, 18.6, 39, 5), ...nombre('SEÑOR DE HUANCA', 0, 17.3, 2.6, { corrida: false }),
-    ...pie('Santuario', O.luz, { cantonera: O.granate, filo: O.oro, corre: -2 }),
+    ...pie('Santuario en Cusco', O.luz, { cantonera: O.granate, filo: O.oro, corre: -2 }),
   ] }) } satisfies Template;

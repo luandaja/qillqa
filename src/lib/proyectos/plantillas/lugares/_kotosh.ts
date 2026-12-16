@@ -62,3 +62,21 @@ export const letras = (s: string, cx: number, y: number, h: number, aire: number
   for (const c of s) { const g = L[base(c)], en = ([a, b]: Pt): Pt => [x + a * h, y + b * h]; surcos.push(...g.t.map((t) => t.map(en))); if (g.p) puntos.push(en(g.p)); if (c === 'Á') surcos.push([en([0.38, -0.3]), en([0.62, -0.5])]); x += g.w * h + aire; }
   return { surcos, puntos };
 };
+
+/** Lo que se repite igual en las piezas de Huánuco para que encajen puestas en fila, en cualquier orden y también con la de la foto:
+ *  el zócalo con su hilera de triángulos (el paso, 5 mm, entra justo en los 50), el nombre a la misma altura, y en cada costado la
+ *  mitad de una greca que se completa con la mitad de la pieza vecina. */
+export const union = (): Layer[] => {
+  const l = losa(1);
+  for (const x of [-25, 25]) {
+    l.bulto('Greca de unión', BARRO.negro, 'blanco', 0.75, caja(x - 5, -4, x + 5, 10).slice(0, -1));
+    l.surco('Greca de unión, rojo', 'rojo', 0.85, caja(x - 3.4, -2.4, x + 3.4, 8.4));
+    l.surco('Greca de unión, amarillo', 'amarillo', 0.85, caja(x - 1.8, -0.8, x + 1.8, 6.8));
+  }
+  l.zona('Zócalo', BARRO.negro, [[-29, 12.4], [29, 12.4], [29, 29], [-29, 29]]);
+  l.zona('Triángulos del zócalo', POLVO.rojo, ...Array.from({ length: 13 }, (_, i): Pt[] => { const x = -30 + i * 5; return [[x - 1.9, 15.5], [x, 12.9], [x + 1.9, 15.5]]; }));
+  l.surco('Zócalo, raya', 'blanco', 0.75, [[-29, 12.4], [29, 12.4]]);
+  const t = letras('HUÁNUCO', 0, 18.5, 3.9, 2.05);
+  l.surco('Huánuco', 'blanco', 1.2, ...t.surcos); l.puntos('Huánuco, puntos', 'amarillo', 1.45, t.puntos);
+  return l.capas();
+};

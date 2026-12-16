@@ -2,7 +2,7 @@
 // el borde va burilado y por dentro es clara, porque ahí no se talla.
 // Papas sancochadas en rodajas sobre hojas de lechuga, la crema de queso y ají amarillo, huevo duro y aceituna de botija.
 import { bg, type Template } from '../../../botones/templates/kit';
-import { ANILINA as T, corte, curva, disco, estrella, FUEGO as F, hojita, letras, mueve, pila } from './_mate';
+import { ANILINA as T, corte, curva, disco, estrella, FUEGO as F, hojita, mueve, pila, union } from './_mate';
 import { pie } from './_pie';
 import type { Nodo, Pt } from './_dibujo';
 
@@ -21,8 +21,8 @@ const rizo = (r: number, n: number, m: number): Pt[] => [[-0.9, 0.6], ...Array.f
 
 export default { order: 18, id: 'lug-huancayo-huancaina', name: 'Huancayo, papa a la huancaína', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
-    const l = pila(), cr = (fill: string, w = 0.36) => ({ fill, linea: F.crema, w }), solo = (fill: string) => ({ fill }), borde = curva(...FUENTE), dentro = curva(...HONDO_FUENTE);
-    l.pon('Sombra de la fuente', solo('#5c0d27'), borde.map(([x, y]): Pt => [x + 1.1, y + 1.7]));
+    const l = pila(0.86, 0.6, -1.5), cr = (fill: string, w = 0.36) => ({ fill, linea: F.crema, w }), solo = (fill: string) => ({ fill }), borde = curva(...FUENTE), dentro = curva(...HONDO_FUENTE);
+    l.pon('Sombra de la fuente', solo(F.caramelo), borde.map(([x, y]): Pt => [x + 1.1, y + 1.7]));
     l.pon('Rabito', solo(F.cafe), curva([16.4, -19.6, 1], [18.6, -21.6], [19.4, -23, 1], [21.2, -22.2, 1], [20.2, -20.2], [18.4, -18, 1]));
     l.pon('Borde quemado', solo(F.negro), borde);
     l.pon('Filo de la calabaza', { linea: F.caramelo, w: 0.9 }, [...hacia(borde, 0.45), hacia(borde, 0.45)[0]]);
@@ -45,8 +45,7 @@ export default { order: 18, id: 'lug-huancayo-huancaina', name: 'Huancayo, papa 
     l.pon('Crema, punteado', { linea: F.cafe, w: 0.36 }, ...puntos.map(([x, y]): Pt[] => [[x, y], [x + 0.04, y]]));
     l.pon('Huevo, clara', { fill: '#fffaf0', linea: F.cafe, w: 0.3 }, ...hs); l.pon('Huevo, yema', solo('#f3b52c'), ...[[-3.4, -4.4, -32], [5, -5.2, 38]].map(([x, y, g]) => mueve(disco(0.2, 0, 1.6, 16, 1.4), x, y, g)));
     l.pon('Aceituna de botija', cr('#3b1226', 0.4), ...as);
-    // el paño: estrellitas cortadas y el nombre
-    l.pon('Estrellitas', solo('#e58a9d'), ...([[20.6, -4.6], [19.4, 4.6], [-19.6, 10.4], [13.6, 11.2], [3.4, -20.6]] as const).map(([x, y], i) => estrella(x, y, 1.05 - (i % 3) * 0.15, i)));
-    l.pon('Huancayo', solo(F.crema), ...letras('HUANCAYO', 4.5, 0.72, ([x, y]) => [x, 18.4 + y]));
-    return { bg: bg({ a: T.guinda }), layers: [...l.capas(), ...pie('Papa a la huancaína', F.crema)] };
+    // el campo: estrellitas cortadas
+    l.pon('Estrellitas', solo(F.crema), ...([[21.4, -8.6], [20, -0.6], [-19, 12], [12.8, 12.2], [3.4, -21.6], [24.4, -15], [-23.6, -4.4], [-13.6, 13.6]] as const).map(([x, y], i) => estrella(x, y, 1.05 - (i % 3) * 0.15, i)));
+    return { bg: bg({ a: F.miel }), layers: [...l.capas(), ...union(), ...pie('Papa a la huancaína', F.negro)] };
   } } satisfies Template;

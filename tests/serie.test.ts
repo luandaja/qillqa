@@ -1,17 +1,19 @@
 // Colecciones que crecen: la pieza que sigue trae su número, otro tono, lo escrito y lo que ya se cambió en las demás.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createCanvas } from '@napi-rs/canvas';
+import { paintPiece } from '../src/lib/botones/pieza';
 import { fitted, type Design, type ShapeLayer, type TextLayer } from '../src/lib/botones/model';
 import { colorsOf } from '../src/lib/botones/recolor';
 import { review } from '../src/lib/productos/revision';
 import series from '../src/lib/proyectos/colecciones/series';
 import lugares from '../src/lib/proyectos/colecciones/lugares';
-import { hasPair, isOwn, isPair, isSerie, nextPiece, paceOf, pairPiece, placeOf, serieLabel, toneOf, type SerieProject } from '../src/lib/proyectos/serie';
+import { hasPair, isOwn, isPair, isSerie, nextPiece, paceOf, pairPiece, pairsOf, placeOf, serieLabel, toneOf, type SerieProject } from '../src/lib/proyectos/serie';
 import { scopeOf, spread } from '../src/lib/proyectos/maestro';
 import { fromTemplate } from '../src/lib/botones/templates/engine';
 import { homeOf, openProject, type Project } from '../src/lib/proyectos/proyecto';
 import { loadTemplates } from '../tools/load-templates';
-import '../tools/engine-node';
+import { loadPictures, sourcesFrom } from '../tools/engine-node';
 
 const all = await loadTemplates();
 const find = (id: string) => all.find((t) => t.id === id);
@@ -131,14 +133,14 @@ test('road trip: abre las nueve paradas con su foto al lado y la ruta al final',
   assert.equal(text(nextPiece(list, p, find, 'col-viaje-playa', { Lugar: 'Puno' }), 'Número'), 'N.º 10');
 });
 
-test('cada lugar trae cuatro dibujos y dice en chico qué es lo que se ve', () => {
+test('cada ciudad trae cuatro dibujos, cada punto especial uno, y dice en chico qué es lo que se ve', () => {
   const places = get('col-viajes').serie.molds.filter((m) => m.place);
   assert.ok(places.length >= 20);
   for (const m of places) {
-    assert.equal(m.place!.length, 4, m.label);
+    assert.equal(m.place!.length, m.special ? 1 : 4, m.label);
     assert.equal(m.place![0].template, m.template);
     for (const x of m.place!) assert.ok((text(fromTemplate(find(x.template)!, 'square'), 'Qué es') ?? '').length >= 4, x.template);
-    assert.equal(placeOf(get('col-viajes').serie, m.place![3].template), m);
+    assert.equal(placeOf(get('col-viajes').serie, m.place!.at(-1)!.template), m);
   }
 });
 
@@ -149,4 +151,31 @@ test('en un set de lugar, mover o borrar una capa no toca los otros dibujos', ()
   list[0].layers[3].x += 6;
   spread(was, list[0], list.slice(1));
   assert.equal(JSON.stringify(list.slice(1)), others);
+});
+
+test('los imanes de un lugar encajan como rompecabezas: misma unión en todos, y lo que sale por un costado entra por el otro', async () => {
+  const { serie } = get('col-viajes'), united = serie.molds.filter((m) => m.photo);
+  assert.ok(united.length >= 3);
+  const bare = (l: Design['layers'][number]) => JSON.stringify({ ...l, id: '', link: '' });
+  for (const m of united) {
+    const foto = fromTemplate(find(m.photo!)!, 'square'), union = foto.layers.filter((l) => l.type === 'shape' && !l.name.startsWith('Cantonera')).map(bare);
+    assert.ok(union.length >= 4, m.label);
+    for (const { template } of m.place!) { const has = fromTemplate(find(template)!, 'square').layers.map(bare); for (const l of union) assert.ok(has.includes(l), `${template}: le falta ${JSON.parse(l).name}`); }
+    // 20 px por mm, pieza de 56 con el corte a 3 mm del borde: la última columna de una sigue en la primera de la otra
+    const k = 20, c = createCanvas(56 * k, 56 * k), ctx = c.getContext('2d'), d = { ...foto, layers: foto.layers.filter((l) => l.type !== 'image') };
+    paintPiece(ctx as never, d, k, sourcesFrom(await loadPictures([d])) as never);
+    const col = (x: number) => ctx.getImageData(x, 28 * k, 1, 22 * k).data, a = col(53 * k), b = col(3 * k);
+    let off = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 150) off++;
+    assert.ok(off < 8, `${m.label}: ${off} px no calzan`);
+  }
+});
+
+test('la foto de una ciudad con rompecabezas es la suya, no se pinta y queda pegada a su dibujo', () => {
+  const p = get('col-viajes'), list = start(p), d = nextPiece(list, p, find, 'lug-huanuco-locro', { Lugar: 'Huánuco' });
+  assert.deepEqual(pairsOf(p.serie, 'lug-huanuco-locro').map((x) => x.template), ['lug-huanuco-foto']);
+  assert.equal(pairsOf(p.serie, 'lug-puno-rana').length, 2);
+  const foto = pairPiece([...list, d], p, find, 'lug-huanuco-foto', d);
+  assert.ok(isPair(foto, p.serie) && hasPair([...list, d, foto], d, p.serie));
+  assert.deepEqual([foto.project!.at, serieLabel(foto, p.serie)], [d.project!.at + 0.5, 'Foto, Huánuco']);
+  assert.deepEqual(colorsOf(foto), colorsOf(fromTemplate(find('lug-huanuco-foto')!, 'square')));
 });

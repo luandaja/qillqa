@@ -17,6 +17,19 @@ Cada lugar tiene cuatro piezas: **turismo, gastronomía, flora y fauna**. Las cu
 3. **Escribir las reglas** del lenguaje al inicio de su ayudante `_<lenguaje>.ts`: cómo es la línea, qué colores hay (de qué pigmento), cómo se llena el fondo, cómo se hace un ojo.
 4. **Dibujar**, mirar en grande y a 150 px, y corregir. Dos vueltas como mínimo.
 
+## Que encajen como rompecabezas
+
+Las piezas de una ciudad se pegan una al lado de otra, en cualquier orden y mezcladas con fotos. Por eso cada set tiene una función `union()` en su ayudante (`_kotosh`, `_cursivo`, `_mate` son el modelo) y todas las piezas la llevan igual, justo antes del rótulo:
+
+- un zócalo de y = 12,4 para abajo, con un motivo de la técnica local cuyo paso divide 50 mm;
+- el nombre de la ciudad en el zócalo, siempre a la misma altura y del mismo tamaño;
+- medio motivo en x = ±25, que se completa con la pieza vecina. Las dos mitades salen del mismo trazo corrido 50 mm;
+- una pieza `lug-<ciudad>-foto` con la misma unión y la foto en el sitio del dibujo.
+
+El dibujo queda por encima de y = 12 y no choca con los medios motivos. Los cuatro deben verse de una misma mano: la misma familia de fondos, la misma manera de construir (todos escena o todos objeto, no mitad y mitad) y los mismos filos. Se revisa con `pnpm tsx tools/armar.ts id,id/id,id --out ruta.png`, que los pega como en la refri.
+
+Un punto especial (un santuario, una parada en la ruta) no es una ciudad: va con una sola pieza, la más propia del sitio, y no lleva unión.
+
 ## Revisión antes de entregar
 - **Tangentes:** nada roza el borde, ni una figura a otra, ni la letra al dibujo. O se pisa claramente o hay aire.
 - **Margen:** lo que importa, dentro de ±22 mm (el corte está en ±25, con esquinas muy redondas: en la esquina, menos). El fondo sangra hasta ±28.

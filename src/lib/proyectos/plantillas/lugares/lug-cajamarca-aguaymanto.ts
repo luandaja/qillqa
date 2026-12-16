@@ -3,21 +3,20 @@
 // lóbulos, con cinco manchas oscuras junto al centro; fruto redondo dentro de un farol de papel de cinco sépalos con nervaduras; hoja ancha
 // en corazón. En el campo, las espirales enlazadas y los puntos de los cuencos.
 import { bg, type Template } from '../../../botones/templates/kit';
-import { alfar, coma, en, enlazada, espiral, LOZA, mancha, pincel, punto } from './_cursivo';
+import { alfar, coma, en, enlazada, LOZA, mancha, pincel, punto, union } from './_cursivo';
 import type { Nodo } from './_dibujo';
 import { pie } from './_pie';
 
 export default { order: 19, id: 'lug-cajamarca-aguaymanto', name: 'Cajamarca, el aguaymanto', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
-    const c = alfar();
+    const c = alfar(0.92, -0.6, -2);
     // el campo, con el vocabulario del cuenco
-    c.pinta('Espirales enlazadas', 'marron', [pincel(enlazada(13.6, 10, 3, -14), 0.75, { sale: 0.5 })]);
-    c.pinta('Espirales', 'rojo', ([[-20.2, 2.2, 2.3, 1]] as const).map(([x, y, s, m]) => pincel(espiral(x, y, s, 2, 40, m), 0.62)));
-    c.pinta('Puntos', 'rojo', [[-21.4, -4], [-20.6, 8], [-17.6, 12.6], [21.4, 2.6], [2, 2], [3.4, 13.4], [22.2, 13.4]].map(([x, y]) => punto(x, y, 0.62)));
+    c.pinta('Espirales enlazadas', 'marron', [pincel(enlazada(9.8, 9, 3, -14), 0.75, { sale: 0.5 })]);
+    c.pinta('Puntos', 'rojo', [[-20.4, -3], [-16.4, 11.6], [2, 2], [19.4, -2.6], [2.6, 12.6], [18.6, 12.4]].map(([x, y]) => punto(x, y, 0.62)));
     // rama de una pincelada; las hojas, dos cargas con el nervio en reserva
     const hoja = (x: number, y: number, g: number, s: number, e = 0) => [-1, 1].map((m) => mancha(...en([[0.2 - e, (0.22 - e) * m, 1], [0.6, (2.8 + e) * m], [2.6, (4.9 + e) * m], [5.6, (4.7 + e) * m], [8.4, (2.7 + e) * m], [10.4, (1.3 + e) * m], [12.8 + e * 1.6, 0.1 * m, 1], [6, (0.34 - e) * m]], x, y, g, s)));
     const H: [number, number, number, number][] = [[-13.4, -18.6, 158, 0.78], [-3.6, -18, 92, 0.56], [3.6, -17.8, 8, 0.8]];
-    c.pinta('Rama', 'negro', [pincel([[-30, -21.4], [-20, -19.6], [-10, -18], [0, -17.8], [5, -18.2], [8, -18.8]], 1.5, { sale: 0.6 }), pincel([[-11.6, -18.2], [-11.2, -15.6], [-11.4, -13]], 0.9, { sale: 0.6 }), pincel([[7.4, -19], [9.6, -15.4], [9.8, -10.6]], 0.95, { sale: 0.7 })]);
+    c.pinta('Rama', 'negro', [pincel([[-22.4, -20.2], [-18, -19.2], [-10, -18], [0, -17.8], [5, -18.2], [8, -18.8]], 1.5, { sale: 0.6 }), pincel([[-11.6, -18.2], [-11.2, -15.6], [-11.4, -13]], 0.9, { sale: 0.6 }), pincel([[7.4, -19], [9.6, -15.4], [9.8, -10.6]], 0.95, { sale: 0.7 })]);
     c.pinta('Hojas, filo', 'caolin', H.flatMap((h) => hoja(...h, 0.5)));
     c.pinta('Hojas', 'negro', H.flatMap((h) => hoja(...h)));
     c.pinta('Hojas, nervios', 'caolin', H.flatMap(([x, y, g, s]) => [-1, 1].flatMap((m) => [1.6, 4, 6.4].map((u, i) => pincel(en([[u, 0.5 * m], [u + 1.1, (1.9 - i * 0.2) * m], [u + 2, (3.3 - i * 0.8) * m]], x, y, g, s), 0.42, { sale: 0.2 })))));
@@ -41,6 +40,5 @@ export default { order: 19, id: 'lug-cajamarca-aguaymanto', name: 'Cajamarca, el
     c.pinta('Flor, filo', 'negro', V.map((g) => lob(g, 0.5))); c.pinta('Flor', 'naranja', V.map((g) => lob(g)));
     c.pinta('Flor, pliegues', 'caolin', V.map((g) => pincel(en([[0, -4], [0, -0.6]], fx, fy, g + 36, 0.82), 0.6, { sale: 0.5 })));
     c.pinta('Flor, manchas', 'negro', V.map((g) => pincel(en([[0, -3.6], [0, -1.2]], fx, fy, g), 1.7, { entra: 0.9, sale: 0.3 }))); c.pinta('Flor, centro', 'caolin', [punto(fx, fy, 1.15)]); c.pinta('Flor, anteras', 'rojo', [punto(fx, fy, 0.6)]);
-    c.nombre('CAJAMARCA', 0, 19, 4, 0.85, 'negro');
-    return { bg: bg({ a: LOZA.caolin }), layers: [...c.capas(), ...pie('Aguaymanto', LOZA.negro, { esquina: 'arriba-derecha' })] };
+    return { bg: bg({ a: LOZA.caolin }), layers: [...c.capas(), ...union(), ...pie('Aguaymanto', LOZA.negro, { esquina: 'arriba-derecha' })] };
   } } satisfies Template;

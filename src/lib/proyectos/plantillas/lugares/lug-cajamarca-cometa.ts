@@ -1,18 +1,17 @@
 // Cajamarca, fauna: el cometa ventrigrís (Taphrolesbia griseiventris), colibrí que solo vive en el norte del Perú y que tiene en el valle del
 // Chonta, a las puertas de la ciudad, su lugar más seguro. De las fotos (Commons, 195800882 y 195800737) y las fichas: pico largo y recto,
 // manchita blanca detrás del ojo, garganta de color, vientre gris claro sin escamas y cola larguísima en horquilla con las puntas doradas.
-// Visita las achupallas (Tillandsia), la flor más repetida de sus quebradas. El imán es el cuenco: rayitas y zigzag por el borde.
+// Visita las achupallas (Tillandsia), la flor más repetida de sus quebradas.
 import { bg, type Template } from '../../../botones/templates/kit';
-import { alfar, coma, en, enlazada, espiral, LOZA, mancha, pincel, punto, type Tinta } from './_cursivo';
+import { alfar, coma, en, enlazada, espiral, LOZA, mancha, pincel, punto, union, type Tinta } from './_cursivo';
 import type { Nodo, Pt } from './_dibujo';
 import { pie } from './_pie';
 
 export default { order: 19, id: 'lug-cajamarca-cometa', name: 'Cajamarca, el cometa ventrigrís', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const c = alfar();
-    c.labio(60, 'rojo', 'rojo', 0, [0.219, 0.074]);
-    // el dibujo entero, recogido para que nada toque el zigzag
-    const pinta = (n: string, t: Tinta, fs: Pt[][]) => c.pinta(n, t, fs.map((f) => f.map(([x, y]): Pt => [x * 0.88 - 0.1, y * 0.88 - 1.7])));
+    // el dibujo entero, recogido sobre el zócalo
+    const pinta = (n: string, t: Tinta, fs: Pt[][]) => c.pinta(n, t, fs.map((f) => f.map(([x, y]): Pt => [x * 0.94 + 0.4, y * 0.94 - 3.6])));
     // espirales enlazadas al fondo
     pinta('Espirales', 'marron', [pincel(enlazada(11, 1.5, 3, 18), 0.6, { sale: 0.5 }), pincel(espiral(-4.6, 10.6, 2.6, 2, 10, -1), 0.6)]);
     // achupalla: hojas de una pincelada y la espiga con sus brácteas en dos hileras
@@ -37,6 +36,5 @@ export default { order: 19, id: 'lug-cajamarca-cometa', name: 'Cajamarca, el com
     pinta('Garganta', 'rojo', [mancha([-7.9, -10.5], [-6, -9.5], [-3.8, -9], [-3.4, -7], [-4.9, -5.6], [-6.8, -6.6], [-8, -8.6])]);
     pinta('Reservas', 'caolin', [punto(-6.1, -11.6, 0.8), punto(-4.3, -11.3, 0.5), ...[[-1.8, -9], [0, -7.5], [1.4, -5.8], [2.9, -4.2], [4.3, -2.4]].map(([x, y]) => coma(x, y, 52, 1.5, 0.55)), ...[[-6.6, -9], [-5.2, -8.4], [-6, -7.4], [-4.6, -6.9]].map(([x, y]) => punto(x, y, 0.3, 7))]);
     pinta('Pupila', 'negro', [punto(-6.1, -11.6, 0.4, 7)]);
-    c.nombre('CAJAMARCA', 0, 17, 3.7, 0.72, 'negro');
-    return { bg: bg({ a: LOZA.caolin }), layers: [...c.capas(), ...pie('Cometa ventrigrís', LOZA.negro, { esquina: 'arriba-derecha' })] };
+    return { bg: bg({ a: LOZA.caolin }), layers: [...c.capas(), ...union(), ...pie('Cometa ventrigrís', LOZA.negro, { esquina: 'arriba-derecha' })] };
   } } satisfies Template;

@@ -4,7 +4,7 @@
 // Los cuatro vacíos de la X se llenan a la manera de los tazones: rectángulos y triángulos uno dentro de otro. Su lectura no se conoce.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { curva, mueve } from './_mate';
-import { adentro, BARRO as B, caja, cierra, letras, losa, nidos, POLVO as P, recta } from './_kotosh';
+import { adentro, BARRO as B, caja, cierra, losa, nidos, POLVO as P, union } from './_kotosh';
 import { pie } from './_pie';
 import type { Pt } from './_dibujo';
 
@@ -16,9 +16,8 @@ export default { order: 20, id: 'lug-huanuco-manos', name: 'Huánuco, las Manos 
   make: () => {
     const l = losa(11), CY = -5.6, G = 41;
     // la pared: grecas de rectángulos a los costados y el nicho al medio, con el borde en escalón
-    for (const k of [-1, 1]) { const [a, b] = k < 0 ? [-33, -13] : [13, 33];
-      nidos(a, -25.4, b, -8, 5, 1.75).forEach((f, i) => l.surco(i % 2 ? 'Grecas amarillas' : 'Grecas rojas', i % 2 ? 'amarillo' : 'rojo', 0.85, f));
-      nidos(a, -6, b, 11, 5, 1.7).forEach((f, i) => l.surco(i % 2 ? 'Grecas amarillas' : 'Grecas rojas', i % 2 ? 'amarillo' : 'rojo', 0.85, f)); }
+    for (const k of [-1, 1]) { const [a, b] = k < 0 ? [-24, -12.6] : [12.6, 24];
+      nidos(a, -23.6, b, -6, 4, 1.6).forEach((f, i) => l.surco(i % 2 ? 'Grecas amarillas' : 'Grecas rojas', i % 2 ? 'amarillo' : 'rojo', 0.85, f)); }
     l.zona('Nicho, marco', P.rojo, [[-9.6, -29], [9.6, -29], [9.6, -19], [6.8, -19], [6.8, -15], [4, -15], [4, -11], [-4, -11], [-4, -15], [-6.8, -15], [-6.8, -19], [-9.6, -19]]);
     l.bulto('Nicho, hueco', B.negro, 'blanco', 0.75, caja(-3.9, -26, 3.9, -15.6).slice(0, -1)); l.surco('Nicho, fondo', 'amarillo', 0.7, [[-1.7, -23.6], [-1.7, -17.8], [1.7, -17.8], [1.7, -23.6], [-1.7, -23.6]]);
     // entre las manos, triángulos que se encierran
@@ -28,7 +27,5 @@ export default { order: 20, id: 'lug-huanuco-manos', name: 'Huánuco, las Manos 
     for (const s of [1, -1] as const) { l.bulto('Brazos de barro', B.ante, 'blanco', 0.8, brazo(s)); l.puntos('Nudillos', 'rojo', 1, mueve(NUDOS, 0, CY, G).map(([x, y]): Pt => [s * x, y])); }
     // la muesca del codo roto y dos surcos a lo largo, como se modela el antebrazo
     for (const s of [1, -1] as const) l.surco('Antebrazo, surco', 'rojo', 0.7, ...[[[-16.6, 1.9], [-11, 1.7], [s < 0 ? -3.4 : -7.4, 1.1]], [[-16, -1.6], [-11, -1.7], [s < 0 ? -4 : -8, -1.2]]].map((g) => mueve(g as unknown as Pt[], 0, CY, G).map(([x, y]): Pt => [s * x, y])));
-    l.zona('Campo del nombre', B.negro, caja(-29, 12.6, 29, 29).slice(0, -1)); l.surco('Raya blanca', 'blanco', 0.75, recta(12.6)); l.surco('Raya roja', 'rojo', 0.75, recta(14));
-    const t = letras('HUÁNUCO', 0, 17.4, 4, 2.05); l.surco('Huánuco', 'blanco', 1.2, ...t.surcos); l.puntos('Huánuco, puntos', 'rojo', 1.45, t.puntos);
-    return { bg: bg({ a: B.negro }), layers: [...l.gasto(B.negro, 46), ...pie('Manos Cruzadas', P.blanco, { cantonera: B.negro, filo: P.blanco, corre: -7 })] };
+        return { bg: bg({ a: B.negro }), layers: [...l.gasto(B.negro, 46), ...union(), ...pie('Manos Cruzadas', P.blanco, { cantonera: B.negro, filo: P.blanco, corre: -7 })] };
   } } satisfies Template;

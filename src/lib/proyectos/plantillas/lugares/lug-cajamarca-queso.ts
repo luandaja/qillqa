@@ -1,14 +1,14 @@
 // Cajamarca, gastronomía: el queso. En las ferias de la región los más pedidos son el tipo suizo, el mantecoso y el andino (Andina, Salón del
 // Queso 2023). Acá, un molde tipo suizo con sus ojos, abierto, y la cuña que le sacaron. La tapa se raya con el «motivo de radio» de los
-// cuencos cajamarca, trazos que salen de un centro, y el plato lleva las rayitas del borde. Va sobre el engobe naranja de esa loza.
+// cuencos cajamarca, trazos que salen de un centro, y el plato lleva las rayitas del borde.
 import { bg, type Template } from '../../../botones/templates/kit';
-import { alfar, coma, espiral, LOZA, pincel, punto } from './_cursivo';
+import { alfar, coma, LOZA, pincel, punto, union } from './_cursivo';
 import type { Pt } from './_dibujo';
 import { pie } from './_pie';
 
 export default { order: 19, id: 'lug-cajamarca-queso', name: 'Cajamarca, el queso', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
-    const c = alfar(), CX = 2.6, CY = -3.4, RX = 16.4, RY = 8, A = 7.6, R = Math.PI / 180;
+    const c = alfar(0.84, 0.2, -5.3), CX = 2.6, CY = -3.4, RX = 16.4, RY = 8, A = 7.6, R = Math.PI / 180;
     const e = (g: number, k = 1, dy = 0): Pt => [CX + Math.cos(g * R) * RX * k, CY + Math.sin(g * R) * RY * k + dy];
     const arco = (a: number, b: number, n: number, dy = 0): Pt[] => Array.from({ length: n + 1 }, (_, i) => e(a + ((b - a) * i) / n, 1, dy));
     const oval = (x: number, y: number, rx: number, ry: number, k = 44): Pt[] => Array.from({ length: k }, (_, i): Pt => { const t = (i / k) * 2 * Math.PI, m = 1 + 0.008 * Math.sin(t * 5); return [x + Math.cos(t) * rx * m, y + Math.sin(t) * ry * m]; });
@@ -42,8 +42,5 @@ export default { order: 19, id: 'lug-cajamarca-queso', name: 'Cajamarca, el ques
     const ojo = (x: number, y: number, r: number): Pt[] => punto(x, y, r, 16);
     const W: [number, number, number][] = [[-14.2, 9.6, 0.95], [-10.8, 11.2, 1.35], [-8, 9.9, 0.75], [-5.2, 12.2, 1.3], [-3.4, 10.9, 0.6], [-13.6, 11.4, 0.5]];
     c.pinta('Cuña, ojos', 'marron', W.map((w) => ojo(...w))); c.pinta('Cuña, ojos hondos', 'negro', W.map(([x, y, r]) => ojo(x - r * 0.15, y - r * 0.18, r * 0.6)));
-    // alrededor, el vocabulario del cuenco
-    c.pinta('Espirales', 'negro', ([[-20.6, -11, 2.2, 1], [20.8, -11, 2.2, -1], [-19.4, 19.4, 2.1, -1]] as const).map(([x, y, s, m]) => pincel(espiral(x, y, s, 2, 60, m), 0.62)));
-    c.nombre('CAJAMARCA', 0, -18.4, 4, 0.85, 'negro');
-    return { bg: bg({ a: LOZA.naranja }), layers: [...c.capas(), ...pie('Queso tipo suizo', LOZA.negro, { esquina: 'abajo-derecha', corre: -2, entra: 2.7 })] };
+    return { bg: bg({ a: LOZA.caolin }), layers: [...c.capas(), ...union(), ...pie('Queso tipo suizo', LOZA.negro, { esquina: 'arriba-derecha' })] };
   } } satisfies Template;

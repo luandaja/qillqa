@@ -4,7 +4,7 @@ import { areaOf, shapeOf, surfaceClass } from '../../lib/productos/superficies';
 import { hasScene } from '../../lib/mockups/producto';
 import type { Design } from '../../lib/botones/model';
 import { plain } from '../../lib/texto';
-import { SERIE_MAX, hasPair, isPair, isSerie, nextPiece, paceOf, pairPiece, placeOf, projectById, serieLabel, templateById, type SerieProject } from '../../lib/proyectos';
+import { SERIE_MAX, hasPair, isPair, isSerie, nextPiece, paceOf, pairPiece, pairsOf, placeOf, projectById, serieLabel, templateById, type SerieProject } from '../../lib/proyectos';
 import { another, pieceLabel } from '../../lib/proyectos/maestro';
 import { closePop, togglePop } from './controls';
 import { S, addPieces, ensureFonts, ensurePhotos, esc, mates, on, open, removeWithUndo, say } from './state';
@@ -165,7 +165,7 @@ const moldCard = ({ template, label }: { template: string; label: string }, grou
 };
 
 function fill(p: SerieProject) {
-  const list = mates(S.d), { ask, molds: kinds, pair = [] } = p.serie;
+  const list = mates(S.d), { ask, molds: kinds } = p.serie;
   next.setAttribute('aria-label', p.serie.add);
   const own = kinds.filter((m) => m.place), plainOnes = kinds.filter((m) => !m.place);
   const last = [...list].reverse().find((d) => plainOnes.some((m) => m.template === d.project!.mold))?.project!.mold;
@@ -176,7 +176,7 @@ function fill(p: SerieProject) {
   molds.hidden = kinds.length < 2;
   molds.classList.toggle('largo', kinds.length > 9);
   const heading = (text: string) => Object.assign(document.createElement('p'), { textContent: text });
-  molds.querySelector('div')!.replaceChildren(...(own.length ? [heading('Lugares del Perú'), ...own.map((m) => moldCard(m)), heading('Para cualquier otro lugar')] : []), ...plainOnes.map((m) => moldCard(m)));
+  molds.querySelector('div')!.replaceChildren(...(own.length ? [heading('Lugares del Perú'), ...own.filter((m) => !m.special).map((m) => moldCard(m)), heading('Puntos especiales'), ...own.filter((m) => m.special).map((m) => moldCard(m)), heading('Para cualquier otro lugar')] : []), ...plainOnes.map((m) => moldCard(m)));
   moldOf(fallback).checked = true;
 
   places.replaceChildren(...known.map((k) => Object.assign(document.createElement('option'), { value: k.name })));
@@ -184,28 +184,37 @@ function fill(p: SerieProject) {
   if (known.length) first.querySelector('input')!.setAttribute('list', places.id);
   fields.replaceChildren(...ask.slice(1).map((a) => field(a, false)));
 
-  pairs.hidden = !pair.length;
-  pairs.querySelector('div')!.replaceChildren(...[{ template: '', label: 'Sin foto' }, ...pair].map((m, i) => {
-    const l = document.createElement('label');
-    l.innerHTML = `<input type="radio" name="pareja" value="${m.template}"${i ? '' : ' checked'} />${esc(m.label)}`;
-    return l;
-  }));
+  pairs.querySelector('div')!.replaceChildren();
 
   const here = S.d, name = labelOf(here);
   addPhoto.textContent = `Foto para ${name}`;
-  addPhoto.hidden = !pair.length || isPair(here, p.serie) || hasPair(list, here, p.serie) || !(placeOf(p.serie, here.project?.mold) || here.layers.some((l) => l.name === ask[0].layer));
+  addPhoto.hidden = !pairsOf(p.serie, here.project?.mold).length || isPair(here, p.serie) || hasPair(list, here, p.serie) || !(placeOf(p.serie, here.project?.mold) || here.layers.some((l) => l.name === ask[0].layer));
   dropOne.textContent = `Quitar ${name}`;
   dropOne.hidden = list.length < 2;
   drawings(p);
   preview(p, true);
 }
+/** Las fotos que van con lo marcado. Si ya se había pedido una, sigue pedida al cambiar de lugar. */
+function photos(p: SerieProject) {
+  const box = pairs.querySelector('div')!, options = [{ template: '', label: 'Sin foto' }, ...pairsOf(p.serie, marked())], key = options.map((x) => x.template).join();
+  pairs.hidden = options.length < 2;
+  if (box.childElementCount && box.dataset.of === key) return;
+  const on = Boolean(box.querySelector<HTMLInputElement>('input:checked')?.value);
+  box.dataset.of = key;
+  box.replaceChildren(...options.map((m, i) => {
+    const l = document.createElement('label');
+    l.innerHTML = `<input type="radio" name="pareja" value="${m.template}"${i === Number(on) ? ' checked' : ''} />${esc(m.label)}`;
+    return l;
+  }));
+}
 /** Los dibujos del lugar marcado. Traen su texto puesto: no preguntan el dato ni la fecha. */
 function drawings(p: SerieProject) {
   const place = placeOf(p.serie, marked());
-  art.hidden = !place;
+  photos(p);
+  art.hidden = !place || place.place!.length < 2;
   fields.hidden = Boolean(place);
   const box = art.querySelector('div')!;
-  if (!place || box.dataset.of === place.template) return;
+  if (!place || art.hidden || box.dataset.of === place.template) return;
   box.dataset.of = place.template;
   art.querySelector('legend')!.textContent = `¿Qué de ${place.label}?`;
   box.replaceChildren(...place.place!.map((x) => moldCard({ template: x.template, label: x.label ?? '' }, 'dibujo')));
@@ -283,10 +292,11 @@ form.addEventListener('submit', (e) => {
 });
 addPhoto.addEventListener('click', () => {
   const p = serieOf(S.d), list = mates(S.d);
-  if (!p?.serie.pair || full(list, 1)) return;
+  const options = p ? pairsOf(p.serie, S.d.project?.mold) : [];
+  if (!p || !options.length || full(list, 1)) return;
   // la que se eligió arriba o, si no, la que toca: se turnan
   const asked = pairs.querySelector<HTMLInputElement>('input:checked')?.value, used = list.filter((d) => isPair(d, p.serie)).length;
-  const d = pairPiece(list, p, templateById, asked || p.serie.pair[used % p.serie.pair.length].template, S.d);
+  const d = pairPiece(list, p, templateById, options.find((x) => x.template === asked)?.template ?? options[used % options.length].template, S.d);
   closePop('done');
   addPieces([d]);
 });

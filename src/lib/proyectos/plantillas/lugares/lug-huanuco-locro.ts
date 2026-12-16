@@ -4,7 +4,7 @@
 // Los ojos de grasa del caldo son el círculo con punto del mismo repertorio. Juntar la olla antigua con el plato de hoy es composición propia.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { curva, mueve, raya } from './_mate';
-import { aro, BARRO as B, letras, losa, POLVO as P, recta } from './_kotosh';
+import { aro, BARRO as B, losa, POLVO as P, union } from './_kotosh';
 import { pie } from './_pie';
 import type { Pt } from './_dibujo';
 
@@ -19,9 +19,8 @@ export default { order: 20, id: 'lug-huanuco-locro', name: 'Huánuco, locro de g
   make: () => {
     const l = losa(23);
     l.brunido('#9a3c26', 22);
-    l.zona('Campo del nombre', B.negro, [[-29, 12.6], [29, 12.6], [29, 29], [-29, 29]]); l.surco('Raya amarilla', 'amarillo', 0.75, recta(12.6));
     // vasija: se dibuja en su sitio y se sube entera
-    l.baja(-1.6);
+    l.baja(-3.2);
     l.bulto('Vasija', B.negro, 'blanco', 0.7, CUERPO); l.bulto('Boca', B.bruno, 'blanco', 0.7, BOCA);
     const dentro = BOCA.map(([x, y]): Pt => [x * 0.9, -4.4 + (y + 4.4) * 0.84]);
     l.zona('Caldo', CALDO, dentro);
@@ -47,6 +46,5 @@ export default { order: 20, id: 'lug-huanuco-locro', name: 'Huánuco, locro de g
       l.surco('Vasija, rayas', 'blanco', 0.5, lin(0.2), lin(0.88)); l.surco('Vasija, raya roja', 'rojo', 0.5, lin(0.27));
       [0, 1, 2].forEach((i) => l.surco(i === 1 ? 'Vasija, amarillo' : 'Vasija, rojo', i === 1 ? 'amarillo' : 'rojo', 0.55, oval(0.2, 0.57, 0.15 - i * 0.045, 0.24 - i * 0.075), rec(0.42 + i * 0.05, 0.35 + i * 0.075, 0.95 - i * 0.05, 0.8 - i * 0.075)));
       l.puntos('Vasija, puntos', 'blanco', 0.7, [c([0.2, 0.57]), c([0.64, 0.57]), c([0.73, 0.57])]); }
-    l.baja(0); const t = letras('HUÁNUCO', 0, 18.4, 3.8, 2); l.surco('Huánuco', 'blanco', 1.18, ...t.surcos); l.puntos('Huánuco, puntos', 'amarillo', 1.4, t.puntos);
-    return { bg: bg({ a: B.rojo }), layers: [...l.gasto('#5d2014', 40), ...pie('Locro de gallina', P.blanco)] };
+    return { bg: bg({ a: B.rojo }), layers: [...l.gasto('#5d2014', 40), ...union(), ...pie('Locro de gallina', P.blanco)] };
   } } satisfies Template;

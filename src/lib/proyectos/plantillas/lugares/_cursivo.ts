@@ -45,8 +45,9 @@ export const borde = (t: number, m: number): { p: Pt; g: number } => { const M =
   let x: number, y: number, g: number; if (s <= lado) { x = -q + s; y = -a; g = -90; } else { const z = (s - lado) / r; x = q + Math.sin(z) * r; y = -q - Math.cos(z) * r; g = -90 + (z * 180) / Math.PI; }
   for (let j = 0; j < i; j++) [x, y] = [-y, x]; const G = g + i * 90, f = (G * Math.PI) / 180; return { p: [x + Math.cos(f) * (M - m), y + Math.sin(f) * (M - m)], g: G }; };
 
-export const alfar = () => { const l = pila(0.009); const c = {
-  pinta: (nombre: string, tinta: Tinta, fs: readonly (readonly Pt[])[]) => { l.echa(nombre, LOZA[tinta], fs); return c; },
+/** `talla`, `dx`, `dy`: encoge y corre el dibujo entero. */
+export const alfar = (talla = 1, dx = 0, dy = 0) => { const l = pila(0.009); const c = {
+  pinta: (nombre: string, tinta: Tinta, fs: readonly (readonly Pt[])[]) => { l.echa(nombre, LOZA[tinta], talla === 1 && !dx && !dy ? fs : fs.map((f) => f.map(([x, y]): Pt => [x * talla + dx, y * talla + dy]))); return c; },
   /** Rayitas del borde y el zigzag que corre por dentro. `abre` = [centro, medio ancho] del tramo donde la orla se levanta (de 0 a 1). */
   labio: (k: number, rayas: Tinta, zig?: Tinta, m = 0, abre: readonly [number, number] = [0, 0]) => { const libre = (t: number) => { const d = Math.abs(t - abre[0]); return Math.min(d, 1 - d) >= abre[1]; };
     c.pinta('Borde, rayitas', rayas, Array.from({ length: k }, (_, i) => i).filter((i) => libre((i + 0.5) / k)).map((i) => { const a = borde((i + 0.5) / k, m - 1.6), b = borde((i + 0.5) / k, m + 2 + 0.5 * Math.sin(i * 2.1)); return pincel([a.p, b.p], 1.15 + 0.2 * Math.sin(i * 1.3), { fino: 2, entra: 1, sale: 0.4 }); }));
@@ -65,4 +66,19 @@ const LETRA: Record<string, [ancho: number, ...trazos: [grueso: number, ...pts: 
   J: [0.56, [1.08, [0.5, -0.02], [0.52, 0.4], [0.48, 0.8], [0.26, 1.01], [0, 0.86]]],
   M: [1.04, [1, [0.14, 0], [0.08, 0.5], [0, 1.02]], [0.95, [0.14, 0.02], [0.32, 0.42], [0.5, 0.76]], [0.95, [0.9, 0.02], [0.7, 0.4], [0.5, 0.78]], [1.08, [0.9, 0], [0.96, 0.5], [1.04, 1.02]]],
   R: [0.72, [1.05, [0.08, 0], [0.09, 0.5], [0.05, 1.02]], [0.98, [0.06, 0.06], [0.42, 0], [0.64, 0.22], [0.48, 0.46], [0.14, 0.52]], [1, [0.26, 0.5], [0.5, 0.74], [0.76, 1.01]]],
+};
+
+/** Lo que se repite igual en las piezas de Cajamarca para que encajen puestas en fila: en cada costado, media pareja de espirales
+ *  enlazadas (la otra espiral está en la pieza vecina); abajo, el zócalo de engobe naranja con las rayitas del borde del cuenco, una
+ *  cada 2,5 mm, y el nombre siempre a la misma altura. */
+export const union = (): Layer[] => {
+  // un solo trazo corrido a cada sitio: el temblor del pincel es el mismo y las mitades calzan
+  const c = alfar(), corre = (f: readonly Pt[], xs: readonly number[]) => xs.map((d) => f.map(([x, y]): Pt => [x + d, y])), doble = enlazada(0, 4.6, 2.75), lados = [-25, 25];
+  c.pinta('Espirales de unión, aire', 'caolin', corre(pincel(doble, 2.5, { entra: 1, sale: 1 }), lados));
+  c.pinta('Espirales de unión', 'negro', corre(pincel(doble, 0.95, { entra: 0.8, sale: 0.8 }), lados));
+  c.pinta('Zócalo', 'naranja', [[[-29, 12.6], [29, 12.6], [29, 29], [-29, 29]]]);
+  c.pinta('Zócalo, rayitas', 'caolin', corre(pincel([[0, 13.4], [0, 15.5]], 1.25, { fino: 2, entra: 1, sale: 0.35 }), Array.from({ length: 23 }, (_, i) => -27.5 + i * 2.5)));
+  c.pinta('Zócalo, línea', 'negro', [[[-29, 12.1], [29, 12.1], [29, 13], [-29, 13]]]);
+  c.nombre('CAJAMARCA', 0, 19.4, 4, 0.85, 'negro');
+  return c.capas();
 };

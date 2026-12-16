@@ -5,7 +5,7 @@
 // seguidos, uno dentro de otro. La esquina de arriba a la derecha queda lisa.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { curva, mueve, raya } from './_mate';
-import { adentro, aro, BARRO as B, cierra, letras, losa, POLVO as P, recta } from './_kotosh';
+import { adentro, aro, BARRO as B, cierra, losa, POLVO as P, union } from './_kotosh';
 import { pie } from './_pie';
 import type { Pt } from './_dibujo';
 
@@ -17,9 +17,9 @@ export default { order: 20, id: 'lug-huanuco-guacharo', name: 'Huánuco, el guá
   make: () => {
     const l = losa(53);
     const diente = (x: number, w: number, y0: number, y1: number) => { const t: Pt[] = y0 < y1 ? [[x - w / 2, y0], [x + w / 2, y0], [x, y1]] : [[x, y1], [x + w / 2, y0], [x - w / 2, y0]]; l.zona('Estalactitas', P.rojo, t); l.zona('Estalactitas, hueco', B.negro, adentro(t, 0.8)); l.surco('Estalactitas, amarillo', 'amarillo', 0.55, cierra(adentro(t, 1.65))); };
-    diente(-21.8, 8, -29, -15.4); diente(-4.4, 7.4, -29, -15); diente(3.4, 7, -29, -18.6); diente(-21.4, 8, 18, 5); diente(-14.2, 7, 18, 9.6); diente(13.2, 6.8, 18, 10.4); diente(21.4, 8.4, 18, 2.6);
+    diente(-21.8, 8, -29, -15.4); diente(-4.4, 7.4, -29, -15); diente(3.4, 7, -29, -18.6);
     // el ave se dibuja derecha, con la cabeza arriba, y se inclina entera
-    const G = 24, E = 0.94, v = (f: readonly Pt[]) => mueve(f, -1.8, 0.6, G, E);
+    const G = 24, E = 0.86, v = (f: readonly Pt[]) => mueve(f, -1.4, -1.4, G, E);
     // cola en abanico, barrada
     for (const [g, k] of [[-25, 10.6], [25, 10.6], [-12.5, 12], [12.5, 12], [0, 12.8]] as const) { const en = (f: readonly Pt[]) => v(mueve(f, 0, 2.6, 90 + g)); l.bulto('Cola', B.pardo, 'blanco', 0.5, en(pluma(k, 3.4))); l.surco('Cola, barras', 'amarillo', 0.5, ...[0.6, 0.73, 0.86].map((t) => en(raya([k * t - 0.3, -0.75], [k * t + 0.25, 0], [k * t - 0.3, 0.75])))); }
     for (const s of [1, -1] as const) { const m = (f: readonly Pt[]) => v(f.map(([x, y]): Pt => [s * x, y]));
@@ -40,8 +40,5 @@ export default { order: 20, id: 'lug-huanuco-guacharo', name: 'Huánuco, el guá
     l.surco('Lomo, surcos', 'amarillo', 0.55, v(raya([-1.6, -3.6], [0, -2.4], [1.6, -3.6])), v(raya([-1.2, 1], [0, 2], [1.2, 1]))); l.surco('Lomo, surcos rojos', 'rojo', 0.55, v(raya([-1.5, -1.3], [0, -0.2], [1.5, -1.3])), v(raya([-1.2, -12.4], [-2.8, -10.8], [-2.6, -8.4])));
     l.puntos('Nuca, puntos', 'blanco', 0.65, v([[-1.6, -6.2], [0, -5.6], [1.6, -6.2], [-0.8, -7.6], [0.9, -7.6]]));
     l.bulto('Ojo', B.negro, 'amarillo', 0.5, v(aro(0.7, -10.6, 1.7, 22)).slice(0, -1));
-    // nombre
-    l.zona('Campo del nombre', B.negro, [[-29, 15.4], [29, 15.4], [29, 29], [-29, 29]]); l.surco('Raya blanca', 'blanco', 0.75, recta(15.4));
-    const t = letras('HUÁNUCO', 0, 18.4, 3.8, 2); l.surco('Huánuco', 'blanco', 1.18, ...t.surcos); l.puntos('Huánuco, puntos', 'rojo', 1.4, t.puntos);
-    return { bg: bg({ a: B.bruno }), layers: [...l.gasto(B.bruno, 30), ...pie('Guácharo', P.blanco, { esquina: 'arriba-derecha' })] };
+    return { bg: bg({ a: B.bruno }), layers: [...l.gasto(B.bruno, 30), ...union(), ...pie('Guácharo', P.blanco, { esquina: 'arriba-derecha' })] };
   } } satisfies Template;
