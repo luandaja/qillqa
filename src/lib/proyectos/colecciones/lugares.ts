@@ -1,0 +1,18 @@
+import type { Project } from '../proyecto';
+
+/** Un lugar en cuatro piezas (turismo, gastronomía, flora y fauna), dibujadas con la técnica de ahí. */
+const lugar = (id: string, nombre: string, about: string, piezas: readonly (readonly [tema: string, label: string])[]): Project => ({
+  id: `lug-set-${id}`, name: `${nombre} en cuatro`, occasion: 'Lugares del Perú', kind: 'set', about,
+  pieces: piezas.map(([tema, label]) => ({ template: `lug-${id}-${tema}`, label })),
+});
+
+export default [
+  lugar('cusco', 'Cusco', 'Tejido en cuadrícula, un cuadro por hilo, como se diagrama el pallay: los apus, el sol y el maíz en franjas de lana.',
+    [['turismo', 'La Compañía'], ['maiz', 'Choclo'], ['qantu', 'Qantu'], ['puma', 'Puma']]),
+  lugar('nazca', 'Nazca', 'Dos geoglifos trazados sobre la pampa y dos cuencos pintados a pincel, con las tierras de la cerámica nasca.',
+    [['colibri', 'Colibrí'], ['aji', 'Ají y pallar'], ['arbol', 'Huarango'], ['camaron', 'Camarón de río']]),
+  lugar('machupicchu', 'Machu Picchu', 'Pintado como un quero, el vaso ceremonial de madera: color plano incrustado, hileras de tocapu y flores sueltas en el aire.',
+    [['ciudadela', 'La ciudadela'], ['cafe', 'Café'], ['wakanki', 'Wakanki'], ['gallito', 'Gallito de las rocas']]),
+  lugar('puno', 'Puno', 'Bordado sobre terciopelo, como los trajes de la Candelaria: hilo tendido, cordón dorado, perlas y lentejuelas.',
+    [['balsa', 'Balsa de totora'], ['quinua', 'Quinua'], ['totora', 'Totora'], ['rana', 'Rana del Titicaca']]),
+] satisfies Project[];
