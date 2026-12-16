@@ -42,7 +42,7 @@ if (helper) {
   putName(todas);
   pinta('dibujos', [[a, b], [c, d]], 520);
   pinta('nombre', [[a, b, arriba], [foto, c, abajo], [iz, de, d]], 360);
-  putName(todas, c);
+  putName(todas, titulo);
   pinta('titulo', [[a, b, arriba], [c, titulo, abajo], [iz, de, d]], 360);
   console.log(bad.length ? `FALLA:\n- ${bad.join('\n- ')}` : 'Encaja: todo bien.');
 }
