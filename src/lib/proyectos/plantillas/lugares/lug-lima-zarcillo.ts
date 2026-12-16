@@ -2,7 +2,8 @@
 // Santo Domingo: pájaro de cobalto sobre campo amarillo con roleos. Bigote blanco que nace en el pico, pasa bajo el ojo y cae en curva, pico y patas rojas, carúncula amarilla
 // en la comisura y filo blanco en el ala, contados en fotos tomadas en Lima.
 import { bg, type Template } from '../../../botones/templates/kit';
-import { bola, brocha, cortes, letras, llena, losetas, pano, perfil, roleo, VIDRIO as V, type Masa } from './_azulejo';
+import { bola, brocha, cortes, letras, llena, losetas, pano, perfil, roleo, una, VIDRIO as V, type Masa } from './_azulejo';
+import { pie } from './_pie';
 import type { Nodo } from './_dibujo';
 
 const PIZARRA = '#6d82ae', SOMBRA = '#43588f';
@@ -17,7 +18,7 @@ const ola = (x: number, y: number): Masa => brocha([[x - 3.4, y + 1.1], [x - 1.4
 
 export default { order: 1, id: 'lug-lima-zarcillo', name: 'Lima, el zarcillo', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
-    const p = pano([...losetas(cortes(-28, 8, 7), [-28, -20, -12, -4, 4, 12, 16.4], V.amarillo), ...losetas([-28, -14.4, -7.2, 0, 7.2, 14.4, 28], [16.4, 23.6], (i) => i > 0 && i < 5 ? V.blanco : V.cobalto), ...losetas(cortes(-31, 7.4, 9), [23.6, 28], V.cobalto)], 11);
+    const p = pano([...una(losetas(cortes(-28, 8, 7), [-28, -20, -12, -4, 4, 12, 16.4], V.amarillo), -28, -28, 16, 16, V.amarillo), ...losetas([-28, -14.4, -7.2, 0, 7.2, 14.4, 28], [16.4, 23.6], (i) => i > 0 && i < 5 ? V.blanco : V.cobalto), ...losetas(cortes(-31, 7.4, 9), [23.6, 28], V.cobalto)], 11);
     const R = [roleo(13, -14.4, 0.98, 14)], corrido = [0.22, 0.16] as const, campo = { solo: (l: { y: number }) => l.y < 16 };
     p.pinta('Roleo, tallo', V.verde, R.flatMap((q) => q.tallo)).pinta('Roleo, hojas', V.cobalto, R.flatMap((q) => q.hojas)).pinta('Roleo, venas', V.celeste, R.flatMap((q) => q.vena)).pinta('Roleo, flor', V.ocre, R.flatMap((q) => q.flor))
       .pinta('Mar', V.celeste, [llena([[4, 16.4, 1], [4, 11.2, 1], [12, 10.6], [20, 11.4], [28, 10.8, 1], [28, 16.4, 1]])]).pinta('Olas', V.cobalto, [ola(12.6, 13), ola(24.6, 13.2), ola(19, 15.4)])
@@ -36,5 +37,5 @@ export default { order: 1, id: 'lug-lima-zarcillo', name: 'Lima, el zarcillo', s
       .pinta('Contorno del bigote', V.manganeso, [brocha([[-11.9, -13.75], ...BIGOTE.slice(1, 6)], 0.34, 0.6, 5), brocha([...BIGOTE.slice(5, 10), [-11.9, -12.35]], 0.34, 0.6, 5)])
       .pinta('Ojo, aro', V.celeste, [bola(-8.6, -15.6, 1.25)]).pinta('Ojo', V.manganeso, [bola(-8.6, -15.6, 0.85)]).pinta('Ojo, brillo', V.blanco, [bola(-8.9, -15.9, 0.27, 0.27, 6)])
       .pinta('Lima', V.cobalto, letras('LIMA', [[-10.8, 20], [-3.6, 20], [3.6, 20], [10.8, 20]], 4.7));
-    return { bg: bg({ a: V.junta }), layers: p.capas };
+    return { bg: bg({ a: V.junta }), layers: [...p.capas, ...pie('Zarcillo', V.cobalto, { letra: { font: 'Fraunces Variable', weight: 700 } })] };
   } } satisfies Template;

@@ -2,7 +2,8 @@
 // Amancaes, en el Rímac. Seis tépalos angostos, corona ancha de borde deshilachado con una estrella de seis franjas verdes y seis estambres.
 // Pintada como los paisajes de los paños: loma aguada en cobalto, neblina en el blanco del vidriado.
 import { bg, type Template } from '../../../botones/templates/kit';
-import { bola, brocha, cortes, letras, llena, losetas, mueve, pano, perfil, VIDRIO as V } from './_azulejo';
+import { bola, brocha, cortes, letras, llena, losetas, mueve, pano, perfil, una, VIDRIO as V } from './_azulejo';
+import { pie } from './_pie';
 import { azar, type Nodo } from './_dibujo';
 
 /** El amarillo con poca agua: el filo de la flor a contraluz. */
@@ -23,10 +24,10 @@ const BOTON: Nodo[] = [[8.4, 2.6, 1], [8.2, -1.4], [10.6, -6.6], [12.4, -8.8, 1]
 
 export default { order: 1, id: 'lug-lima-amancaes', name: 'Lima, la flor de amancaes', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
-    const p = pano([...losetas(cortes(-28, 8, 7), cortes(-32, 8, 6), V.blanco), ...losetas([-28, -16, -8, 0, 8, 16, 28], [16, 24], (i) => i > 0 && i < 5 ? V.blanco : V.cobalto), ...losetas(cortes(-28, 8, 7), [24, 28], V.cobalto)], 23);
+    const p = pano([...una(losetas(cortes(-28, 8, 7), cortes(-32, 8, 6), V.blanco), 12, -32, 16, 24, V.blanco), ...losetas([-28, -16, -8, 0, 8, 16, 28], [16, 24], (i) => i > 0 && i < 5 ? V.blanco : V.cobalto), ...losetas(cortes(-28, 8, 7), [24, 28], V.cobalto)], 23);
     const r = azar(5), corrido = [0.2, 0.18] as const, campo = { solo: (l: { y: number }) => l.y < 16 },  pet = [0, 1, 2, 3, 4, 5].map(tepalo);
-    p.pinta('Garúa', V.celeste, [brocha([[-28, -19.4], [-16, -20.6], [-4, -19.6], [6, -20.8]], 1.6, 0.2), brocha([[6, -15.4], [14, -16.6], [22, -15.6], [28, -16.4]], 1.5, 0.2), brocha([[-28, -13.6], [-22, -14.4], [-16, -13.8]], 1.2, 0.2)])
-      .pinta('Loma de lejos', V.celeste, [llena([[-28, 16, 1], [-28, -3, 1], [-21, -5], [-14, -9.6], [-6, -11.4], [2, -8.6], [9, -10.4], [17, -12.6], [23, -8.4], [28, -7, 1], [28, 16, 1]])])
+    p.pinta('Garúa', V.celeste, [brocha([[-28, -19.4], [-16, -20.6], [-4, -19.6], [2, -20.4]], 1.6, 0.2), brocha([[-28, -13.6], [-22, -14.4], [-16, -13.8]], 1.2, 0.2)])
+      .pinta('Loma de lejos', V.celeste, [llena([[-28, 16, 1], [-28, -3, 1], [-21, -5], [-14, -9.6], [-6, -11.4], [2, -8.6], [9, -10.4], [15.4, -10.2], [21, -6.2], [28, -5, 1], [28, 16, 1]])])
       .pinta('Loma de cerca', V.cobalto, [llena([[-28, 16, 1], [-28, 3.4, 1], [-20, 1], [-11, 2.6], [-2, 0.6], [7, 2.4], [15, 0], [22, 2.4], [28, 1.6, 1], [28, 16, 1]])], { hornada: true })
       .pinta('Loma, otra aguada', '#3f5cae', [brocha([[-27, 5.4], [-20, 3.2], [-12, 4.6], [-5, 3.2]], 1.4, 0.2), brocha([[9, 4.6], [16, 2.4], [22, 4.6], [27, 4]], 1.4, 0.2)])
       .pinta('Neblina', V.blanco, [brocha([[-28, 0.4], [-19, -1.8], [-9, -0.6], [2, -2.2], [12, -0.8], [20, -2.4], [28, -1]], 1.7, 0.6)])
@@ -45,5 +46,5 @@ export default { order: 1, id: 'lug-lima-amancaes', name: 'Lima, la flor de aman
       .pinta('Contorno de corona', V.manganeso, [perfil(CORONA, 0.46, 1)])
       .pinta('Estambres', V.blanco, [0, 1, 2, 3, 4, 5].map((i) => brocha([labio(i, 0.1, 30), labio(i, 0.4, 20), labio(i, 0.58, 34)].map(([x, y]): Nodo => [x, y]), 0.5, 0.8))).pinta('Anteras', V.manganeso, [0, 1, 2, 3, 4, 5].map((i) => { const [x, y] = labio(i, 0.58, 35); return bola(x, y, 1.1, 0.5, 8, ((i * 60 + 10) * Math.PI) / 180); }))
       .pinta('Lima', V.cobalto, letras('LIMA', [[-12, 20], [-4, 20], [4, 20], [12, 20]], 5));
-    return { bg: bg({ a: V.junta }), layers: p.capas };
+    return { bg: bg({ a: V.junta }), layers: [...p.capas, ...pie('Flor de amancaes', V.cobalto, { esquina: 'arriba-derecha', corre: 2.1, letra: { font: 'Fraunces Variable', weight: 700 } })] };
   } } satisfies Template;

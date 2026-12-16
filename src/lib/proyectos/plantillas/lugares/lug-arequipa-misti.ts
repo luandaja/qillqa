@@ -3,6 +3,7 @@
 // planos netos, faldas anchas cortadas por quebradas, cumbre apenas truncada.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { BLANCA, bloque, cartela, figura, losa, OCRE, ROJA, roseta, tallo } from './_sillar';
+import { pie } from './_pie';
 import type { Nodo, Pt } from './_dibujo';
 
 const CY = -0.5, R = 14.8, RA = 21.2;
@@ -33,9 +34,9 @@ export default { order: 8, id: 'lug-arequipa-misti', name: 'Arequipa, el Misti',
     l.echa('Jambas, fondo', BLANCA[4], [-1, 1].map((s) => bloque(s * 19 - 3.4, 4, s * 19 + 3.4, 28)));
     l.talla('Jambas en zigzag', [-1, 1].flatMap((s) => [6.2, 9, 11.8, 14.6, 17.4, 20.2, 23, 25.8].map((y) => diente(s, y))), { cortes: [0.5], sombra: false });
     l.talla('Imposta', [bloque(-23.4, 0, -R + 0.9, 3.4), bloque(R - 0.9, 0, 23.4, 3.4)], { cortes: [0.7], sombra: 0.8, sobre: BLANCA[4] });
-    l.talla('Rosetas', [-1, 1].flatMap((s) => roseta(s * 18.8, -18.6, 3.7, 8, 12)), { cortes: [0.34], sombra: 0.5, sobre: BLANCA[4] });
+    l.talla('Rosetas', roseta(18.8, -18.6, 3.7, 8, 12), { cortes: [0.34], sombra: 0.5, sobre: BLANCA[4] });
     const medio = (RA - 1.4 + R + 1.9) / 2;
     cartela(l, 'AREQUIPA', 2.35, 1.75, (x, y) => { const a = x / medio - Math.PI / 2, q = medio - y; return [Math.cos(a) * (q + 0.28), CY + Math.sin(a) * (q + 0.28)]; }, BLANCA, ROJA[2]);
-    l.poros(46, (x, y) => Math.hypot(x, y - CY) > RA + 0.6 && y < -1 && Math.hypot(Math.abs(x) - 18.8, y + 18.6) > 4.6);
-    return { bg: bg({ a: l.fondo }), layers: l.capas() };
+    l.poros(46, (x, y) => Math.hypot(x, y - CY) > RA + 0.6 && y < -1 && Math.hypot(Math.abs(x) - 18.8, y + 18.6) > 6);
+    return { bg: bg({ a: l.fondo }), layers: [...l.capas(), ...pie('Volcán Misti', ROJA[3], { letra: { font: 'Fraunces Variable', weight: 700 } })] };
   } } satisfies Template;

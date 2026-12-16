@@ -3,6 +3,7 @@
 // abiertos en la punta. Abajo, los andenes del cañón.
 import { bg, type Template } from '../../../botones/templates/kit';
 import { BLANCA, bloque, cartela, figura, lleva, losa, NEGRA, OCRE, ROJA, type Piedra } from './_sillar';
+import { pie } from './_pie';
 import type { Nodo, Pt } from './_dibujo';
 
 /** La piedra negra, un tono más clara: para que la cresta se separe de la cabeza. */
@@ -11,12 +12,12 @@ const GRIS: Piedra = [NEGRA[0], NEGRA[0], NEGRA[1], NEGRA[3], NEGRA[4]];
 const pluma = (l: number, w: number): Nodo[] => [[-w * 0.36, 0, 1], [w * 0.36, 0, 1], [w * 0.5, l * 0.5], [w * 0.46, l * 0.85], [0, l], [-w * 0.46, l * 0.85], [-w * 0.5, l * 0.5]];
 const alas = (fs: readonly (readonly [x: number, y: number, g: number, l: number, w: number])[]) => [-1, 1].flatMap((s) => fs.map(([x, y, g, l, w]) => ({ f: figura(lleva(pluma(l, w), s * x, y, s * g), 2), n: lleva([[0, l * 0.3], [0, l * 0.86]], s * x, y, s * g) })));
 // dedos: siete primarias en abanico desde la muñeca; después las secundarias blancas
-const DEDOS = [[16.4, -15.4, -118, 5, 1.8], [16.7, -14, -99, 5.2, 1.85], [16.6, -12.6, -80, 5.6, 1.9], [16.2, -11.4, -62, 6.6, 2], [15.4, -10.4, -46, 8, 2.05], [14.2, -9.6, -32, 9.4, 2.1], [12.8, -9, -20, 10.2, 2.1]] as const;
+const DEDOS = [[16.4, -14.8, -103, 4.6, 1.8], [16.7, -13.6, -90, 5, 1.85], [16.6, -12.4, -76, 5.6, 1.9], [16.2, -11.4, -62, 6.6, 2], [15.4, -10.4, -46, 8, 2.05], [14.2, -9.6, -32, 9.4, 2.1], [12.8, -9, -20, 10.2, 2.1]] as const;
 const SECUNDARIAS = [[10.9, -8.2, -11, 9.8, 2.35], [9, -7.5, -7, 9.4, 2.35], [7.1, -6.8, -3, 9, 2.3], [5.3, -6, 0, 8.4, 1.9]] as const;
 
 export default { order: 8, id: 'lug-arequipa-condor', name: 'Arequipa, el cóndor del Colca', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
-    const l = losa('ocre', 77, 8);
+    const l = losa('ocre', 77, 8, 1);
     // el cañón: andenes en escalera a los dos lados
     const gradas = [[15.4, 17, 5.4], [11.2, 12.4, 9.4], [6.6, 8, 13.4]] as const;
     const muro = (s: number, x: number, y: number, abajo: number): Pt[] => figura([[s * 30, y, 1], [s * (x + 6), y - 0.4, 1], [s * (x + 1.6), y + 0.6], [s * x, y + 2.2, 1], [s * x, abajo, 1], [s * 30, abajo, 1]], 3);
@@ -49,5 +50,5 @@ export default { order: 8, id: 'lug-arequipa-condor', name: 'Arequipa, el cóndo
     l.echa('Ojo', OCRE[1], [figura([[-2.1, -16.5], [-1.3, -17.2], [-0.5, -16.5], [-1.3, -15.8]], 3)]); l.echa('Pupila', NEGRA[4], [figura([[-1.7, -16.5], [-1.3, -16.9], [-0.9, -16.5], [-1.3, -16.1]], 2)]);
     l.talla('Zócalo', [bloque(-30, 17.2, 30, 30)], { p: ROJA, cortes: [0.6], sombra: 0.5, sobre: BLANCA[4] });
     cartela(l, 'AREQUIPA', 3.8, 1.2, (x, y) => [x, 20.7 + y], BLANCA, ROJA[2]);
-    return { bg: bg({ a: l.fondo }), layers: l.capas() };
+    return { bg: bg({ a: l.fondo }), layers: [...l.capas(), ...pie('Cóndor del Colca', NEGRA[4], { esquina: 'arriba-derecha', corre: -5.4, letra: { font: 'Fraunces Variable', weight: 700 } })] };
   } } satisfies Template;

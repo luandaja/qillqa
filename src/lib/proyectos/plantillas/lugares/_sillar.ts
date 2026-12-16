@@ -52,7 +52,7 @@ const pisa = (f: readonly Pt[], g: readonly Pt[]) => {
 };
 const caja = (f: readonly Pt[]): Caja => { let a = 99, b = 99, c = -99, d = -99; for (const [x, y] of f) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return [a, b, c, d]; };
 
-export const losa = (muro: keyof typeof MURO, semilla: number, hiladas = 7) => {
+export const losa = (muro: keyof typeof MURO, semilla: number, hiladas = 7, /** Dónde empieza el bloque liso de la esquina de arriba, para escribir: en mm desde el centro, negativo a la izquierda; 0 = no hay. */ liso = 0) => {
   const r = azar(semilla), [fondo, hondo, gasto] = MURO[muro], pila: { fill: string; name: string; fs: (readonly Pt[])[]; cs: Caja[] }[] = [];
   const echa = (name: string, fill: string, fs: readonly (readonly Pt[])[]) => {
     const cs = fs.map(caja), tope = pila.length; let nueva: (typeof pila)[number] | undefined;
@@ -65,7 +65,7 @@ export const losa = (muro: keyof typeof MURO, semilla: number, hiladas = 7) => {
     for (const c of pila) { let d = ''; for (const s of escribe(c.fs, 0.05)) { if (d.length + s.length > 7800) { sale(c, d); d = ''; } d += s; } if (d) sale(c, d); } return out; };
   // el muro: bloques con la pintura gastada a manchas y la junta de cal hundida
   const juntas: Pt[][] = [], manchas: Pt[][] = [];
-  for (let y = -28, i = 0; hiladas && y < 28; y += hiladas, i++) { juntas.push(bloque(-28, y - 0.12, 28, y + 0.12)); for (let x = -28 + (i % 2 ? 4 : 9) + r(-1, 1); x < 28; x += r(10, 14)) juntas.push(bloque(x - 0.11, y, x + 0.11, y + hiladas)); }
+  for (let y = -28, i = 0; hiladas && y < 28; y += hiladas, i++) { const tapa = liso && y + hiladas > -28 && y < -14.5 ? 1 : 0; if (y > -27.9) juntas.push(tapa && y < -14.5 ? bloque(liso < 0 ? liso : -28, y - 0.12, liso < 0 ? 28 : liso, y + 0.12) : bloque(-28, y - 0.12, 28, y + 0.12)); for (let x = -28 + (i % 2 ? 4 : 9) + r(-1, 1); x < 28; x += r(10, 14)) if (!tapa || x * Math.sign(liso) < Math.abs(liso) - 3) juntas.push(bloque(x - 0.11, y, x + 0.11, y + hiladas)); if (tapa) juntas.push(bloque(liso - 0.11, y, liso + 0.11, Math.min(y + hiladas, -14))); }
   for (let i = 0; hiladas && i < 8; i++) { const x = r(-25, 25), y = r(-25, 25), s = r(1.6, 4); manchas.push(contorno(Array.from({ length: 8 }, (_, j): Nodo => [x + Math.cos(j * 0.785) * s * r(0.6, 1.4), y + Math.sin(j * 0.785) * s * r(0.3, 0.8)]), false, 2)); }
   if (hiladas) { echa('Pintura gastada', gasto, manchas); echa('Juntas del muro', hondo, juntas); }
   const l = {

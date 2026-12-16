@@ -1,7 +1,8 @@
 // Lima, gastronomía: anticuchos, la comida de carretilla de la ciudad: corazón de res en palito de caña, con papa dorada y choclo.
 // Servidos en un plato vidriado sobre un paño de cobalto con la flor de cuatro losetas, la manera en que se alfombraban los claustros.
 import { bg, type Template } from '../../../botones/templates/kit';
-import { bola, brocha, cortes, letras, llena, losetas, mueve, pano, perfil, poner, VIDRIO as V, type Masa } from './_azulejo';
+import { bola, brocha, cortes, letras, llena, losetas, mueve, pano, perfil, poner, una, VIDRIO as V, type Masa } from './_azulejo';
+import { pie } from './_pie';
 import type { Nodo } from './_dibujo';
 
 const PX = 0, PY = -3.8, G = -40, SG = Math.sin((G * Math.PI) / 180), CG = Math.cos((G * Math.PI) / 180);
@@ -20,8 +21,8 @@ const PAPAS = [[-4.6, -11.2, 10], [4, -11, -14]] as const, CHOCLO: Nodo[] = [[-6
 
 export default { order: 1, id: 'lug-lima-anticucho', name: 'Lima, anticuchos', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
-    const x8 = cortes(-28, 8, 7), p = pano([...losetas(x8, cortes(-31, 8, 6), V.cobalto), ...losetas([-28, -16, -8, 0, 8, 16, 28], [17, 24.6], (i) => i > 0 && i < 5 ? V.blanco : V.cobalto), ...losetas(x8, [24.6, 28], V.cobalto)], 67);
-    const corrido = [0.2, 0.16] as const, campo = { solo: (l: { y: number }) => l.y < 16.5 }, cruces = x8.flatMap((x, i) => cortes(-31, 8, 6).flatMap((y, j) => (i + j) % 2 === 0 && Math.hypot(x - PX, y - PY) > 15 ? [[x, y] as const] : []));
+    const x8 = cortes(-28, 8, 7), p = pano([...una(losetas(x8, cortes(-31, 8, 6), V.cobalto), -28, -31, 16, 24, V.cobalto), ...losetas([-28, -16, -8, 0, 8, 16, 28], [17, 24.6], (i) => i > 0 && i < 5 ? V.blanco : V.cobalto), ...losetas(x8, [24.6, 28], V.cobalto)], 67);
+    const corrido = [0.2, 0.16] as const, campo = { solo: (l: { y: number }) => l.y < 16.5 }, cruces = x8.flatMap((x, i) => cortes(-31, 8, 6).flatMap((y, j) => (i + j) % 2 === 0 && Math.hypot(x - PX, y - PY) > 15 && (x > -12 || y > -15) ? [[x, y] as const] : []));
     const aro = (a: number, k = 48) => Array.from({ length: k }, (_, i): Nodo => { const t = (i / k) * 6.2832; return [PX + Math.cos(t) * a, PY + Math.sin(t) * a]; });
     const lonjas = SITIO.map(([u, v, i]) => en(LONJA[i], u, v)), papas = PAPAS.map(([u, v, g]) => en(PAPA, u, v, g)), choclo = en(CHOCLO, 0.6, 11.4);
     const granos: Masa[] = [-1, 0, 1].flatMap((j) => [0, 1, 2, 3, 4].map((i) => llena(en([[-1, -0.8], [0, -0.98], [1, -0.8], [0.95, 0.8], [0, 0.95], [-1, 0.8]], 0.6 + (i - 2) * 2.42 + (j ? 0 : 0.3), 11.4 + j * 2.08), 2)));
@@ -37,5 +38,5 @@ export default { order: 1, id: 'lug-lima-anticucho', name: 'Lima, anticuchos', s
       .pinta('Corazón, adobo', V.ocre, SITIO.map(([u, v, i]) => brocha(en([[-2.4, -1.7 - (i % 2) * 0.4], [-0.4, -2.1], [1.8, -1.9 + (i % 2) * 0.3]], u, v), 0.8, 0.2)))
       .pinta('Contorno del corazón', V.manganeso, [...lonjas.map((t) => perfil(t, 0.52)), ...SITIO.map(([u, v, i]) => brocha(en(PLIEGUE[i], u, v), 0.42, 0.3))])
       .pinta('Lima', V.cobalto, letras('LIMA', [[-12, 20.8], [-4, 20.8], [4, 20.8], [12, 20.8]], 4.8));
-    return { bg: bg({ a: V.junta }), layers: p.capas };
+    return { bg: bg({ a: V.junta }), layers: [...p.capas, ...pie('Anticuchos', V.blanco, { corre: 0.9, letra: { font: 'Fraunces Variable', weight: 700 } })] };
   } } satisfies Template;

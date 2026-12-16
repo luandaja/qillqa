@@ -64,6 +64,9 @@ export const losetas = (xs: readonly number[], ys: readonly number[], fondo: str
   ys.slice(1).flatMap((b, j) => xs.slice(1).flatMap((r, i) => { const c = typeof fondo === 'string' ? fondo : fondo(i, j); return c ? [{ x: xs[i], y: ys[j], w: r - xs[i], h: b - ys[j], fondo: c }] : []; }));
 export const cortes = (desde: number, paso: number, k: number) => Array.from({ length: k + 1 }, (_, i) => desde + paso * i);
 
+/** Una sola loseta grande en lugar de las que caen en ese cuadro: el paño liso donde va escrito «qué es». */
+export const una = (ls: readonly Loseta[], x: number, y: number, w: number, h: number, fondo: string): Loseta[] => [...ls.filter((l) => l.x < x - 0.1 || l.y < y - 0.1 || l.x + l.w > x + w + 0.1 || l.y + l.h > y + h + 0.1), { x, y, w, h, fondo }];
+
 /** El paño: se ponen las losetas, se pinta encima y todo sale ya cortado por las juntas. */
 export const pano = (ls: readonly Loseta[], semilla: number, junta = 0.26) => {
   const r = azar(semilla), t = ls.map((l) => ({ ...l, dx: r(-0.13, 0.13), dy: r(-0.13, 0.13), otro: r() < 0.36 })), capas: Layer[] = [], h = junta / 2;
