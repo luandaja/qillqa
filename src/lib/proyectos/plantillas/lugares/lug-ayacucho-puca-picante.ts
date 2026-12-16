@@ -4,6 +4,7 @@
 import { bg, type Template } from '../../../botones/templates/kit';
 import { azar, hoja, n, type Nodo } from './_dibujo';
 import { acanto, ANILINA as C, curva, espejo, flor, gota, letras, lienzo, petalo, punto } from './_retablo';
+import { pie } from './_pie';
 
 const SALSA = '#b3152a', PELLEJO = '#8f3d14';
 /** Bulto a mano: redondo que no llega a ser círculo. */
@@ -14,9 +15,10 @@ export default { order: 14, id: 'lug-ayacucho-puca-picante', name: 'Ayacucho, pu
     const l = lienzo(), cy = -4.2;
     // mantel: ramos en las esquinas
     espejo((s) => {
-      const [o, c] = acanto([12.6 * s, -21.6], [23.2 * s, -12.4], 3, -4.6 * s, 4, 0); l.pinta('Ramos', C.marino, o); l.pinta('Ramos, luz', C.celeste, c);
+      // la esquina de arriba a la izquierda queda libre para decir qué plato es
+      if (s > 0) { const [o, c] = acanto([12.6 * s, -21.6], [23.2 * s, -12.4], 3, -4.6 * s, 4, 0); l.pinta('Ramos', C.marino, o); l.pinta('Ramos, luz', C.celeste, c); }
       const [p, q] = acanto([13 * s, 13.2], [24 * s, 2.6], 3, 2.6 * s, 4, 0); l.pinta('Ramos', C.marino, p); l.pinta('Ramos, luz', C.celeste, q);
-      flor(l, 'Botón', 20.6 * s, -20, [{ k: 5, r0: 0.3, r1: 3.2, w: 2.7, tipo: 'corazon', color: C.amarillo, pelo: C.naranja }], [[0.9, C.rojo]]);
+      if (s > 0) flor(l, 'Botón', 20.6 * s, -20, [{ k: 5, r0: 0.3, r1: 3.2, w: 2.7, tipo: 'corazon', color: C.amarillo, pelo: C.naranja }], [[0.9, C.rojo]]);
     });
     // el plato
     l.pinta('Plato, canto', C.marino, punto(0, cy, 18.1)); l.pinta('Plato', C.blanco, punto(0, cy, 17.4));
@@ -44,5 +46,5 @@ export default { order: 14, id: 'lug-ayacucho-puca-picante', name: 'Ayacucho, pu
     for (const [x, y, g] of [[6.2, -5.8, -60], [5, -5.4, -140], [5.8, -4.6, 20]] as const) { const a = (g * Math.PI) / 180; for (const d of [-0.6, 0, 0.6]) l.pinta('Perejil', C.verde, petalo(x, cy + y, a + d, -0.1, 2.1 - Math.abs(d) * 0.5, 1, 'onda')); }
     l.pinta('Perejil, nervio', C.bosque, gota([7.2, cy - 7.4], [5.6, cy - 5.1], 0.3), gota([3.6, cy - 6.4], [5.6, cy - 5.1], 0.3), gota([7.6, cy - 4], [5.6, cy - 5.1], 0.3));
     l.pinta('AYACUCHO', C.blanco, letras('AYACUCHO', 0, 16.8, 4.4, 0.98, 4.6));
-    return { bg: bg({ a: '#e2447f' }), layers: l.capas() };
+    return { bg: bg({ a: '#e2447f' }), layers: [...l.capas(), ...pie('Puca picante', C.blanco)] };
   } } satisfies Template;

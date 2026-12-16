@@ -5,6 +5,7 @@ import { bg, type Template } from '../../../botones/templates/kit';
 import { azar, n, type Nodo, type Pt } from './_dibujo';
 import { curva, lienzo, pincelada, punto } from './_retablo';
 import { linea, llanchama, margen, perfil, puntos, TINTE as T } from './_llanchama';
+import { pie } from './_pie';
 
 export default { order: 23, id: 'lug-iquitos-juane', name: 'Iquitos, el juane', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
@@ -28,8 +29,12 @@ export default { order: 23, id: 'lug-iquitos-juane', name: 'Iquitos, el juane', 
     l.pinta('Arroz', T.guisador, curva(arroz));
     for (let i = 0; i < 74; i++) { const a = i * 2.39996, d = Math.sqrt((i + 0.5) / 74), x = ox - 0.1 + Math.cos(a) * d * 6.1, y = oy - 0.4 + Math.sin(a) * d * 4.4, g = r(0, 3.14); l.raya('Arroz, grano', T.clara, 0.36, `M${n(x - Math.cos(g) * 0.42)} ${n(y - Math.sin(g) * 0.42)}l${n(Math.cos(g) * 0.84)} ${n(Math.sin(g) * 0.84)}`); }
     l.raya('Arroz, huito', T.huito, 0.46, curva(arroz));
-    const presa: Nodo[] = [[ox - 5, oy - 0.4], [ox - 4.4, oy - 3.2], [ox - 2, oy - 4.4], [ox + 0.4, oy - 4.6], [ox + 2.2, oy - 6.4], [ox + 3.4, oy - 5.8], [ox + 2.2, oy - 3.4], [ox + 1.2, oy - 0.8], [ox - 1.4, oy + 1], [ox - 4, oy + 1]], hueso: Nodo[] = [[ox + 2, oy - 5.6], [ox + 4, oy - 8.6], [ox + 3.6, oy - 9.8], [ox + 4.7, oy - 10.4], [ox + 5.5, oy - 9.6], [ox + 6.5, oy - 9.3], [ox + 6.2, oy - 8.1], [ox + 5.1, oy - 7.9], [ox + 3.2, oy - 5]];
-    l.pinta('Hueso', T.clara, curva(hueso)); l.raya('Hueso, huito', T.huito, 0.42, curva(hueso)); l.pinta('Presa', '#a8552a', curva(presa)); l.raya('Presa, rayas', T.huito, 0.2, curva([[ox - 3.8, oy - 1.6], [ox - 2, oy - 3.2], [ox + 0.4, oy - 3.4]], true), curva([[ox - 3.6, oy - 0.2], [ox - 1.4, oy - 1.8], [ox + 0.8, oy - 2.2]], true), curva([[ox - 2.6, oy + 0.4], [ox - 1, oy - 0.6], [ox + 0.4, oy - 0.8]], true)); l.pinta('Presa, huito', T.huito, linea(presa, 0.46, 24, true));
+    // la presa de gallina: un trozo con su pellejo, hundido en el arroz, que le tapa el pie
+    const presa: Nodo[] = [[ox - 5.4, oy + 0.6], [ox - 5.5, oy - 1.8], [ox - 4.1, oy - 3.9], [ox - 1.4, oy - 4.7], [ox + 1.4, oy - 4.4], [ox + 2.9, oy - 2.9], [ox + 2.3, oy - 1], [ox + 0.4, oy + 0.6], [ox - 2.4, oy + 1.7]];
+    const tapa: Nodo[] = [[ox - 5.45, oy, 1], [ox - 4.9, oy - 0.3], [ox - 3.9, oy + 0.5], [ox - 2.6, oy - 0.1], [ox - 1.3, oy + 0.4], [ox - 0.1, oy - 0.8], [ox + 1.2, oy - 0.8], [ox + 1.9, oy - 1.8], [ox + 2.65, oy - 1.9, 1]], pie0: Nodo[] = [[ox + 2.4, oy + 1], [ox - 0.6, oy + 2.4], [ox - 4.6, oy + 2.4]];
+    l.pinta('Presa', '#a8552a', curva(presa)); l.raya('Presa, pellejo', T.guisador, 0.26, ...[[-4.6, -1.2, -3.2, -3.2], [-3.2, -0.9, -1.7, -3.6], [-1.7, -0.8, -0.1, -3.7], [-0.1, -1.5, 1.3, -3.4]].map(([a, b, c, d]) => curva([[ox + a, oy + b], [ox + (a + c) / 2 - 0.35, oy + (b + d) / 2 - 0.2], [ox + c, oy + d]], true))); l.raya('Presa, huito', T.huito, 0.46, curva(presa));
+    l.pinta('Arroz, delante', T.guisador, curva([...tapa, ...pie0])); l.raya('Arroz, delante, huito', T.huito, 0.3, curva(tapa, true));
+    for (const [x, y, g] of [[-4.9, 0.6, 0.5], [-3.6, 1.3, 2.4], [-2.4, 0.7, 0.2], [-1.1, 1.3, 1.1], [0, 0.2, 2.6], [1.2, 0.1, 0.7], [0.9, 1.2, 0.1], [-4.8, 1.8, 1.4], [-2.4, 2, 2.9]] as const) l.raya('Arroz, grano de adelante', T.clara, 0.36, `M${n(ox + x - Math.cos(g) * 0.42)} ${n(oy + y - Math.sin(g) * 0.42)}l${n(Math.cos(g) * 0.84)} ${n(Math.sin(g) * 0.84)}`);
     l.pinta('Huevo, huito', T.huito, punto(ox + 3.6, oy + 1.2, 2.35, 1.9)); l.pinta('Huevo', T.clara, punto(ox + 3.6, oy + 1.2, 1.95, 1.5)); l.pinta('Huevo, yema', T.achiote, punto(ox + 3.7, oy + 1.2, 1.05, 0.85)); l.pinta('Huevo, huito', T.huito, punto(ox - 1.6, oy + 2.9, 1.25, 0.9));
     // el cerrado: bolsa fruncida
     const cx = -8.9, bolsa: Nodo[] = [[cx - 1.7, -5.6], [cx - 3.4, -2.6], [cx - 7.2, 1.6], [cx - 9.2, 6.6], [cx - 7.8, 10.9], [cx - 3.6, 12.9], [cx + 1, 13.1], [cx + 5.4, 12.2], [cx + 8.6, 9.4], [cx + 8.6, 5], [cx + 6, 0.6], [cx + 3, -2.8], [cx + 1.7, -5.6]];
@@ -45,8 +50,8 @@ export default { order: 23, id: 'lug-iquitos-juane', name: 'Iquitos, el juane', 
     l.raya('Juane, puntos', T.guisador, 0.52, ...[-3.2, 3.4].map((a) => puntos([gajo(a, 0.3), gajo(a, 0.6), gajo(a, 0.92)], 1.1)));
     l.pinta('Juane, contorno', T.huito, linea(bolsa, 0.6, 60));
     // ajíes charapita, redondos y chiquitos, para el que quiera
-    for (const [x, y, t, g] of [[1.4, -9.4, 1.35, 0.5], [5.2, -6.6, 1.2, -0.4], [1.9, -3.6, 1.1, 0.2]] as const) { l.pinta('Ají, huito', T.huito, pincelada([[x, y, 0.9], [x + g, y - t - 0.5, 0.6], [x + g * 2.4, y - t - 1.5, 0.5]])); l.pinta('Ají, huito', T.huito, punto(x, y, t + 0.3)); l.pinta('Ají', T.guisador, punto(x, y, t)); l.pinta('Ají, luz', T.clara, punto(x - t * 0.35, y - t * 0.3, 0.3, 0.42)); }
+    for (const [x, y, t, g] of [[1.4, -9.4, 1.35, 0.5], [5.2, -6.6, 1.2, -0.4], [1.9, -3.6, 1.1, 0.2]] as const) { l.pinta('Ají, huito', T.huito, pincelada([[x, y, 0.9], [x + g, y - t - 0.5, 0.6], [x + g * 2.4, y - t - 1.5, 0.5]])); l.pinta('Ají, huito', T.huito, punto(x, y, t + 0.3)); l.pinta('Ají', T.guisador, punto(x, y, t)); }
     // el amarre
     l.pinta('Amarre, huito', T.huito, pincelada([[cx - 2.6, -5.2, 2], [cx, -4.7, 2.1], [cx + 2.6, -5.2, 2]]), pincelada([[cx + 1.6, -4.8, 1.2], [cx + 4.4, -3.6, 1.2], [cx + 5.4, -0.8, 1.2]]), pincelada([[cx + 1.6, -5.2, 1.2], [cx + 4.6, -6.4, 1.2], [cx + 6.6, -5.6, 1.2]])); l.pinta('Amarre', T.clara, pincelada([[cx - 2.4, -5.2, 1.2], [cx, -4.7, 1.3], [cx + 2.4, -5.2, 1.2]]), pincelada([[cx + 1.6, -4.8, 0.55], [cx + 4.4, -3.6, 0.55], [cx + 5.3, -1, 0.5]]), pincelada([[cx + 1.6, -5.2, 0.55], [cx + 4.6, -6.4, 0.55], [cx + 6.4, -5.65, 0.5]]));
-    return { bg: bg({ a: T.fibra }), layers: [...llanchama(47, -40), ...margen(14, '#8f3018'), ...l.capas()] };
+    return { bg: bg({ a: T.fibra }), layers: [...llanchama(47, -40), ...margen(14, '#8f3018', 15.6, 'linea', 22.8, { lado: 'derecha', arriba: 11, costado: 8, radio: 14.6 }), ...l.capas(), ...pie('Juane', T.clara, { esquina: 'arriba-derecha', entra: 2.6 })] };
   } } satisfies Template;

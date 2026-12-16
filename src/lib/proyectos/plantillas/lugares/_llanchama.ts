@@ -24,14 +24,26 @@ const orilla = (x0: number, y0: number, x1: number, y1: number, semilla: number,
   return [q(x0 + m, y0), ...lado(x0 + m, x1 - m).map((x) => q(x, y0)), q(x1 - m, y0), q(x1 - 1.2, y0 + 1.2), q(x1, y0 + m), ...lado(y0 + m, y1 - m).map((y) => q(x1, y)), q(x1, y1 - m), q(x1 - 1.2, y1 - 1.2), q(x1 - m, y1), ...lado(x1 - m, x0 + m).map((x) => q(x, y1)), q(x0 + m, y1), q(x0 + 1.2, y1 - 1.2), q(x0, y1 - m), ...lado(y1 - m, y0 + m).map((y) => q(x0, y)), q(x0, y0 + m), q(x0 + 1.2, y0 + 1.2)]; };
 /** Puntos parejos alrededor de una curva cerrada: el paso se ajusta para que el último no choque con el primero. */
 const vuelta = (o: Nodo[], cada = 1.93): string => { const p = [...o, o[0]], m = contorno(p, true, 8), largo = m.slice(1).reduce((a, [x, y], i) => a + Math.hypot(x - m[i][0], y - m[i][1]), 0); return puntos(p, largo / Math.round(largo / cada) - 0.001); };
+/** Esquina de arriba donde la tela se mete para que el texto corra por el margen: hasta dónde llega el texto por arriba y por el costado. */
+export interface Rincon { lado: 'izquierda' | 'derecha'; arriba: number; costado: number; adentro?: number; /** Texto corto: basta con redondear más la esquina. */ radio?: number }
+/** La orilla con esa esquina metida: se quitan los puntos que caen ahí y la mano da la vuelta más adentro. */
+const metida = (o: Nodo[], l: number, { lado, arriba, costado, adentro = 19.8, radio }: Rincon, resta = 0): Nodo[] => {
+  const s = lado === 'izquierda' ? -1 : 1, a = adentro - resta, fuera = ([x, y]: Nodo) => !((s * x > arriba - 3.4 && y < -l + 3) || (s * x > l - 3 && y < -costado + 3.4));
+  const nuevos: Nodo[] = radio ? [0, 18, 36, 54, 72, 90].map((g): Nodo => { const t = (g * Math.PI) / 180, c = l - radio; return [s * (c + Math.sin(t) * (radio - resta * 0.1)), -c - Math.cos(t) * (radio - resta * 0.1)]; }) : [[s * (arriba - 2.8), -l], [s * (arriba - 0.9), -(l + a) / 2], [s * (arriba + 0.7), -a], [s * (a - 3.2), -a + 0.1], [s * (a - 0.9), -a + 0.9], [s * (a - 0.1), -a + 3.2], [s * a, -costado - 0.7], [(s * (l + a)) / 2, -costado + 0.9], [s * l, -costado + 2.8]], resto = o.filter(fuera);
+  if (s < 0) return [...nuevos.reverse(), ...resto]; // la vuelta empieza arriba a la izquierda
+  const k = resto.findIndex(([x, y]) => x > l - 3 && y > -l + 3); return [...resto.slice(0, k), ...nuevos, ...resto.slice(k)]; };
 /** El margen pintado de barro y el nombre, que se deja en fibra clara. `cenefa`: una línea negra adentro; nada, para que la figura se
  * salga de la tela; o línea y fila de puntos sobre el margen. `lado`: media ventana. */
-export const margen = (semilla: number, color: string = TINTE.barro, abajo = 15.6, cenefa: 'linea' | 'nada' | 'puntos' = 'linea', lado = 22.8): Layer[] => [
-  pinta('Margen pintado', color, `M-28 -28V28H28V-28Z${curva(orilla(-lado, -lado, lado, abajo, semilla, 0.28))}`),
-  ...(cenefa === 'linea' ? [raya('Margen, línea', TINTE.huito, 0.34, curva(orilla(1.1 - lado, 1.1 - lado, lado - 1.1, abajo - 1.1, semilla + 4, 0.14)))] : []),
-  ...(cenefa === 'puntos' ? [raya('Margen, línea', TINTE.huito, 0.5, curva(orilla(-lado, -lado, lado, abajo, semilla, 0.28))), raya('Margen, puntos', TINTE.guisador, 0.95, vuelta(orilla(-lado - 1.5, -lado - 1.5, lado + 1.5, abajo + 1.5, semilla, 0.1)))] : []),
-  capa('IQUITOS', TINTE.clara, ligero(letras('IQUITOS', 0, 17.6, 4.2, 0.9, 4.9, true))),
-];
+export const margen = (semilla: number, color: string = TINTE.barro, abajo = 15.6, cenefa: 'linea' | 'nada' | 'puntos' = 'linea', lado = 22.8, rincon?: Rincon): Layer[] => {
+  const tela = orilla(-lado, -lado, lado, abajo, semilla, 0.28), borde = curva(rincon ? metida(tela, lado, rincon) : tela), dentro = orilla(1.1 - lado, 1.1 - lado, lado - 1.1, abajo - 1.1, semilla + 4, 0.14);
+  const libre = (d: string) => !rincon ? d : d.split('M').slice(1).filter((p) => { const [x, y] = p.split(/[ h]/).map(Number), s = rincon.lado === 'izquierda' ? -x : x; return !((s > rincon.arriba - 1.6 && y < -lado) || (s > lado && y < -rincon.costado + 1.6)); }).map((p) => `M${p}`).join('');
+  return [
+    pinta('Margen pintado', color, `M-28 -28V28H28V-28Z${borde}`),
+    ...(cenefa === 'linea' ? [raya('Margen, línea', TINTE.huito, 0.34, curva(rincon ? metida(dentro, lado - 1.1, rincon, 1) : dentro))] : []),
+    ...(cenefa === 'puntos' ? [raya('Margen, línea', TINTE.huito, 0.5, borde), raya('Margen, puntos', TINTE.guisador, 0.95, libre(vuelta(orilla(-lado - 1.5, -lado - 1.5, lado + 1.5, abajo + 1.5, semilla, 0.1))))] : []),
+    capa('IQUITOS', TINTE.clara, ligero(letras('IQUITOS', 0, 17.6, 4.2, 0.9, 4.9, true))),
+  ];
+};
 /** Línea de huito: grosor casi parejo, con el pulso del palito. */
 export const linea = (pts: readonly Nodo[], w: number, semilla = 1, cerrada = false): string => {
   const r = azar(semilla);

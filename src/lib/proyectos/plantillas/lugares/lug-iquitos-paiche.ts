@@ -5,6 +5,7 @@ import { bg, type Template } from '../../../botones/templates/kit';
 import { contorno, n, type Nodo, type Pt } from './_dibujo';
 import { curva, lienzo, punto } from './_retablo';
 import { aguas, fondoVivo, hojaMonte, linea, llanchama, margen, pececito, puntos, TINTE as T } from './_llanchama';
+import { pie } from './_pie';
 
 // el lomo del pez: de la cola (0) al hocico (1)
 const EJE = contorno([[-15.4, 6.6], [-11.8, 6.9], [-7.4, 5.6], [-2.4, 2.6], [2.2, -1.8], [7.2, -7.2], [12, -12.4], [16.2, -16.6]], true, 14);
@@ -18,10 +19,10 @@ export default { order: 23, id: 'lug-iquitos-paiche', name: 'Iquitos, el paiche'
   make: () => {
     const l = lienzo();
     // el agua corre en rayas y puntos entre todo lo demás
-    aguas(l, [[-20.6, -11.8, 5], [-20.6, -10.5, 4], [-3.4, -20.3, 8], [-2.4, -14, 7], [-9.6, -6.4, 5], [-10.6, -5.1, 6], [-9.8, -3.8, 5], [-11.4, -0.8, 5], [-20, 1.6, 4], [6.6, 4.4, 4], [5.4, 5.7, 5], [4.6, 7, 5], [4.4, 8.3, 6], [-20.2, 12.2, 5], [-20, 13.4, 7], [9, -20.4, 9], [12.6, -4, 4], [13.2, 1.4, 4], [13, 2.7, 3]], T.agua, 0.3);
+    aguas(l, [[-17.2, -15.6, 4], [-16.4, -16.8, 4], [-3.4, -20.3, 8], [-9.6, -6.4, 5], [-10.6, -5.1, 6], [-9.8, -3.8, 5], [-11.4, -0.8, 5], [-20, 1.6, 4], [6.6, 4.4, 4], [5.4, 5.7, 5], [4.6, 7, 5], [4.4, 8.3, 6], [-20.2, 12.2, 5], [-20, 13.4, 7], [9, -20.4, 9], [12.6, -4, 4], [13.2, 1.4, 4], [13, 2.7, 3]], T.agua, 0.3);
     l.raya('Boya', T.agua, 0.42, ...[2.4, 3.6, 4.8].map((r) => `M${n(15 - r * 1.2)} ${n(-15.4 - r * 0.5)}A${n(r * 1.1)} ${n(r * 0.8)} 0 0 1 ${n(15 + r)} ${n(-15 + r * 0.35)}`));
     fondoVivo(l);
-    hojaMonte(l, [-21.4, -20.6], [-9.6, -9.4], 3.3, 1.4, 'hoja', 7); hojaMonte(l, [-14.6, -21.6], [-4.4, -13.2], 2.6, -1.2, 'monte', 6); hojaMonte(l, [-21, -8.4], [-12.6, -2.6], 2, 1, 'guisador', 5);
+    hojaMonte(l, [-21.2, -13.4], [-9, -7.2], 3.1, 1.2, 'hoja', 7); hojaMonte(l, [-12.6, -20.6], [-2.8, -13], 2.5, -1.2, 'monte', 6); hojaMonte(l, [-21.2, -6.2], [-12.6, -1.8], 1.8, 0.9, 'guisador', 5);
     hojaMonte(l, [20.8, 13.6], [8.6, 11.4], 2.2, 1, 'hoja', 6); hojaMonte(l, [21, 9.4], [11.4, 5.4], 2, -0.8, 'monte', 5); hojaMonte(l, [20.8, 4.4], [17.4, -3], 1.7, 0.6, 'guisador', 5);
     pececito(l, -5, -10.2, 38, 6.2, 'guisador'); pececito(l, 17, -8, -98, 5.6, 'achiote'); pececito(l, 3.4, -17.6, 8, 7.4, 'achiote'); pececito(l, -16.4, 0.6, 14, 5.4, 'achiote'); pececito(l, 2.4, 11.8, 172, 6.4, 'guisador');
     // aletas: lomo y panza hasta la cola, redonda
@@ -50,5 +51,5 @@ export default { order: 23, id: 'lug-iquitos-paiche', name: 'Iquitos, el paiche'
     l.pinta('Aleta pectoral', T.achiote, curva(pectoral)); l.raya('Aleta pectoral, rayas', T.huito, 0.22, ...[0, 0.03].map((d) => curva([en(0.715 - d, 0.95), en(0.655 - d, 1, 3.6)], true))); l.pinta('Aleta pectoral, huito', T.huito, linea(pectoral, 0.44, 33, true));
     const [ox, oy] = en(0.9, -0.2); l.pinta('Ojo, aro', T.huito, punto(ox, oy, 1.15)); l.pinta('Ojo', T.guisador, punto(ox, oy, 0.82)); l.pinta('Ojo, huito', T.huito, punto(ox, oy, 0.4));
     l.raya('Cabeza, puntos', T.guisador, 0.42, puntos([en(0.8, 0.1), en(0.86, 0.3), en(0.91, 0.36)], 0.95));
-    return { bg: bg({ a: T.fibra }), layers: [...llanchama(12, -20), ...margen(3, undefined, 14.2, 'nada', 19), ...l.capas()] };
+    return { bg: bg({ a: T.fibra }), layers: [...llanchama(12, -20), ...margen(3, undefined, 14.2, 'nada', 19), ...l.capas(), ...pie('Paiche', T.clara)] };
   } } satisfies Template;

@@ -5,6 +5,7 @@ import { bg, type Template } from '../../../botones/templates/kit';
 import { n, poly, type Nodo, type Pt } from './_dibujo';
 import { curva, lienzo, pincelada, punto, type Lienzo } from './_retablo';
 import { hojaMonte, llanchama, margen, puntos, TINTE as T } from './_llanchama';
+import { pie } from './_pie';
 
 /** Aguaje: tronco con anillos y hojas en abanico. */
 const aguaje = (l: Lienzo, x: number, y: number, pie: number, e: number) => {
@@ -20,7 +21,7 @@ const aguaje = (l: Lienzo, x: number, y: number, pie: number, e: number) => {
 export default { order: 23, id: 'lug-iquitos-casa-de-fierro', name: 'Iquitos, la Casa de Fierro', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = lienzo(), X0 = 2.2, H = 4.6, R = 0.64, linea = (...p: Pt[]) => p.map(([x, y], i) => `${i ? 'L' : 'M'}${n(x)} ${n(y)}`).join('');
-    aguaje(l, -14.6, -13, -2, 0.8); aguaje(l, 15.6, -13.6, -2, 0.84);
+    aguaje(l, -12.6, -12, -2, 0.74); aguaje(l, 15.6, -13.6, -2, 0.84);
     /** Un lado en perspectiva: `t` desde la esquina (0) hasta el fondo (1), `v` alto desde el horizonte. */
     const cara = (s: 1 | -1, W: number) => (t: number, v: number): Pt => { const w = 1 / (1 + t * (1 / R - 1)); return [X0 + (s * W * (1 - w)) / (1 - R), H + v * w]; };
     const izq = cara(-1, 22), der = cara(1, 17.6);
@@ -64,5 +65,5 @@ export default { order: 23, id: 'lug-iquitos-casa-de-fierro', name: 'Iquitos, la
     l.raya('Motocarro, huito', T.huito, 0.3, curva(cabina), curva(toldo), curva(moto)); l.pinta('Motocarro, llantas', T.huito, punto(...en(-4.6, -0.7), 1.15), punto(...en(3.6, -0.7), 1.15)); l.pinta('Motocarro, aros', T.clara, punto(...en(-4.6, -0.7), 0.6), punto(...en(3.6, -0.7), 0.6));
     // plantas al pie
     hojaMonte(l, [-16, 14.6], [-20.4, 9.4], 1.4, 0.6, 'hoja', 4); hojaMonte(l, [-15.4, 14.6], [-15, 9.6], 1.2, 0.4, 'hoja', 4); hojaMonte(l, [-14.6, 14.6], [-9.8, 11], 1.3, -0.6, 'hoja', 4); hojaMonte(l, [17.8, 14.4], [20.8, 9.8], 1.2, 0.5, 'hoja', 4);
-    return { bg: bg({ a: T.fibra }), layers: [...llanchama(63, 20), ...margen(21, '#26343a'), ...l.capas()] };
+    return { bg: bg({ a: T.fibra }), layers: [...llanchama(63, 20), ...margen(21, '#26343a', 15.6, 'linea', 22.8, { lado: 'izquierda', arriba: 11.3, costado: 11.4 }), ...l.capas(), ...pie('Casa de Fierro', T.clara)] };
   } } satisfies Template;

@@ -4,9 +4,12 @@
 import { bg, type Template } from '../../../botones/templates/kit';
 import { n, type Nodo, type Pt } from './_dibujo';
 import { ANILINA as C, cabeza, curva, espejo, flor, gota, hombre, letras, lienzo, mujer, petalo, PIEL, pincelada, punto, type Lienzo } from './_retablo';
+import { pie } from './_pie';
 
 const CANELA = '#cf7a2c', OSCURO = '#93461b', PUNTADA = '#efa653', CREMA = '#fff6e2';
 const caja = (x: number, y: number, w: number, h: number) => `M${n(x)} ${n(y)}h${n(w)}v${n(h)}h${n(-w)}Z`;
+/** Lo mismo con las dos esquinas de arriba redondas: por ahí dobla el texto. */
+const tapa = (x: number, y: number, w: number, h: number, r: number) => `M${n(x)} ${n(y + h)}V${n(y + r)}a${n(r)} ${n(r)} 0 0 1 ${n(r)} ${n(-r)}h${n(w - 2 * r)}a${n(r)} ${n(r)} 0 0 1 ${n(r)} ${n(r)}V${n(y + h)}Z`;
 /** Vicuña de pasta. `x`, `y`: el centro entre las patas, en el piso; `k`: tamaño (1 = 18.7 mm con orejas); `s`: hacia dónde mira. */
 const vicuna = (l: Lienzo, x: number, y: number, k: number, s: 1 | -1, cria = false) => {
   const e = (u: number, v: number): Pt => [x + u * k * s, y + v * k], c = (p: readonly Nodo[]) => curva(p.map(([u, v, q]): Nodo => q ? [...e(u, v), 1] : e(u, v))), g = (a: Pt, b: Pt, w: number, m = 0) => gota(e(...a), e(...b), w * k, m * s), p = (t: readonly (readonly [number, number, number])[]) => pincelada(t.map(([u, v, w]) => [...e(u, v), w * k] as const));
@@ -27,15 +30,15 @@ const vicuna = (l: Lienzo, x: number, y: number, k: number, s: 1 | -1, cria = fa
 export default { order: 14, id: 'lug-ayacucho-vicuna', name: 'Ayacucho, la vicuña y el chaccu', style: 'Lugares', occasion: 'Lugares del Perú', fits: ['square'],
   make: () => {
     const l = lienzo(), A = 3.2, B = 14.4; // A, B: los pisos
-    l.pinta('Caja', C.rojo, caja(-20.6, -21.8, 41.2, 37.6)); l.pinta('Fondo de arriba', C.azul, caja(-19.3, -20.5, 38.6, A + 20.5)); l.pinta('Fondo de abajo', C.amarillo, caja(-19.3, A + 1.3, 38.6, B - A - 1.3));
+    l.pinta('Caja', C.rojo, tapa(-20.6, -20.7, 41.2, 36.5, 7.2)); l.pinta('Fondo de arriba', C.azul, tapa(-19.3, -19.4, 38.6, A + 19.4, 5.9)); l.pinta('Fondo de abajo', C.amarillo, caja(-19.3, A + 1.3, 38.6, B - A - 1.3));
     // canto de la caja, a puntos de pincel
-    espejo((s) => { for (let i = 0; i < 11; i++) l.raya(i % 2 ? 'Canto, puntos rosados' : 'Canto, puntos amarillos', i % 2 ? C.rosa : C.amarillo, 1.2, `M${n(22.8 * s)} ${n(-12.6 + i * 2.5)}h0.01`); });
+    espejo((s) => { for (let i = 0; i < 9; i++) l.raya(i % 2 ? 'Canto, puntos rosados' : 'Canto, puntos amarillos', i % 2 ? C.rosa : C.amarillo, 1.2, `M${n(22.8 * s)} ${n(-7.6 + i * 2.5)}h0.01`); });
     l.pinta('Suelo', C.verde, caja(-19.3, A - 1.7, 38.6, 1.7));
     // flores entre figura y figura
-    espejo((s) => { for (const a of [-0.6, -0.1]) l.pinta('Hojas', '#7dbb4c', petalo(3 * s, -16 + a * 2, s > 0 ? a : Math.PI - a, 0.8, 4, 1.3, 'punta')); });
-    flor(l, 'Flor del medio', 0, -16, [{ k: 8, r0: 0.6, r1: 3.8, w: 2.7, tipo: 'corazon', color: C.rosa, pelo: C.guinda }], [[1.15, C.amarillo]]);
-    espejo((s) => { flor(l, 'Flor chica', 16.2 * s, -17, [{ k: 5, r0: 0.3, r1: 2.5, w: 2.1, tipo: 'redondo', color: C.blanco }], [[0.75, C.rojo]]); flor(l, 'Flor chica', 15.8 * s, -11, [{ k: 5, r0: 0.2, r1: 1.7, w: 1.5, tipo: 'redondo', fase: 0.5, color: C.blanco }], [[0.55, C.rojo]]); });
-    for (const [x, y] of [[12, -18.6], [8, -19], [18, -13.8], [18, -7.4], [0, -8.6], [12, -9.4], [11.2, -14.4], [17.6, -3.6]]) for (const s of [1, -1]) l.raya('Fondo, puntos', C.celeste, 0.84, `M${n(x * s)} ${n(y)}h0.01`);
+    espejo((s) => { for (const a of [-0.6, -0.1]) l.pinta('Hojas', '#7dbb4c', petalo(3 * s, -15.2 + a * 2, s > 0 ? a : Math.PI - a, 0.8, 4, 1.3, 'punta')); });
+    flor(l, 'Flor del medio', 0, -15.2, [{ k: 8, r0: 0.6, r1: 3.6, w: 2.6, tipo: 'corazon', color: C.rosa, pelo: C.guinda }], [[1.15, C.amarillo]]);
+    espejo((s) => { flor(l, 'Flor chica', 15.4 * s, -15.6, [{ k: 5, r0: 0.3, r1: 2.5, w: 2.1, tipo: 'redondo', color: C.blanco }], [[0.75, C.rojo]]); flor(l, 'Flor chica', 16 * s, -10.4, [{ k: 5, r0: 0.2, r1: 1.7, w: 1.5, tipo: 'redondo', fase: 0.5, color: C.blanco }], [[0.55, C.rojo]]); });
+    for (const [x, y] of [[11.6, -17.8], [7.6, -18], [18, -12.8], [18, -7.4], [0, -8.6], [12, -9.4], [11.2, -14.4], [17.6, -3.6]]) for (const s of [1, -1]) l.raya('Fondo, puntos', C.celeste, 0.84, `M${n(x * s)} ${n(y)}h0.01`);
     vicuna(l, -9.8, A, 0.96, 1); vicuna(l, 9.8, A, 0.96, -1); vicuna(l, -0.2, A, 0.42, 1, true);
     // abajo, el cerco
     l.pinta('Gente, piel', PIEL); for (const c of ['verde', 'rosa', 'azul', 'morado', 'rojo', 'blanco', 'marino'] as const) l.pinta(`Ropa ${c}`, C[c]);
@@ -48,5 +51,5 @@ export default { order: 14, id: 'lug-ayacucho-vicuna', name: 'Ayacucho, la vicu�
     for (let i = 0; i < 15; i++) { const x = -17.5 + i * 2.5, y = soga(x); l.pinta(['Flecos rojos', 'Flecos verdes', 'Flecos rosados'][i % 3], [C.rojo, C.verde, C.rosa][i % 3], gota([x + 0.25, y + 1.7], [x, y + 0.1], 0.75)); }
     l.raya('Soga', C.blanco, 0.42, curva([-19, -10, 0, 10, 19].map((x): Nodo => [x, soga(x)]), true));
     l.pinta('AYACUCHO', C.blanco, letras('AYACUCHO', 0, 17.6, 4.1, 0.95, 4.4));
-    return { bg: bg({ a: C.bosque }), layers: l.capas() };
+    return { bg: bg({ a: C.bosque }), layers: [...l.capas(), ...pie('Vicuñas y chaccu', C.blanco, { entra: 2.75 })] };
   } } satisfies Template;

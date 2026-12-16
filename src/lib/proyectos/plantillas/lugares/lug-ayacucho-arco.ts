@@ -4,6 +4,7 @@
 import { bg, type Template } from '../../../botones/templates/kit';
 import { poly, type Nodo } from './_dibujo';
 import { acanto, ANILINA as C, cabeza, curva, espejo, flor, gota, hombre, letras, lienzo, mujer, pelos, petalo, PIEL, punto, zarcillo } from './_retablo';
+import { pie } from './_pie';
 
 const caja = (x: number, y: number, w: number, h: number) => `M${x} ${y}h${w}v${h}h${-w}Z`;
 
@@ -59,5 +60,5 @@ export default { order: 14, id: 'lug-ayacucho-arco', name: 'Ayacucho, el Arco de
     l.pinta('Wakrapuku', C.naranja, zarcillo(-10.5, S - 5.5, 24, 8, -60, -400, 0.8, 0)); l.pinta('Wakrapuku, anillos', C.guinda, punto(-9.3, S - 5, 0.3, 0.42), punto(-7.8, S - 5.3, 0.3, 0.36));
     l.pinta('Cintas y tinya', C.rojo, punto(-4.3, S - 3.9, 1.15)); l.pinta('Tinya, cuero', C.blanco, punto(-4.3, S - 3.9, 0.78));
     l.pinta('AYACUCHO', C.blanco, letras('AYACUCHO', 0, 18, 4.2, 0.95, 4.5));
-    return { bg: bg({ a: C.amarillo }), layers: l.capas() };
+    return { bg: bg({ a: C.amarillo }), layers: [...l.capas(), ...pie('Arco del Triunfo', C.marino, { corre: 4.6 })] };
   } } satisfies Template;
