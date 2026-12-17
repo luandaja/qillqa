@@ -210,31 +210,37 @@ vista del tapete, correr el dibujo ≈ 10 mm de cada borde.
 
 ## Con cartas
 
-La sesión de cartas (rama `feat/cartas-cricut-bda70a`, sin tocar aquí su código) arma la tarjeta y deja la capa «para
-dibujar» en una sola función: `dibujoDe(d: Design): string[]` en `src/lib/cartas/dibujo.ts` (los `d` en mm desde la
-esquina de la cara). Hoy esa función da el **contorno** de lo que hay en la cara interior: letra hueca.
+La sesión de cartas (rama `feat/cartas-cricut-bda70a`, commit `b7117fd`; aquí no se toca su código) arma la tarjeta y
+deja lo que dibuja el plumón en una sola función: `dibujoDe(d, contorno): string[]` en `src/lib/cartas/dibujo.ts`
+(los `d` en mm, con origen arriba a la izquierda de la cara interior). Hoy esa función da el **contorno** de las
+letras: letra hueca. En el SVG sale como un solo path `{pieza}-trazos` dentro de `{pieza}-dibujar`.
 
-Cómo se conecta la dedicatoria, cuando las dos ramas se junten:
+Lo que ya está alineado en su rama:
 
-1. En la carta, el texto de la cara interior marcado para dibujar (`op: 'dibujar'`) se pasa por la letra de un solo trazo:
+- Ninguna capa lleva `fill="none"`: cada una tiene relleno de su color, así Design Space las separa.
+- Ranuras, guiones y dobleces son segmentos de dos puntos: si Design Space los cierra, el cierre cae encima.
+- Los mismos grupos: `<g id="tarjeta" data-pieza>` con `tarjeta-cortar`, `tarjeta-marcar` y `…-dibujar`, y
+  `data-operacion`, como `svgDesignSpace(…, { pieza: 'tarjeta' })`.
+- No hay campo `op` en la capa: en el producto `carta`, la cara `interior` entera es «para dibujar».
 
-   ```ts
-   import { dedicatoriaEnCara } from '../plumon/dedicatoria';
-   import { dDe } from '../plumon/svg';
-   // en dibujoDe: por cada texto para dibujar de la cara interior
-   const trazos = dedicatoriaEnCara(anchoCara, altoCara, { texto, firma, alto: 6, fuente: 'hershey-script' });
-   return trazos.map((t) => dDe(t));   // ida y vuelta: Design Space no agrega rayas
-   ```
+Al juntar ramas, solo cambia `dibujoDe`:
 
-   Para respetar dónde puso la persona el texto, se usa `escribirEn(texto, fuente, [x, y], { alto, alinear })` con la
-   posición y el alto de la capa en vez de centrarlo.
-2. Los grupos ya siguen la misma convención: `<g id="tarjeta" data-pieza>` con `tarjeta-cortar`, `tarjeta-marcar` y
-   `tarjeta-dibujar` y `data-operacion` (`svgDesignSpace(…, { pieza: 'tarjeta' })`).
-3. Dos cambios que conviene llevar a las cartas, por lo investigado: lo de dibujar **con relleno de color propio** (Design
-   Space separa por relleno y rellena lo que no tiene; con `fill="none"` puede juntar capas o pintarlas de negro) y
-   **los trazos de ida y vuelta**. Están en la nota compartida `plumon-para-cartas.md`.
-4. El editor de la carta mostraría la letra de un solo trazo en vivo con el grosor del plumón elegido, y avisaría si
-   la letra queda más chica que el mínimo de ese plumón.
+```ts
+import { dedicatoriaEnCara } from '../plumon/dedicatoria';
+import { escribirEn } from '../plumon/fuente';
+import { FUENTES } from '../plumon/letras';
+import { dDe } from '../plumon/svg';
+
+// texto centrado en la cara, con firma abajo a la derecha
+const trazos = dedicatoriaEnCara(anchoCara, altoCara, { texto, firma, alto: 6 });
+// o respetando dónde puso la persona el texto:
+// escribirEn(texto, FUENTES['hershey-script'], [x, y], { alto, alinear }).trazos
+return trazos.map((t) => dDe(t)); // ida y vuelta
+```
+
+Además, la revisión de la cara interior usa `PLUMON` (cap 3 mm, línea 0,4 mm) en `src/lib/cartas/armado.ts`; al
+juntar, conviene que lea el grosor de `PLUMONES` en `src/lib/plumon/tipos.ts`. El editor de la carta mostraría la letra
+de un solo trazo en vivo con el grosor del plumón elegido, y avisaría si queda más chica que el mínimo de ese plumón.
 
 ## Pendiente
 
