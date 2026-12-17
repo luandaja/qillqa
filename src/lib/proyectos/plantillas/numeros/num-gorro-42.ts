@@ -3,7 +3,7 @@ import { VINYLS } from '../../../productos/catalogo';
 
 export default {
   order: 13,
-  id: 'num-gorro-42', name: '42,2', style: 'Números', occasion: 'Números y récords',
+  id: 'num-gorro-42', name: '42,2', style: 'Números', occasion: 'Números y récords', also: ['Deportes'],
   product: 'gorro', zone: 'frente', base: '#24272b',
   make: () => ({
     layers: [

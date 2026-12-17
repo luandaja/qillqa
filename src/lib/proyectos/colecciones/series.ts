@@ -100,7 +100,7 @@ export default [
     serie: { add: 'Otro año', count: 'Año', tones: TONOS, ask: [{ layer: 'Frase', label: '¿Qué año fue?', hint: 'el año de la mudanza' }], molds: [{ template: 'col-anio', label: 'Foto' }] },
   },
   {
-    id: 'col-carreras', name: 'Mis dorsales', occasion: 'Números y récords', kind: 'serie',
+    id: 'col-carreras', name: 'Mis dorsales', occasion: 'Números y récords', also: ['Deportes'], kind: 'serie',
     about: 'Un imán por carrera, como el número que se prende al polo. Pones distancia y tiempo, y el ritmo sale calculado.',
     pieces: [{ template: 'col-dorsal', label: 'Media de Cusco', tone: 0 }, { template: 'col-dorsal-tiempo', label: 'Valle Sagrado', tone: 1 }, { template: 'col-dorsal-distancia', label: 'Maratón de Lima', tone: 4 }],
     serie: {

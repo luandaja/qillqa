@@ -1,0 +1,6 @@
+---
+// Una ocasión en la agenda de Proyectos. Con fecha, lleva su día o cuánto falta (lo pone al día scripts/proyectos/galeria).
+interface Props { occasion: string; id: string; label?: string; current?: string }
+const { occasion, id, label, current } = Astro.props;
+---
+<li><a href={`#${id}`} data-go={id} aria-current={id === current ? 'true' : undefined}>{label && <span data-when={occasion}>{label}</span>}<b>{occasion}</b></a></li>

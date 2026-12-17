@@ -7,8 +7,10 @@ import { base } from '../../lib/materials';
 import { fitsLabel, isAreaTemplate, type AnyTemplate } from '../../lib/botones/templates';
 import { PRODUCTS } from '../../lib/productos/catalogo';
 import { slug } from '../../lib/texto';
-import { PROJECTS, SHELVES, projectById, templateById, type Project } from '../../lib/proyectos';
-import { byDate, dayLabel, leftLabel, longLabel, nextOf } from '../../lib/proyectos/fechas';
+import { PROJECTS, SHELVES, isGuest, projectById, templateById, type Project } from '../../lib/proyectos';
+import { byDate, dayLabel, leftLabel, longLabel, nextOf, soonLabel } from '../../lib/proyectos/fechas';
+import { OTHERS, SOON, sectionsOf } from '../../lib/proyectos/secciones';
+import Row from '../../components/proyectos/Ocasion.astro';
 
 const KIND = { pareja: 'Pareja', familia: 'Grupo', set: 'Set', serie: 'Colección' };
 const kindOf = (t: AnyTemplate) => (isAreaTemplate(t) ? t.product : 'boton');
@@ -26,6 +28,7 @@ const today = new Date();
 // el orden y los días se ajustan al abrir la página (scripts/proyectos/galeria): lo publicado puede tener semanas
 const shelves = byDate(SHELVES, (s) => s.occasion, today).map((s) => ({ ...s, projects: s.projects.filter((p) => !p.version), id: slug(s.occasion), next: nextOf(s.occasion, today) }));
 const [first] = shelves;
+const dated = shelves.filter((s) => s.next), undated = shelves.filter((s) => !s.next);
 const products = [['', 'Todo'], ['boton', 'Botones'], ...Object.values(PRODUCTS).map((p) => [p.id, p.plural])];
 const company = [['familia', 'Grupos'], ['pareja', 'Parejas'], ['set', 'Sets'], ['serie', 'Colecciones']];
 ---
@@ -49,16 +52,24 @@ const company = [['familia', 'Grupos'], ['pareja', 'Parejas'], ['set', 'Sets'], 
         <h2 id="series-t">Tus colecciones</h2>
         <ul role="list"></ul>
       </section>
-      <nav class="agenda" aria-label="Ocasiones, de la fecha más próxima a la más lejana" data-agenda>
-        <ol role="list" data-dated>
-          {shelves.filter((s) => s.next).map(({ occasion, id, next }) => (
-            <li><a href={`#${id}`} data-go={id} aria-current={id === first.id ? 'true' : undefined}><span data-when={occasion}>{dayLabel(next!.date)}</span><b>{occasion}</b></a></li>
-          ))}
+      <nav class="agenda" aria-label="Ocasiones" data-agenda>
+        <h2 id="agenda-pronto">Se viene</h2>
+        <ol role="list" aria-labelledby="agenda-pronto" data-soon>
+          {dated.slice(0, SOON).map((s) => <Row {...s} label={soonLabel(s.next!)} current={first.id} />)}
         </ol>
-        <ul role="list" aria-label="En cualquier fecha">
-          {shelves.filter((s) => !s.next).map(({ occasion, id }) => <li><a href={`#${id}`} data-go={id}><b>{occasion}</b></a></li>)}
-          <li><a href="#todo" data-go="todo"><b>Ver todo</b></a></li>
-        </ul>
+        <button class="agenda-mas" type="button" aria-expanded="false" aria-controls="agenda-anio" data-year-toggle>Todo el año<span data-year-count>{dated.length - SOON} más</span></button>
+        <ol role="list" id="agenda-anio" aria-label="Todo el año, por fecha" data-year hidden>
+          {dated.slice(SOON).map((s) => <Row {...s} label={dayLabel(s.next!.date)} current={first.id} />)}
+        </ol>
+        {sectionsOf(undated, (s) => s.occasion).map(({ name, items, alone }) => (
+          <div class={alone ? 'agenda-grupo suelta' : 'agenda-grupo'}>
+            {!alone && <h2 id={`agenda-${slug(name)}`}>{name}</h2>}
+            <ul role="list" aria-labelledby={alone ? undefined : `agenda-${slug(name)}`}>
+              {items.map((s) => <Row {...s} current={first.id} />)}
+              {name === OTHERS && <li><a href="#todo" data-go="todo"><b>Ver todo</b></a></li>}
+            </ul>
+          </div>
+        ))}
       </nav>
     </div>
 
@@ -95,7 +106,7 @@ const company = [['familia', 'Grupos'], ['pareja', 'Parejas'], ['set', 'Sets'], 
           {projects.length > 0 && (
             <ul class="conjuntos" role="list">
               {projects.map((p) => (
-                <li data-item="proyecto" data-set={p.kind} data-makes={makesOf(p).join(' ')} data-size={p.pieces.length} data-add={p.serie?.add} data-whole={p.serie?.whole ? '' : undefined}>
+                <li data-item="proyecto" data-guest={isGuest(p, occasion) ? '' : undefined} data-set={p.kind} data-makes={makesOf(p).join(' ')} data-size={p.pieces.length} data-add={p.serie?.add} data-whole={p.serie?.whole ? '' : undefined}>
                   <a href={base(`botones/?proyecto=${p.id}`)}>
                     <span class="conjunto-piezas" data-project={p.id} data-kind={p.kind} data-flush={p.serie?.flush ? '' : undefined} data-loose={p.loose ? '' : undefined} data-cuadro={p.cuadro} style={`--n:${p.cuadro ?? Math.min(4, p.pieces.length)}`} aria-hidden="true"></span>
                     <b>{p.name}</b><small>{sizeOf(p)}</small><span class="conjunto-sobre">{p.about}</span>
@@ -109,7 +120,7 @@ const company = [['familia', 'Grupos'], ['pareja', 'Parejas'], ['set', 'Sets'], 
           {templates.length > 0 && (
             <ul class="sueltas" role="list">
               {templates.map((t) => (
-                <li data-item="plantilla" data-makes={isAreaTemplate(t) ? t.product : 'boton sticker'}>
+                <li data-item="plantilla" data-guest={isGuest(t, occasion) ? '' : undefined} data-makes={isAreaTemplate(t) ? t.product : 'boton sticker'}>
                   <a href={base(`botones/?plantilla=${t.id}`)}>
                     <span class="suelta-arte" data-template={t.id} aria-hidden="true"></span>
                     <b>{t.name}</b><small>{whereOf(t)}</small>
