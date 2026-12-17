@@ -1,5 +1,6 @@
-// Tira «piezas del proyecto»: las piezas de un set, una pareja, un grupo o una colección, para pasar de una a otra,
-// sumar personas o agregar la que sigue.
+// Cápsula «piezas del proyecto»: en un set, una pareja, un grupo o una colección, pasar a la anterior o a la siguiente
+// (todas juntas se ven en «Grupo») y lo propio del proyecto: el nombre de la ciudad, el recorrido, sumar personas,
+// agregar la que sigue, lo que necesitas.
 import { areaOf, shapeOf, surfaceClass } from '../../lib/productos/superficies';
 import { hasScene } from '../../lib/mockups/producto';
 import type { Design } from '../../lib/botones/model';
@@ -13,68 +14,79 @@ import { S, addPieces, commit, emit, select, ensureFonts, ensurePhotos, esc, mat
 import { faceThumb, productThumb, thumb } from './thumbs';
 
 const strip = document.querySelector<HTMLElement>('[data-pieces]')!;
-/** Cambia cuando hay que volver a dibujar las miniaturas. */
-const keyOf = (list: Design[]) => list.map((x) => `${x.id}:${x.updated}`).join();
+const chevron = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg>`;
+
+/* el paso: ‹ la pieza abierta, «3 de 9» › */
+const step = Object.assign(document.createElement('div'), { className: 'piezas-paso' });
+const prev = Object.assign(document.createElement('button'), { type: 'button', className: 'piezas-flecha', innerHTML: chevron('m12 5-5 5 5 5') });
+const nextOne = Object.assign(document.createElement('button'), { type: 'button', className: 'piezas-flecha', innerHTML: chevron('m8 5 5 5-5 5') });
+const here = Object.assign(document.createElement('p'), { className: 'piezas-actual' });
+const pic = Object.assign(document.createElement('span'), { className: 'piezas-cara' });
+const nameEl = document.createElement('b'), countEl = document.createElement('small');
+here.setAttribute('aria-live', 'polite');
+here.append(pic, Object.assign(document.createElement('span'), { className: 'piezas-texto' }));
+here.lastElementChild!.append(nameEl, countEl);
+step.append(prev, here, nextOne);
+const actions = Object.assign(document.createElement('div'), { className: 'piezas-acciones' });
+strip.replaceChildren(step, actions);
+for (const [b, by] of [[prev, -1], [nextOne, 1]] as const) {
+  b.addEventListener('click', () => {
+    const list = mates(S.d), to = list[list.indexOf(S.d) + by];
+    if (to) open(to.id);
+  });
+}
+
+/** Cambia cuando hay que volver a armar las acciones. */
 let shown = '';
+let painted = '';
 
 function draw() {
-  const list = mates(S.d), key = keyOf(list);
-  strip.hidden = list.length < 2 && !serieOf(S.d);
-  if (key !== shown) { shown = key; build(list); }
-  strip.querySelectorAll<HTMLElement>('[data-piece]').forEach((b) => b.setAttribute('aria-current', String(b.dataset.piece === S.d.id)));
+  const list = mates(S.d), serie = serieOf(S.d);
+  strip.hidden = list.length < 2 && !serie;
+  if (strip.hidden) return;
+  strip.setAttribute('aria-label', `${list[0].project?.name ?? 'Proyecto'}: piezas`);
+  const key = `${list[0].project?.id}|${list.length}|${Boolean(serie)}`;
+  if (key !== shown) { shown = key; build(list, serie); }
   titleButton.hidden = samePlace(list, S.d).length < 2;
-  reveal();
+
+  const at = list.indexOf(S.d), label = labelOf(S.d);
+  step.hidden = list.length < 2;
+  nameEl.textContent = label;
+  countEl.textContent = `${at + 1} de ${list.length}`;
+  here.title = `${S.d.name} · ${areaOf(S.d.shape)?.product.label ?? shapeOf(S.d.shape).label}`;
+  prev.disabled = at <= 0;
+  nextOne.disabled = at >= list.length - 1;
+  prev.setAttribute('aria-label', at > 0 ? `Pieza anterior: ${labelOf(list[at - 1])}` : 'Es la primera pieza');
+  nextOne.setAttribute('aria-label', at < list.length - 1 ? `Pieza siguiente: ${labelOf(list[at + 1])}` : 'Es la última pieza');
+  paintHere(S.d);
 }
-/** En una colección larga, la pieza abierta queda a la vista: sin cortar, ni debajo del botón fijo de agregar. */
-function reveal() {
-  const now = strip.querySelector<HTMLElement>('[aria-current="true"]');
-  if (!now || !strip.clientWidth) return;
-  const a = now.getBoundingClientRect(), b = strip.getBoundingClientRect();
-  const from = b.left + (strip.querySelector<HTMLElement>('.piezas-fijas')?.offsetWidth ?? 0) + 6, room = b.right - from;
-  if (a.left < from || a.right > b.right) strip.scrollLeft += a.left - from - Math.max(0, (room - a.width) / 2);
+/** La miniatura de la pieza abierta; se vuelve a pintar cuando cambia o le llegan sus dibujos y letras. */
+function paintHere(d: Design) {
+  const key = `${d.id}:${d.updated}`;
+  if (key === painted) return;
+  painted = key;
+  const put = (c: HTMLCanvasElement) => { if (painted === key) { c.className = surfaceClass(d.shape); pic.replaceChildren(c); } };
+  put(thumb(d, 28));
+  if (hasScene(d)) void productThumb(d, 32, () => painted === key, 'close').then(put).catch(() => {});
+  else void Promise.all([ensurePhotos([d]), ensureFonts([d])]).then(() => put(thumb(d, 28)));
 }
-// la tira puede dibujarse antes de tener su ancho final, y cambia al girar el teléfono
-new ResizeObserver(reveal).observe(strip);
 /** La colección a la que pertenece una pieza, si es de una. */
 function serieOf(d: Design): SerieProject | undefined {
   const p = projectById(d.project?.from ?? '');
   return isSerie(p) ? p : undefined;
 }
 const labelOf = (d: Design) => { const p = serieOf(d); return p ? serieLabel(d, p.serie) : pieceLabel(d); };
-/** Lo que queda a la vista aunque la tira se desplace. */
-function fixed(...buttons: HTMLElement[]) {
-  const box = Object.assign(document.createElement('div'), { className: 'piezas-fijas' });
-  box.append(...buttons);
-  return box;
-}
-function build(list: Design[]) {
-  const serie = serieOf(list[0]);
-  if (list.length < 2 && !serie) return strip.replaceChildren();
-  const title = document.createElement('p');
-  title.innerHTML = esc(list[0].project!.name);
-  if (serie) return strip.replaceChildren(title, fixed(nextButton(serie), ...(isRoute(serie) ? [routeButton] : [])), titleButton, ...list.map((d) => button(d, false)), needsButton());
+function build(list: Design[], serie: SerieProject | undefined) {
+  if (serie) return actions.replaceChildren(nextButton(serie), ...(isRoute(serie) ? [routeButton] : []), titleButton, needsButton());
   // a un grupo se le suman personas; una pareja es de dos y un set es de productos
   const people = projectById(list[0].project!.from ?? '')?.kind === 'familia';
-  strip.replaceChildren(title, titleButton, ...list.map((d) => button(d, people)), ...(people ? [peopleButton()] : []), needsButton());
+  actions.replaceChildren(titleButton, ...(people ? [peopleButton()] : []), needsButton());
 }
 const needsButton = () => {
   const b = Object.assign(document.createElement('button'), { type: 'button', className: 'piezas-lista', textContent: 'Lo que necesitas' });
   b.dataset.needs = '';
   return b;
 };
-function button(d: Design, people: boolean) {
-  const b = Object.assign(document.createElement('button'), { type: 'button', title: d.name, className: 'pieza' }), label = labelOf(d);
-  b.dataset.piece = d.id;
-  b.setAttribute('aria-label', `Pieza ${label}, ${areaOf(d.shape)?.product.label ?? shapeOf(d.shape).label}`);
-  const pic = thumb(d, 40);
-  pic.className = surfaceClass(d.shape);
-  b.append(pic, Object.assign(document.createElement('span'), { textContent: label }));
-  if (hasScene(d)) void productThumb(d, 48, () => pic.isConnected, people ? 'tight' : 'close').then((c) => pic.replaceWith(c)).catch(() => {});
-  // un botón se vuelve a pintar cuando ya están sus dibujos y letras
-  else void Promise.all([ensurePhotos([d]), ensureFonts([d])]).then(() => { const c = thumb(d, 40); c.className = pic.className; pic.replaceWith(c); });
-  b.addEventListener('click', () => open(b.dataset.piece!));
-  return b;
-}
 
 /* ---------- el nombre de la ciudad ---------- */
 

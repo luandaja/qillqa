@@ -42,15 +42,32 @@
 .puesto-grande { position: absolute; inset: 0; z-index: 1; background: #dfe2db; }
 
 /* piezas del proyecto */
-.piezas-proyecto { max-width: 100%; display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 12px; background: var(--chrome); color: var(--chrome-ink); overflow-x: auto; }
-.piezas-proyecto[hidden] { display: none; }
-.piezas-proyecto p { font-size: 0.8rem; font-weight: 650; padding: 0 6px; white-space: nowrap; }
-.piezas-proyecto button { flex: none; width: 48px; height: 48px; padding: 4px; border: 0; border-radius: 8px; background: var(--chrome-2); cursor: pointer; display: grid; place-items: center; }
-.piezas-proyecto button[aria-current='true'] { background: var(--paper); }
+/* el proyecto en la vista Pieza: ‹ la abierta, «3 de 9» › y lo propio del proyecto. Todas juntas se ven en «Grupo». */
+.piezas-proyecto { max-width: 100%; display: flex; align-items: center; gap: 4px; padding: 3px; border-radius: 10px; background: var(--chrome); color: var(--chrome-ink); overflow-x: auto; scrollbar-width: none; }
+.piezas-proyecto[hidden], .piezas-proyecto [hidden] { display: none; }
+.piezas-proyecto button { all: unset; box-sizing: border-box; flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 30px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+.piezas-proyecto button:hover:not(:disabled) { background: var(--chrome-2); }
 .piezas-proyecto button:focus-visible { outline: 2px solid var(--cantuta-soft); outline-offset: 1px; }
-.piezas-proyecto button.pieza { width: auto; min-width: 56px; max-width: 92px; height: 58px; padding: 4px 6px; grid-template-rows: 34px auto; gap: 2px; color: inherit; }
-.piezas-proyecto .pieza span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; line-height: 1.2; }
-.piezas-proyecto button.pieza[aria-current='true'] { color: var(--ink); }
+.piezas-paso { flex: none; display: flex; align-items: center; gap: 2px; padding-right: 4px; margin-right: 2px; border-right: 1px solid rgb(255 255 255 / 0.12); }
+.piezas-paso:only-child, .piezas-acciones:empty { border: 0; margin: 0; padding: 0; }
+.piezas-flecha { width: 30px; }
+.piezas-flecha:disabled { opacity: 0.3; cursor: default; }
+.piezas-flecha svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.piezas-actual { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 4px; min-width: 0; }
+.piezas-cara { flex: none; display: grid; place-items: center; width: 28px; height: 28px; }
+.escenario .piezas-cara canvas { position: static; max-width: 28px; max-height: 28px; width: auto; height: auto; }
+.piezas-texto { display: grid; line-height: 1.1; min-width: 0; }
+.piezas-texto b { max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.84rem; font-weight: 650; }
+.piezas-texto small { font-size: 0.72rem; font-variant-numeric: tabular-nums; opacity: 0.7; }
+.piezas-acciones { flex: none; display: flex; align-items: center; gap: 2px; }
+/* angosto: el paso va al lado de «Pieza | Grupo» y las acciones debajo, cada uno en su cápsula; el nombre lo dice la miniatura */
+@media (max-width: 640px) {
+  .piezas-proyecto:not([hidden]) { display: contents; }
+  .piezas-paso, .piezas-acciones:not(:empty) { margin: 0; padding: 3px; border: 0; border-radius: 10px; background: var(--chrome); color: var(--chrome-ink); }
+  .piezas-acciones { max-width: 100%; flex-wrap: wrap; justify-content: center; }
+  .piezas-texto b { display: none; }
+  .piezas-texto small { font-size: 0.8rem; font-weight: 650; opacity: 1; }
+}
 .personas { position: fixed; z-index: 30; }
 .personas form { display: grid; gap: var(--s2); }
 .personas label { font-size: 0.88rem; font-weight: 620; }
@@ -103,9 +120,8 @@
 .moldes label:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 1px; }
 .molde-cara { display: grid; place-items: center; width: 72px; height: 72px; }
 .escenario .molde-cara canvas { position: static; width: auto; height: auto; max-width: 72px; max-height: 72px; }
-.piezas-fijas { position: sticky; left: 0; z-index: 1; flex: none; display: flex; gap: 6px; border-radius: 8px; background: var(--chrome); box-shadow: 6px 0 0 var(--chrome), -6px 0 0 var(--chrome); }
 .piezas-proyecto button.piezas-lista.sumar { background: var(--paper); color: var(--ink); }
-@media (max-width: 640px) { .piezas-fijas { gap: 4px; } .piezas-proyecto .piezas-fijas button.piezas-lista { padding: 0 9px; } }
+.piezas-proyecto button.piezas-lista.sumar:hover { background: var(--paper-2); }
 
 /* máster del proyecto: en todas las piezas o solo en esta */
 .alcance { display: grid; gap: 6px; padding: var(--s3) var(--s4); border-bottom: 1px solid var(--line); background: var(--paper-2); }
@@ -121,8 +137,6 @@
 .capas-titulo:first-child { padding-top: 0; }
 .capas-titulo b { font-size: 0.92rem; }
 .capas-titulo span { color: var(--muted); }
-
-.escenario .piezas-proyecto canvas { position: static; width: 100%; height: 100%; object-fit: contain; }
 
 /* cortar */
 .hacer { width: min(880px, 96vw); }
@@ -145,14 +159,11 @@
 @media (max-width: 900px) {
   .mini-producto { width: 76px; height: 76px; right: 8px; bottom: 8px; padding: 4px; }
   .hacer-cuerpo { grid-template-columns: 1fr; }
-  .piezas-proyecto p { display: none; }
   .sobre-lienzo { left: 8px; right: 8px; top: 8px; gap: 6px; }
-  .piezas-proyecto button { width: 40px; height: 40px; }
-  .piezas-proyecto button.pieza { height: 54px; }
 }
 
 /* lo que necesitas */
-.piezas-proyecto button.piezas-lista { width: auto; padding: 0 12px; font: inherit; font-size: 0.8rem; font-weight: 600; color: inherit; white-space: nowrap; }
+.piezas-proyecto button.piezas-lista { padding: 0 10px; font-size: 0.84rem; font-weight: 600; }
 .necesitas { width: min(560px, 96vw); }
 .necesitas[open] { display: flex; flex-direction: column; }
 .necesitas-cuerpo { display: grid; align-content: start; gap: var(--s5); padding: var(--s4); overflow: auto; }
