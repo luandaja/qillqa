@@ -14,6 +14,8 @@ export interface Zone {
   mesh?: string;
   /** Color de lo que hay detrás si no es el del producto (el vidrio de la luneta). */
   ground?: string;
+  /** Se mide desde su borde de arriba (el cuello, el alerón): si crece, crece hacia abajo. Si no, desde el centro. */
+  top?: true;
 }
 export interface Size {
   id: string; label: string;
@@ -22,6 +24,18 @@ export interface Size {
   zones: Record<string, Zone>;
   /** Escena por zona si no es la del producto. */
   scene: Record<string, string>;
+  /** A medida: la de fábrica de la que sale (su escena, escalada). Ver `superficies` y `medidas`. */
+  from?: string;
+  /** A medida y guardada con nombre: su id en «Tus medidas». */
+  own?: string;
+}
+/** La medida del producto que se puede cambiar a mano: es `ref.main` (las demás referencias crecen igual). */
+export interface Measure {
+  label: string;
+  /** Cómo medirla. */
+  how: string;
+  /** Cuánto del ancho de la medida puede ocupar una zona (si no está girada ni en otra malla). */
+  room: number;
 }
 export interface Product {
   id: ProductId; label: string; plural: string;
@@ -36,6 +50,8 @@ export interface Product {
   sizeAlone?: boolean;
   /** La de referencia, si no es la primera. */
   defaultSize?: string;
+  /** La medida del producto que se cambia a mano; sin ella solo se cambia el área (un sticker). */
+  measure?: Measure;
   zones: Record<string, string>;
   sizes: Size[];
   /** Técnicas posibles; la primera es la de siempre. */
@@ -67,13 +83,13 @@ export const VINYLS = {
   morado: '#6a3d9a', marron: '#6b4a32',
 } as const;
 
-const centered = (w: number, h: number, top: number): Zone => ({ w, h, x: 0, y: top + h / 2 });
+const centered = (w: number, h: number, top: number): Zone => ({ w, h, x: 0, y: top + h / 2, top: true });
 const shirt = (id: string, label: string, chest: number, front: [number, number], badge: number, back: [number, number], kid = false): Size => ({
   id, label, ref: { main: chest },
   zones: {
     frente: centered(...front, kid ? 50 : 75),
     // pecho izquierdo de quien lo usa: a la derecha en la vista de frente
-    pecho: { w: badge, h: badge, x: 0.2 * chest, y: (kid ? 40 : 55) + badge / 2 },
+    pecho: { w: badge, h: badge, x: 0.2 * chest, y: (kid ? 40 : 55) + badge / 2, top: true },
     espalda: centered(...back, kid ? 50 : 60),
   },
   scene: { frente: 'polo-frente', pecho: 'polo-frente', espalda: 'polo-espalda' },
@@ -95,7 +111,7 @@ const car = (id: string, label: string, scene: string, width: number, glass: [nu
   id, label, ref: { main: glass[0], parachoques: width, maletera: width },
   zones: {
     // más abajo del alerón, que le haría sombra
-    banda: { w: band[0], h: band[1], x: 0, y: -glass[1] + 85 + band[1] / 2, ground: GLASS },
+    banda: { w: band[0], h: band[1], x: 0, y: -glass[1] + 85 + band[1] / 2, ground: GLASS, top: true },
     esquina: { w: corner, h: corner, x: glass[0] * 0.3, y: -glass[1] * 0.5, ground: GLASS },
     // al otro lado, pegada al borde de abajo: queda fuera del recorrido del limpiaparabrisas
     baja: { w: 110, h: 110, x: -glass[0] * 0.415, y: -90, ground: GLASS },
@@ -110,6 +126,7 @@ const car = (id: string, label: string, scene: string, width: number, glass: [nu
 export const PRODUCTS: Record<ProductId, Product> = {
   polo: {
     id: 'polo', label: 'Polo', plural: 'Polos', worn: 'En el polo', defaultSize: 'm', fresh: 'Nuevo polo', sizeLabel: 'Talla', techs: ['textil', 'impreso'],
+    measure: { label: 'Pecho', how: 'De axila a axila, con el polo estirado sobre la mesa.', room: 0.8 },
     zones: { frente: 'Frente', pecho: 'Pecho', espalda: 'Espalda' },
     sizes: [
       shirt('s', 'S', 470, [230, 280], 90, [260, 330]),
@@ -124,6 +141,7 @@ export const PRODUCTS: Record<ProductId, Product> = {
   },
   gorro: {
     id: 'gorro', label: 'Gorro', plural: 'Gorros', worn: 'En el gorro', sizeAlone: true, fresh: 'Nuevo gorro', sizeLabel: 'Tipo', techs: ['textil', 'impreso'],
+    measure: { label: 'Ancho del frente', how: 'De costura a costura, por delante y siguiendo la curva.', room: 0.9 },
     zones: { frente: 'Frente' },
     sizes: [
       cap('gorra', 'Gorra', 'gorro-gorra', 170, 100, 55),
@@ -136,6 +154,8 @@ export const PRODUCTS: Record<ProductId, Product> = {
   },
   tomatodo: {
     id: 'tomatodo', label: 'Tomatodo', plural: 'Tomatodos', worn: 'En el tomatodo', sizeAlone: true, fresh: 'Nuevo tomatodo', sizeLabel: 'Modelo', techs: ['vinil'],
+    // de frente se ve media vuelta: π/2 del diámetro
+    measure: { label: 'Diámetro', how: 'Donde va el diseño: la vuelta con una wincha, entre 3,14.', room: 1.55 },
     zones: { frente: 'Frente', nombre: 'Nombre' },
     sizes: [
       cup('q40', 'Con asa, 40 oz', 'tomatodo-asa', 94.5, [76, 110], [130, 30]),
@@ -147,14 +167,23 @@ export const PRODUCTS: Record<ProductId, Product> = {
     colors: [['#9ec7c0', 'Menta'], ['#e8a3b5', 'Rosado'], ['#f3efe6', 'Crema'], ['#2a2c30', 'Negro'], ['#3d5a80', 'Azul'], ['#b9a5cf', 'Lila'], ['#c9ccd1', 'Acero']],
   },
   auto: {
-    id: 'auto', label: 'Auto', plural: 'Autos', worn: 'En el auto', sizeAlone: true, fresh: 'Nuevo vinil de auto', sizeLabel: 'Modelo', techs: ['exterior'],
+    id: 'auto', label: 'Auto', plural: 'Autos', worn: 'En el auto', sizeAlone: true, defaultSize: 'coolray', fresh: 'Nuevo vinil de auto', sizeLabel: 'Modelo', techs: ['exterior'],
+    measure: { label: 'Ancho de la luneta', how: 'Por abajo, de borde a borde del vidrio, sin la franja negra.', room: 1 },
     zones: { banda: 'Luneta', esquina: 'Esquina derecha', baja: 'Esquina izquierda', maletera: 'Maletera', parachoques: 'Parachoques', lado: 'Parachoques, a un lado' },
     sizes: [
       car('coolray', 'Geely Coolray', 'auto-suv', 1800, [1080, 370], [580, 100], 150, [300, 90]),
       car('gx3', 'Geely GX3 Pro', 'auto-suv', 1760, [1050, 360], [560, 100], 150, [280, 90]),
+      // 4510 × 1865 × 1650 mm: luneta como la del Azkarra, un poco más ancha
+      car('cityray', 'Geely Cityray', 'auto-suv', 1865, [1110, 380], [600, 110], 160, [300, 90]),
       car('azkarra', 'Geely Azkarra', 'auto-suv', 1831, [1100, 375], [600, 110], 160, [300, 90]),
       car('okavango', 'Geely Okavango', 'auto-suv', 1900, [1140, 390], [620, 110], 160, [320, 100]),
       car('emgrand', 'Geely Emgrand', 'auto-sedan', 1820, [1150, 535], [600, 90], 140, [300, 90]),
+      // las lunetas son estimadas por el ancho y la forma de atrás: la guía pide medirlas
+      // Bronco de 4 puertas: su luneta es más alta, pero el alto solo ubica la banda y la esquina, y la escena es la de la SUV:
+      // con la proporción de la escena caen en el vidrio. La llanta de repuesto va en la puerta, no en la luneta
+      car('bronco', 'Ford Bronco', 'auto-suv', 1928, [1020, 350], [560, 100], 150, [280, 80]),
+      car('cx3', 'Mazda CX-3', 'auto-suv', 1765, [1000, 340], [540, 95], 140, [280, 85]),
+      car('rav4', 'Toyota RAV4', 'auto-suv', 1855, [1120, 390], [600, 110], 160, [300, 90]),
     ],
     colorLabel: 'Color del auto',
     colors: [['#e9eaec', 'Blanco'], ['#a9adb3', 'Plata'], ['#25282d', 'Negro'], ['#8f1d27', 'Rojo'], ['#27446f', 'Azul'], ['#5d6167', 'Gris']],

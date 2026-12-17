@@ -1,6 +1,6 @@
 // Cómo se hace cada producto: qué material, qué ajuste de la Cricut, dónde va y los pasos. Texto puro, sin interfaz.
 import type { Area } from './superficies';
-import { cmBox } from './superficies';
+import { cmBox, isCustom } from './superficies';
 import { TECHS, type ProductId, type TechId } from './catalogo';
 
 export interface Guide { facts: [label: string, value: string][]; steps: string[] }
@@ -9,7 +9,7 @@ const CRICUT: Record<TechId, string> = {
   textil: '«Everyday Iron-On», con espejo y lo brillante hacia el tapete.',
   impreso: 'No se corta: manda el PNG a imprimir (DTF) o a sublimar.',
   vinil: '«Premium Vinyl – Permanent», sin espejo.',
-  exterior: '«Premium Vinyl – Permanent», sin espejo. Más de 29 cm: tapete de 12 × 24 in. Más de 59 cm: vinil para cortar sin tapete, o en dos partes.',
+  exterior: '«Premium Vinyl – Permanent», sin espejo.',
   adhesivo: '«Imprimir y cortar», con el material que diga tu papel adhesivo.',
 };
 
@@ -68,14 +68,40 @@ const STEPS: Record<TechId, (p: ProductId) => string[]> = {
   exterior: () => ['Limpia con alcohol. Pega desde los 10 °C, sin sol directo.', 'Retira el vinil que sobra y cubre el diseño con cinta de transferencia.', 'Fija el centro con cinta de pintor, levanta una mitad, pela y pega. Después la otra.', 'Pasa la espátula del centro hacia afuera.', 'Quita la cinta casi plana y no laves el auto por 48 horas.'],
 };
 
-export function guideFor({ product, zoneId, size, zone }: Area, tech: TechId): Guide {
-  const t = TECHS[tech];
+/** Lo que corta la Cricut, en mm: tapete de 12 × 12 in, de 12 × 24 in, y ancho del material Smart, que va sin tapete. */
+export const CRICUT_AREA = { short: 292, long: 597, smart: 330 } as const;
+/** Imprimir y cortar: lo más grande que acepta Design Space (6,75 × 9,25 in). */
+export const PRINT_CUT = { short: 171, long: 235 } as const;
+const cm = (mm: number) => String(Math.round(mm) / 10).replace('.', ',');
+
+/** Qué tapete pide la medida, o si no entra entera. Vacío si entra en el de siempre. */
+export function matFor({ zone }: Pick<Area, 'zone'>, tech: TechId): string {
+  const short = Math.min(zone.w, zone.h), long = Math.max(zone.w, zone.h);
+  if (tech === 'impreso') return '';
+  if (tech === 'adhesivo') return short > PRINT_CUT.short || long > PRINT_CUT.long ? `Imprimir y cortar acepta hasta ${cm(PRINT_CUT.short)} × ${cm(PRINT_CUT.long)} cm: este mide ${cmBox(zone)}. Achícalo o imprímelo y córtalo a mano.` : '';
+  if (short > CRICUT_AREA.smart) return `Mide ${cmBox(zone)} y la Cricut corta hasta ${cm(CRICUT_AREA.short)} cm de ancho: divídelo en partes y júntalas al pegar.`;
+  if (short > CRICUT_AREA.short) return `Mide ${cmBox(zone)}: solo entra en vinil Smart, sin tapete (hasta ${cm(CRICUT_AREA.smart)} cm de ancho). Si no, divídelo en dos.`;
+  if (long > CRICUT_AREA.long) return `Mide ${cm(long)} cm de largo: más que el tapete de 12 × 24 in. Usa vinil Smart, sin tapete, o córtalo en dos partes.`;
+  if (long > CRICUT_AREA.short) return `Mide ${cm(long)} cm de largo: usa el tapete de 12 × 24 in.`;
+  return '';
+}
+
+/** «M: área de ≈ 25 × 30 cm» si es de fábrica; la medida que se puso, sin «≈», si es a medida. */
+function measureFact({ product, size, zone }: Area): string {
+  const of = product.measure ? `, en ${cm(size.ref.main)} cm de ${product.measure.label.toLowerCase()}` : '';
+  return isCustom({ size } as Area)
+    ? `${size.label}: área de ${cmBox(zone)}${of}. Es la que pusiste a mano: vuelve a medir antes de cortar.`
+    : `${size.label}: área de ≈ ${cmBox(zone)}. Confírmala con una wincha.`;
+}
+
+export function guideFor(area: Area, tech: TechId): Guide {
+  const { product, zoneId } = area, t = TECHS[tech], mat = matFor(area, tech);
   return {
     facts: [
       ['Material', t.flat ? `${t.label}, hasta ${t.inks} colores.` : `${t.label}, todos los colores.`],
-      ['Cricut', CRICUT[tech]],
+      ['Cricut', mat ? `${CRICUT[tech]} ${mat}` : CRICUT[tech]],
       ['Dónde va', PLACE[product.id][zoneId]],
-      ['Mide antes', `${size.label}: área de ≈ ${cmBox(zone)}. Confírmala con una wincha.`],
+      ['Mide antes', measureFact(area)],
     ],
     steps: STEPS[tech](product.id),
   };

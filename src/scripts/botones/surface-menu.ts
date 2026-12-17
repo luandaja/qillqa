@@ -5,8 +5,10 @@ import { recut, reshape, type Reshaped } from '../../lib/botones/reshape';
 import { CUTS } from '../../lib/botones/troquel';
 import { TEMPLATES, ownCut, ownFor } from '../../lib/botones/templates';
 import type { ProductId } from '../../lib/productos/catalogo';
-import { areaIn, areaOf, isButton, isSurface, shapeOf, type SurfaceId } from '../../lib/productos/superficies';
-import { closePop, togglePop } from './controls';
+import { onOwnSizes, ownSize } from '../../lib/productos/medidas';
+import { areaIn, areaOf, isButton, isSurface, ownArea, shapeOf, type SurfaceId } from '../../lib/productos/superficies';
+import { closePop, popOpen, togglePop } from './controls';
+import { openEditor, renderOwn, wireEditor } from './medida-a-mano';
 import { S, commit, on, say, shape, toast, undo } from './state';
 import { fit } from './stage';
 import { aspectOf } from './ops';
@@ -48,6 +50,7 @@ function tell(from: SurfaceId, to: SurfaceId, { frameHidden, moved }: Reshaped) 
     return `${why} (queda guardado por si vuelves a otra forma)${moved ? '; sus textos quedaron rectos, adentro' : ''}.`;
   }
   if (area?.product.contour && areaOf(from)?.product !== area.product) return 'Sticker: se corta siguiendo el dibujo. Con «Forma», a la derecha, queda redondo o cuadrado y con su fondo.';
+  if (area?.size.own && areaOf(from)?.product === area.product) return `Ahora «${area.size.label}»: ${sh.size.toLowerCase()}.`;
   if (area) return areaOf(from)?.product === area.product ? `Ahora ${sh.size.toLowerCase()}.` : `Ahora es ${area.product.label.toLowerCase()}: se ve sin fondo, sobre su color.`;
   if (sh.heart) return 'Corazón: el centro de arriba y la punta recortan más que un círculo. Mira las guías.';
   return `Ahora ${sh.label.toLowerCase()} de ${sh.mm}.${sh.round && sh.face < 58 ? ' Revisa que los textos se lean.' : ''}`;
@@ -66,11 +69,54 @@ function showKind(kind: string) {
   menu.querySelectorAll<HTMLInputElement>('[name="producto"]').forEach((r) => (r.checked = r.value === kind));
   menu.querySelectorAll<HTMLElement>('[data-sizes]').forEach((el) => (el.hidden = el.dataset.sizes !== kind));
 }
-/** La medida marcada: para un producto, el radio dice la talla y se conserva la zona si existe. */
-const valueOf = (id: SurfaceId) => { const a = areaOf(id); return a ? `${a.product.id}:${a.size.id}` : id; };
+
+/* ---------- medida a mano: el menú cambia a un formulario y vuelve ---------- */
+
+const editor = $('[data-medida-editor]'), list = [...menu.children].filter((el) => el !== editor) as HTMLElement[];
+function editing(on: boolean) {
+  editor.hidden = !on;
+  list.forEach((el) => el.classList.toggle('fuera', on));
+  menu.setAttribute('aria-labelledby', on ? 'medida-t' : 'forma-t');
+}
+function edit(product: ProductId, own?: string) {
+  editing(true);
+  openEditor(editor, product, own);
+}
+wireEditor(editor, {
+  use: (id) => { pending = id === S.d.shape ? null : id; closePop('done'); },
+  back: () => {
+    editing(false);
+    renderOwn(menu);
+    mark(S.d.shape);
+    menu.querySelector<HTMLElement>(`[data-sizes]:not([hidden]) [data-medida-abrir]`)?.focus();
+  },
+});
+menu.addEventListener('click', (e) => {
+  const b = (e.target as Element).closest<HTMLButtonElement>('[data-medida-abrir], [data-medida-editar]');
+  if (!b) return;
+  const product = b.closest<HTMLElement>('[data-sizes]')!.dataset.sizes as ProductId;
+  edit(product, b.dataset.medidaEditar || undefined);
+});
+/** Desde el inspector: abre el menú ya en el formulario. */
+document.addEventListener('click', (e) => {
+  if (!(e.target as Element).closest('[data-medida-inspector]')) return;
+  const area = areaOf(S.d.shape);
+  if (!area) return;
+  if (!popOpen(menu)) trigger.click();
+  edit(area.product.id);
+});
+onOwnSizes(() => { renderOwn(menu); sync(); });
+/** La medida marcada: para un producto, el radio dice la talla y se conserva la zona si existe. Una guardada es `own:id`. */
+const valueOf = (id: SurfaceId) => {
+  const a = areaOf(id);
+  return !a ? id : a.size.own ? `own:${a.size.own}` : a.size.from ? `${a.product.id}:a-medida` : `${a.product.id}:${a.size.id}`;
+};
 function surfaceFor(value: string): SurfaceId {
   if (isSurface(value) && isButton(value)) return value;
-  const [product, size] = value.split(':') as [ProductId, string], now = areaOf(S.d.shape);
+  const now = areaOf(S.d.shape), own = value.startsWith('own:') ? ownSize(value.slice(4)) : undefined;
+  if (own) return ownArea(own, now?.product.id === own.product ? now.zoneId : undefined);
+  const [product, size] = value.split(':') as [ProductId, string];
+  if (size === 'a-medida') return S.d.shape;
   return areaIn(product, size, now?.product.id === product ? now.zoneId : undefined);
 }
 const mark = (id: SurfaceId) => menu.querySelectorAll<HTMLInputElement>('[name="forma"]').forEach((r) => (r.checked = r.value === valueOf(id)));
@@ -81,19 +127,20 @@ trigger.addEventListener('click', () => {
     onClose: (how) => {
       const want = pending;
       pending = null;
+      editing(false);
       if (how === 'esc' || !want) { mark(S.d.shape); showKind(kindOf(S.d.shape)); } else setSurface(want);
     },
   });
-  if (!menu.hidden) menu.querySelector<HTMLInputElement>('[name="forma"]:checked')?.focus();
+  if (!menu.hidden) { renderOwn(menu); mark(S.d.shape); menu.querySelector<HTMLInputElement>('[name="forma"]:checked')?.focus(); }
 });
 menu.addEventListener('pointerdown', () => (byPointer = true));
 menu.addEventListener('keydown', (e) => {
   byPointer = false;
-  if (e.key === 'Enter') { e.preventDefault(); closePop('done'); }
+  if (e.key === 'Enter' && (e.target as Element).matches('input[type="radio"]')) { e.preventDefault(); closePop('done'); }
 });
 menu.addEventListener('change', (e) => {
   const r = e.target as HTMLInputElement;
-  if (!r.checked) return;
+  if (!r.checked || (r.name !== 'forma' && r.name !== 'producto')) return;
   if (r.name === 'producto') { showKind(r.value); return; }
   const want = surfaceFor(r.value);
   pending = want === S.d.shape ? null : want;

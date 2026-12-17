@@ -1,7 +1,7 @@
 // Un botón: fondo + capas (imágenes, textos y formas). Todo en mm, con el origen en el centro de la pieza.
 import { alCentro } from './alinear';
 import { FAMILY_REF, SHAPES, print, shapePath, type ShapeId } from './config';
-import { areaIn, areaOf, faceBox, shapeOf, type SurfaceId } from '../productos/superficies';
+import { areaIn, areaOf, faceBox, isSurface, nearestSurface, shapeOf, type SurfaceId } from '../productos/superficies';
 import type { TechId } from '../productos/catalogo';
 import { luma, mix } from './color';
 import { filterPixels } from './filters';
@@ -295,6 +295,8 @@ export const newShape = (figure: FigureId, size = 20, fill = '#f4cc2e'): ShapeLa
 
 /** Capas guardadas antes de que existieran algunos campos. */
 export function upgrade(d: Design) {
+  // una medida que ya no existe: la más cercana del mismo producto (o un botón, si el producto tampoco existe)
+  if (!isSurface(d.shape)) d.shape = nearestSurface(d.shape) ?? 'square';
   // fondo: c, rot, alpha y grain son opcionales (sin ellos: acento derivado, sin giro, tinta plena, sin textura)
   d.layers.forEach((l) => {
     l.opacity ??= 1;

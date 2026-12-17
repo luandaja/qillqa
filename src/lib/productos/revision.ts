@@ -5,7 +5,9 @@ import { SCRIPT_FONTS, groundOf, layerBox, techOf, type Design, type Layer, type
 import { colorsOf } from '../botones/recolor';
 import { flatten } from '../corte/tintas';
 import { TECHS, type Tech } from './catalogo';
-import { areaOf, extent, shapeOf } from './superficies';
+import { areaOf, extent, isCustom, medidaIn, shapeOf } from './superficies';
+import { CRICUT_AREA, PRINT_CUT, matFor } from './guia';
+import { avisos } from './medidas';
 import { avisosDe } from '../botones/vivos';
 
 /** `stop`: así no se puede cortar; `warn`: se puede, pero saldrá mal. `layer`: la capa que hay que tocar. */
@@ -28,7 +30,7 @@ export function review(d: Design, fit: (l: TextLayer) => TextLayer, aspect: (l: 
   if (!areaOf(d.shape)) return [];
   const t = TECHS[techOf(d)], layers = visible(d), against = areaOf(d.shape)!.product.contour ? 'borde' : 'producto';
   if (!layers.some((l) => l.type !== 'text' || l.text.trim())) return [{ level: 'stop', text: 'No hay nada que cortar: agrega un texto o un dibujo.' }];
-  return [...(t.flat ? flatIssues(d, layers, t) : photoIssues(layers)), ...sizeIssues(layers, t, fit), ...edgeIssues(d, layers, aspect), ...contrastIssues(d, layers, against, aspect), ...layers.flatMap((l) => avisosDe(d, l).map(({ text }): Issue => ({ level: 'warn', layer: l.id, text })))];
+  return [...(t.flat ? flatIssues(d, layers, t) : photoIssues(layers)), ...sizeIssues(layers, t, fit), ...edgeIssues(d, layers, aspect), ...contrastIssues(d, layers, against, aspect), ...measureIssues(d), ...layers.flatMap((l) => avisosDe(d, l).map(({ text }): Issue => ({ level: 'warn', layer: l.id, text })))];
 }
 
 function flatIssues(d: Design, layers: Layer[], t: Tech): Issue[] {
@@ -91,6 +93,15 @@ function edgeIssues(d: Design, layers: Layer[], aspect: (l: Layer) => number): I
     return Math.abs(x) + bw > W / 2 + 2 || Math.abs(y) + bh > H / 2 + 2;
   });
   return out.slice(0, 3).map((l) => ({ level: 'warn', layer: l.id, text: `«${l.name}» se sale del área.` }));
+}
+
+/** La medida real: si la máquina no la corta entera, y lo raro de una puesta a mano. */
+function measureIssues(d: Design): Issue[] {
+  const area = areaOf(d.shape)!, tech = techOf(d), { w, h } = area.zone, short = Math.min(w, h), long = Math.max(w, h);
+  const tooBig = tech === 'adhesivo' ? short > PRINT_CUT.short || long > PRINT_CUT.long : TECHS[tech].flat && short > CRICUT_AREA.short;
+  const out: Issue[] = tooBig ? [{ level: 'warn', text: matFor(area, tech) }] : [];
+  if (isCustom(area)) for (const a of avisos(medidaIn(area))) if (!a.zone || a.zone === area.zoneId) out.push({ level: 'warn', text: `Medida a mano. ${a.text}` });
+  return out;
 }
 
 /** Cada tinta contra el color del producto, salvo las que van encima de otra más grande. */

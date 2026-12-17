@@ -1,0 +1,46 @@
+/* Medida a mano, dentro de «Producto y medida» (scripts/botones/medida-a-mano.ts). Lo elegido: relleno parejo, nunca una raya al costado. */
+.forma-pop .fuera { display: none; }
+.tallas .medidas-propias, .tallas .medida-abrir { grid-column: 1 / -1; }
+.medidas-propias { display: grid; gap: 2px; }
+.medidas-propias:empty { display: none; }
+.medidas-titulo { margin: 8px 8px 2px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.medida-fila { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px; }
+.medida-fila .forma-op { grid-template-columns: 1fr; }
+.medida-editar { all: unset; padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 600; color: var(--muted); cursor: pointer; }
+.medida-editar:hover { background: var(--paper-2); color: var(--ink); }
+.medida-editar:focus-visible { outline: 2px solid var(--cantuta); outline-offset: -2px; }
+
+.medida-abrir { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 28px 1fr; align-items: center; gap: 10px; margin-top: 6px; padding: 8px; border: 1px dashed var(--line); border-radius: 8px; cursor: pointer; }
+.medida-abrir svg { justify-self: center; width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; opacity: 0.8; }
+.medida-abrir:hover { background: var(--paper-2); border-style: solid; }
+.medida-abrir:focus-visible { outline: 2px solid var(--cantuta); outline-offset: -2px; }
+
+.medida-editor { display: grid; gap: 12px; padding: 2px 4px 6px; }
+.medida-cabeza { display: flex; align-items: center; gap: 6px; }
+.medida-cabeza b { font-size: 0.95rem; }
+.medida-volver { all: unset; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.medida-volver svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.medida-volver:hover { background: var(--paper-2); }
+.medida-volver:focus-visible { outline: 2px solid var(--cantuta); outline-offset: -2px; }
+.medida-campo { display: grid; gap: 4px; font-size: 0.84rem; font-weight: 600; }
+.medida-campo small { font-weight: 450; font-size: 0.75rem; color: var(--muted); line-height: 1.35; }
+.medida-editor input, .medida-editor select { min-height: 34px; box-sizing: border-box; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: inherit; font: inherit; font-weight: 450; }
+.medida-editor input:focus-visible, .medida-editor select:focus-visible { outline: 2px solid var(--cantuta); outline-offset: -1px; }
+.medida-cm { display: inline-flex; align-items: center; gap: 6px; font-weight: 450; color: var(--muted); }
+.medida-cm input { width: 5.2em; text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+.medida-zonas { border: 0; margin: 0; padding: 0; display: grid; gap: 2px; }
+.medida-zonas legend { padding: 0 0 6px; font-size: 0.84rem; font-weight: 600; }
+.medida-zona { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding: 5px 6px 5px 8px; border-radius: 8px; font-size: 0.84rem; }
+.medida-zona small { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 450; }
+.medida-zona[aria-current] { background: var(--paper-2); font-weight: 600; }
+.medida-zona[data-aviso] input { border-color: #b8860b; }
+.medida-avisos { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.medida-avisos:empty { display: none; }
+.medida-zona .medida-avisos { grid-column: 1 / -1; font-weight: 450; }
+.medida-avisos li { padding: 8px 10px; border-radius: 8px; background: #f3e7c4; font-size: 0.8rem; line-height: 1.35; }
+.medida-avisos li.para { background: var(--cantuta-soft); }
+.medida-acciones { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+.medida-acciones .boton:disabled { opacity: 0.45; cursor: not-allowed; }
+.medida-borrar { all: unset; justify-self: start; padding: 4px 6px; border-radius: 6px; font-size: 0.8rem; color: var(--cantuta); cursor: pointer; }
+.medida-borrar:hover { background: var(--cantuta-soft); }
+.medida-borrar:focus-visible { outline: 2px solid var(--cantuta); outline-offset: -2px; }
