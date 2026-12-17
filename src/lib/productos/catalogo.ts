@@ -2,8 +2,8 @@
 // (y su escena en `lib/mockups`). El botón y el imán viven en `botones/config` (formas con corte y doblez propios).
 // Medidas aproximadas (mm): la guía pide confirmarlas con wincha antes de cortar.
 
-export type ProductId = 'polo' | 'gorro' | 'tomatodo' | 'auto' | 'sticker';
-export type TechId = 'textil' | 'impreso' | 'vinil' | 'exterior' | 'adhesivo';
+export type ProductId = 'polo' | 'gorro' | 'tomatodo' | 'auto' | 'sticker' | 'carta';
+export type TechId = 'textil' | 'impreso' | 'vinil' | 'exterior' | 'adhesivo' | 'calado';
 
 /** Dónde va el diseño: tamaño y centro en mm desde el origen de la escena (ver generadores/mockups/README.md). */
 export interface Zone {
@@ -28,6 +28,8 @@ export interface Size {
   from?: string;
   /** A medida y guardada con nombre: su id en «Tus medidas». */
   own?: string;
+  /** Carta: el nombre de la tarjeta ya hecha de Cricut con esta medida. */
+  cricut?: string;
 }
 /** La medida del producto que se puede cambiar a mano: es `ref.main` (las demás referencias crecen igual). */
 export interface Measure {
@@ -74,6 +76,8 @@ export const TECHS: Record<TechId, Tech> = {
   vinil: { label: 'Vinil permanente', short: 'Vinil', cap: 6, line: 0.8, inks: 2, flat: true, mirror: false },
   exterior: { label: 'Vinil para exterior', short: 'Vinil exterior', cap: 20, line: 2.5, inks: 2, flat: true, mirror: false },
   adhesivo: { label: 'Papel o vinil adhesivo imprimible', short: 'Sticker', cap: 2, line: 0.3, inks: 99, flat: false, mirror: false },
+  // lo que se dibuja en la carta se corta: deja ver el inserto. Los colores son los del inserto (ver lib/cartas)
+  calado: { label: 'Cartulina calada', short: 'Calado', cap: 5, line: 1, inks: 99, flat: true, mirror: false },
 };
 
 /** Viniles de color parejo que se consiguen siempre. */
@@ -104,6 +108,10 @@ const cup = (id: string, label: string, scene: string, diameter: number, front: 
 });
 const sticker = (id: string, label: string, mm: number): Size => ({
   id, label, ref: { main: mm }, zones: { contorno: { w: mm, h: mm, x: 0, y: 0 } }, scene: {},
+});
+/** Una carta: el frente y el interior miden lo mismo (la carta cerrada). `cricut`: hay tarjeta ya hecha de esa medida. */
+const card = (id: string, label: string, w: number, h: number, cricut?: string): Size => ({
+  id, label, ref: { main: w }, zones: { frente: { w, h, x: 0, y: 0 }, interior: { w, h, x: 0, y: 0 } }, scene: {}, ...(cricut ? { cricut } : {}),
 });
 const GLASS = '#30383c';
 /** `glass` = luneta [ancho abajo, alto al centro siguiendo el vidrio, que en el sedán va muy echado]. */
@@ -194,6 +202,25 @@ export const PRODUCTS: Record<ProductId, Product> = {
     sizes: [sticker('s', '4 cm', 40), sticker('m', '6 cm', 60), sticker('l', '9 cm', 90), sticker('xl', '14 cm', 140)],
     colorLabel: 'Color del borde',
     colors: [['#ffffff', 'Blanco']],
+  },
+  // medidas de la carta cerrada; las de Cricut, de sus fichas (docs/v2/cartas.md)
+  carta: {
+    id: 'carta', label: 'Carta', plural: 'Cartas', worn: '', defaultSize: 'r20', fresh: 'Nueva carta', sizeLabel: 'Medida', techs: ['calado', 'vinil'],
+    zones: { frente: 'Frente', interior: 'Interior' },
+    sizes: [
+      card('r10', 'R10', 88.9, 124.5, 'Insert Cards R10'),
+      card('r20', 'R20 · A2', 108, 139.7, 'Insert Cards R20'),
+      card('r30', 'R30 · A6', 114.3, 158.8, 'Insert Cards R30'),
+      card('r40', 'R40', 120.7, 167.6, 'Insert Cards R40'),
+      card('s40', 'S40', 120.7, 120.7, 'Insert Cards S40'),
+      card('a7', 'A7 (5 × 7 in)', 127, 177.8),
+      card('a9', 'A9', 139.7, 215.9),
+      card('cuadrada', 'Cuadrada 14 cm', 140, 140),
+      card('postal', 'Postal 10 × 15', 101.6, 152.4),
+      card('tapa', 'Tapa 30 × 18', 300, 180),
+    ],
+    colorLabel: 'Color de la cartulina',
+    colors: [['#f4f2ec', 'Blanco'], ['#18211d', 'Negro'], ['#e9b9c4', 'Rosado'], ['#b3202a', 'Rojo'], ['#2f5d4a', 'Verde'], ['#1f3b6e', 'Azul'], ['#d9c7a3', 'Kraft'], ['#f3d23b', 'Amarillo']],
   },
 };
 export const PRODUCT_IDS = Object.keys(PRODUCTS) as ProductId[];

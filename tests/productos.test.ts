@@ -31,8 +31,10 @@ const canvas = (w: number, h: number) => createCanvas(w, h) as unknown as HTMLCa
 test('cada medida de cada producto es una superficie con área, escena, malla y guía', () => {
   for (const id of AREA_IDS) {
     const a = areaOf(id)!, [w, h] = extent(shapeOf(id));
-    assert.deepEqual([w, Math.round(h)], [a.zone.w, a.zone.h], id);
-    assert.ok(a.product.contour || a.size.scene[a.zoneId], `${id}: sin escena`);
+    // las cartas van en mm con decimales (las medidas de Cricut salen de pulgadas)
+    assert.deepEqual([w, Math.round(h * 100) / 100], [a.zone.w, a.zone.h], id);
+    // el sticker y la carta no tienen vista puesta: se ven tal cual
+    assert.ok(a.product.contour || !a.product.worn || a.size.scene[a.zoneId], `${id}: sin escena`);
     assert.ok(a.size.ref[a.zone.mesh ?? 'main'] > 0, `${id}: sin ancho de referencia`);
     for (const tech of a.product.techs) assert.ok(guideFor(a, tech).facts.every(([, v]) => v), `${id}: guía incompleta`);
   }

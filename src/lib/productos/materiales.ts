@@ -61,6 +61,7 @@ const TOOLS: Record<TechId, string[]> = {
   vinil: [CRICUT, 'Gancho para retirar vinil', 'Espátula', 'Paño sin pelusa', 'Wincha'],
   exterior: [CRICUT, 'Gancho para retirar vinil', 'Espátula', 'Paño sin pelusa', 'Wincha'],
   adhesivo: [CRICUT, 'Impresora'],
+  calado: ['Cricut con tapete azul (LightGrip) o Card Mat', 'Punta o rueda para marcar (Scoring Stylus o Scoring Wheel)', 'Plegadera o una regla para doblar'],
 };
 const HEAT: Partial<Record<ProductId, string[]>> = {
   polo: ['Plancha transfer, EasyPress o plancha sin vapor', 'Base firme y plana'],

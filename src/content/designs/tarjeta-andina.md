@@ -5,6 +5,7 @@ svg: tarjeta-andina.svg
 size: { w: 108, h: 140 }
 material: cartulina
 support: Cutaway R20 (10.8 × 14 cm), fondo negro
+editor: proyecto=carta-kantu
 date: 2026-12-02
 layers:
   - id: estrella

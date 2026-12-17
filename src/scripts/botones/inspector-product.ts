@@ -94,4 +94,4 @@ export function textsGroup(): Group | undefined {
   };
 }
 /** Cambia cuando hay que rearmar estos grupos. */
-export const designKey = () => `${S.d.shape}|${S.d.cut ?? ''}|${escritos(S.d).map(keyOf).join()}|${ownGen()}`;
+export const designKey = () => `${S.d.shape}|${S.d.cut ?? ''}|${escritos(S.d).map(keyOf).join()}|${JSON.stringify(S.d.carta ?? '')}|${S.d.project?.id ?? ''}|${ownGen()}`;

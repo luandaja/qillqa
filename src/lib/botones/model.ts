@@ -3,6 +3,7 @@ import { alCentro } from './alinear';
 import { FAMILY_REF, SHAPES, print, shapePath, type ShapeId } from './config';
 import { areaIn, areaOf, faceBox, isSurface, nearestSurface, shapeOf, type SurfaceId } from '../productos/superficies';
 import type { TechId } from '../productos/catalogo';
+import type { CartaOpts } from '../cartas/armado';
 import { luma, mix } from './color';
 import { filterPixels } from './filters';
 import { FRAMES, frameWindow, paintFrame, type Frame } from './frames';
@@ -214,6 +215,8 @@ export interface Design {
   cut?: Cut;
   /** Con qué se hace, si no es la técnica de siempre del producto. */
   tech?: TechId;
+  /** Carta: cómo se arma sin goma, cómo se dobla y si lleva sobre (`lib/cartas`). Sin esto, con inserto y marcada. */
+  carta?: CartaOpts;
   /** Con qué se arma un botón. Si no está, lo dice su nombre. */
   back?: 'alfiler' | 'iman';
   /** Cómo era de botón, mientras es un producto: al volver se le devuelve tal cual (`reshape`). */

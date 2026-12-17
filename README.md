@@ -61,6 +61,24 @@ El mismo editor de los botones (capas, textos, fuentes, formas, paletas, grupos,
 
 **Stickers al contorno.** La cuchilla sigue la silueta del propio dibujo, con un borde de ancho y color a elección; no hay una forma fija. Tamaños de 4 a 14 cm. Se imprimen desde **Imprimir**, mezclados en la misma hoja: PDF A4 con 1 mm de borde extra y su SVG de corte, o PNG sin fondo para «Imprimir y cortar». Si un diseño sale en partes sueltas, avisa. En Fotos, **Crear sticker** lo arma de una imagen tuya: con un PNG sin fondo el borde sigue el dibujo y los colores que se ofrecen salen de la imagen (`src/lib/corte/imagen.ts`). Contorno en `src/lib/corte/silueta.ts`, hojas en `src/lib/botones/plancha.ts`.
 
+## Cartas
+
+**Carta** es otro producto de «Producto y medida».
+
+- **Medidas**: las de Cricut (R10, R20 · A2, R30 · A6, R40, S40) y las de papelería (A7, A9, cuadrada, postal).
+- **Caras**: el **frente** se cala (lo pintado se corta y deja ver el inserto) y el **interior** lleva la dedicatoria,
+  que dibuja el plumón. «Agregar el interior» crea la cara que falta en el mismo proyecto.
+- **Armados sin goma**, en el inspector: con inserto (cuatro ranuras en las esquinas), con pestaña, pop-up de caja o
+  plana. El doblez puede ir marcado o punteado, y se puede sumar un sobre que cierra con lengüeta. Si usas una tarjeta
+  de Cricut ya hecha, solo se cala la tapa en el Card Mat.
+- **Cortar** baja un SVG en mm con una pieza por papel y, dentro de cada una, una capa por operación:
+  `…-cortar`, `…-marcar` y `…-dibujar`. En Design Space se desagrupa, el doblez va en «Score», los trazos en «Pen», y se
+  une con «Attach».
+- Las páginas `/tarjeta-andina/`, `/arbol-kantu/` y `/tapa-adviento/` siguen, ahora con «Editar como carta».
+
+Medidas, armados, fuentes y cómo revisar el SVG en Design Space están en `docs/v2/cartas.md`. El código está en
+`src/lib/cartas/`.
+
 ## Proyectos
 
 **https://qillqa.luandaja.dev/proyectos/** · 901 plantillas (635 de botón, que casi todas salen también como sticker, y 266 de productos; 223 con hueco para foto) y 96 **sets, parejas, grupos y colecciones**: piezas que van juntas. Se ve **una ocasión a la vez**, elegida en la agenda: arriba «Se viene», las tres fechas más próximas con cuánto falta (`src/lib/proyectos/fechas.ts`, calendario del Cusco: compadres y comadres, Cruz Velacuy, Corpus…); «Todo el año», plegado, con las demás; y las ocasiones sin fecha por tema: Momentos de la vida, Tu gente, Lugares y viajes, **Logros** (insignias bordadas y medallas, y números y récords), Deportes, Comida e «Y además» (`src/lib/proyectos/secciones.ts`; una ocasión nueva sin tema cae sola en «Y además»). **Una pieza en varias secciones**: cada plantilla o proyecto tiene una ocasión principal (`occasion`) y puede mostrarse además en otras con `also: ['Deportes']`. Solo cuando de verdad sirve en las dos («Mis primeros 10K» es logro y es de Deportes; un polo de fútbol cualquiera no es un logro); ante la duda, una sola. En la búsqueda y en «Ver todo» sale una vez, y los diseños guardados no cambian (regla en `src/lib/proyectos/ocasiones.ts`). Arriba va su proyecto principal sobre el tapete; el buscador mira en todas, también en lo escrito dentro de cada diseño, y «Sigue con» retoma lo último guardado. Abrir uno trae todas sus piezas al editor, con sus capas (se guardan con el primer cambio), y una tira arriba del lienzo para pasar de una a otra. Volver a abrirlo retoma las tuyas («Crear otro» hace una copia nueva).
