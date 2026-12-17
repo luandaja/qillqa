@@ -140,3 +140,11 @@ Los tests (`tests/*.test.ts`, `node:test` + tsx, sin navegador) corren en CI ant
 Cloudflare arma con `pnpm check && pnpm test && pnpm build`, publica `dist` y necesita la variable `PNPM_VERSION=12.16.1`; Node sale de `.node-version`. La dirección la decide `CF_PAGES` en `astro.config.mjs`. Para probar esa versión en local: `CF_PAGES=1 pnpm build`.
 
 Los diseños guardados viven en el navegador y son de cada dirección: los de luandaja.github.io no aparecen solos en el dominio nuevo.
+
+## Dibujo con plumón (prototipo v2.5)
+
+La Cricut **dibuja** en vez de cortar: letra de un solo trazo (Hershey Script y un rótulo técnico propio), SVG con
+capas dibujar / cortar / marcar para Design Space, una dedicatoria en tarjeta y siete láminas tipo plano (blueprint:
+gel blanco sobre cartulina azul, A5 y A4). Sin pantalla todavía: `pnpm tsx tools/plumon.ts dedicatoria | planos`.
+Investigación, licencias, cómo probarlo en Design Space y cómo se une a las cartas: `docs/v2/dibujo-con-plumon.md`.
+Código en `src/lib/plumon/`.
