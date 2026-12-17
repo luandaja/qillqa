@@ -15,6 +15,36 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # La versión sube sola (tools/version.mjs): un merge a main sube el número del medio y un commit suelto el último.
+  # Se guarda en main con un commit «Versión x.y.z» (los push del bot no vuelven a disparar este workflow) y el sitio
+  # se arma ya con ella. Si el push cambió "version" a mano, se respeta.
+  version:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.subir.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: subir
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            nueva=$(node tools/version.mjs)
+            if [ -n "$nueva" ]; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git commit -qam "Versión $nueva"
+              # si main ya avanzó, el push siguiente la sube: este arma lo que había
+              git push origin HEAD:main || git reset -q --hard HEAD~1
+            fi
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
   test:
     runs-on: ubuntu-latest
     steps:
@@ -31,10 +61,12 @@ jobs:
       - run: pnpm test
 
   build:
-    needs: test
+    needs: [version, test]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.sha }}
       - uses: withastro/action@v3
         with:
           node-version: 24

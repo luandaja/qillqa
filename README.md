@@ -131,13 +131,15 @@ pnpm dev      # http://localhost:4321/qillqa/
 pnpm build
 pnpm check    # chequeo de tipos (astro check)
 # diseños privados: sus ids en src/privados.json; se ven con pnpm dev y no se publican
-# versión: subir "version" en package.json antes de publicar; se ve en el pie y en Más ▾
+# versión: sube sola en cada push a main (un merge: 2.4 → 2.5; un commit suelto: 2.4.0 → 2.4.1); se ve en el pie y en Más ▾
 pnpm test     # happy paths: compartir, plantillas y medidas, hoja A4, paletas, recolor, marcos
 ```
 
 Los tests (`tests/*.test.ts`, `node:test` + tsx, sin navegador) corren en CI antes del build. Cada push a `main` publica el sitio en **Cloudflare Pages** (https://qillqa.luandaja.dev/, desde la raíz) y, mientras dure la mudanza, también en GitHub Pages (`.github/workflows/deploy.yml`, en `/qillqa/`).
 
 Cloudflare arma con `pnpm check && pnpm test && pnpm build`, publica `dist` y necesita la variable `PNPM_VERSION=12.16.1`; Node sale de `.node-version`. La dirección la decide `CF_PAGES` en `astro.config.mjs`. Para probar esa versión en local: `CF_PAGES=1 pnpm build`.
+
+**Versión automática.** El primer paso de `deploy.yml` corre `tools/version.mjs`: si lo que llegó a `main` es un merge sube el número del medio (2.4.0 → 2.5.0) y si es un commit suelto, el último (2.4.0 → 2.4.1). Lo guarda en `main` con un commit «Versión x.y.z» del bot y el sitio se arma con ella. Por eso, después de cada push, `git pull` antes de seguir. Si un commit cambia `version` a mano (para saltar a 3.0.0, por ejemplo), se respeta. Cloudflare arma dos veces, la segunda ya con la versión nueva.
 
 Los diseños guardados viven en el navegador y son de cada dirección: los de luandaja.github.io no aparecen solos en el dominio nuevo.
 
