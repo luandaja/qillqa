@@ -1,0 +1,17 @@
+/* Editor · datos vivos en el inspector: «Ruta» y «QR». */
+.vivo-bloque { display: grid; gap: 10px; min-width: 0; }
+.vivo-par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.vivo-bloque .boton.subir { width: 100%; }
+.vivo-aviso { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-2); font-size: 0.82rem; line-height: 1.4; }
+.vivo-sitios { border: 1px solid var(--line); border-radius: 8px; margin: 0; padding: 4px; min-width: 0; max-height: 220px; overflow: auto; }
+.vivo-sitios legend { padding: 0 4px; font-size: 0.8rem; font-weight: 600; }
+.vivo-sitios label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; padding: 7px 8px; border-radius: 6px; font-size: 0.82rem; line-height: 1.35; cursor: pointer; }
+.vivo-sitios label:hover, .vivo-sitios label:has(:checked) { background: var(--paper-2); }
+.vivo-sitios label:has(:checked) { font-weight: 600; }
+.vivo-sitios input { margin: 2px 0 0; accent-color: var(--ink); }
+.vivo-otros summary { width: fit-content; font-size: 0.8rem; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.vivo-otros[open] summary { margin-bottom: 6px; }
+.vivo-datos { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 0.8rem; font-weight: 560; }
+.vivo-datos > span { flex-basis: 100%; }
+.vivo-fuentes { font-size: 0.75rem; }
+.vivo .info strong { overflow-wrap: anywhere; min-width: 0; }

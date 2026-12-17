@@ -1,12 +1,14 @@
 // Grupos del inspector cuando no hay nada elegido: el producto (zona, medida, color, técnica) y los textos del diseño.
-import { EDGE, baseOf, edgeOf, techOf, type Design, type TextLayer } from '../../lib/botones/model';
+import { EDGE, baseOf, edgeOf, techOf, type Cut, type Design, type Layer } from '../../lib/botones/model';
 import { TECHS } from '../../lib/productos/catalogo';
 import { areaIn, areaOf } from '../../lib/productos/superficies';
 import { keepReadable } from '../../lib/botones/reshape';
 import { cutSize, outlineOf } from '../../lib/botones/pieza';
+import { CUTS } from '../../lib/botones/troquel';
+import { esLetra, escritos, ponEscrito, type Escrito } from '../../lib/botones/vivos';
 import { S, sources } from './state';
 import { nameOf } from './ops';
-import { setSurface } from './surface-menu';
+import { setCut, setSurface } from './surface-menu';
 import type { Field, Group } from './inspector';
 
 const asDesign = (t: Record<string, unknown>) => t as unknown as Design;
@@ -33,6 +35,10 @@ export function productGroup(): Group | undefined {
       t: 'choice', look: 'chips', k: 'size', label: product.sizeLabel, options: product.sizes.map((s) => [s.id, s.label]),
       get: () => size.id, put: (_d, v) => setSurface(areaIn(product.id, v, zoneId)),
     },
+    {
+      t: 'choice', look: 'chips', k: 'cut', label: 'Forma', options: [['', 'La del dibujo'], ...Object.entries(CUTS)], when: () => Boolean(product.contour),
+      get: () => S.d.cut ?? '', put: (_d, v) => setCut((v || undefined) as Cut | undefined),
+    },
     { t: 'range', k: 'edge', label: 'Ancho del borde', min: 0, max: () => EDGE.max, step: 0.1, unit: 'mm', when: () => Boolean(product.contour), get: (d) => edgeOf(asDesign(d)) },
     // el borde de un sticker se imprime: sale de la paleta. Una prenda viene en los colores que se venden
     ...(product.contour ? [color(product.colorLabel)] : [{
@@ -56,20 +62,27 @@ function cutLabel() {
   return parts > 1 ? `${size} cm, en ${parts} partes sueltas (un borde más ancho las une)` : `${size} cm`;
 }
 
-const texts = () => S.d.layers.filter((l): l is TextLayer => l.type === 'text' && !l.hidden);
+const keyOf = ({ capa }: Escrito) => (capa.type === 'text' ? capa.id : `letra-${capa.vivo.clave}`);
+/** El campo de un texto o de una palabra que se dibuja sola. */
+const writeIn = (e: Escrito): Field => {
+  const k = keyOf(e), now = () => escritos(S.d).find((x) => keyOf(x) === k);
+  return { t: 'textarea', k: `text-${k}`, label: e.rotulo || nameOf(e.capa), max: e.max, get: () => now()?.text ?? '', put: (_d, v) => { const x = now(); if (x) ponEscrito(S.d, x.capa, v); } };
+};
+/** La palabra de la que salen las capas elegidas, si todas salen de una. */
+export function wordGroup(list: Layer[]): Group | undefined {
+  const keys = new Set(list.map((l) => (esLetra(l) ? l.vivo.clave : '')));
+  const e = keys.size === 1 && escritos(S.d).find(({ capa }) => capa.type !== 'text' && keys.has(capa.vivo.clave));
+  return e ? { title: 'Letra', fields: [writeIn(e)] } : undefined;
+}
 
 /** Todos los textos juntos: personalizar una plantilla es escribir aquí, sin buscar capa por capa. */
 export function textsGroup(): Group | undefined {
-  const list = texts();
+  const list = escritos(S.d);
   if (!list.length) return;
   return {
     title: 'Textos',
-    fields: list.map((l) => ({
-      t: 'textarea', k: `text-${l.id}`, label: l.name || nameOf(l),
-      get: () => S.d.layers.find((x): x is TextLayer => x.id === l.id)?.text ?? '',
-      put: (_d, v) => { const now = S.d.layers.find((x) => x.id === l.id); if (now?.type === 'text') now.text = v; },
-    })),
+    fields: list.map(writeIn),
   };
 }
 /** Cambia cuando hay que rearmar estos grupos. */
-export const designKey = () => `${S.d.shape}|${texts().map((l) => l.id).join()}`;
+export const designKey = () => `${S.d.shape}|${S.d.cut ?? ''}|${escritos(S.d).map(keyOf).join()}`;

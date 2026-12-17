@@ -13,6 +13,7 @@ iconos se recolorearon a `#18211d`; ningún otro cambio de dibujo.
 | `iconos` (Phosphor) | `@phosphor-icons/core` 2.1.1, peso *fill* — https://phosphoricons.com | MIT, © Phosphor Icons | `phosphor-icons-MIT.txt` |
 | `doodles` | Open Doodles — https://www.opendoodles.com | CC0 1.0 (dominio público) | `open-doodles-CC0.txt` |
 | `dibujos` | Ilustraciones originales de qillqa | Propias, uso libre en tus botones | `dibujos-qillqa.txt` |
+| `recursos` | Dibujos de las plantillas de qillqa | Propias, uso libre en tus diseños | `dibujos-qillqa.txt` |
 
 No hay wiphala: no existe en ninguna de las fuentes aprobadas.
 

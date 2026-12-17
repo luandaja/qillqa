@@ -8,7 +8,7 @@ export default {
   make: () => ({
     layers: [
       drawing(...FAMILIA, { name: 'Familia', x: 0.42, y: -25.89, fill: '#f8f8f6' }),
-      text('QUISPE', { name: 'Apellido', font: 'Anton', size: 48, color: '#f8f8f6', x: 0.9, y: 45.04, spacing: 1.8, maxW: 141 }),
+      text('JACOBO', { name: 'Apellido', font: 'Anton', size: 48, color: '#f8f8f6', x: 0.9, y: 45.04, spacing: 1.8, maxW: 141 }),
     ],
   }),
 } satisfies AreaTemplate;

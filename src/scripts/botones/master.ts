@@ -45,15 +45,15 @@ match.addEventListener('click', () => {
   toast('Todas las piezas tomaron este estilo; cada una conserva lo suyo.', undo);
 });
 
-/** Una capa nueva entra al máster; el aviso deja dejarla solo aquí. `commit` es de quien la agrega. */
-export function tellAdded(l: Layer) {
-  if (scopeOf(l) !== 'master') return;
-  if (reach(l) < 2) { delete l.link; return; }
-  toast(`Se agregó en ${reach(l)} piezas.`, () => {
-    const now = S.d.layers.find((x) => x.id === l.id);
-    if (!now) return;
-    for (const d of mates()) d.layers = d.layers.filter((x) => x.link !== now.link);
-    delete now.link;
+/** Una capa nueva (o las de un dibujo) entra al máster; el aviso deja dejarla solo aquí. `commit` es de quien la agrega. */
+export function tellAdded(...added: Layer[]) {
+  const list = added.filter((l) => scopeOf(l) === 'master'), n = Math.max(0, ...list.map(reach));
+  if (n < 2) { list.forEach((l) => delete l.link); return; }
+  toast(`Se agregó en ${n} piezas.`, () => {
+    const now = S.d.layers.filter((x) => list.some((l) => l.id === x.id)), links = new Set(now.map((x) => x.link));
+    if (!now.length) return;
+    for (const d of mates()) d.layers = d.layers.filter((x) => !x.link || !links.has(x.link));
+    now.forEach((x) => delete x.link);
     commit();
   }, 'Solo en esta');
 }

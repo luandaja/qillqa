@@ -48,6 +48,12 @@ test('una foto solo va donde se puede imprimir, y mientras falte la revisión la
   }
 });
 
+test('un nombre, un número o una fecha siempre se pueden cambiar: van como texto o como letra viva, nunca dibujados', () => {
+  for (const t of all) for (const l of fromTemplate(t, homeOf(t)).layers) {
+    if (l.type === 'shape' && l.drawing && !l.vivo) assert.doesNotMatch(l.name, /^(nombre(?! de la ciudad)|número|edad|fecha|año|inicial|monograma|apellido)/i, `${t.id}: «${l.name}» está dibujado`);
+  }
+});
+
 test('los dibujos son livianos, para que el enlace de compartir también lo sea', () => {
   for (const t of ours) for (const l of fromTemplate(t, homeOf(t)).layers) {
     if (l.type === 'shape' && l.drawing) assert.ok(l.drawing.d.length < 8000, `${t.id} «${l.name}»: ${l.drawing.d.length}`);
@@ -60,6 +66,8 @@ test('cada plantilla de producto usa un color del catálogo y vinilos que existe
     // un sticker se imprime: el borde y la tinta pueden ser de cualquier color
     if (t.product === 'sticker') { assert.match(t.base!, /^#[0-9a-f]{6}$/, t.id); continue; }
     assert.ok(PRODUCTS[t.product].colors.some(([hex]) => hex === t.base), `${t.id}: ${t.base}`);
+    // impreso sale de cualquier color; lo que se corta, solo del rollo que existe
+    if (t.tech === 'impreso') continue;
     for (const c of colorsOf(fromTemplate(t, homeOf(t)))) assert.ok(vinyls.has(c), `${t.id}: ${c} no es un vinil`);
   }
 });

@@ -2,7 +2,8 @@
 // Cada pieza es una plantilla de fábrica con sus textos. Abrir un proyecto crea todas las piezas, editables por capas.
 import { mapColors } from '../botones/recolor';
 import { uid, type Design } from '../botones/model';
-import { fitsOf, fromTemplate, isAreaTemplate, type AnyTemplate } from '../botones/templates/engine';
+import { escritos, ponEscrito, refrescar } from '../botones/vivos';
+import { buttonsOf, fromTemplate, isAreaTemplate, type AnyTemplate } from '../botones/templates/engine';
 import { areaIn, type SurfaceId } from '../productos/superficies';
 import { linkPieces } from './maestro';
 import { isTitle, putName } from './rotulo';
@@ -50,7 +51,7 @@ export interface Project {
 /** Dónde se abre una plantilla si no se dice: la medida de referencia de su zona, el botón redondo si es una de las suyas, o la primera.
  *  Una plantilla cuadrada que además tiene versión en redondo sigue abriendo en cuadrado. */
 export const homeOf = (t: AnyTemplate): SurfaceId =>
-  isAreaTemplate(t) ? areaIn(t.product, undefined, t.zone) : t.fits && !t.fits.includes('round') ? t.fits[0] : fitsOf(t).find((s) => s === 'round') ?? fitsOf(t)[0];
+  isAreaTemplate(t) ? areaIn(t.product, undefined, t.zone) : t.fits && !t.fits.includes('round') ? t.fits[0] : buttonsOf(t).find((s) => s === 'round') ?? buttonsOf(t)[0];
 
 /** Un diseño por pieza, unidos por `project` y por las capas que tienen en común (el máster). */
 export function openProject(p: Project, find: (id: string) => AnyTemplate | undefined): Design[] {
@@ -78,7 +79,9 @@ const along = (t: AnyTemplate, via?: Via): AnyTemplate => { const make = via && 
 
 export function openPiece(t: AnyTemplate, { on, base, texts = {}, colors = {}, label, qty = 1, via }: Omit<Piece, 'template'>): Design {
   const d = fromTemplate(along(t, via), on ?? homeOf(t));
-  for (const l of d.layers) if (l.type === 'text' && texts[l.name] !== undefined) l.text = texts[l.name];
+  for (const e of escritos(d)) if (texts[e.rotulo] !== undefined) ponEscrito(d, e.capa, texts[e.rotulo]);
+  for (const l of d.layers) if (l.type === 'text' && l.hidden && texts[l.name] !== undefined) l.text = texts[l.name];
+  refrescar(d);
   if (base) d.base = base;
   mapColors(d, (c) => colors[c] ?? c);
   return { ...d, name: label && label !== t.name ? `${t.name} · ${label}` : t.name, qty };

@@ -1,5 +1,6 @@
 ---
 import '../../styles/editor-productos.css';
+import '../../styles/vivos.css';
 import Base from '../../layouts/Base.astro';
 import Fonts from '../../components/editor/Fonts.astro';
 import Calibracion from '../../components/editor/Calibracion.astro';
@@ -10,6 +11,7 @@ import { VERSION } from '../../lib/version';
 import { base } from '../../lib/materials';
 import { HEART_MARGIN, SHAPES, print } from '../../lib/botones/config';
 import { PACKS } from '../../lib/botones/assets';
+import { FUENTES } from '../../lib/botones/vivos/consulta';
 
 const i = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 // '|' separa grupos: lo que se agrega al botón · su base (fondo, marco y colores) · lo que lo organiza.
@@ -87,19 +89,21 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
       <button class="icono cerrar" type="button" data-flyout-close aria-label="Cerrar panel" set:html={ic('<path d="m5 5 10 10M15 5 5 15"/>')} />
 
       <section data-panel="plantillas" hidden>
-        <h2>Plantillas</h2>
+        <div class="panel-cabeza"><h2>Plantillas</h2><button class="ver-todo solo-ancho" type="button" data-template-wide aria-pressed="false"><span>Ver en grande</span></button></div>
         <label class="buscar">
           <span class="visually-hidden">Buscar plantillas</span>
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5"/><path d="m12.5 12.5 4 4"/></svg>
-          <input type="search" placeholder="Buscar plantillas…" autocomplete="off" spellcheck="false" data-template-search />
+          <input type="search" placeholder="Papá, boda, perro, Puno…" autocomplete="off" spellcheck="false" data-template-search />
         </label>
-        <div class="filtros desliza" data-template-occasions></div>
-        <details class="mas estilo-caja" data-template-style-box><summary data-template-style-now>Estilo: todos</summary><div class="filtros" data-template-styles></div></details>
-        <p class="nota" data-templates-fit></p>
+        <div class="filtros desliza" data-template-kinds></div>
+        <div class="donde" data-template-where hidden></div>
         <div class="grupos" data-templates></div>
-        <h3>Tus plantillas</h3>
-        <p class="nota" data-own-empty>Guarda un diseño con «Guardar como plantilla» y aparece aquí.</p>
-        <ul class="tarjetas" role="list" data-own-templates></ul>
+        <p class="nota" data-templates-fit></p>
+        <div class="propias" data-own-box>
+          <h3>Tus plantillas</h3>
+          <p class="nota" data-own-empty>Guarda un diseño con «Guardar como plantilla» y aparece aquí.</p>
+          <ul class="tarjetas" role="list" data-own-templates></ul>
+        </div>
       </section>
 
       <section data-panel="elementos" hidden>
@@ -107,7 +111,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         <label class="buscar">
           <span class="visually-hidden">Buscar elementos</span>
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5"/><path d="m12.5 12.5 4 4"/></svg>
-          <input type="search" placeholder="Buscar stickers, emoji, banderas…" autocomplete="off" spellcheck="false" data-asset-search />
+          <input type="search" placeholder="Buscar llama, corazón, marco…" autocomplete="off" spellcheck="false" data-asset-search />
         </label>
         <div class="filtros desliza" data-asset-occasions></div>
         <p class="nota cambiando" data-asset-replace hidden>Elige el elemento nuevo. <button type="button" class="enlace" data-asset-replace-cancel>Cancelar</button></p>
@@ -130,6 +134,11 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
           <span>Suelta fotos aquí o <u>elige</u></span>
         </label>
         <p class="nota">Se quedan en este navegador. Toca una para ponerla; si tienes elegida una imagen o un hueco, la reemplaza. También puedes soltarlas sobre el diseño.</p>
+        <div class="sticker-nuevo">
+          <input id="sticker-imagen" type="file" accept="image/*" data-sticker-file class="visually-hidden" />
+          <label class="boton secundario" for="sticker-imagen">Crear sticker</label>
+          <p class="nota">Sube un PNG sin fondo: el borde sigue tu dibujo, con el color y el ancho que elijas.</p>
+        </div>
         <ul class="fotos" role="list" data-photos></ul>
       </section>
 
@@ -296,6 +305,11 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         <p data-scope-note></p>
         <button type="button" class="enlace" data-scope-match hidden></button>
       </div>
+      <div class="campo colores-grupo" data-group-colors hidden>
+        <div class="color-cabeza"><span id="cg-t">Colores del dibujo</span></div>
+        <div class="muestras-fila" role="group" aria-labelledby="cg-t" data-group-swatches></div>
+        <p class="nota" data-group-hint>Doble toque en una parte la elige sola. También están una por una en Capas.</p>
+      </div>
       <div class="insp-cuerpo" data-inspector></div>
     </aside>
   </div>
@@ -366,12 +380,13 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
       <button class="icono" value="cancel" aria-label="Cerrar" set:html={ic('<path d="m5 5 10 10M15 5 5 15"/>')} />
     </form>
     <div class="creditos-cuerpo">
-      <p class="nota">Los emoji, stickers, banderas e ilustraciones son de colecciones libres que permiten uso comercial. Un botón impreso no necesita llevar créditos.</p>
+      <p class="nota">Los recursos y los dibujos son de qillqa; los emoji, stickers, banderas y personas son de colecciones libres que permiten uso comercial. Un botón impreso no necesita llevar créditos.</p>
       <ul role="list">
         {Object.values(PACKS).map((p) => (
           <li><strong>{p.label}</strong> <span class="licencia">{p.license}</span><br /><span>{p.credit}</span> · <a href={p.url} target="_blank" rel="noopener">fuente</a></li>
         ))}
       </ul>
+      <p><strong>Rutas</strong> {FUENTES.map((f, i) => (<>{i ? ' · ' : ''}{f.que}: <a href={f.url} target="_blank" rel="noopener">{f.quien}</a> ({f.licencia})</>))}</p>
       <p class="nota"><a href={base('botones/assets/LICENSES/README.md')} target="_blank" rel="noopener">Licencias completas y atribuciones</a></p>
     </div>
   </dialog>
@@ -653,6 +668,28 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .estilos button:focus-visible { outline: 2px solid var(--cantuta); outline-offset: 2px; }
   .grupos { display: grid; gap: var(--s3); }
   .grupos h3 { margin-top: var(--s2); }
+  /* plantillas: estantes, puertas y el camino de vuelta */
+  [data-panel='plantillas'] > .primero { order: -1; }
+  [data-panel='plantillas'] > :is(.panel-cabeza, .buscar, .filtros, .donde) { order: -2; }
+  .propias { display: grid; gap: var(--s3); }
+  .propias[hidden], .donde[hidden] { display: none; }
+  .grupos { gap: var(--s5); }
+  .estante { display: grid; gap: var(--s3); }
+  .estante h3, .donde h3 { margin: 0; font-size: 0.95rem; color: var(--ink); }
+  .cuando { font-size: 0.78rem; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  .donde { display: grid; gap: 6px; justify-items: start; }
+  .donde h3 { font-size: 1.1rem; }
+  .volver-a { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px 4px 2px; border-radius: 6px; font-size: 0.82rem; font-weight: 640; color: var(--muted); }
+  .volver-a:hover { color: var(--ink); }
+  .volver-a:focus-visible { outline: 2px solid var(--cantuta); outline-offset: 2px; }
+  .volver-a svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .tarjetas.puertas { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+  .puerta .tarjeta-boton { font-size: 0.76rem; line-height: 1.25; gap: 4px; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  .puerta .tarjeta-marca { font-weight: 500; margin-top: -2px; }
+  .ver-todo.solo-ancho { margin-left: 0; }
+  .panel.ancho { width: min(820px, calc(100vw - 88px)); }
+  .panel.ancho .tarjetas { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+  .panel.ancho .tarjetas.puertas { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
   .tarjeta-boton { all: unset; cursor: pointer; display: grid; gap: 6px; justify-items: center; width: 100%; font-size: 0.82rem; font-weight: 600; text-align: center; }
   .tarjeta-boton canvas { width: 100%; max-width: 120px; aspect-ratio: 1; border-radius: 4px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 6px 14px -8px rgb(0 0 0 / 0.4); transition: translate 180ms var(--ease-out), box-shadow 180ms var(--ease-out); }
   .tarjeta-boton:hover canvas { translate: 0 -2px; box-shadow: 0 2px 3px rgb(0 0 0 / 0.2), 0 12px 22px -10px rgb(0 0 0 / 0.5); }
@@ -678,13 +715,13 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .buscar svg { position: absolute; left: 10px; top: 50%; translate: 0 -50%; width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; pointer-events: none; }
   .buscar input { width: 100%; box-sizing: border-box; font: inherit; font-size: 0.9rem; padding: 8px 10px 8px 32px; border: 1px solid var(--line); border-radius: 8px; background: #fbfbf9; color: var(--ink); }
   .buscar input:focus { outline: 2px solid var(--cantuta); outline-offset: 1px; }
-  .elementos-secciones { display: grid; gap: var(--s3); }
-  .elementos-seccion { display: grid; gap: var(--s2); }
+  .elementos-secciones { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+  .elementos-seccion { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
   .seccion-cabeza { display: flex; align-items: center; gap: 6px; }
   .seccion-cabeza h3 { margin: 0; font-size: 0.86rem; color: var(--ink); }
   .estilo-caja[hidden] { display: none; }
   .estilo-caja .filtros { padding-top: var(--s2); }
-  .estilo-caja .filtro-eti, [data-template-occasions] .filtro-eti, [data-palette-groups] .filtro-eti { display: none; }
+  .estilo-caja .filtro-eti, [data-template-kinds] .filtro-eti, [data-palette-groups] .filtro-eti { display: none; }
   .licencia { font-size: 0.75rem; font-weight: 680; letter-spacing: 0.03em; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); text-decoration: none; white-space: nowrap; }
   .ver-todo { all: unset; cursor: pointer; margin-left: auto; font-size: 0.76rem; font-weight: 640; color: var(--muted); padding: 2px 4px; border-radius: 6px; }
   .ver-todo:hover { color: var(--ink); }
@@ -692,6 +729,13 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .assets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
   .asset { all: unset; cursor: pointer; display: grid; place-items: center; aspect-ratio: 1; border-radius: 8px; }
   .asset img { width: 70%; height: 70%; object-fit: contain; pointer-events: none; }
+  /* recursos: dibujos con detalle, en miniaturas más grandes */
+  .assets.recursos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .recursos .asset { min-width: 0; min-height: 0; overflow: hidden; }
+  .recursos .asset img { width: 84%; height: 84%; min-width: 0; min-height: 0; }
+  .colores-grupo { padding-block: var(--s2) var(--s3); }
+  .colores-grupo[hidden] { display: none; }
+  .elementos-seccion .filtro-eti { display: none; }
   .asset:hover { background: var(--paper-2); }
   .asset:active { scale: 0.94; }
   .asset:focus-visible { outline: 2px solid var(--cantuta); }
@@ -715,6 +759,10 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .texto-muestra:hover { background: var(--line); }
   .texto-muestra:focus-visible { outline: 2px solid var(--cantuta); }
 
+  .sticker-nuevo { display: grid; gap: var(--s2); padding-block: var(--s3); border-block: 1px solid var(--line); }
+  .sticker-nuevo .boton { justify-content: center; }
+  .sticker-nuevo .nota { margin: 0; }
+  #sticker-imagen:focus-visible + label { outline: 2px solid var(--cantuta); outline-offset: 3px; }
   #subir-fotos:focus-visible ~ label:not([hidden]) { outline: 2px solid var(--cantuta); outline-offset: 3px; }
   .soltar-fotos {
     display: grid; place-items: center; align-content: center; gap: var(--s2); min-height: 160px; padding: var(--s4);
@@ -744,6 +792,8 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .capa[aria-current='true'] { border-color: var(--ink); background: var(--paper-2); }
   .capa.oculta .capa-nombre { opacity: 0.45; }
   .capa-fondo { background: var(--paper-2); }
+  .capa-abrir svg { transition: transform 0.16s ease-out; }
+  .capa-abrir[aria-expanded='true'] svg { transform: rotate(180deg); }
   .capa-nombre { all: unset; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: 0.88rem; overflow: hidden; white-space: nowrap; }
   .capa-etiqueta { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .capa-nombre:focus-visible { outline: 2px solid var(--cantuta); border-radius: 4px; }
@@ -1047,6 +1097,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
 
   /* la medida cede su lugar antes que los botones */
   @media (max-width: 1600px) { .medida { display: none; } }
+  @media (max-width: 1340px) { .nombre input { width: 10rem; } }
   @media (max-width: 1100px) { .nombre input { width: 8rem; } }
   /* en ventanas medianas el zoom queda en la rueda, el teclado y el «%»: así «Imprimir» siempre entra */
   @media (max-width: 1180px) { .arriba [data-zoom-out], .arriba [data-zoom-in], .arriba .zoom .separa { display: none; } }
@@ -1097,8 +1148,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
     /* con el dedo la fila se desliza sola: la barra solo estorba, y el resumen va al final para que se vean antes las plantillas */
     .filtros.desliza .estilos { scrollbar-width: none; padding-bottom: 2px; }
     [data-panel='plantillas']:not([hidden]) { display: flex; flex-direction: column; }
-    [data-panel='plantillas'] > [data-templates-fit] { order: 1; margin-top: var(--s4); }
-    [data-panel='plantillas'] > [data-templates] ~ * { order: 2; }
+    .solo-ancho { display: none; }
     .riel-enlace { margin-top: 0; }
     /* «Ajustes» es la vuelta al inspector: no se va al deslizar las pestañas */
     .riel [data-tab='ajustes'] { position: sticky; left: 4px; z-index: 1; isolation: isolate; margin-right: 8px; background: none; }
@@ -1106,8 +1156,10 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
     .riel [data-tab='ajustes']::before { content: ''; position: absolute; inset: -4px -5px -4px -12px; z-index: -1; background: var(--chrome); border-right: 1px solid rgb(236 240 232 / 0.22); }
     .riel [data-tab='ajustes'][aria-pressed='true']::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 10px; background: var(--paper); }
     .tarjetas { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+    .tarjetas.puertas { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
     .fondos { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
     .assets { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
+    .assets.recursos { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
     .riel-separa { width: 1px; height: auto; margin: 8px 2px; }
     /* alto parejo: la barra de arriba puede irse aunque las miniaturas no hayan llegado */
     .panel { min-height: calc(55dvh - 62px); width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
@@ -1239,6 +1291,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
     .con-teclado { display: none; }
     .arriba .icono, .insp-iconos .icono, .icono { min-width: 40px; min-height: 40px; }
     .boton.chico, .pildora, .estilos button, .fp-chips button, .eleccion.chips label, .num-caja, .ver-todo { min-height: 40px; box-sizing: border-box; }
+    .eleccion.chips label { display: inline-flex; align-items: center; }
     .estilos button, .fp-chips button { display: inline-flex; align-items: center; padding-inline: 14px; }
     .capa-botones button, .boton-acciones button { width: 36px !important; height: 40px !important; }
     .muestra, .muestras-fila.chicas .muestra { width: 34px; height: 34px; }

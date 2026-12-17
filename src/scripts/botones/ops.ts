@@ -1,13 +1,17 @@
 // Acciones sobre capas que usan el lienzo, los paneles, el inspector y el teclado.
 import { print } from '../../lib/botones/config';
-import { assetOf, assetRef, isAssetRef, type Asset } from '../../lib/botones/assets';
+import { assetOf, assetRef, assetUrl, isAssetRef, type Asset } from '../../lib/botones/assets';
+import { layersOfRecurso, type Place } from '../../lib/botones/recurso-capas';
+import { alinear, centrarEn } from '../../lib/botones/alinear';
 import { CURVE_K, coverWidth, layerBox, newImage, uid, type ImageLayer, type Layer } from '../../lib/botones/model';
+import { build } from '../../lib/botones/armonia';
+import { isCutPhoto, swapCut, type Room } from '../../lib/botones/recorte';
 import { moveLayer } from '../../lib/botones/group';
 import { faceBox, isButton } from '../../lib/productos/superficies';
 import { isLinked, scopeOf, setScope } from '../../lib/proyectos/maestro';
 import { tellAdded } from './master';
 import { accent } from './paleta';
-import { S, bitmaps, commit, crew, emit, ensureFonts, ensurePhoto, importPhoto, layer, on, picked, say, select, selectMany, shape, toast, undo } from './state';
+import { S, bitmaps, commit, crew, cutOf, emit, ensureFonts, ensurePhoto, importPhoto, layer, on, picked, say, select, selectMany, shape, toast, undo } from './state';
 
 /** Nombre visible de una capa. `named` lo pone el inspector cuando la persona la renombra a mano. */
 export const nameOf = (l: Layer) =>
@@ -122,11 +126,11 @@ export function ungroupPicked() {
   say('Grupo deshecho.');
 }
 
-/** ¿Las capas elegidas son exactamente un grupo entero? */
+/** ¿Las capas elegidas son exactamente un grupo entero? Lo oculto y lo que tiene candado no se elige al tocarlo: no cuenta. */
 export const pickedIsGroup = () => {
   const list = picked();
   const g = list[0]?.group;
-  return list.length > 1 && Boolean(g) && list.every((l) => l.group === g) && S.d.layers.filter((l) => l.group === g).length === list.length;
+  return list.length > 1 && Boolean(g) && list.every((l) => l.group === g) && S.d.layers.filter((l) => l.group === g && ((!l.hidden && !l.locked) || list.includes(l))).length === list.length;
 };
 
 /** Un paso dentro de su lista (máster o propias): pasa a la vecina de la misma lista o, si no hay, a la de al lado. */
@@ -196,6 +200,7 @@ export async function placePhoto(id: string, target?: Layer, opts: PlaceOpts = {
   }
   const aspect = bmp.width / bmp.height;
   const t = target ?? (opts.drop ? undefined : layer());
+  if (isCutPhoto(S.d, t)) return replaceCut(t, id);
   if (t?.type === 'image') {
     const frame = t.mask.shape !== 'none' ? t.mask : { ...t.mask, shape: 'rect' as const, size: t.w, h: t.w };
     t.photo = id;
@@ -213,9 +218,72 @@ export async function placePhoto(id: string, target?: Layer, opts: PlaceOpts = {
   say('Imagen agregada. Ajústala en el panel de la derecha.');
 }
 
+/* ---------- recursos: un dibujo de varias capas ---------- */
+
+const drawn = new Map<string, Promise<string>>();
+/** El SVG de un recurso, una sola vez; si falla (sin conexión), el próximo toque lo vuelve a pedir. */
+function svgOf(a: Asset) {
+  const had = drawn.get(a.file);
+  if (had) return had;
+  const p = fetch(assetUrl(a.file)).then((r) => { if (!r.ok) throw new Error(`${a.file}: ${r.status}`); return r.text(); });
+  drawn.set(a.file, p);
+  p.catch(() => drawn.delete(a.file));
+  return p;
+}
+
+/** Pone un recurso como grupo, en un solo paso de deshacer. `over`: la capa que reemplaza (su lugar en la pila, su giro y su alcance). */
+async function placeRecurso(a: Asset, place: Place, over?: ImageLayer) {
+  const d = S.d;
+  let list: Layer[] = [];
+  try { list = layersOfRecurso(await svgOf(a), place); } catch { /* se avisa abajo */ }
+  if (!list.length) return toast(`No se pudo traer «${a.label}». Revisa la conexión e inténtalo otra vez.`);
+  // mientras llegaba se abrió otro diseño, o se borró la capa que iba a cambiar
+  const i = over ? d.layers.indexOf(over) : d.layers.length;
+  if (S.d !== d || i < 0) return;
+  if (isLinked(crew()) && (!over || scopeOf(over) === 'master')) list.forEach((l) => setScope(l, 'master'));
+  d.layers.splice(i, over ? 1 : 0, ...list);
+  S.sel = null;
+  S.many = [];
+  commit();
+  tellAdded(...list);
+  selectMany(list.map((l) => l.id));
+  say(over ? `Ahora es ${a.label}.` : `${a.label} agregado.`);
+}
+
+/* ---------- fotos que dan la silueta de un sticker ---------- */
+
+const rooms = new Map<string, Room>(), roomKey = (l: ImageLayer) => `${l.id}|${l.photo}|${l.w}`;
+/** El lugar que tenía la primera foto: una ancha y después una alta no la van achicando. Si la capa se cambió a mano, ya no vale. */
+export const roomFor = (l: ImageLayer) => rooms.get(roomKey(l));
+export const keepRoom = (l: ImageLayer, room: Room) => void rooms.set(roomKey(l), room);
+
+export const EMPTY_CUT = 'Esa imagen está vacía: todo es transparente.';
+/** Sin nada transparente, el borde sale como rectángulo: se avisa y se ofrece quitarle el fondo. */
+export const offerCutout = (l: Layer) => toast('Esa imagen tiene fondo: el borde sale como rectángulo.', () => {
+  select(l.id);
+  document.dispatchEvent(new CustomEvent('qillqa:cutout'));
+}, 'Quitar fondo');
+
+async function replaceCut(l: ImageLayer, id: string) {
+  const d = S.d, cut = await cutOf(id).catch(() => undefined);
+  // mientras tanto se abrió otro diseño o se borró la capa
+  if (S.d !== d || !d.layers.includes(l)) return;
+  if (!cut) return toast('No pude poner esa foto. Inténtalo otra vez.');
+  if (cut === 'empty') return toast(EMPTY_CUT);
+  const room = roomFor(l) ?? boxOf(l);
+  swapCut(l, cut.photo, cut.aspect, room);
+  keepRoom(l, room);
+  // el borde no cambia; los colores de la foto quedan a la mano. En un proyecto la paleta es de todas las piezas: no se toca
+  if (cut.colors.length && crew().length < 2) d.palette = build(cut.colors, true).colors;
+  commit();
+  select(l.id);
+  if (cut.solid) offerCutout(l); else say('Foto puesta. El borde sigue su silueta.');
+}
+
 /** Agrega un elemento de la biblioteca: lado largo ≈ 45 % de la cara, centrado (o donde se soltó). Un paso de deshacer. */
 export function addAsset(a: Asset, at: [number, number] = [0, 0]) {
   const long = Math.min(...faceBox(shape())) * 0.45;
+  if (a.pack === 'recursos') return void placeRecurso(a, { long, x: at[0], y: at[1] });
   const aspect = a.w / a.h;
   const l: ImageLayer = { ...newImage(assetRef(a), long, aspect), name: a.label, w: aspect >= 1 ? long : long * aspect, x: at[0], y: at[1] };
   void ensurePhoto(l.photo);
@@ -227,6 +295,7 @@ export function addAsset(a: Asset, at: [number, number] = [0, 0]) {
 export function swapAsset(l: ImageLayer, a: Asset) {
   const before = aspectOf(l);
   const long = before >= 1 ? l.w : l.w / before;
+  if (a.pack === 'recursos') return void placeRecurso(a, { long, x: l.x, y: l.y, rot: l.rot }, l);
   const aspect = a.w / a.h;
   l.photo = assetRef(a);
   l.w = aspect >= 1 ? long : long * aspect;
@@ -255,7 +324,7 @@ export const ACTIONS: Record<string, (l: Layer) => void> = {
     Object.assign(l, { x: l.mask.x ?? 0, y: l.mask.y ?? 0, rot: l.mask.shape === 'none' ? 0 : (l.mask.rot ?? 0), w: coverWidth(l.mask, a, shape().face) });
     commit();
   },
-  center: (l) => { Object.assign(l, { x: 0, y: 0 }); commit(); },
+  center: (l) => { centrarEn(l, { x: 0, y: 0 }); commit(); },
   duplicate: (l) => duplicateLayer(l.id),
   remove: (l) => removeLayer(l.id),
   front: (l) => reorder(l.id, 'top'),
@@ -265,6 +334,8 @@ export const ACTIONS: Record<string, (l: Layer) => void> = {
 
 function arcTo(l: Layer, where: 'top' | 'bottom') {
   if (l.type !== 'text') return;
+  // en curva va siempre centrado
+  alinear(l, undefined);
   delete l.corner;
   if (!isButton(S.d.shape)) {
     // en un producto no hay borde redondo que seguir: se curva donde está

@@ -1,7 +1,9 @@
 // Quitar fondo: varita (por parecido de color), borrador y pincel para recuperar.
 import type { Spot } from '../../lib/botones/config';
 import type { ImageLayer } from '../../lib/botones/model';
-import { bitmaps, commit, ensurePhoto, layer, savePhoto, say, type Picture } from './state';
+import { isCutPhoto, swapCut, trimCut } from '../../lib/botones/recorte';
+import { keepRoom, roomFor } from './ops';
+import { S, bitmaps, commit, ensurePhoto, layer, saveCut, savePhoto, say, toast, type Picture } from './state';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll<T>(s)];
@@ -48,7 +50,12 @@ $('[data-cut-done]').addEventListener('click', async () => {
   const l = editing;
   if (!l) return dlg.close();
   if (cutHistory.length) {
-    l.photo = await savePhoto(work, true);
+    if (isCutPhoto(S.d, l)) {
+      const cut = await saveCut(work), room = roomFor(l);
+      if (cut === 'empty') return toast('Se borró todo. Usa «Deshacer» o «Recuperar».');
+      // recién puesta, vuelve a llenar su lugar; si ya se acomodó a mano, lo que se ve no se mueve
+      if (room) { swapCut(l, cut.photo, cut.aspect, room); keepRoom(l, room); } else trimCut(l, cut.photo, work.width / work.height, cut.box);
+    } else l.photo = await savePhoto(work, true);
     commit();
     say('Fondo quitado.');
   }

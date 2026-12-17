@@ -7,7 +7,7 @@ import { fitted, paint, type Design } from '../../lib/botones/model';
 import { isSticker, outlineOf } from '../../lib/botones/pieza';
 import { cutouts, drawStickers, imagesFor, sheetsFor, stickersCut, stickersPdf, stickersPng } from '../../lib/botones/plancha';
 import { cricutDownload, cutDownload, drawSheet, perCricut, perSheet, sheetsOf, sheetsPdf, type Press, type Stamp } from '../../lib/botones/sheet';
-import { S, buttons, commit, emit, downloadBlob, ensurePhotos, esc, on, sources, toast, tune } from './state';
+import { S, buttons, commit, emit, downloadBlob, ensurePhotos, esc, on, paperSources as sources, toast, tune } from './state';
 import { busy, ready } from './downloads';
 import { aspectOf } from './ops';
 import { thumb } from './thumbs';

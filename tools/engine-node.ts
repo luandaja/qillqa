@@ -26,6 +26,7 @@ for (const [file, family] of FONTS) GlobalFonts.registerFromPath(nm(file), famil
 // fuentes que agreguen después: cualquier @fontsource que esté en model.FONTS con archivo latin-400 o latin-wght
 export const model = await import(pathToFileURL(join(root, 'src/lib/botones/model.ts')).href);
 export const assets = await import(pathToFileURL(join(root, 'src/lib/botones/assets.ts')).href);
+export const muestras = await import(pathToFileURL(join(root, 'src/lib/botones/muestras.ts')).href);
 export const { SHAPES, shapePath } = await import(pathToFileURL(join(root, 'src/lib/botones/config.ts')).href);
 export const surfaces = await import(pathToFileURL(join(root, 'src/lib/productos/superficies.ts')).href);
 for (const f of model.FONTS as { family: string; pkg?: string }[]) {
@@ -55,6 +56,9 @@ export async function loadPictures(designs: any[]) {
       pictures.set(ref, c);
     } catch (e) { console.warn(`no pude cargar ${ref}: ${(e as Error).message}`); }
   }
+  // los huecos sin foto: su muestra
+  for (const id of new Set<string>(designs.flatMap((d) => d.layers.filter((l: any) => l.type === 'image' && !l.photo).map(muestras.imagenDe))))
+    pictures.set(id, await loadImage(readFileSync(join(root, 'public', muestras.archivoMuestra(id)))));
   return pictures;
 }
 export const sourcesFrom = (pictures: Map<string, any>) => ({
@@ -63,5 +67,9 @@ export const sourcesFrom = (pictures: Map<string, any>) => ({
     if (!raw) return undefined;
     const tinted = l.tint ? model.tinted(raw, l.tint) : raw;
     return model.plainFilter(l.filter) ? tinted : model.applyFilter(tinted, l.filter);
+  },
+  muestra: (l: any) => {
+    const raw = pictures.get(muestras.imagenDe(l));
+    return !raw || model.plainFilter(l.filter) ? raw : model.applyFilter(raw, l.filter);
   },
 });

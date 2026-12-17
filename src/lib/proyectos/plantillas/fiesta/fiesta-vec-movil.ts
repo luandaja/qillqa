@@ -24,7 +24,7 @@ export default {
         asset('osito', 10, { name: 'Osito', x: -12.4, y: 8, group: 'movil' }),
         asset('conejo', 10, { name: 'Conejo', x: 12.4, y: 8, group: 'movil' }),
         text('Dulce espera', { name: 'Frase', font: 'Pacifico', size: round ? 7 : 7.6, color: '#3a3560', y: 18, maxW: 42 }),
-        text('BEBÉ QUISPE', { name: 'Bebé', font: 'Fredoka Variable', weight: 700, size: 3.5, spacing: 0.4, color: '#d9624a', y: round ? 25 : 25.4, maxW: 25 }),
+        text('BEBÉ JACOBO', { name: 'Bebé', font: 'Fredoka Variable', weight: 700, size: 3.5, spacing: 0.4, color: '#d9624a', y: round ? 25 : 25.4, maxW: 25 }),
       ],
     });
   },

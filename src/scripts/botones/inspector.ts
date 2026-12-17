@@ -1,5 +1,5 @@
 // Inspector: los controles salen de un esquema por tipo de capa. Para un tipo nuevo, basta agregar su esquema.
-import { FIGURES, FIGURE_PARAMS, FRAMES, FRAME_WIDTH, FRAME_FIXED, FRAME_DENS, FRAME_GAP_SIZE, frameInk, onFrame, type FrameGap, type FrameId, MASKS, MODES, PATTERNS, PATTERNS_C, accentOf, mix, type FigureId, type Layer, type LayerType, type PatternId, type TextLayer } from '../../lib/botones/model';
+import { FIGURES, FIGURE_PARAMS, FRAMES, FRAME_WIDTH, FRAME_FIXED, FRAME_DENS, FRAME_GAP_SIZE, frameInk, onFrame, type FrameGap, type FrameId, MASKS, MODES, PATTERNS, PATTERNS_C, accentOf, alignOf, mix, type FigureId, type Layer, type LayerType, type PatternId, type TextLayer } from '../../lib/botones/model';
 import { S, bitmaps, commit, ensureFonts, esc, isIllo, layer, on, picked, say, shape } from './state';
 import { ILLO_DEFAULT, fillOf, filterKey, plainFilter, surfaceFill, type Background, type Fill, type ImageLayer, type Surface } from '../../lib/botones/model';
 import { FILTER_PRESETS, isPreset, midOf, usesInks, withPreset } from '../../lib/botones/filters';
@@ -8,6 +8,7 @@ import { combos, tuneTo } from '../../lib/botones/armonia';
 import { PALETTES } from '../../lib/botones/palettes';
 import { accent, namedPalette, palette, pinPalette, suggested } from './paleta';
 import { ACTIONS, addLayer, boxOf, duplicatePicked, fillTarget, groupPicked, isAsset, nameOf, pickedIsGroup, removePicked, toggle, ungroupPicked } from './ops';
+import { alinear, centrarEn, girarA } from '../../lib/botones/alinear';
 import { boundsOf, moveLayer } from '../../lib/botones/group';
 import { onBand } from '../../lib/botones/templates/kit';
 import { openBase, openPanel, startReplace } from './panels';
@@ -22,7 +23,8 @@ import { backThumb, figureThumb, filterThumb } from './thumbs';
 import { inkFrom } from '../../lib/botones/armonia';
 import { contrast, deltaE } from '../../lib/botones/color';
 import { areaOf, isButton } from '../../lib/productos/superficies';
-import { designKey, productGroup, textsGroup } from './inspector-product';
+import { designKey, productGroup, textsGroup, wordGroup } from './inspector-product';
+import { sinSoltar, vivoGroups, vivoKey } from './vivos';
 
 type Target = Record<string, any>;
 type When = (t: Target) => boolean;
@@ -45,9 +47,11 @@ export type Field =
   | (Base & { t: 'choice'; look: Look; options: Opt[]; hideLabel?: boolean; cols?: number; art?: (v: string, t: Target) => string | HTMLElement; artKey?: (t: Target) => string })
   | (Base & { t: 'toggle' })
   | (Base & { t: 'info' })
-  | (Base & { t: 'textarea' })
+  | (Base & { t: 'textarea'; /** Cuántas letras caben. */ max?: number })
   | (Base & { t: 'font' })
   | (Base & { t: 'figure' })
+  /** Un bloque que se dibuja y se atiende solo (los datos vivos). */
+  | { t: 'propio'; html: () => string; sync: (el: HTMLElement) => void; when?: When; in?: string }
   | { t: 'actions'; items: [act: string, label: string, icon?: string][]; /** Es lo único que falta hacer: botón lleno y de lado a lado. */ main?: boolean; when?: When; in?: string };
 export interface Group { title: string; fields: Field[] }
 
@@ -103,7 +107,7 @@ const LAYOUT: Group = {
   title: 'Disposición',
   fields: [
     { t: 'pair', a: { k: 'x', label: 'X', min: -100, max: 100, step: 0.5, unit: 'mm' }, b: { k: 'y', label: 'Y', min: -100, max: 100, step: 0.5, unit: 'mm' } },
-    { t: 'num', k: 'rot', label: 'Giro', min: -180, max: 180, step: 1, unit: '°', btn: ['rot90', '↻ 90°', 'Girar 90° a la derecha'] },
+    { t: 'num', k: 'rot', label: 'Giro', min: -180, max: 180, step: 1, unit: '°', put: (l, v) => girarA(l as Layer, Number(v)), btn: ['rot90', '↻ 90°', 'Girar 90° a la derecha'] },
     {
       t: 'actions',
       items: [
@@ -144,6 +148,7 @@ const shadowPut = (k: string) => (l: Target, v: number) => {
   l[k] = v;
 };
 
+const ALIGN_ICON: Record<string, string> = { left: '<path d="M3.5 5.5h13M3.5 10h7.5M3.5 14.5h10.5"/>', center: '<path d="M3.5 5.5h13M6.2 10h7.6M4.8 14.5h10.4"/>', right: '<path d="M3.5 5.5h13M9 10h7.5M6 14.5h10.5"/>' };
 const MASK_ICON: Record<string, string> = {
   none: '<rect x="3.5" y="3.5" width="13" height="13" rx="1"/><path d="m4 16 12-12"/>',
   circle: '<circle cx="10" cy="10" r="6.5"/>',
@@ -168,8 +173,14 @@ export const SCHEMA: Record<LayerType, Group[]> = {
         { t: 'textarea', k: 'text', label: 'Frase' },
         { t: 'font', k: 'font', label: 'Fuente' },
         { t: 'range', k: 'size', label: 'Tamaño', min: 1.5, max: 30, step: 0.5, unit: 'mm' },
-        { t: 'color', k: 'color', label: 'Color' },
-        // Alineación: necesita un campo nuevo en el modelo; va aquí cuando exista.
+        { t: 'color', k: 'color', label: 'Color', when: (l) => !l.gradient },
+        { t: 'color', k: 'color', label: 'Color de arriba', when: (l) => l.gradient },
+        { t: 'color', k: 'fill2', label: 'Color de abajo', when: (l) => l.gradient, def: (l) => mix(l.color, '#000000', 0.4) },
+        { t: 'toggle', k: 'gradient', label: 'En degradado', put: (l, v) => { l.gradient = v; if (v) l.fill2 ??= mix(l.color, '#000000', 0.4); } },
+        {
+          t: 'choice', look: 'icons', k: 'align', label: 'Alineación', when: (l) => !l.curve, options: [['left', 'A la izquierda'], ['center', 'Centrado'], ['right', 'A la derecha']],
+          get: (l) => alignOf(l as TextLayer) ?? 'center', put: (l, v) => alinear(l as TextLayer, v === 'center' ? undefined : v), art: (v) => svg(ALIGN_ICON[v]),
+        },
         { t: 'range', k: 'spacing', label: 'Espaciado', min: -1, max: 4, step: 0.1, unit: 'mm' },
       ],
     },
@@ -279,7 +290,7 @@ export const SCHEMA: Record<LayerType, Group[]> = {
     {
       title: 'Forma',
       fields: [
-        { t: 'figure', k: 'figure', label: 'Figura' },
+        { t: 'figure', k: 'figure', label: 'Figura', when: (l) => !l.vivo && !l.drawing },
         { t: 'pair', lock: true, a: { k: 'w', label: 'Ancho', min: 1, max: 200, step: 0.5, unit: 'mm' }, b: { k: 'h', label: 'Alto', min: 1, max: 200, step: 0.5, unit: 'mm' } },
         { t: 'range', k: 'points', label: 'Puntas', min: 3, max: 48, step: 1, when: (l) => param(l).points !== undefined, def: (l) => param(l).points ?? 5 },
         { t: 'range', k: 'inner', label: 'Profundidad', min: 0.05, max: 0.98, step: 0.01, when: (l) => param(l).inner !== undefined, def: (l) => param(l).inner ?? 0.5 },
@@ -539,15 +550,17 @@ const target = (): Target => layer() ?? S.d;
 const kind = () => { const l = layer(); return isAsset(l) ? 'asset' : l?.type ?? 'design'; };
 /** Sin selección: Textos → Fondo → Marco (si hay) → Textura. Un elemento de la biblioteca tiene su propio esquema. */
 const groups = (): Group[] => {
-  const l = layer();
+  const l = layer(), word = wordGroup(picked());
+  if (S.many.length > 1) return word ? [word] : [];
   if (l?.type === 'image' && !l.photo) return EMPTY_PHOTO;
   if (isAsset(l)) return assetGroups(l);
-  if (l) return SCHEMA[l.type];
+  if (l) return [...(word ? [word] : []), ...vivoGroups(l), ...SCHEMA[l.type].filter((g) => !(g.title === 'Borde' && l.vivo?.tipo === 'qr'))];
   const button = isButton(S.d.shape);
   return [
     productGroup(),
     // lo primero que se cambia es el nombre
     textsGroup(),
+    ...vivoGroups(),
     BACK_GROUP,
     ...(S.d.frame && framesFit(S.d.shape) ? [FRAME_GROUP, FRAME_COLORS, FRAME_EXTRA] : []),
     ...(S.d.shape === 'square' ? [CORNERS_GROUP] : []),
@@ -633,12 +646,14 @@ function fieldHtml(f: Field, gi: number | 'h', fi: number): string {
         <div class="eleccion-opciones" role="radiogroup" aria-label="${esc(f.label)}"${cols}>${f.options.map(([v, t]) =>
           `<label title="${esc(t)}"><input type="radio" name="${id}" value="${v}" data-k="${f.k}" />${f.art ? `<span class="arte" data-art="${v}"></span>` : ''}<span class="${f.look === 'icons' ? 'visually-hidden' : 'eti'}">${esc(t)}</span></label>`).join('')}</div></fieldset>`;
     }
+    case 'propio':
+      return `<div class="vivo" ${ref}>${f.html()}</div>`;
     case 'info':
       return `<p class="info" ${ref}><span>${f.label}</span><strong data-info></strong></p>`;
     case 'toggle':
       return `<label class="check" ${ref}><input id="${id}" type="checkbox" data-k="${f.k}" /> ${f.label}</label>`;
     case 'textarea':
-      return `<div class="campo" ${ref}><label for="${id}">${f.label}</label><textarea id="${id}" rows="2" data-k="${f.k}"></textarea></div>`;
+      return `<div class="campo" ${ref}><label for="${id}">${f.label}</label><textarea id="${id}" rows="${f.max ? 1 : 2}"${f.max ? ` maxlength="${f.max}"` : ''} data-k="${f.k}"></textarea></div>`;
     case 'font':
       return `<div class="campo fuente" ${ref}><span id="${id}l">${f.label}</span>
         <div class="fuente-fila">
@@ -674,7 +689,7 @@ function fieldsHtml(fields: Field[], gi: number) {
 const OPEN_KEY = 'qillqa:botones:grupos';
 const openState: Record<string, boolean> = (() => { try { return JSON.parse(localStorage.getItem(OPEN_KEY) ?? '{}'); } catch { return {}; } })();
 /** Abiertos de entrada: lo que se toca casi siempre. Lo fino (curva, sombra, recorte, disposición…) empieza cerrado. */
-const OPEN_FIRST = new Set(['Texto', 'Textos', 'Imagen', 'Elemento', 'Color', 'Forma', 'Relleno', 'Fondo', 'Marco', 'Efectos', 'Colores de la ilustración', 'Relleno del cuerpo', 'Colores del marco']);
+const OPEN_FIRST = new Set(['Texto', 'Textos', 'Ruta', 'QR', 'Imagen', 'Elemento', 'Color', 'Forma', 'Relleno', 'Fondo', 'Marco', 'Efectos', 'Colores de la ilustración', 'Relleno del cuerpo', 'Colores del marco']);
 const isOpen = (g: Group, gi: number) => openState[`${kind()}:${g.title}`] ?? (OPEN_FIRST.has(g.title) || gi === 0);
 
 /** Abre un grupo y lo trae a la vista (al elegir un fondo o un marco en el panel). */
@@ -727,7 +742,8 @@ function buildMany() {
       <button type="button" class="icono" data-many="duplicate" aria-label="Duplicar todo (⌘D)" title="Duplicar todo (⌘D)">${ICON.dup}</button>
       <button type="button" class="icono" data-many="remove" aria-label="Borrar todo (Supr)" title="Borrar todo (Supr)">${ICON.del}</button>
     </div>`;
-  root.innerHTML = `<div class="grupo-varias">
+  const word = groups()[0];
+  root.innerHTML = `${word ? `<details class="grupo" open data-g="0"><summary>${esc(word.title)}</summary><div class="grupo-cuerpo">${fieldsHtml(word.fields, 0)}</div></details>` : ''}<div class="grupo-varias">
     <div class="acciones">
       ${isGroup ? '' : `<button type="button" class="boton chico secundario" data-many="group">Agrupar <kbd>⌘G</kbd></button>`}
       ${anyGroup ? `<button type="button" class="boton chico secundario" data-many="ungroup">Desagrupar <kbd>⇧⌘G</kbd></button>` : ''}
@@ -737,6 +753,7 @@ function buildMany() {
     <p class="nota">Mayús + clic suma o quita capas; Mayús + arrastrar en un espacio vacío elige con un recuadro.</p>
   </div>`;
   title.textContent = `${list.length} capas`;
+  syncWord(true);
 }
 
 function build() {
@@ -787,8 +804,13 @@ function syncNum(input: HTMLInputElement, f: Num, v: number, full: boolean) {
   if (full || input !== document.activeElement) input.value = shown(f, v);
 }
 
+/** Con las capas de una palabra elegidas juntas, solo hay un campo: el de la palabra. */
+function syncWord(full = false) {
+  const ta = root.querySelector('textarea'), f = groups()[0]?.fields[0];
+  if (ta && f?.t === 'textarea' && (full || ta !== document.activeElement)) ta.value = String(read(f, S.d) ?? '');
+}
 function sync(full = false) {
-  if (S.many.length > 1) return;
+  if (S.many.length > 1) return syncWord(full);
   const t = target();
   const active = document.activeElement;
   const bar = insp.querySelector<HTMLElement>('[data-bar]'), key = palette().join();
@@ -861,6 +883,9 @@ function sync(full = false) {
         break;
       case 'figure':
         syncFigure(el, t);
+        break;
+      case 'propio':
+        f.sync(el);
         break;
     }
   });
@@ -1057,9 +1082,9 @@ const LOCAL: Record<string, (l: Layer) => void> = {
     commit();
     say('La foto tomó los colores actuales del diseño.');
   },
-  'center-h': (l) => { l.x = 0; commit(); },
-  'center-v': (l) => { l.y = 0; commit(); },
-  rot90: (l) => { let r = Math.round(l.rot) + 90; if (r > 180) r -= 360; l.rot = r; commit(); },
+  'center-h': (l) => { centrarEn(l, { x: 0 }); commit(); },
+  'center-v': (l) => { centrarEn(l, { y: 0 }); commit(); },
+  rot90: (l) => { let r = Math.round(l.rot) + 90; if (r > 180) r -= 360; girarA(l, r); commit(); },
   lock: (l) => {
     toggle(l.id, 'locked');
     say(`${nameOf(l)} bloqueada: no se mueve en el lienzo. Desbloquéala en Capas.`);
@@ -1136,11 +1161,12 @@ insp.addEventListener('click', (e) => {
 let showing = '';
 // con o sin marco cambian los grupos del botón
 // un elemento de la biblioteca cambia de esquema (y de grupo «Color») según el asset
-const shownKey = () => { const l = layer(); return `${S.many.join()}|${picked().map((x) => x.group ?? '').join()}|${S.sel}|${l?.type}|${l?.type === 'image' && !l.photo}|${Boolean(S.d.frame) && framesFit(S.d.shape)}|${l ? '' : designKey()}|${isAsset(l) ? assetInfo(l)?.recolor : '-'}`; };
+const shownKey = () => { const l = layer(); return `${S.many.join()}|${picked().map((x) => x.group ?? '').join()}|${S.sel}|${l?.type}|${l?.type === 'image' && !l.photo}|${Boolean(S.d.frame) && framesFit(S.d.shape)}|${l ? '' : designKey()}|${vivoKey(l)}|${isAsset(l) ? assetInfo(l)?.recolor : '-'}`; };
 on(['select', 'open'], () => { showing = shownKey(); build(); });
 on(['change', 'drag'], () => {
   const now = shownKey();
-  if (now !== showing) { showing = now; build(); } else sync();
+  if (now !== showing) { showing = now; sinSoltar(build); } else sync();
 });
 // la foto llega después: las miniaturas de estilo la necesitan
-on('photos', () => { if (layer()?.type === 'image') sync(); });
+// sin nada elegido también: lo que mide un sticker sale de su foto, que puede llegar después
+on('photos', () => { const l = layer(); if (!l || l.type === 'image') sync(); });

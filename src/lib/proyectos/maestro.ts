@@ -2,6 +2,7 @@
 // (el nombre, el número, la foto de cada uno) son solo de su pieza.
 // Cada pieza guarda su copia de las capas comunes, con la misma marca `link`. Al confirmar un cambio se pasa a las
 // demás solo lo que cambió, a su escala y sin pisar lo que en ellas ya era distinto (el otro color del «Team niño»).
+import { alinear } from '../botones/alinear';
 import { scaleLayer } from '../botones/group';
 import { coverWidth, uid, type Design, type Layer } from '../botones/model';
 import { areaOf, faceBox, shapeOf } from '../productos/superficies';
@@ -43,6 +44,7 @@ export function linkPieces(pieces: Design[], kind: Project['kind'], loose = fals
 }
 function differs([first, ...rest]: Layer[], kind: Project['kind']) {
   if (first.type === 'text') return rest.some((l) => l.type === 'text' && l.text !== first.text);
+  if (first.vivo?.tipo === 'letra') { const { text } = first.vivo; return rest.some((l) => l.vivo?.tipo === 'letra' && l.vivo.text !== text); }
   // en un set es la misma foto en cada producto; en una pareja o un grupo, cada uno pone la suya
   // una foto partida es la misma en sus dos mitades
   if (first.type === 'image' && first.part) return false;
@@ -111,12 +113,12 @@ export type AspectOf = (l: Layer) => number;
 
 /**
  * Lleva a las demás piezas lo que cambió entre `was` y `now` en las capas del máster.
- * Cambiar de medida o de plantilla es cosa de una sola pieza: no se pasa.
+ * Cambiar de medida, de forma o de plantilla es cosa de una sola pieza: no se pasa.
  */
 export function spread(was: Design, now: Design, mates: Design[], aspect: AspectOf = () => 1) {
   const before = new Map(was.layers.map((l) => [l.id, l]));
   nameCopies(now, before);
-  if (was.shape !== now.shape || (now.layers.length > 0 && was.layers.length > 0 && !now.layers.some((l) => before.has(l.id)))) return;
+  if (was.shape !== now.shape || was.cut !== now.cut || (now.layers.length > 0 && was.layers.length > 0 && !now.layers.some((l) => before.has(l.id)))) return;
   for (const to of mates) {
     const k = ratio(was, to), face = Math.max(...faceBox(shapeOf(to.shape)));
     const alike = isAlike(was, to, k, face);
@@ -128,13 +130,20 @@ export function spread(was: Design, now: Design, mates: Design[], aspect: Aspect
       if (l.own) { if (twin && old && !old.own) twin.own = true; return; }
       // recién puesta en el máster: entra (o reemplaza a la de cada una)
       if (!old || scopeOf(old) === 'own') {
-        if (twin) to.layers[to.layers.indexOf(twin)] = { ...seenFrom(l, twin, k), id: twin.id };
+        if (twin) {
+          const c = { ...seenFrom(l, twin, k), id: twin.id };
+          // cada pieza agrupa sus propias capas
+          if (twin.group) c.group = twin.group; else delete c.group;
+          to.layers[to.layers.indexOf(twin)] = c;
+        }
         else if (alike) insert(to, copyFor(l, k), now.layers.slice(0, at));
         return;
       }
       if (!twin || same(old, l)) return;
       const oldK = seenFrom(old, twin, k);
       const moves = fits(oldK, twin, face);
+      // puesto en otro sitio: se alinea ahí mismo, sin el salto del ancla
+      if (!moves && twin.type === 'text' && l.type === 'text' && old.type === 'text' && old.align !== l.align && twin.align === old.align) alinear(twin, l.align);
       carry(bag(twin), { was: bag(old), now: bag(l), wasK: bag(oldK), nowK: bag(seenFrom(l, twin, k)), moves }, PLACE);
       // otra foto en un hueco de otra medida: que lo cubra
       if (twin.type === 'image' && l.type === 'image' && old.type === 'image' && old.photo !== l.photo && twin.photo === l.photo && !moves) twin.w = coverWidth(twin.mask, aspect(l), twin.w);

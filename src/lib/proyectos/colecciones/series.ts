@@ -9,7 +9,7 @@ const VIAJE = [
   { layer: 'Fecha', label: '¿Cuándo?', hint: 'jul 2027' },
 ] as const;
 const PAISAJES = [
-  { template: 'col-viaje-montana', label: 'Montaña' }, { template: 'col-viaje-ciudad', label: 'Ciudad' }, { template: 'col-viaje-playa', label: 'Playa' },
+  { template: 'col-viaje-montana', label: 'Montaña' }, { template: 'col-viaje-ciudad', label: 'Ciudad' }, { template: 'col-viaje-playa', label: 'Playa' }, { template: 'col-viaje-playa-2', label: 'Caballitos de totora' },
   { template: 'col-viaje-selva', label: 'Selva' }, { template: 'col-viaje-camino', label: 'Carretera' }, { template: 'col-viaje-foto', label: 'Tu foto' },
 ];
 const PAREJA = [{ template: 'col-par-foto', label: 'Foto entera' }, { template: 'col-par-sol', label: 'Foto en el sol' }];

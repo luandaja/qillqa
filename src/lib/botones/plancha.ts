@@ -6,8 +6,8 @@ import { IDENTITY, isIdentity, type Matrix } from '../calibracion/ajuste';
 import type { Point } from '../corte/trazo';
 import { shapeOf } from '../productos/superficies';
 import { print } from './config';
-import { groundOf, paint, type Design, type Sources } from './model';
-import { outlineOf, traceLoops, type Outline } from './pieza';
+import { groundOf, type Design, type Sources } from './model';
+import { outlineOf, paintArt, traceLoops, type Outline } from './pieza';
 import { PAGE, SCALE, a4Pdf, adjust, jpegPage, svgFix, toneForPrint, type Press } from './sheet';
 
 export interface Cutout { readonly w: number; readonly h: number; readonly design: Design; readonly outline: Outline }
@@ -55,7 +55,7 @@ const art = (ctx: CanvasRenderingContext2D, { design }: Cutout, k: number, src: 
   const { side } = shapeOf(design.shape);
   ctx.save();
   ctx.translate((-side * k) / 2, (-side * k) / 2);
-  paint(ctx, design, k, src);
+  paintArt(ctx, design, k, src);
   ctx.restore();
 };
 const onPaper = ({ x, y }: Spot): Point => [margin + nudge[0] + x, margin + nudge[1] + y];

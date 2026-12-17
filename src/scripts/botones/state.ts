@@ -2,10 +2,13 @@
 // Los módulos (lienzo, paneles, inspector) escuchan eventos y no se llaman entre sí.
 import { shapeOf } from '../../lib/productos/superficies';
 import { assetFile, assetOf, assetUrl, isAssetRef, isIlloAsset } from '../../lib/botones/assets';
-import { applyFilter, composeIllo, fillOf, filterKey, illoParts, newDesign, plainFilter, surfaceFill, surfaced, tinted, uid, upgrade, type IlloParts, type Design, type ImageLayer, type Layer } from '../../lib/botones/model';
+import { applyFilter, composeIllo, enHoja, fillOf, filterKey, illoParts, newDesign, plainFilter, surfaceFill, surfaced, tinted, uid, upgrade, type IlloParts, type Design, type ImageLayer, type Layer } from '../../lib/botones/model';
+import { mainColors, tidyCut } from '../../lib/corte/imagen';
 import * as store from '../../lib/botones/store';
 import { isLinked, linkPieces, spread } from '../../lib/proyectos/maestro';
 import { projectById } from '../../lib/proyectos';
+import { refrescar } from '../../lib/botones/vivos';
+import { esMuestra, imagenDe, urlMuestra } from '../../lib/botones/muestras';
 
 /** `drag`: mientras se mueve algo en el lienzo, una vez por cuadro; al soltar llega `change`. */
 export type Ev = 'change' | 'drag' | 'select' | 'open' | 'library' | 'photos' | 'view';
@@ -80,8 +83,11 @@ const changed = (a: Snap, b: Snap) => [...b.keys()].filter((id) => a.get(id) !==
 
 /** Guarda un paso. Los cambios seguidos con el mismo `group` en menos de 1 s cuentan como uno. */
 export function commit(group = '') {
+  refrescar(S.d);
   const list = crew(), was = last.get(S.d.id);
   if (list.length > 1 && was) spread(JSON.parse(was), S.d, list.filter((d) => d !== S.d), aspectOfPhoto);
+  // cada pieza tiene sus propios textos: su QR dice lo suyo
+  list.forEach((d) => refrescar(d));
   const now = snap(), ids = changed(last, now);
   if (ids.length) {
     const merge = group !== '' && group === lastGroup && Date.now() - lastTime < 1000;
@@ -176,7 +182,7 @@ export function open(id: string) {
     const left = mates(prev);
     if (!left.includes(found)) S.designs = S.designs.filter((x) => !left.includes(x));
   }
-  S.d = upgrade(found);
+  S.d = refrescar(upgrade(found));
   S.sel = null;
   S.many = [];
   localStorage.setItem('qillqa:botones:abierto', S.d.id);
@@ -204,6 +210,7 @@ export async function addDesign(d: Design, openIt = true, draft = false) {
 
 /** Suma piezas al proyecto abierto, lo guarda y abre la primera. */
 export function addPieces(list: Design[]) {
+  list.forEach((d) => refrescar(d));
   S.designs.push(...list);
   persist(list.map((d) => d.id));
   open(list[0].id);
@@ -327,11 +334,20 @@ async function loadAsset(id: string) {
   return c;
 }
 
+async function loadMuestra(id: string) {
+  const img = new Image();
+  await new Promise((done, fail) => { Object.assign(img, { onload: done, onerror: fail, src: urlMuestra(id) }); });
+  const c = Object.assign(document.createElement('canvas'), { width: img.naturalWidth, height: img.naturalHeight });
+  c.getContext('2d')!.drawImage(img, 0, 0);
+  return c;
+}
+
 export const ensurePhoto = (id: string) => {
   if (!id || bitmaps.has(id)) return Promise.resolve();
   if (!pending.has(id)) {
     const job = isAssetRef(id)
       ? loadAsset(id).then((c) => { if (c) { bitmaps.set(id, c); emit('photos'); } })
+      : esMuestra(id) ? loadMuestra(id).then((c) => { bitmaps.set(id, c); emit('photos'); })
       : store.getPhoto(id).then(async (blob) => {
         if (blob) { bitmaps.set(id, await createImageBitmap(blob)); emit('photos'); }
       });
@@ -348,7 +364,7 @@ const fillPhotos = (l: Layer) => [
 ].filter((p): p is string => Boolean(p));
 
 export const ensurePhotos = (list: Design[]) =>
-  Promise.all(list.flatMap((x) => x.layers.flatMap((l) => [...(l.type === 'image' ? [ensurePhoto(l.photo)] : []), ...fillPhotos(l).map(ensurePhoto)])));
+  Promise.all(list.flatMap((x) => x.layers.flatMap((l) => [...(l.type === 'image' ? [ensurePhoto(imagenDe(l))] : []), ...fillPhotos(l).map(ensurePhoto)])));
 
 /* ---------- ilustraciones por partes ---------- */
 
@@ -412,7 +428,20 @@ export const sourceOf = (l: ImageLayer): Picture | undefined => {
   if (hit?.key !== key) filtered.set(l.id, (hit = { key, canvas: applyFilter(bmp, l.filter) }));
   return hit.canvas;
 };
-export const sources = { image: sourceOf, photo: photoOf };
+const toned = new Map<string, HTMLCanvasElement>(), TONED = 40;
+/** La muestra de un hueco sin foto, con el filtro de la capa. Muchas plantillas comparten muestra y tono: se guardan las últimas. */
+function muestraOf(l: ImageLayer): Picture | undefined {
+  const id = imagenDe(l), raw = photoOf(id);
+  if (!raw || plainFilter(l.filter)) return raw;
+  const key = `${id}|${filterKey(l.filter)}`, hit = toned.get(key) ?? applyFilter(raw, l.filter);
+  toned.delete(key);
+  toned.set(key, hit);
+  if (toned.size > TONED) toned.delete(toned.keys().next().value!);
+  return hit;
+}
+export const sources = { image: sourceOf, photo: photoOf, muestra: muestraOf };
+/** Para lo que se imprime o se descarga: un hueco sin foto sale en gris, no con su muestra. */
+export const paperSources = enHoja(sources);
 /** Para pintar una copia con otros colores: solo los elementos teñidos, sin tocar lo guardado del diseño abierto. */
 export const flatSources = {
   image: (l: ImageLayer) => { const raw = bitmaps.get(l.photo); return raw && l.tint ? tinted(raw, l.tint) : raw; },
@@ -441,7 +470,8 @@ const setLibrary = (ids: string[]) => { localStorage.setItem(LIB_KEY, JSON.strin
 /** Suma a «Fotos» las que falten. */
 export const addToLibrary = (ids: string[]) => { const now = photoLibrary(); setLibrary([...now, ...ids.filter((id) => !now.includes(id))]); };
 
-export async function importPhoto(file: File): Promise<string | undefined> {
+/** La imagen de un archivo en un lienzo, ya achicada; nada si no es una imagen que se pueda abrir. */
+async function readImage(file: File) {
   if (!file.type.startsWith('image/')) return;
   let bmp: ImageBitmap;
   try { bmp = await createImageBitmap(file); } catch { return; }
@@ -450,9 +480,50 @@ export async function importPhoto(file: File): Promise<string | undefined> {
   const c = Object.assign(document.createElement('canvas'), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) });
   c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
   bmp.close();
+  return c;
+}
+
+export async function importPhoto(file: File): Promise<string | undefined> {
+  const c = await readImage(file);
+  if (!c) return;
   const id = await savePhoto(c, !/jpe?g/.test(file.type));
   setLibrary([id, ...photoLibrary()]);
   return id;
+}
+
+/** Una foto lista para cortarse por su silueta. `solid`: no tenía nada transparente. `box`: qué parte de la original es (0–1). */
+export interface CutPhoto { photo: string; aspect: number; solid: boolean; colors: string[]; box: [x: number, y: number, w: number, h: number] }
+
+/** La guarda sin velo, sin polvo y sin el aire de alrededor. `same`: su id, si ya estaba guardada y no hay nada que quitarle. */
+export async function saveCut(c: HTMLCanvasElement, same?: string): Promise<CutPhoto | 'empty'> {
+  const { width: W, height: H } = c, img = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, W, H), cut = tidyCut(img.data, W, H);
+  if (!cut) return 'empty';
+  const [x, y, w, h] = cut.box, out = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  out.getContext('2d')!.putImageData(img, -x, -y);
+  const photo = cut.solid && same ? same : await savePhoto(out, !cut.solid);
+  return { photo, aspect: w / h, solid: cut.solid, colors: mainColors(img.data), box: [x / W, y / H, w / W, h / H] };
+}
+
+/** Un archivo para hacerlo sticker: queda en «Fotos», ya sin aire. */
+export async function importCut(file: File): Promise<CutPhoto | 'empty' | undefined> {
+  const c = await readImage(file), cut = c && (await saveCut(c));
+  if (cut && cut !== 'empty') setLibrary([cut.photo, ...photoLibrary()]);
+  return cut;
+}
+
+const cuts = new Map<string, Promise<CutPhoto | 'empty'>>();
+/** Lo mismo con una foto de «Fotos», que se queda como estaba. Una vez por foto: tocarla de nuevo no guarda otra copia. */
+export function cutOf(id: string) {
+  const raw = bitmaps.get(id);
+  if (!raw) return Promise.resolve(undefined);
+  if (!cuts.has(id)) {
+    const c = Object.assign(document.createElement('canvas'), { width: raw.width, height: raw.height });
+    c.getContext('2d')!.drawImage(raw, 0, 0);
+    const job = saveCut(c, id);
+    cuts.set(id, job);
+    job.catch(() => cuts.delete(id));
+  }
+  return cuts.get(id)!;
 }
 
 export function forgetPhoto(id: string) {

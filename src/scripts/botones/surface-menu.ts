@@ -1,11 +1,13 @@
 // Menú de arriba «Producto y medida»: botón (formas de la botonera) o un producto con sus tallas y modelos.
 import { shapeIcon, type ShapeId } from '../../lib/botones/config';
-import { reshape, type Reshaped } from '../../lib/botones/reshape';
-import { TEMPLATES, ownFor } from '../../lib/botones/templates';
+import type { Cut } from '../../lib/botones/model';
+import { recut, reshape, type Reshaped } from '../../lib/botones/reshape';
+import { CUTS } from '../../lib/botones/troquel';
+import { TEMPLATES, ownCut, ownFor } from '../../lib/botones/templates';
 import type { ProductId } from '../../lib/productos/catalogo';
 import { areaIn, areaOf, isButton, isSurface, shapeOf, type SurfaceId } from '../../lib/productos/superficies';
 import { closePop, togglePop } from './controls';
-import { S, commit, on, shape, toast, undo } from './state';
+import { S, commit, on, say, shape, toast, undo } from './state';
 import { fit } from './stage';
 import { aspectOf } from './ops';
 
@@ -27,13 +29,25 @@ export function setSurface(id: SurfaceId) {
   toast(tell(from, id, done), undo);
 }
 
+/** La forma de un sticker: fija, con su fondo, o (sin `cut`) la de su propio dibujo. */
+export function setCut(cut?: Cut) {
+  if (cut === S.d.cut) return;
+  // en un proyecto las capas siguen unidas a las de las otras piezas: ahí se acomodan las que hay
+  const own = cut && !S.d.layers.some((l) => l.link) ? ownCut(S.d, cut, TEMPLATES) : undefined;
+  if (own) Object.assign(S.d, { cut, bg: own.bg, layers: own.layers });
+  else recut(S.d, cut, aspectOf);
+  commit();
+  fit();
+  say(cut ? `Sticker ${CUTS[cut].toLowerCase()}.` : 'El corte sigue al dibujo.');
+}
+
 function tell(from: SurfaceId, to: SurfaceId, { frameHidden, moved }: Reshaped) {
   const sh = shape(), area = areaOf(to);
   if (frameHidden) {
     const why = area ? `${area.product.label}: aquí no hay marco` : 'El corazón no lleva marco';
     return `${why} (queda guardado por si vuelves a otra forma)${moved ? '; sus textos quedaron rectos, adentro' : ''}.`;
   }
-  if (area?.product.contour && areaOf(from)?.product !== area.product) return 'Sticker: se corta siguiendo el dibujo. El borde se cambia a la derecha.';
+  if (area?.product.contour && areaOf(from)?.product !== area.product) return 'Sticker: se corta siguiendo el dibujo. Con «Forma», a la derecha, queda redondo o cuadrado y con su fondo.';
   if (area) return areaOf(from)?.product === area.product ? `Ahora ${sh.size.toLowerCase()}.` : `Ahora es ${area.product.label.toLowerCase()}: se ve sin fondo, sobre su color.`;
   if (sh.heart) return 'Corazón: el centro de arriba y la punta recortan más que un círculo. Mira las guías.';
   return `Ahora ${sh.label.toLowerCase()} de ${sh.mm}.${sh.round && sh.face < 58 ? ' Revisa que los textos se lean.' : ''}`;

@@ -1,25 +1,21 @@
-// peru: Fechas peruanas: Día del Cusco / Inti Raymi, Fiestas Patrias, Carnaval, Pascua y Primavera.
-import { bg, dims, shape, text, type Template } from '../kit';
-
-const plantilla: Template = {
-  order: 8,
-  style: 'Chicha', occasion: 'Carnaval', id: 'peru-agua-va', name: '¡Agua va! (gota)',
-  make: (s) => {
-    const { round } = dims(s);
-    const w = round ? 42 : 38, h = w * 1.3;
-    const y = round ? -5 : -4.5; // la punta sale por arriba
-    const r = Math.min(w / 2, h * 0.38), cy = y + h / 2 - r; // centro de la parte redonda
-    const z = round ? 11 : 10;
-    return {
-      bg: bg({ kind: 'pattern', pattern: 'ondas', a: '#3CC8EC', b: '#6FD8F2', tile: 9 }),
-      layers: [
-        shape('gota', w + 2.6, { h: h + 2.6, x: 1.1, y: y + 1.1, fill: '#0057B8', name: 'Sombra' }),
-        shape('gota', w + 2.6, { h: h + 2.6, y, fill: '#FFFFFF', name: 'Borde' }),
-        shape('gota', w, { h, y, fill: '#0057B8', name: 'Gota' }),
-        text('¡AGUA\nVA!', { font: 'Anton', size: z, color: '#FFE500', spacing: 0.4, y: cy + 0.149 * z + 3.6 }),
-      ],
-    };
-  },
-};
-
-export default plantilla;
+import { boton, curva, gota, ov, pincelada, pon, text } from '../../../proyectos/plantillas/_taller/_b';
+import { gotita, salpicon } from '../../../proyectos/plantillas/_taller/_verano-agua';
+// el instante: el agua se abre desde la esquina y el jebe queda arrugado en el medio
+const AG = '#3fb4e6', CL = '#a6e0f5', R = '#d3222a', O = '#8d1019', T = '#12387f';
+// gotas que cuelgan por debajo del renglón, sueltas de la letra
+const GOTAS = [[-10.6, 24, 0.8], [-4.4, 24.6, 1.1], [1.6, 23.8, 0.7]].map(([x, y, r]) => gota([x, y - r * 2.4], [x, y + r], r * 1.7));
+const raya = (a: number, r0: number, r1: number, w: number) => { const t = (a * Math.PI) / 180, c = Math.cos(t), s = Math.sin(t); return pincelada([[4 + c * r0, -5 + s * r0, 0.2], [4 + c * (r0 + r1) / 2, -5 + s * (r0 + r1) / 2, w], [4 + c * r1, -5 + s * r1, 0.2]]); };
+export default { order: 8, style: 'Gráfico', occasion: 'Carnaval', id: 'peru-agua-va', name: 'Agua va',
+  make: (s: any) => boton(s, '#f7f0df', () => [
+    pon('Agua', AG, [salpicon(4, -5, 15, [[-178, 29, 5], [-163, 21, 3.4], [-148, 31, 6.4], [-131, 23, 3.8], [-116, 29, 5.4], [-98, 40, 12], [-70, 50, 22], [-38, 54, 26], [-8, 48, 20], [18, 40, 12], [36, 25, 4.4], [50, 33, 6.6], [74, 27, 5.2], [100, 19, 3.4], [128, 20.4, 3.6], [150, 24, 4], [166, 22, 3.2]], 9),
+      gotita(-27, -14.6, 1.2, -155), gotita(-13.6, -26.6, 1.3, -126), gotita(-13.4, 9.4, 1, 138), gotita(25.6, 18.6, 1.3, 46), gotita(-25.6, 4.4, 0.9, 168), gotita(20.6, 24, 0.8, 58)]),
+    pon('Agua, lo claro', CL, [-172, -146, -120, -104, -86, -66, -50, -34, -16, 2, 18, 50, 82, 120].map((a, i) => raya(a, 10.5 + (i % 3) * 1.4, [22, 25, 20, 26, 30, 33, 27, 34, 30, 26, 24, 24, 22, 19][i], i % 2 ? 1.5 : 2.4))),
+    // el globo reventado: la boquilla amarrada y, detrás, el jebe abierto en jirones que se encogen
+    pon('Jebe', R, [curva([[-4.6, 5.4, 1], [-4.4, 1.6], [-6, -2], [-10, -4.2], [-11.6, -8.4], [-8.6, -10.6, 1], [-7.8, -7.8], [-4.8, -7], [-3, -10.4], [-5, -15], [-2.6, -18.6, 1], [0.4, -15.6], [2, -11.2], [4.4, -14.2], [8.4, -17.6], [13, -16, 1], [11, -12.6], [8.4, -8.6], [12.4, -8], [17.4, -9.4], [20.4, -5.2, 1], [16, -3.8], [11, -2], [13.2, 1.4], [12.8, 5.4, 1], [8.8, 4], [4.4, 1.8], [1.2, 3.4], [-1.8, 7.4, 1]]),
+      curva([[-12, -15.6, 1], [-9.6, -18.2], [-8, -15.8, 1], [-9.6, -13.8]]), curva([[17.4, -18.6, 1], [20.8, -18.2], [21.4, -15, 1], [18.6, -15.6]]), curva([[17, 6.4, 1], [20.4, 7.2], [19.2, 10.6, 1], [16.8, 9.2]])]),
+    pon('Jebe, pliegues', O, [pincelada([[-3, 4.6, 0.8], [-1.4, 0, 1.1], [-3.4, -4.4, 1], [-8.4, -6.6, 0.2]]), pincelada([[-2.4, 5, 0.6], [0.4, -1, 1.2], [0.4, -7, 1], [-1.8, -14.4, 0.2]]), pincelada([[-2, 5.4, 0.6], [2.4, -1, 1.2], [5.4, -8, 1.1], [9.4, -14, 0.2]]), pincelada([[-1.6, 5.8, 0.6], [4, 0, 1.1], [10, -4.4, 1], [16.4, -6.6, 0.2]]), pincelada([[-1.6, 6.2, 0.5], [3.4, 1, 0.8], [8, 0.8, 0.9], [11.4, 3, 0.2]])]),
+    pon('Jebe, luz', '#f4776c', [pincelada([[-9.8, -8, 0.2], [-8.6, -5.6, 0.9], [-5.8, -3.4, 0.2]]), pincelada([[-3.2, -15.8, 0.2], [-1.6, -11.6, 0.9], [-1.6, -7.6, 0.2]]), pincelada([[10.6, -15.6, 0.2], [7, -12.4, 0.9], [4.6, -8.4, 0.2]]), pincelada([[17.6, -7.8, 0.2], [13.4, -6.6, 0.9], [9, -5, 0.2]])]),
+    pon('Boquilla', R, curva([[-4, 8.2, 1], [-7.6, 10.2], [-7.8, 13, 1], [-5, 12.2], [-3.4, 14.4, 1], [-1.4, 12.4], [1, 12.2, 1], [-0.4, 9.6], [-2.4, 7.6, 1]])),
+    pon('Nudo', O, curva([[-5.8, 6], [-3.4, 4.8], [-0.8, 7], [-1.4, 9], [-4, 9], [-6, 7.6]])), pon('Nudo, luz', '#f4776c', curva([[-4.8, 6.4], [-3.4, 5.8], [-2.2, 6.8], [-3.6, 7.2]])),
+    text('agua va', { name: 'Frase', font: 'Titan One', size: 7.4, color: T, x: -5.4, y: 17.8, rot: -3, maxW: 27 }), pon('Gotas', T, GOTAS),
+  ]) };

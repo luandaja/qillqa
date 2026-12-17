@@ -1,5 +1,5 @@
 // Galería de proyectos: una ocasión a la vez (o todo, o lo que se busca), con su proyecto principal en el tapete.
-import { fromTemplate } from '../../lib/botones/templates/engine';
+import { fromTemplate, isAreaTemplate, stickerSize } from '../../lib/botones/templates/engine';
 import type { Design } from '../../lib/botones/model';
 import { hasScene, type Crop } from '../../lib/mockups/producto';
 import { surfaceClass } from '../../lib/productos/superficies';
@@ -54,7 +54,8 @@ function lay(box: HTMLElement, list: Design[], cells: HTMLElement[]) {
   box.style.setProperty('--n', String(columnas));
   cells.forEach((c, i) => { c.style.gridArea = `${casillas[i].y + 1} / ${casillas[i].x + 1}`; });
 }
-const single = (id: string) => { const t = templateById(id)!; return openPiece(t, { on: homeOf(t) }); };
+/** Con el filtro de stickers, una plantilla de botón se ve y se abre como sticker. */
+const single = (id: string) => { const t = templateById(id)!; return openPiece(t, { on: only === 'sticker' && !isAreaTemplate(t) ? stickerSize(t) : homeOf(t) }); };
 
 async function paint(el: HTMLElement) {
   const { project, template, kind } = el.dataset;
@@ -64,7 +65,11 @@ async function paint(el: HTMLElement) {
     lay(el, list, cells);
     el.replaceChildren(...cells);
   }
-  else if (template) el.replaceChildren(await picture(single(template), 260));
+  else if (template) {
+    const was = only === 'sticker', c = await picture(single(template), 260);
+    // mientras se pintaba cambió el filtro: la que vale viene en camino
+    if (was === (only === 'sticker')) el.replaceChildren(c);
+  }
 }
 const seen = new IntersectionObserver((hits) => {
   for (const { isIntersecting, target } of hits) {
@@ -86,12 +91,32 @@ let index: Map<HTMLElement, string> | undefined;
 const indexed = () => (index ??= new Map(items.map((li) => {
   const art = $('[data-project], [data-template]', li), shelf = li.closest<HTMLElement>('[data-shelf]')!.dataset.shelf;
   const ids = art.dataset.template ? [art.dataset.template] : projectById(art.dataset.project!)!.pieces.map((p) => p.template);
-  const written = [...new Set(ids)].flatMap((id) => { const t = templateById(id)!; return fromTemplate(t, homeOf(t)).layers.map((l) => (l.type === 'text' ? l.text : '')); });
+  const written = [...new Set(ids)].flatMap((id) => { const t = templateById(id)!; return fromTemplate(t, homeOf(t)).layers.map((l) => (l.type === 'text' ? l.text : l.vivo?.tipo === 'letra' && l.vivo.primera ? l.vivo.text : '')); });
   return [li, plain([li.textContent, shelf, li.dataset.makes, ...written].join(' '))];
 })));
 
 const fits = (li: HTMLElement, what: string) => !what || li.dataset.set === what || li.dataset.makes!.split(' ').includes(what);
 const said = (li: HTMLElement) => words.every((w) => indexed().get(li)!.includes(w));
+
+/** Las que salen como botón y también como sticker: con ese filtro van después de las propias, que se recortan por su dibujo. */
+const both = new Set(items.filter((li) => li.dataset.item === 'plantilla' && li.dataset.makes!.includes(' ')));
+const ownFirst = (a: HTMLElement, b: HTMLElement) => Number(both.has(a)) - Number(both.has(b));
+let asStickers = false;
+function dress() {
+  const on = only === 'sticker';
+  if (on === asStickers) return;
+  asStickers = on;
+  for (const ul of $$('.sueltas')) {
+    const list = items.filter((li) => li.parentElement === ul);
+    ul.append(...(on ? list.sort(ownFirst) : list));
+  }
+  for (const li of both) {
+    const a = $<HTMLAnchorElement>('a', li), art = $('[data-template]', li), [plainHref] = a.href.split('&medida=');
+    a.href = on ? `${plainHref}&medida=sticker` : plainHref;
+    seen.unobserve(art);
+    seen.observe(art);
+  }
+}
 const labelOf = (what: string) => $(`[data-filter] input[value="${what}"]`).parentElement!.textContent!.trim().toLowerCase();
 
 let painting = 0;
@@ -140,7 +165,9 @@ function setStage(shelf: HTMLElement, shown: HTMLElement[]): HTMLElement[] {
 function show() {
   const searching = words.length > 0, whole = searching || at === ALL, here = shelves.find((x) => x.dataset.id === at);
   const pool = (searching ? items.filter(said) : whole ? items : items.filter((li) => here!.contains(li)));
+  dress();
   const shown = pool.filter((li) => fits(li, only));
+  if (asStickers) shown.sort(ownFirst);
   main.dataset.mode = searching ? 'busca' : whole ? 'todo' : 'ocasion';
   stage.hidden = whole;
   const onStage = whole ? [] : setStage(here!, shown.length ? shown : pool);
