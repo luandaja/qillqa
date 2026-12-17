@@ -29,4 +29,63 @@ export default [
       { template: 'pro-tomatodo-llenar', label: 'Tomatodo' },
     ],
   },
+  {
+    id: 'pro-grupo-equipo', name: 'El equipo', occasion: 'Programadores', kind: 'familia',
+    about: 'Lo escribió la IA: en cada espalda, lo que hizo con eso cada uno del equipo.',
+    pieces: [
+      { template: 'pro-polo-equipo', label: 'Quien revisa' },
+      { template: 'pro-polo-equipo', label: 'Quien despliega', on: 'polo:s:espalda', texts: { Quién: 'yo lo desplegué', Nombre: '— ximena' } },
+      { template: 'pro-polo-equipo', label: 'Quien prueba', on: 'polo:l:espalda', texts: { Quién: 'yo lo encontré', Nombre: '— kenneth' } },
+      { template: 'pro-polo-equipo', label: 'Quien está de guardia', on: 'polo:l:espalda', texts: { Quién: 'yo lo arreglé\na las 3 a. m.', Nombre: '— amaru' } },
+      { template: 'pro-polo-equipo', label: 'Quien lo vendió', on: 'polo:s:espalda', texts: { Quién: 'yo lo prometí', Nombre: '— allison' } },
+    ],
+  },
+  {
+    id: 'pro-pareja-chat', name: 'Arréglalo', occasion: 'Programadores', kind: 'pareja',
+    about: 'Uno pide, la otra le da la razón: juntos son la conversación de todos los días.',
+    pieces: [
+      { template: 'pro-polo-chat', label: 'Tú', texts: { Quién: '> tú', Dice: 'ARRÉGLALO', Remate: '// sin romper nada, porfa' } },
+      { template: 'pro-polo-chat', label: 'La IA', on: 'polo:s:frente' },
+    ],
+  },
+  {
+    id: 'pro-set-laptop-ia', name: 'La laptop, con IA', occasion: 'Programadores', kind: 'set',
+    about: 'Cinco stickers de formas distintas para quien ya programa conversando.',
+    pieces: [
+      { template: 'pro-stk-razon', label: 'Globo' },
+      { template: 'pro-stk-limite', label: 'Boleta' },
+      { template: 'pro-stk-humanos', label: 'Etiqueta' },
+      { template: 'stk-alto', label: 'Octógono', texts: { Qué: 'TOKENS' } },
+      { template: 'pro-stk-tests', label: 'Terminal' },
+    ],
+  },
+  {
+    id: 'pro-set-mochila-ia', name: 'Vibe coding', occasion: 'Programadores', kind: 'set',
+    about: 'Cinco botones para la mochila, del prompt largo a la función que no existe.',
+    pieces: [
+      { template: 'pro-boton-vibe', label: 'Vibe' },
+      { template: 'pro-boton-contexto', label: 'Contexto' },
+      { template: 'pro-boton-prompt', label: 'Prompt' },
+      { template: 'pro-boton-panico', label: 'Pánico' },
+      { template: 'pro-boton-existe', label: 'Alucinación' },
+    ],
+  },
+  {
+    id: 'pro-pareja-where', name: 'DELETE y WHERE', occasion: 'Programadores', kind: 'pareja',
+    about: 'Uno borra y el otro dice qué: por separado, adiós a la tabla.',
+    pieces: [
+      { template: 'pro-polo-delete', label: 'DELETE' },
+      { template: 'pro-polo-delete', label: 'WHERE', on: 'polo:s:frente', texts: { Consulta: 'WHERE\nid = 7;', Remate: '-- sin mí, borra todo' } },
+    ],
+  },
+  {
+    id: 'pro-set-clasicos', name: 'Los clásicos', occasion: 'Programadores', kind: 'set',
+    about: 'Los chistes de antes de la IA, que siguen pasando: el DNS, la tabla borrada, la línea que fueron tres semanas.',
+    pieces: [
+      { template: 'pro-boton-dns', label: 'DNS' },
+      { template: 'pro-boton-drop', label: 'DROP TABLE' },
+      { template: 'pro-boton-linea', label: 'Una línea' },
+      { template: 'pro-stk-produccion', label: 'Sello' },
+    ],
+  },
 ] satisfies Project[];
