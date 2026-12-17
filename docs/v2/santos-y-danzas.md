@@ -51,6 +51,45 @@ La investigación se hizo el 17-12-2026. Las dos partes de abajo son las notas t
 
 ---
 
+### Segunda vuelta: tres pilotos antes de rehacer el resto
+
+Una revisión a ciegas de las 30 piezas encontró que todas compartían el mismo muñeco: la misma cara, el mismo cuerpo en campana o
+en domo, manos como mitones, máscaras que no se leían como objetos y un brocado que parecía confeti. Antes de rehacerlas todas se
+rehicieron tres pilotos para que el usuario los apruebe: **Virgen de Belén**, **Qhapaq Qolla** y **Qhapaq Ch’unchu**.
+
+- `cusco/_imagen.ts`, sistema nuevo para las imágenes de vestir:
+  - el rostro de talla policromada: ojos de vidrio con su brillo, nariz recta y rubor apenas;
+  - el rostrillo de perlas sobre la toca de encaje;
+  - el brocateado como lo pinta la Escuela Cusqueña: tallos de oro que ondean entre flores, encima de la tela y sin sombrearse;
+  - el galón con su encaje de puntas;
+  - la corona imperial con bonete, diademas, esmaltes y el escudo;
+  - el Niño waltado.
+- El anda pasa a ser de plata repujada:
+  - roleos con su luz y su sombra, espejos en marcos, cornisas de cuentas y brillos verticales;
+  - candeleros con su cirio cuando se piden.
+- Máscaras de Paucartambo:
+  - la malla de alambre se ve como trama en diagonal, con su ribete, sus remaches y el brillo del metal pintado; ya no lleva chapas ni
+    planos de talla;
+  - las manos empuñan, con los nudillos marcados;
+  - el galón de la ropa lleva lentejuelas cosidas.
+- Qhapaq Qolla:
+  - la nariz larga tejida y cosida;
+  - ojos y boca calados con ojal rojo y cadeneta;
+  - el aqarapi de mostacilla con borlas de colores;
+  - el qepi atado con su soga cruzando el pecho, y la vicuña echada encima;
+  - el chicote de cuero trenzado, con su presilla.
+- Qhapaq Ch’unchu:
+  - el ch’uku es una corona alta de plumas paradas sobre la vincha, no un abanico;
+  - las cintas cuelgan del tocado;
+  - la chonta va labrada.
+
+Donde la revisión contradecía las fuentes, se quedaron las fuentes:
+- el manto naranja con flores azules de Belén, que es el de su pintura del siglo XVIII;
+- el Niño waltado;
+- la cruz bordada del caporal en el waq’ollo.
+
+Los diseños compartidos no guardan transparencias: los rubores y brillos van ya mezclados con la piel.
+
 ## Las 15 imágenes del Corpus Christi del Cusco: guía para ilustrarlas
 
 Investigación hecha el 17-12-2026. Cada dato lleva su fuente; las fuentes están numeradas al final ([F1]…[F14]). Cuando algo **no se pudo confirmar**, se dice. Los distritos marcados con «(geo)» los puse yo por ubicación del templo: ninguna de las fuentes leídas los dice.

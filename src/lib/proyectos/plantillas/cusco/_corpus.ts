@@ -17,11 +17,15 @@
 import type { Layer } from '../../../botones/model';
 import { bg, text, type Made, type Template } from '../../../botones/templates/kit';
 import { contorno, hoja, n, poly, type Nodo, type Pt } from '../lugares/_dibujo';
-import { curva, gota, lienzo, pincelada, punto, type Lienzo } from '../lugares/_retablo';
+import { curva, gota, lienzo, pincelada, type Lienzo } from '../lugares/_retablo';
 import { pie, type Pie } from '../lugares/_pie';
 import { alrededor, foto } from '../lugares/_marco';
 
-export { curva, gota, hoja, n, pincelada, poly, punto, contorno, type Lienzo, type Nodo, type Pt };
+export { curva, gota, hoja, n, pincelada, poly, contorno, type Lienzo, type Nodo, type Pt };
+
+/** Un punto o un óvalo, en un trazo corto: un solo arco que da la vuelta casi entera desde el borde izquierdo. En estas piezas
+ *  van cientos de perlas, cuentas y lentejuelas, y así cada una pesa la mitad. */
+export const punto = (x: number, y: number, r: number, ry = r) => `M${n(x - r)} ${n(y)}a${n(r)} ${n(ry)} 0 1 1 0 0.01Z`;
 
 /** Pigmentos de la pintura cusqueña y los metales de las andas. */
 export const P = {
@@ -94,20 +98,26 @@ export const union = (): Layer[] => {
   // la cartela: moldura de ovas, campo liso para el nombre y un filete de cuentas
   l.pinta('Zócalo', P.oro, 'M-29 12.4H29V29H-29Z');
   l.pinta('Zócalo, sombras', P.oroOscuro, 'M-29 12.4H29V13H-29Z', 'M-29 15.15H29V15.55H-29Z', 'M-29 22.75H29V23.15H-29Z');
-  for (let i = -12; i < 12; i++) { const x = 1.25 + i * 2.5; l.pinta('Zócalo, ovas', P.oroClaro, punto(x, 14.05, 0.82, 0.68)); l.pinta('Zócalo, sombras', P.oroOscuro, `M${n(x + 1.25)} 13.3l0.3 0.75l-0.3 0.75l-0.3 -0.75Z`); }
-  for (let i = -20; i < 20; i++) l.pinta('Zócalo, ovas', P.oroClaro, punto(0.625 + i * 1.25, 24.2, 0.36));
+  // las ovas y las cuentas en un solo trazo cada fila: cada una se mueve desde el final de la anterior
+  l.pinta('Zócalo, ovas', P.oroClaro, 'M-32.07 14.06' + 'm2.5 -0.01a0.82 0.68 0 1 1 0 0.01'.repeat(24), 'M-25.985 24.21' + 'm1.25 -0.01a0.36 0.36 0 1 1 0 0.01'.repeat(40));
+  l.pinta('Zócalo, sombras', P.oroOscuro, 'M-30 13.3' + 'm2.5 0l0.3 0.75l-0.3 0.75l-0.3 -0.75Z'.repeat(24));
   return l.capas();
 };
 
-/** Fondo de damasco: un ramo de lirios en el mismo color, apenas más claro, en tresbolillo. */
-/** El damasco del fondo; lo que queda tapado por el anda no se dibuja. */
-const damasco = (l: Lienzo, color: string, anda: Anda = {}) => {
-  const tapa = (x: number, y: number) => Math.abs(x) < (anda.ancho ?? 9.6) + 0.4 && y > (anda.y ?? 5.6) - 0.2;
+/** El damasco del fondo: un ramo de lirios en el mismo color, apenas más claro, en tresbolillo. Lo que queda tapado por el anda
+ *  o por la figura (si se da su silueta) no se dibuja. */
+const damasco = (l: Lienzo, color: string, anda: Anda = {}, silueta?: readonly Pt[]) => {
+  const tapa = (x: number, y: number) => (Math.abs(x) < (anda.ancho ?? 9.6) + 0.4 && y > (anda.y ?? 5.6) - 0.2) || (!!silueta && [[0, -1.6], [-1.4, 0], [1.4, 0], [0, 1.6]].every(([u, v]) => dentro(silueta, x + u, y + v)));
   // un ramito de tres hojas en un solo trazo relativo: hoja del medio y las dos de los lados, que nacen del mismo tallo
-  const ramo = (x: number, y: number) => `M${n(x)} ${n(y + 1.6)}q-0.9 -1.6 0 -3.2q0.9 1.6 0 3.2q-0.3 -1.5 -1.4 -2q0 1.4 1.4 2q0.3 -1.5 1.4 -2q0 1.4 -1.4 2Z`;
-  const d: string[] = [];
-  for (let j = 0; j < 7; j++) for (let i = -4; i <= 4; i++) if (!tapa(i * 6.25 + (j % 2 ? 3.125 : 0), -25 + j * 6.2)) d.push(ramo(i * 6.25 + (j % 2 ? 3.125 : 0), -25 + j * 6.2));
-  l.pinta('Damasco', color, ...d);
+  // todos en un trazo: cada ramito se mueve desde el pie del anterior
+  const ramo = 'q-0.9 -1.6 0 -3.2q0.9 1.6 0 3.2q-0.3 -1.5 -1.4 -2q0 1.4 1.4 2q0.3 -1.5 1.4 -2q0 1.4 -1.4 2Z';
+  let d = '', px = 0, py = 0;
+  for (let j = 0; j < 7; j++) for (let i = -4; i <= 4; i++) {
+    const x = i * 6.25 + (j % 2 ? 3.125 : 0), y = -25 + j * 6.2;
+    if (tapa(x, y)) continue;
+    d += (d ? `m${n(x - px)} ${n(y - py)}` : `M${n(x)} ${n(y + 1.6)}`) + ramo; px = x; py = y;
+  }
+  l.pinta('Damasco', color, d);
 };
 
 /* ---------- el anda ---------- */
@@ -124,40 +134,59 @@ export interface Anda {
 }
 /** Anda de plata repujada en dos cuerpos, con espejos ovalados entre volutas, y sus floreros o cirios a los lados. */
 export const anda = (l: Lienzo, { y = 5.6, ancho = 9.6, cirios = false, rio = false }: Anda = {}) => {
-  const a = ancho, b = a + 4.6, y1 = y + 2.9, y2 = 12.4;
-  if (cirios) for (const s of [-1, 1]) {
-    const x = s * (a + 1.9);
-    l.pinta('Cirios', P.blanco, `M${n(x - 0.55)} ${n(y - 6.4)}h1.1V${n(y - 0.4)}h-1.1Z`);
-    l.pinta('Cirios, llama', P.oroClaro, gota([x, y - 6.6], [x, y - 8.8], 0.9));
-    l.pinta('Anda', P.plata, curva([[x - 1.5, y - 0.2, 1], [x + 1.5, y - 0.2, 1], [x + 0.6, y + 0.6], [x + 1, y + 1.5, 1], [x - 1, y + 1.5, 1], [x - 0.6, y + 0.6]]), `M${n(x - 0.9)} ${n(y - 0.7)}h1.8v0.5h-1.8Z`);
-  }
-  // cuerpo de arriba: tabla con borde de cuentas; cuerpo de abajo, más ancho, con faldón de volutas
-  l.pinta('Anda', P.plata, curva([[-a, y, 1], [a, y, 1], [a + 0.6, y + 0.6], [a + 0.2, y1, 1], [-a - 0.2, y1, 1], [-a - 0.6, y + 0.6]]));
-  l.pinta('Anda', P.plata, curva([[-b + 1, y1, 1], [b - 1, y1, 1], [b, y1 + 1.2], [b + 0.4, y2 + 1, 1], [-b - 0.4, y2 + 1, 1], [-b, y1 + 1.2]]));
-  l.pinta('Anda, sombra', P.plataOscura, `M${n(-a - 0.2)} ${n(y1 - 0.45)}H${n(a + 0.2)}V${n(y1 + 0.2)}H${n(-a - 0.2)}Z`, `M${n(-b + 0.4)} ${n(y1 + 0.2)}H${n(b - 0.4)}v0.5H${n(-b + 0.4)}Z`);
-  for (let x = -a + 0.9; x <= a - 0.8; x += 1.2) l.pinta('Anda, marcos', P.plataClara, punto(x, y + 0.5, 0.3));
-  // espejos: arriba tres, abajo cinco, cada uno en su marco de volutas
-  const espejo = (x: number, yy: number, rx: number, ry: number) => {
-    l.pinta('Anda, marcos', P.plataClara, punto(x, yy, rx + 0.45, ry + 0.45));
-    l.pinta('Anda, espejos', P.espejo, punto(x, yy, rx, ry));
-    l.pinta('Anda, brillo', P.plataClara, gota([x - rx * 0.35, yy + ry * 0.4], [x + rx * 0.2, yy - ry * 0.55], rx * 0.5, 0.1));
+  // Plata repujada: el fondo en plata media, lo que el platero levantó a golpes en plata clara con su sombra abajo, y los espejos
+  // en marcos de cuentas. Arriba, un cuerpo con su cornisa; abajo, otro más ancho que se pierde detrás de la cartela.
+  const a = ancho, b = a + 4.4, y1 = y + 3, y2 = 13.4;
+  // los dos cuerpos, con cornisa volada y basa
+  l.pinta('Anda', P.plata, curva([[-a - 0.7, y - 0.25, 1], [a + 0.7, y - 0.25, 1], [a + 0.7, y + 0.55, 1], [a + 0.2, y + 0.75, 1], [a + 0.2, y1 - 0.4, 1], [a + 0.8, y1, 1], [-a - 0.8, y1, 1], [-a - 0.2, y1 - 0.4, 1], [-a - 0.2, y + 0.75, 1], [-a - 0.7, y + 0.55, 1]]));
+  l.pinta('Anda', P.plata, curva([[-b, y1 + 0.1, 1], [b, y1 + 0.1, 1], [b + 0.6, y1 + 0.9, 1], [b + 0.1, y1 + 1.4, 1], [b + 0.3, y2, 1], [-b - 0.3, y2, 1], [-b - 0.1, y1 + 1.4, 1], [-b - 0.6, y1 + 0.9, 1]]));
+  // las sombras de las cornisas van como líneas en la misma capa que la sombra del relieve
+  const sombras = [`M${n(-a - 0.2)} ${n(y + 0.72)}H${n(a + 0.2)}`, `M${n(-b - 0.1)} ${n(y1 + 1.37)}H${n(b + 0.1)}`, `M${n(-a - 0.8)} ${n(y1 + 0.07)}H${n(a + 0.8)}`];
+  // la cornisa con su fila de cuentas
+  const cuentas = (x0: number, yy: number, m: number) => `M${n(x0)} ${n(yy)}` + 'm0.9 -0.01a0.21 0.21 0 1 1 0 0.01'.repeat(m);
+  const filete = [`M${n(-a - 0.7)} ${n(y - 0.25)}H${n(a + 0.7)}v0.3H${n(-a - 0.7)}Z`, `M${n(-b)} ${n(y1 + 0.1)}H${n(b)}v0.3H${n(-b)}Z`];
+  // acanto: dos roleos en C que se enfrentan, con su hoja al centro; la sombra va corrida hacia abajo
+  const acanto = (x: number, yy: number, k: number) => {
+    const c = (s: number, dy: number) => `M${n(x)} ${n(yy + 0.7 * k + dy)}c${n(s * 0.2 * k)} ${n(-1 * k)} ${n(s * 1.6 * k)} ${n(-1.5 * k)} ${n(s * 1.7 * k)} ${n(-0.4 * k)}c${n(s * 0.05 * k)} ${n(0.6 * k)} ${n(-s * 0.6 * k)} ${n(0.7 * k)} ${n(-s * 0.7 * k)} ${n(0.2 * k)}`;
+    return { luz: [c(1, 0), c(-1, 0)], sombra: [c(1, 0.22), c(-1, 0.22)], hoja: `M${n(x)} ${n(yy - 0.9 * k)}q${n(0.5 * k)} ${n(0.7 * k)} 0 ${n(1.6 * k)}q${n(-0.5 * k)} ${n(-0.9 * k)} 0 ${n(-1.6 * k)}Z` };
   };
-  const ym = (y + y1) / 2;
-  for (const x of [-a * 0.62, 0, a * 0.62]) espejo(x, ym, x ? 0.75 : 0.95, 0.8);
+  const relieves: ReturnType<typeof acanto>[] = [];
+  const espejos: [number, number, number, number][] = [];
+  const ym = (y + 0.9 + y1 - 0.4) / 2, yb = (y1 + 1.55 + 12.4) / 2;
+  for (const x of [-a * 0.62, 0, a * 0.62]) espejos.push([x, ym, x ? 0.62 : 0.8, 0.62]);
+  for (const x of [-a * 0.31, a * 0.31, -a * 0.93, a * 0.93]) relieves.push(acanto(x, ym, 0.62));
+  if (!rio) {
+    for (const x of [-b * 0.74, 0, b * 0.74]) espejos.push([x, yb, 0.95, 1.2]);
+    for (const x of [-b * 0.37, b * 0.37]) relieves.push(acanto(x, yb, 1));
+  }
+  // los espejos, y encima el relieve: los roleos con su sombra, la cornisa con sus cuentas, el marco de cada espejo y su brillo
+  l.pinta('Anda, espejos', P.espejo, ...espejos.map(([x, yy, rx, ry]) => punto(x, yy, rx, ry)));
+  l.raya('Anda, relieve, sombra', P.plataOscura, 0.3, ...sombras, ...relieves.flatMap((r) => r.sombra));
+  l.raya('Anda, relieve, luz', P.plataClara, 0.3, ...relieves.flatMap((r) => r.luz), ...[-1, 1].flatMap((s) => [`M${n(s * (a - 0.35))} ${n(y + 1.1)}V${n(y1 - 0.6)}`, `M${n(s * (b - 0.5))} ${n(y1 + 1.9)}V${n(y2 - 0.6)}`]), ...espejos.map(([x, yy, rx, ry]) => punto(x, yy, rx + 0.2, ry + 0.2)));
+  l.pinta('Anda, relieve', P.plataClara, ...filete, ...relieves.map((r) => r.hoja), cuentas(-a - 0.66, y + 0.31, Math.floor((2 * a) / 0.9)), cuentas(-b - 0.66, y1 + 0.86, Math.floor((2 * b) / 0.9)),
+    ...espejos.map(([x, yy, rx, ry]) => gota([x - rx * 0.35, yy + ry * 0.4], [x + rx * 0.2, yy - ry * 0.55], rx * 0.45, 0.1)));
   if (rio) {
     // el tul celeste cubre el cuerpo de abajo, en ondas, y por él nadan peces bordados
-    l.pinta('Anda, río', '#a9d3ec', curva([[-b + 0.6, y1 + 0.5, 1], [b - 0.6, y1 + 0.5, 1], [b, y1 + 1.2], [b + 0.4, y2 + 1, 1], [-b - 0.4, y2 + 1, 1], [-b, y1 + 1.2]]));
-    l.raya('Anda, río, ondas', P.plataClara, 0.3, ...[0, 1, 2].map((j) => `M${n(-b + 0.5)} ${n(y1 + 1.4 + j * 1.25)}` + Array.from({ length: 12 }, (_, i) => `q${n(b / 12)} ${j % 2 ? 0.5 : -0.5} ${n(b / 6)} 0`).join('')));
-    for (const [x, yy, s] of [[-b * 0.6, y1 + 2.1, 1], [b * 0.05, y1 + 3.2, -1], [b * 0.62, y1 + 2.2, -1], [-b * 0.15, y1 + 1.6, 1]] as const) {
+    l.pinta('Anda, río', '#a9d3ec', curva([[-b + 0.2, y1 + 1.6, 1], [b - 0.2, y1 + 1.6, 1], [b + 0.2, y2, 1], [-b - 0.2, y2, 1]]));
+    l.raya('Anda, río, ondas', P.plataClara, 0.3, ...[0, 1, 2].map((j) => `M${n(-b + 0.5)} ${n(y1 + 2.3 + j * 1.25)}` + Array.from({ length: 12 }, () => `q${n(b / 12)} ${j % 2 ? 0.5 : -0.5} ${n(b / 6)} 0`).join('')));
+    for (const [x, yy, s] of [[-b * 0.6, y1 + 2.9, 1], [b * 0.05, y1 + 4, -1], [b * 0.62, y1 + 3, -1], [-b * 0.15, y1 + 2.4, 1]] as const) {
       l.pinta('Anda, peces', P.oro, curva([[x - 1.3 * s, yy], [x - 0.2 * s, yy - 0.65], [x + 0.9 * s, yy], [x + 1.6 * s, yy - 0.55, 1], [x + 1.45 * s, yy, 1], [x + 1.6 * s, yy + 0.55, 1], [x + 0.9 * s, yy], [x - 0.2 * s, yy + 0.65]]));
       l.pinta('Anda, peces, ojo', P.oroOscuro, punto(x - 0.75 * s, yy - 0.1, 0.16));
     }
-    for (const x of [-b * 0.82, b * 0.82, -b * 0.36, b * 0.36]) espejo(x, y2 - 0.9, 0.55, 0.5);
-  } else for (const x of [-b * 0.76, -b * 0.38, 0, b * 0.38, b * 0.76]) espejo(x, (y1 + y2) / 2 + 0.3, 0.7, 0.95);
-  // volutas en C entre espejos
-  const voluta = (x: number, yy: number, s: number) => `M${n(x)} ${n(yy - 1)}c${n(s * 0.9)} 0 ${n(s * 1.1)} 1 ${n(s * 0.4)} 1.4c${n(-s * 0.4)} 0.2 ${n(-s * 0.7)} -0.3 ${n(-s * 0.3)} -0.6`;
-  if (!rio) for (const x of [-b * 0.57, -b * 0.19, b * 0.19, b * 0.57]) { l.raya('Anda, volutas', P.plataOscura, 0.3, voluta(x - 0.05, (y1 + y2) / 2 + 0.2, -1), voluta(x + 0.05, (y1 + y2) / 2 + 0.2, 1)); }
-  for (const x of [-a * 0.31, a * 0.31]) l.raya('Anda, volutas', P.plataOscura, 0.28, voluta(x - 0.05, ym + 0.1, -0.8), voluta(x + 0.05, ym + 0.1, 0.8));
+  }
+  // flores al pie de la imagen, como se arreglan las andas para la procesión
+  const m = Math.floor((2 * a) / 1.5), x0 = -a + 0.75;
+  const fila = (y0: number, dx: number, c: number) => `M${n(x0 + dx - 0.55)} ${n(y0)}` + Array.from({ length: c }, (_, i) => (i ? 'm3 -0.01' : '') + 'a0.55 0.55 0 1 1 0 0.01').join('');
+  const flores = [fila(y - 0.45, 0, Math.ceil(m / 2)), fila(y - 0.8, 1.7, Math.floor(m / 2))];
+  l.pinta('Anda, flores, hojas', P.verde, `M${n(x0 - 0.9)} ${n(y - 0.25)}` + Array.from({ length: m }, (_, i) => (i ? `m${i % 2 ? 1.7 : 1.3} ${i % 2 ? -0.35 : 0.35}` : '') + 'q0.9 -0.7 1.8 0q-0.9 0.5 -1.8 0Z').join(''));
+  l.pinta('Anda, flores', P.blanco, ...flores);
+  // los candeleros de plata sobre el cuerpo de abajo, con su cirio: el cirio va en la capa de las flores, que es del mismo blanco
+  if (cirios) for (const s of [-1, 1]) {
+    const x = s * (a + 2.6), yb = y1 + 0.1;
+    l.pinta('Anda', P.plata, curva([[x - 1.3, yb, 1], [x + 1.3, yb, 1], [x + 0.5, yb - 0.7], [x + 0.25, yb - 2], [x + 0.9, yb - 2.4, 1], [x + 0.9, yb - 2.8, 1], [x - 0.9, yb - 2.8, 1], [x - 0.9, yb - 2.4, 1], [x - 0.25, yb - 2], [x - 0.5, yb - 0.7]]));
+    l.pinta('Anda, flores', P.blanco, `M${n(x - 0.45)} ${n(yb - 8.6)}h0.9V${n(yb - 2.8)}h-0.9Z`);
+    l.pinta('Cirios, llama', P.oroClaro, gota([x, yb - 8.7], [x, yb - 10.6], 0.8));
+  }
 };
 
 /* ---------- la figura ---------- */
@@ -221,6 +250,8 @@ export interface Santo {
   fondo: 0 | 1 | 2 | 3;
   anda?: Anda;
   pie?: Pie;
+  /** El contorno de la figura, para no dibujar el damasco que queda debajo. */
+  silueta?: readonly Pt[];
   /** Lo que se pinta: figura, atributos y lo que lleve. Se pinta sobre el fondo y antes del anda si `delante` lo pide. */
   dibujo: (l: Lienzo) => void;
   /** Lo que va delante del anda (un león, un cerdito). */
@@ -231,7 +262,7 @@ export const santo = (s: Santo): Template => ({
   order: s.orden, id: `cor-santo-${s.id}`, name: `Corpus: ${s.nombre}`, style: 'Colección', occasion: 'Corpus Christi', fits: ['square'],
   make: (): Made => {
     const [f, d] = FONDOS[s.fondo], l = lienzo();
-    damasco(l, d, s.anda);
+    damasco(l, d, s.anda, s.silueta);
     s.dibujo(l);
     anda(l, s.anda);
     s.delante?.(l);
