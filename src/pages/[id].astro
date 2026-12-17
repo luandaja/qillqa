@@ -65,6 +65,12 @@ const ROWS = [
     <aside class="panel" aria-label="Piezas y descargas">
       <h1>{data.title}</h1>
       <p class="resumen">{data.summary}</p>
+      {data.editor && (
+        <p class="en-editor">
+          <a class="boton acento" href={base(`botones/?${data.editor}`)}>Editar como carta</a>
+          <span class="nota">Ahora también es una plantilla del editor: con frente, interior, armado sin goma y SVG por capas.</span>
+        </p>
+      )}
       <dl class="ficha">
         {data.support && <div><dt>Soporte</dt><dd>{data.support}</dd></div>}
         <div><dt>Medida</dt><dd class="mono">{mm(data.size.w)} × {mm(data.size.h)} mm</dd></div>
@@ -203,6 +209,7 @@ const ROWS = [
   .panel { display: grid; gap: var(--s5); padding-top: var(--s2); }
   .panel h1 { font-size: clamp(2rem, 3.2vw, 2.8rem); font-weight: 740; letter-spacing: -0.03em; }
   .resumen { color: var(--muted); font-size: 1.08rem; }
+  .en-editor { display: grid; gap: var(--s2); justify-items: start; }
   .ficha { display: grid; gap: var(--s2); margin: 0; }
   .ficha div { display: grid; grid-template-columns: 6.5rem 1fr; gap: var(--s3); }
   .ficha dt { color: var(--muted); font-size: 0.92rem; }

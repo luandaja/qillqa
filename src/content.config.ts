@@ -14,6 +14,8 @@ const designs = defineCollection({
     date: z.coerce.date(),
     layers: z.array(z.object({ id: z.string(), label: z.string(), meaning: z.string().default('') })),
     tips: z.array(z.string()).default([]),
+    /** Dónde se edita ahora, en el editor: `proyecto=<id>` o `plantilla=<id>` (ver lib/proyectos). */
+    editor: z.string().regex(/^(proyecto|plantilla)=[a-z0-9-]+$/).optional(),
   }),
 });
 

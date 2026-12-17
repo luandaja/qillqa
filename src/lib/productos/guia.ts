@@ -11,6 +11,7 @@ const CRICUT: Record<TechId, string> = {
   vinil: '«Premium Vinyl – Permanent», sin espejo.',
   exterior: '«Premium Vinyl – Permanent», sin espejo. Más de 29 cm: tapete de 12 × 24 in. Más de 59 cm: vinil para cortar sin tapete, o en dos partes.',
   adhesivo: '«Imprimir y cortar», con el material que diga tu papel adhesivo.',
+  calado: '«Medium Cardstock – 80 lb» (216 g); con la tarjeta de Cricut, «Insert Card – Cardstock» en el Card Mat.',
 };
 
 type Where = Record<string, string>;
@@ -34,6 +35,7 @@ const PLACE: Record<ProductId, Where> = {
     parachoques: 'En la parte lisa y pintada, no sobre plástico texturado.',
   },
   sticker: { contorno: 'En algo liso, limpio y seco: laptop, cuaderno, caja, vidrio.' },
+  carta: { frente: 'En la tapa de la carta, vista de afuera.', interior: 'Adentro, donde se escribe: en el inserto o en la contratapa.' },
 };
 
 /** Prepararlo y plancharlo con vinil textil. Los tiempos son de las guías de Cricut y Siser; manda la ficha del vinil. */
@@ -65,6 +67,8 @@ const STEPS: Record<TechId, (p: ProductId) => string[]> = {
     'Corta uno de prueba: la cuchilla debe pasar el sticker y no el papel de atrás. Si lo pasa, baja la presión.',
     'Dobla un poco el papel de atrás para despegarlo.',
   ],
+  // los pasos de la carta dependen de cómo se arma: los da lib/cartas/guia
+  calado: () => [],
   exterior: () => ['Limpia con alcohol. Pega desde los 10 °C, sin sol directo.', 'Retira el vinil que sobra y cubre el diseño con cinta de transferencia.', 'Fija el centro con cinta de pintor, levanta una mitad, pela y pega. Después la otra.', 'Pasa la espátula del centro hacia afuera.', 'Quita la cinta casi plana y no laves el auto por 48 horas.'],
 };
 

@@ -50,7 +50,7 @@ function buildSticker(t: Template, s: SurfaceId, cut: Cut): Made {
   return scaleMade(buildButton(t, from), face / SHAPES[from].face);
 }
 function buildArea(t: AreaTemplate, s: SurfaceId): Made {
-  const ref = areaIn(t.product, undefined, t.zone), { face, tall = 1 } = shapeOf(ref);
+  const ref = areaIn(t.product, t.size, t.zone), { face, tall = 1 } = shapeOf(ref);
   const made = t.make({ w: face, h: face * tall });
   return scaleMade({ layers: made.layers, bg: made.bg ?? bg({ kind: 'none' }) }, fitScale(ref, s));
 }

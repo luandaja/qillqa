@@ -68,13 +68,15 @@ test('cada plantilla de producto usa un color del catálogo y vinilos que existe
     assert.ok(PRODUCTS[t.product].colors.some(([hex]) => hex === t.base), `${t.id}: ${t.base}`);
     // impreso sale de cualquier color; lo que se corta, solo del rollo que existe
     if (t.tech === 'impreso') continue;
-    for (const c of colorsOf(fromTemplate(t, homeOf(t)))) assert.ok(vinyls.has(c), `${t.id}: ${c} no es un vinil`);
+    // en una carta calada lo que se ve por el calado es el inserto: una cartulina del catálogo
+    const calada = t.product === 'carta' && (t.tech ?? 'calado') === 'calado', cards = new Set(PRODUCTS.carta.colors.map(([hex]) => hex));
+    for (const c of colorsOf(fromTemplate(t, homeOf(t)))) assert.ok(calada ? cards.has(c) : vinyls.has(c), `${t.id}: ${c} no es ${calada ? 'una cartulina' : 'un vinil'}`);
   }
 });
 
 test('cada plantilla de producto se arma en todas sus medidas y pasa la revisión', () => {
   for (const t of products) {
-    const home = areaIn(t.product, undefined, t.zone);
+    const home = areaIn(t.product, t.size, t.zone);
     assert.ok(fitsOf(t).includes(home), t.id);
     assert.equal(said(fromTemplate(t, home)), '', `${t.id} en ${home}`);
     for (const on of fitsOf(t)) {

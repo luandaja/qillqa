@@ -54,6 +54,8 @@ export interface AreaTemplate {
   occasion?: Occasion;
   product: ProductId;
   zone: string;
+  /** La medida para la que se dibujó (y donde se abre), si no es la de referencia del producto. */
+  size?: string;
   /** Color del producto con que se pensó (uno del catálogo). */
   base: string;
   /** Borde del sticker (mm), si no es el de siempre. */

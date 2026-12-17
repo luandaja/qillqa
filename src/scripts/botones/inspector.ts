@@ -24,6 +24,7 @@ import { inkFrom } from '../../lib/botones/armonia';
 import { contrast, deltaE } from '../../lib/botones/color';
 import { areaOf, isButton } from '../../lib/productos/superficies';
 import { designKey, productGroup, textsGroup, wordGroup } from './inspector-product';
+import { cartaGroup } from './carta';
 import { sinSoltar, vivoGroups, vivoKey } from './vivos';
 
 type Target = Record<string, any>;
@@ -558,6 +559,7 @@ const groups = (): Group[] => {
   const button = isButton(S.d.shape);
   return [
     productGroup(),
+    cartaGroup(),
     // lo primero que se cambia es el nombre
     textsGroup(),
     ...vivoGroups(),
@@ -1143,6 +1145,7 @@ insp.addEventListener('click', (e) => {
   if (act === 'frame-swap' && S.d.frame) { const f = S.d.frame; [f.a, f.b] = [f.b, f.a]; commit(); return; }
   if (act === 'frame-remove') { delete S.d.frame; commit(); say('Marco quitado. ⌘Z para recuperarlo.'); return; }
   if (act === 'frame-text') return writeOnFrame();
+  if (act?.startsWith('carta-')) return void document.dispatchEvent(new CustomEvent('qillqa:carta', { detail: act }));
   if (!act || !l) return;
   if (act === 'change-asset') return startReplace(l.id);
   if (act === 'illo-reset' && l.type === 'image') { delete l.illo; commit(); say('Colores originales.'); return; }

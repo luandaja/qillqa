@@ -7,6 +7,7 @@ import { flatten } from '../corte/tintas';
 import { TECHS, type Tech } from './catalogo';
 import { areaOf, extent, shapeOf } from './superficies';
 import { avisosDe } from '../botones/vivos';
+import { PLUMON } from '../cartas/armado';
 
 /** `stop`: así no se puede cortar; `warn`: se puede, pero saldrá mal. `layer`: la capa que hay que tocar. */
 export interface Issue { level: 'stop' | 'warn'; text: string; layer?: string }
@@ -26,7 +27,9 @@ const softShadow = (l: Layer) => l.type === 'text' && Boolean(l.shadowBlur || (l
 /** `measure` = proporción ancho/alto de una imagen y caja real del texto las sabe quien pinta. */
 export function review(d: Design, fit: (l: TextLayer) => TextLayer, aspect: (l: Layer) => number): Issue[] {
   if (!areaOf(d.shape)) return [];
-  const t = TECHS[techOf(d)], layers = visible(d), against = areaOf(d.shape)!.product.contour ? 'borde' : 'producto';
+  // el interior de una carta calada no se corta: lo escribe el plumón
+  const area = areaOf(d.shape)!, drawn = area.product.id === 'carta' && area.zoneId === 'interior' && techOf(d) === 'calado';
+  const t: Tech = drawn ? PLUMON : TECHS[techOf(d)], layers = visible(d), against = areaOf(d.shape)!.product.contour ? 'borde' : 'producto';
   if (!layers.some((l) => l.type !== 'text' || l.text.trim())) return [{ level: 'stop', text: 'No hay nada que cortar: agrega un texto o un dibujo.' }];
   return [...(t.flat ? flatIssues(d, layers, t) : photoIssues(layers)), ...sizeIssues(layers, t, fit), ...edgeIssues(d, layers, aspect), ...contrastIssues(d, layers, against, aspect), ...layers.flatMap((l) => avisosDe(d, l).map(({ text }): Issue => ({ level: 'warn', layer: l.id, text })))];
 }

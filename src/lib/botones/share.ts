@@ -2,6 +2,7 @@
 // (`/botones/#c=<código>`) o se copia y pega. Sin servidor: el código ES el diseño.
 // Las fotos de la persona nunca salen: quedan como hueco. Lo recibido es input externo y se valida por lista blanca.
 import { ASSETS, ASSET_PREFIX } from './assets';
+import { opcionesDe, type CartaOpts } from '../cartas/armado';
 import { areaOf, isSurface } from '../productos/superficies';
 import { TECHS } from '../productos/catalogo';
 import { FRAMES, FRAME_GAPS, FRAME_WIDTH } from './frames';
@@ -258,6 +259,12 @@ function cleanFrame(f: unknown) {
   return out as unknown as Design['frame'];
 }
 
+/** Lo de la carta, campo por campo; lo que no se conoce vuelve a lo de siempre. */
+function cleanCarta(c: Obj): CartaOpts {
+  const o = opcionesDe(c as CartaOpts);
+  return { armado: o.armado, doblez: o.doblez, ...(o.sobre ? { sobre: true } : {}), ...(o.hecha ? { hecha: true } : {}) };
+}
+
 function cleanDesign(x: unknown, notes: Set<string>): Design | undefined {
   if (!isObj(x) || !Array.isArray(x.layers)) return;
   const layers = x.layers.slice(0, LAYERS_MAX).map((l) => cleanLayer(l, notes)).filter((l): l is Layer => Boolean(l));
@@ -273,5 +280,6 @@ function cleanDesign(x: unknown, notes: Set<string>): Design | undefined {
     ...(areaOf(shape)?.product.contour && x.edge !== undefined ? { edge: num(x.edge, EDGE.def, 0, EDGE.max) } : {}),
     ...(areaOf(shape)?.product.contour && typeof x.cut === 'string' && Object.hasOwn(CUTS, x.cut) ? { cut: x.cut as Cut } : {}),
     ...(areaOf(shape) && x.tech !== undefined ? { tech: oneOf(x.tech, TECHS, 'impreso') } : {}),
+    ...(areaOf(shape)?.product.id === 'carta' && isObj(x.carta) ? { carta: cleanCarta(x.carta) } : {}),
   });
 }
