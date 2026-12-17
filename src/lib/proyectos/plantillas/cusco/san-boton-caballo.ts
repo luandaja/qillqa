@@ -13,7 +13,7 @@ const regadas = (): Pt[] => {
   }
   return out;
 };
-export default { order: 14, id: 'san-boton-caballo', name: 'El caballo', style: 'Tipográfico', occasion: 'Todos los Santos',
+export default { order: 14, id: 'san-boton-caballo', name: 'El caballo', style: 'Tipográfico', occasion: 'Todos los Santos', also: ['Comida'],
   make: (s: any) => boton(s, ROSA, () => {
     const g = regadas();
     return [

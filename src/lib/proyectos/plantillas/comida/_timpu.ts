@@ -16,6 +16,7 @@ const taza = (x: number, y: number, rr: number, r: () => number): Layer[] => [
 ];
 
 export const PLATO: Plato = {
+  tambien: ['Carnaval', 'Compadres y comadres'],
   id: 'timpu', nombre: 'Timpu', region: 'Cusco', de: 'Carnaval, Cusco',
   etiquetas: 'timpu, puchero, carnaval, cusco, col, durazno, pera, camote, yuca, chuño, moraya, caldo, comida',
   dibujo: () => {

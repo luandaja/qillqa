@@ -110,6 +110,7 @@ const fuenteLoza = (rx: number, ry: number): Layer[] => [
 ];
 
 export const PLATO: Plato = {
+  tambien: ['Día del Cusco'],
   id: 'cuy-al-horno', nombre: 'Cuy al horno', region: 'Cusco', de: 'Tipón, Cusco',
   etiquetas: 'cuy, horno, tipón, saylla, cusco, papas, rocoto, comida, plato, sierra',
   dibujo: () => [

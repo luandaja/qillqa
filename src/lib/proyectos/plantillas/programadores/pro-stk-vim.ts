@@ -3,7 +3,7 @@ import { shape, text, type AreaTemplate } from '../../../botones/templates/kit';
 // insignia de logro: el que sale de vim se la gana
 export default {
   order: 40,
-  id: 'pro-stk-vim', name: 'Logro: salí de vim', style: 'Gráfico', occasion: 'Programadores',
+  id: 'pro-stk-vim', name: 'Logro: salí de vim', style: 'Gráfico', occasion: 'Programadores', also: ['Insignias y medallas'],
   product: 'sticker', zone: 'contorno', base: '#ffffff', edge: 1.5,
   make: () => ({
     layers: [

@@ -36,6 +36,7 @@ export const rodajas = (nombre: string, lugares: readonly Lugar[]): Layer[] => [
 ];
 
 export const PLATO: Plato = {
+  tambien: ['Todos los Santos'],
   id: 'lechon', nombre: 'Lechón', region: 'Cusco', de: 'Cusco',
   etiquetas: 'lechón, chancho, horno, tamal, pan chuta, oropesa, todos los santos, cusco, comida, plato',
   dibujo: () => {

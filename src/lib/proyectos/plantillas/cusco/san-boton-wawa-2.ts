@@ -5,7 +5,7 @@ import { ligero } from '../lugares/_retablo';
 const r = azar(23);
 const CY = -10.6, gragea = GRAGEA;
 const sitio: Pt[] = []; for (let i = 0; i < 2600 && sitio.length < 74; i++) { const x = r(-32, 32), y = r(-30, 31), d = Math.hypot(x, y - CY); if (d < 15 || (Math.abs(x) < 20.5 && y > 11.2 && y < 23.4) || Math.abs(Math.abs(x) * 0.36 - y + 5.4) < 0 || sitio.some(([a, b]) => Math.hypot(a - x, b - y) < 2.7)) continue; const faja = [-1, 1].some((s) => { const t = Math.max(0, Math.min(1, ((x * s + 24) * 48 + (y - 0.6) * 9) / (48 * 48 + 81))); return Math.hypot(x * s + 24 - 48 * t, y - 0.6 - 9 * t) < 3; }); if (faja) continue; sitio.push([x, y]); }
-export default { order: 13, id: 'san-boton-wawa-2', name: 'La wawa', style: 'Tipográfico', occasion: 'Todos los Santos',
+export default { order: 13, id: 'san-boton-wawa-2', name: 'La wawa', style: 'Tipográfico', occasion: 'Todos los Santos', also: ['Comida'],
   make: (s: any) => boton(s, M.masa, () => [
     pon('Pan, orilla tostada', M.tostado, 'M-40 -40H40V40H-40Z' + ov(0, 0, 25.4, 25.4), { holes: true }), pon('Pan, dorado', '#c67a28', ov(0, 0, 27, 27) + ov(0, 1, 22.6, 22.6), { holes: true }),
     pon('Pan, lustre', '#e6a247', [curva([[-20, 8], [-12, 5.4], [-4, 8.6], [-9, 11], [-17, 11.6]]), curva([[8, 7.6], [17, 5.8], [21.6, 9], [16, 11], [10, 10.4]])]),

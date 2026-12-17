@@ -22,6 +22,7 @@ const hondo = (filete: string) => [
 ];
 
 export const PLATO: Plato = {
+  tambien: ['Fiestas Patrias'],
   id: 'ceviche', nombre: 'Ceviche', region: 'Perú', de: 'Lima',
   etiquetas: 'ceviche, cebiche, pescado, limón, leche de tigre, camote, choclo, cevichería, mar, verano, perú, lima',
   dibujo: () => {

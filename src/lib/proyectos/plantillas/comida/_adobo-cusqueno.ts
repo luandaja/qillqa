@@ -15,6 +15,7 @@ const cuenco = (x: number, y: number, r: number): Layer[] => [
 ];
 
 export const PLATO: Plato = {
+  tambien: ['Día del Cusco'],
   id: 'adobo-cusqueno', nombre: 'Adobo cusqueño', region: 'Cusco', de: 'Cusco',
   etiquetas: 'adobo, chancho, chicha de jora, ají panca, caldo, pan chuta, desayuno, domingo, cusco, comida',
   dibujo: () => {

@@ -4,7 +4,7 @@ import { colorsOf, mapColors } from '../botones/recolor';
 import { baseOf, type Design } from '../botones/model';
 import { flatten } from '../corte/tintas';
 import type { Point } from '../corte/trazo';
-import { areaOf, areaIn, type AreaId } from '../productos/superficies';
+import { areaOf, zoneIn, type AreaId } from '../productos/superficies';
 import { armar, opcionesDe, type CartaOpts, type Pieza } from './armado';
 import { dibujoDe } from './dibujo';
 import type { Colores } from './svg';
@@ -24,11 +24,10 @@ export function carasDe(d: Design, mates: readonly Design[]): Caras {
   const same = [d, ...mates.filter((x) => x !== d && igual(x))];
   return { frente: same.find((x) => areaOf(x.shape)!.zoneId === 'frente'), interior: same.find((x) => areaOf(x.shape)!.zoneId === 'interior') };
 }
-/** La otra cara, para crearla si falta: la misma medida, la otra zona. Al juntar con las medidas a mano
- * (rama feat/medidas-editables-productos) esto pasa a `zoneIn(a, otra)`, para que una medida propia no vuelva a la de fábrica. */
+/** La otra cara, para crearla si falta: la misma medida (también una propia, por eso `zoneIn`), la otra zona. */
 export const otraCara = (d: Pick<Design, 'shape'>): AreaId | undefined => {
   const a = areaOf(d.shape);
-  return a?.product.id === 'carta' ? areaIn('carta', a.size.id, a.zoneId === 'frente' ? 'interior' : 'frente') : undefined;
+  return a?.product.id === 'carta' ? zoneIn(a, a.zoneId === 'frente' ? 'interior' : 'frente') : undefined;
 };
 
 /** Las opciones valen para la carta entera: manda el frente, y si no hay, la cara que haya. */

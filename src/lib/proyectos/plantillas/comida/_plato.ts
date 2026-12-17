@@ -10,6 +10,7 @@
 // - Capas con nombre propio en español y sin repetir («Rocoto», «Rocoto, sombra», «Queso gratinado»). La vajilla, primero.
 import type { Layer, ShapeLayer, TextLayer } from '../../../botones/model';
 import { arc, bg, text, type AreaTemplate, type Template } from '../../../botones/templates/kit';
+import type { Occasion } from '../../ocasiones';
 import { boton } from '../_foto';
 import { claro, cabeza, dato, tierra, cielo } from '../_coleccion';
 import { ov, poly, pon, type Pt } from '../_taller/_b';
@@ -30,7 +31,10 @@ export interface Plato {
   etiquetas: string;
   /** El plato con su vajilla, en mm, centrado y dentro de `R`. */
   dibujo: () => Layer[];
+  /** Otras secciones donde de verdad se come (el chiriuchu en Corpus): su botón sale también ahí (uno por plato: con criterio). Ver `also` en `ocasiones.ts`. */
+  tambien?: readonly Occasion[];
 }
+const tambien = (p: Plato) => (p.tambien?.length ? { also: p.tambien } : {});
 
 /** Las mismas capas, agrandadas `k` veces y corridas. El grosor del trazo crece con ellas. */
 export const escala = (capas: Layer[], k: number, dx = 0, dy = 0): Layer[] => capas.map((l): Layer => {
@@ -79,7 +83,7 @@ const NOMBRE = { font: 'Anton', spacing: 0.5 } as const, DE = { font: 'Space Gro
 
 /** Botón o imán: el plato al centro, el nombre arriba y de dónde es abajo. */
 export const botonPlato = (p: Plato, o: { order: number; fondo: string; tinta: string; nombre?: string; de?: string }): Template => ({
-  order: o.order, id: `com-boton-${p.id}`, name: p.nombre, style: 'Ilustrado', occasion: 'Comida',
+  order: o.order, id: `com-boton-${p.id}`, name: p.nombre, style: 'Ilustrado', occasion: 'Comida', ...tambien(p),
   make: (s) => boton(s, o.fondo, (round) => [
     ...escala(p.dibujo(), round ? 0.78 : 0.68, 0, round ? 1.2 : 0.4),
     ...(round

@@ -37,6 +37,7 @@ export const queso = (nombre: string, l: Lugar): Layer[] => [
 ];
 
 export const PLATO: Plato = {
+  tambien: ['Corpus Christi'],
   id: 'chiriuchu', nombre: 'Chiriuchu', region: 'Cusco', de: 'Cusco',
   etiquetas: 'chiriuchu, corpus christi, cusco, cuy, gallina, charqui, cecina, cochayuyo, huevera, torreja, cancha, rocoto, comida, plato frío',
   dibujo: () => {
