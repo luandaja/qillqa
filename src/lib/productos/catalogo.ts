@@ -173,6 +173,8 @@ export const PRODUCTS: Record<ProductId, Product> = {
     sizes: [
       car('coolray', 'Geely Coolray', 'auto-suv', 1800, [1080, 370], [580, 100], 150, [300, 90]),
       car('gx3', 'Geely GX3 Pro', 'auto-suv', 1760, [1050, 360], [560, 100], 150, [280, 90]),
+      // 4510 × 1865 × 1650 mm: luneta como la del Azkarra, un poco más ancha
+      car('cityray', 'Geely Cityray', 'auto-suv', 1865, [1110, 380], [600, 110], 160, [300, 90]),
       car('azkarra', 'Geely Azkarra', 'auto-suv', 1831, [1100, 375], [600, 110], 160, [300, 90]),
       car('okavango', 'Geely Okavango', 'auto-suv', 1900, [1140, 390], [620, 110], 160, [320, 100]),
       car('emgrand', 'Geely Emgrand', 'auto-sedan', 1820, [1150, 535], [600, 90], 140, [300, 90]),
