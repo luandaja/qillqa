@@ -88,3 +88,11 @@ test('cada lámina queda dentro de su hoja y de los 292 mm que dibuja la Maker, 
     assert.notDeepEqual(otra, capas.find((c) => c.nombre === 'dibujar-letras')!.trazos, `${p.id}: el nombre no cambia`);
   }
 });
+
+test('lámina de cartel: sin cuadrícula ni zonas, y el título se cambia como el nombre', () => {
+  const p = PLANOS.find((q) => q.id === 'camara-compacta')!;
+  const { capas } = p.armar();
+  assert.equal(capas.find((c) => c.nombre === 'dibujar-cuadricula')!.trazos.length, 0);
+  const letras = (c: typeof capas) => c.find((x) => x.nombre === 'dibujar-letras')!.trazos;
+  assert.notDeepEqual(letras(p.armar({ titulo: 'LA CÁMARA DE PIERO' }).capas), letras(capas));
+});

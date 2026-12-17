@@ -201,6 +201,29 @@ vende en Etsy ([blueprint art](https://www.etsy.com/market/blueprint_art),
   - Los de marca (autos, aviones, naves de películas, logos de agencias): aquí solo modelos genéricos.
   - Despieces con engranajes chicos: con el plumón blanco de 1,0 mm no se leen en A5.
 
+### La primera en estilo cartel: cámara compacta (A4 vertical)
+
+`src/lib/plumon/planos/camara-compacta.ts`. Es la α7C (2020), dibujada sin logo, sin nombre de marca y sin las letras
+del cuerpo; el título y la línea de abajo se cambian al usar la plantilla.
+
+- **Medidas:** 124,0 × 71,1 × 59,7 mm, 509 g y sensor de 35,6 × 23,8 mm, de la ficha de Sony
+  ([UK](https://www.sony.co.uk/electronics/interchangeable-lens-cameras/ilce-7c/specifications)). Nombres de las piezas
+  de la [guía de ayuda](https://helpguide.sony.net/ilc/2020/v1/en/index.html).
+- **Posiciones:** botones, diales, montura, visor y tapas se midieron sobre las fotos ortogonales del fabricante: frente,
+  arriba, atrás y lado. Se escalaron a las medidas de la ficha y se cruzaron entre vistas. La profundidad que dan las
+  fotos de arriba (16,1 + 37,6 + 6,0) suma los 59,7 de la ficha. La brida de 18 mm cae justo en la marca del plano del
+  sensor.
+- **Lámina:**
+  - Cuatro vistas a 3:4, alineadas: superior, frente, lateral y posterior.
+  - El sensor a tamaño real, con el APS-C punteado.
+  - Catorce números de referencia y su leyenda.
+  - Franja de datos al pie.
+- **Estilo «cartel»** (`estilo: 'cartel'` en `Lamina`): marco doble, título grande, sin zonas ni cuadrícula. Lo nuevo
+  del kit sirve para las láminas que vengan: `encabezado`, `franja`, `leyenda`, `ref`, `puntos`, `moleteado` y
+  `tapada` (para lo que queda detrás de otra pieza). Las láminas «norma» siguen igual.
+- **Plumón:** con el blanco de 1 mm, las líneas quedan a 2 mm o más entre sí; el aro doble de la brida y el moleteado
+  fino solo salen con un plumón de 0,4.
+
 ## Cómo probarlo en Design Space
 
 Archivos en `docs/v2/plumon/`:

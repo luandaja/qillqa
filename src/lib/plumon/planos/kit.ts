@@ -2,7 +2,7 @@
 // a escala con cotas, ejes, líneas ocultas, cortes rayados y notas. Todo sale en trazos de un solo trazo, para un
 // plumón blanco sobre cartulina azul. Una lámina nueva es un archivo en esta carpeta y una línea en `index.ts`.
 import { escribirEn } from '../fuente';
-import { arco, caja, girar, largo } from '../geometria';
+import { arco, caja, girar, largo, simplificar } from '../geometria';
 import { FUENTES } from '../letras';
 import { medidaDe, PLUMONES, type Capa, type Hoja, type IdPlumon, type Punto, type Trazo } from '../tipos';
 
@@ -30,6 +30,12 @@ export interface OpcionesLamina {
   plumon?: IdPlumon;
   /** Paso de la cuadrícula de cruces, en mm. 0 = sin cuadrícula. */
   cuadricula?: number;
+  /**
+   * «norma»: hoja técnica con zonas, marcas de centrado y cajetín (ISO 5457 / 7200).
+   * «cartel»: lámina para colgar, como las que se venden: marco doble, título grande arriba, franja de datos abajo,
+   * sin zonas ni cuadrícula, y las piezas con números de referencia.
+   */
+  estilo?: 'norma' | 'cartel';
 }
 
 /** 147 → «147»; 71.5 → «71,5»: sin decimales de más. */
@@ -50,7 +56,10 @@ export class Lamina {
   private readonly paso: number;
   private readonly dobleGrueso: number;
 
-  constructor({ hoja, orientacion, plumon = 'gel-blanco', cuadricula = 10 }: OpcionesLamina) {
+  readonly estilo: 'norma' | 'cartel';
+
+  constructor({ hoja, orientacion, plumon = 'gel-blanco', cuadricula, estilo = 'norma' }: OpcionesLamina) {
+    this.estilo = estilo;
     this.medida = medidaDe(hoja, orientacion);
     this.plumon = plumon;
     this.punta = PLUMONES[plumon].punta;
@@ -60,9 +69,63 @@ export class Lamina {
     this.dobleGrueso = grueso ? 0 : 0.3;
     const m = chica ? 7 : 10, z = chica ? 4 : 5;
     const [W, H] = this.medida;
-    this.area = [m + z, m + z, W - 2 * (m + z), H - 2 * (m + z)];
-    this.paso = cuadricula;
-    this.marco(m, z, chica);
+    this.paso = cuadricula ?? (estilo === 'cartel' ? 0 : 10);
+    if (estilo === 'cartel') {
+      // marco doble: una línea y otra adentro, separadas lo justo para que el plumón no las junte
+      const d = Math.max(2, this.punta * 2.2), aire = chica ? 5 : 7;
+      const rect = (a: number): Trazo => [[a, a], [W - a, a], [W - a, H - a], [a, H - a], [a, a]];
+      this.pon('fino', rect(m));
+      this.pon('grueso', rect(m + d));
+      this.area = [m + d + aire, m + d + aire, W - 2 * (m + d + aire), H - 2 * (m + d + aire)];
+    } else {
+      this.area = [m + z, m + z, W - 2 * (m + z), H - 2 * (m + z)];
+      this.marco(m, z, chica);
+    }
+  }
+
+  /**
+   * Encabezado de cartel: título grande arriba a la izquierda, una línea chica debajo y, a la derecha, datos cortos
+   * (número de lámina, escala). Termina con una raya a todo el ancho. Devuelve la y donde empieza el dibujo.
+   */
+  encabezado(titulo: string, detalle?: string, derecha: string[] = []) {
+    const [x, y, w] = this.area, grande = this.medida[0] * this.medida[1] > 50000 ? 7.5 : 6;
+    const t = this.texto(titulo, [x, y], { alto: grande, ancla: 'arriba', ancho: w * 0.72 });
+    let b = y + t.alto;
+    if (detalle) b = y + t.alto + 2.6 + this.texto(detalle, [x, y + t.alto + 2.6], { alto: this.letra, ancla: 'arriba', ancho: w * 0.72 }).alto;
+    derecha.forEach((s, i) => this.texto(s, [x + w, y + i * this.letra * 1.7], { alto: this.letra, alinear: 'derecha', ancla: 'arriba' }));
+    b = Math.max(b, y + derecha.length * this.letra * 1.7) + 3.5;
+    this.pon('grueso', [[x, b], [x + w, b]]);
+    return b;
+  }
+
+  /**
+   * Franja de datos al pie: celdas con una etiqueta chica arriba y el valor debajo, en una o más filas que llenan el
+   * ancho. Devuelve la y donde empieza (lo que queda arriba es para dibujar).
+   */
+  franja(filas: [etiqueta: string, valor: string][][]) {
+    const [x, y, w, h] = this.area, L = this.letra * 0.7, alto = L + this.letra + 3.6, y0 = y + h - filas.length * alto;
+    this.pon('grueso', [[x, y0], [x + w, y0]]);
+    filas.forEach((fila, j) => {
+      const fy = y0 + j * alto, cw = w / fila.length;
+      if (j) this.pon('fino', [[x, fy], [x + w, fy]]);
+      fila.forEach(([et, val], i) => {
+        const cx = x + i * cw;
+        if (i) this.pon('fino', [[cx, fy + 1], [cx, fy + alto - 1]]);
+        this.texto(et, [cx + (i ? 2 : 0), fy + 1.4], { alto: L, ancla: 'arriba', ancho: cw - 3 });
+        this.texto(val, [cx + (i ? 2 : 0), fy + 2.4 + L], { alto: this.letra, ancla: 'arriba', ancho: cw - 3 });
+      });
+    });
+    return y0;
+  }
+
+  /** Lista numerada de piezas (la leyenda de los números de referencia). Devuelve el alto que ocupó. */
+  leyenda([x, y]: Punto, items: string[], { ancho = 60, desde = 1, alto = this.letra * 0.9 } = {}) {
+    let yy = y; const num = alto * 2.2;
+    items.forEach((s, i) => {
+      this.texto(String(desde + i), [x + num - 1.5, yy], { alto, alinear: 'derecha', ancla: 'arriba' });
+      yy += this.texto(s, [x + num, yy], { alto, ancla: 'arriba', ancho: ancho - num }).alto + alto * 0.85;
+    });
+    return yy - y;
   }
 
   /** Agrega trazos ya en mm de la hoja. */
@@ -283,12 +346,77 @@ export class Vista {
     return this;
   }
 
+  /**
+   * Número de referencia, como en las láminas de patente: un punto sobre la pieza, una línea guía y el número en
+   * `[dx, dy]` mm de hoja desde el punto.
+   */
+  ref(a: Punto, [dx, dy]: Punto, n: number | string) {
+    const P = this.h(a), Q: Punto = [P[0] + dx, P[1] + dy], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+    const alto = this.l.letra, s = String(n), media = (s.length * alto * 0.48) + 1.2;
+    // la guía para antes del número, del lado de donde viene
+    const fin: Punto = [Q[0] - ux * media, Q[1] - uy * (alto * 0.5 + 1.2)];
+    this.l.pon('fino', [P, fin], arco(P, 0.35, 0.35, 0, 360, 60));
+    this.l.texto(s, Q, { alto, alinear: 'centro', ancla: 'centro' });
+    return this;
+  }
+
+  /** Punteado (textura de goma, de cuero): puntos en tresbolillo cada `paso` mm del objeto, dentro del polígono. */
+  puntos(poli: Punto[], paso: number, fuera?: (p: Punto) => boolean) {
+    const [x0, y0, x1, y1] = caja([poli]), out: Trazo[] = [];
+    for (let y = y0 + paso / 2, j = 0; y < y1; y += paso * 0.866, j++) for (let x = x0 + (j % 2 ? paso : paso / 2); x < x1; x += paso) {
+      if (!dentro([x, y], poli) || fuera?.([x, y])) continue;
+      const P = this.h([x, y]); out.push([P, [P[0] + 0.15, P[1]]]);
+    }
+    this.l.pon('fino', ...out);
+    return this;
+  }
+
+  /** Moleteado de un dial: rayitas radiales entre `r0` y `r1`, `n` en la vuelta (o en el arco de `a0` a `a1`). */
+  moleteado(c: Punto, r0: number, r1: number, n: number, a0 = 0, a1 = 360) {
+    const paso = (a1 - a0) / n;
+    for (let i = 0; i < n + (a1 - a0 < 360 ? 1 : 0); i++) {
+      const a = ((a0 + i * paso) * Math.PI) / 180;
+      this.linea([[c[0] + r0 * Math.cos(a), c[1] + r0 * Math.sin(a)], [c[0] + r1 * Math.cos(a), c[1] + r1 * Math.sin(a)]], 'fino');
+    }
+    return this;
+  }
+
+  /** Dibuja una polilínea quitando lo que cae donde `tapa` dice (lo que está detrás de otra pieza). */
+  tapada(ps: Punto[], tapa: (p: Punto) => boolean, p: Pluma = 'grueso') {
+    for (const t of recortar(ps, tapa)) this.linea(t, p);
+    return this;
+  }
+
   /** Reserva el rectángulo del objeto (con lo que sobresalga) para que no caigan cruces encima. */
   libre(x0: number, y0: number, x1: number, y1: number, holgura = 6) {
     const [a, b] = this.h([x0, y1]), [c, d] = this.h([x1, y0]);
     this.l.reserva(a, b, c - a, d - b, holgura);
     return this;
   }
+}
+
+/** Punto dentro de un polígono (par-impar). */
+export function dentro([x, y]: Punto, poli: Punto[]) {
+  let c = false;
+  for (let i = 0, j = poli.length - 1; i < poli.length; j = i++) {
+    const [xi, yi] = poli[i], [xj, yj] = poli[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+
+/** Parte una polilínea y se queda con los tramos donde `tapa` es falso (muestreo cada 0,2 mm). */
+export function recortar(ps: Punto[], tapa: (p: Punto) => boolean): Punto[][] {
+  const out: Punto[][] = []; let cur: Punto[] = [];
+  const corta = () => { if (cur.length > 1) out.push(simplificar(cur, 0.01)); cur = []; };
+  const mira = (p: Punto) => { if (tapa(p)) corta(); else cur.push(p); };
+  for (let i = 0; i + 1 < ps.length; i++) {
+    const a = ps[i], b = ps[i + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.2));
+    for (let k = 0; k < n; k++) mira([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]);
+  }
+  if (ps.length) mira(ps[ps.length - 1]);
+  corta();
+  return out;
 }
 
 export function rectRedondo(x: number, y: number, w: number, h: number, r = 0): Punto[] {
@@ -351,6 +479,8 @@ export interface Plano {
   descripcion: string;
   hoja: Hoja;
   orientacion: 'h' | 'v';
+  /** Para la vista previa: el azul del cianotipo o una cartulina azul marino. */
+  papel?: 'cianotipo' | 'marino';
   /** Lo que se puede cambiar: va al cajetín. */
   rotulo: Pick<Rotulo, 'dibujo' | 'fecha'> & Partial<Rotulo>;
   armar(datos?: Partial<Rotulo>): { capas: Capa[]; medida: [number, number] };

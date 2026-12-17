@@ -17,7 +17,7 @@ const [que, ...ids] = args.filter((a, i) => !a.startsWith('--') && !args[i - 1]?
 mkdirSync(out, { recursive: true });
 
 /** Papel: cianotipo (azul de Prusia con fibra y bordes más oscuros) o cartulina. */
-function png(capas: Capa[], [w, h]: [number, number], papel: 'cianotipo' | 'cartulina', archivo: string, guias = true) {
+function png(capas: Capa[], [w, h]: [number, number], papel: 'cianotipo' | 'marino' | 'cartulina', archivo: string, guias = true) {
   const c = createCanvas(Math.round(w * ppmm), Math.round(h * ppmm)), g = c.getContext('2d');
   const W = c.width, H = c.height;
   if (papel === 'cianotipo') {
@@ -26,13 +26,18 @@ function png(capas: Capa[], [w, h]: [number, number], papel: 'cianotipo' | 'cart
     for (let i = 0; i < W * H / 60; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '10,30,70' : '120,170,230'},${0.05 + rnd() * 0.06})`; g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 3, 1); }
     const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
     v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(5,20,50,0.35)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+  } else if (papel === 'marino') {
+    // cartulina azul marino: pareja, con un poco de fibra
+    g.fillStyle = '#1c2b47'; g.fillRect(0, 0, W, H);
+    let s = 11; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < W * H / 80; i++) { g.fillStyle = `rgba(${rnd() < 0.5 ? '8,16,32' : '90,120,170'},${0.04 + rnd() * 0.05})`; g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 1); }
   } else { g.fillStyle = '#f3ede0'; g.fillRect(0, 0, W, H); }
   g.lineCap = 'round'; g.lineJoin = 'round';
   for (const capa of capas) {
     if (capa.operacion !== 'dibujar' && !guias) continue;
     const pen = capa.plumon ? PLUMONES[capa.plumon] : undefined;
     g.strokeStyle = capa.operacion === 'dibujar' ? pen!.tinta : capa.operacion === 'cortar' ? 'rgba(200,40,40,.7)' : 'rgba(60,120,220,.7)';
-    g.globalAlpha = capa.operacion === 'dibujar' && papel === 'cianotipo' ? 0.9 : 1;
+    g.globalAlpha = capa.operacion === 'dibujar' && papel !== 'cartulina' ? 0.9 : 1;
     g.lineWidth = (capa.operacion === 'dibujar' ? pen!.punta : 0.3) * ppmm;
     g.setLineDash(capa.operacion === 'marcar' ? [3 * ppmm, 2 * ppmm] : []);
     const ts = capa.doble ? capa.trazos.flatMap((t) => [t, paralela(t, capa.doble!)]) : capa.trazos;
@@ -59,7 +64,7 @@ if (que === 'dedicatoria') {
 } else if (que === 'planos') {
   for (const p of PLANOS.filter((p) => !ids.length || ids.includes(p.id))) {
     const l = p.armar();
-    console.log(png(l.capas, l.medida, 'cianotipo', `${p.id}.png`, false));
+    console.log(png(l.capas, l.medida, p.papel ?? 'cianotipo', `${p.id}.png`, false));
     writeFileSync(join(out, `${p.id}.svg`), svgDesignSpace(l.capas, l.medida, { titulo: p.nombre }));
     // en A5 (y más chico) la hoja entra en el tapete: se puede dibujar y después cortar de una cartulina de 12 × 12 in
     if (Math.max(...l.medida) <= AREA_TAPETE) writeFileSync(join(out, `${p.id}-con-corte.svg`), svgDesignSpace(
