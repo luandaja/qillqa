@@ -3,8 +3,8 @@ import type { Project } from '../proyecto';
 /** Un lugar en cuatro dibujos (turismo, gastronomía, flora y fauna), con la técnica de ahí, que se arma como rompecabezas en un cuadro de
  *  tres por tres con una foto cuadrada, una horizontal y una vertical (de dos imanes cada una). Todas llevan las mismas uniones en los
  *  cuatro lados, así que también encajan en otro orden. */
-const lugar = (id: string, nombre: string, about: string, [a, b, c, d]: readonly (readonly [tema: string, label: string])[]): Project => ({
-  id: `lug-set-${id}`, name: `${nombre}, rompecabezas`, loose: true, occasion: 'Lugares del Perú', kind: 'set', about, cuadro: 3,
+const lugar = (id: string, nombre: string, about: string, [a, b, c, d]: readonly (readonly [tema: string, label: string])[], occasion: Project['occasion'] = 'Lugares del Perú'): Project => ({
+  id: `lug-set-${id}`, name: `${nombre}, rompecabezas`, loose: true, occasion, kind: 'set', about, cuadro: 3,
   pieces: [a, b, ['foto-arriba', 'Foto vertical, arriba'], ['foto', 'Tu foto'], c, ['foto-abajo', 'Foto vertical, abajo'], ['foto-izquierda', 'Foto horizontal, izquierda'], ['foto-derecha', 'Foto horizontal, derecha'], d].map(([tema, label]) => ({ template: `lug-${id}-${tema}`, label })),
 });
 /** El mismo cuadro, con una pieza que es solo el título en el centro y las demás sin nombre. */
@@ -74,17 +74,27 @@ const SETS: Project[] = [
 ];
 // Cusco primero, que es la casa; los demás por orden alfabético, para encontrarlos
 SETS.sort((a, b) => Number(b.id === 'lug-set-cusco') - Number(a.id === 'lug-set-cusco') || a.name.localeCompare(b.name, 'es'));
-export default SETS.flatMap((p) => [p, conTitulo(p), enRedondo(p)]);
+/** Ciudades de afuera, con la técnica de allá y las mismas reglas. Viven en «Viajes». */
+const AFUERA: Project[] = ([
+  ['madrid', 'Madrid', 'Rótulo de vidrio dorado, como el de las tiendas castizas: pan de oro con sombra bermellón y esmaltes sobre negro, granate y verde.', [['metropolis', 'Metrópolis'], ['churros', 'Churros'], ['madrono', 'Madroño'], ['vencejo', 'Vencejo']]],
+  ['venecia', 'Venecia', 'Vidrio de Murano: color plano con camisa de lattimo, ojos y flores de murrina, agua de filigrana y la rosetta en la unión.', [['gondola', 'Góndola'], ['saor', 'Sarde in saor'], ['carciofo', 'Carciofo violetto'], ['gabbiano', 'Gabbiano']]],
+  ['londres', 'Londres', 'Cosido con botones de nácar sobre paño negro, como los trajes de los pearly kings and queens, los vendedores de los barrios de Londres.', [['puente', 'Tower Bridge'], ['fish-chips', 'Fish and chips'], ['platano', 'Plátano de Londres'], ['zorro', 'Zorro urbano']]],
+  ['paris', 'París', 'Vitral de la Sainte-Chapelle: cada pedazo de vidrio con su plomo, sobre el enrejado azul y rojo, con la nave del escudo de la ciudad.', [['notre-dame', 'Notre-Dame'], ['croissant', 'Croissant'], ['castano', 'Castaño'], ['gorrion', 'Gorrión']]],
+  ['barcelona', 'Barcelona', 'En trencadís, cerámica y vidrio rotos a golpes y asentados en mortero claro, como en la Casa Batlló y el Park Güell: la fachada de Gaudí, el pa amb tomàquet, la rosa de Sant Jordi y la cotorra.', [['batllo', 'Casa Batlló'], ['pa-amb-tomaquet', 'Pa amb tomàquet'], ['rosa', 'Rosa de Sant Jordi'], ['cotorra', 'Cotorra']]],
+  /* EUROPA */
+] as Parameters<typeof lugar>[]).map((x) => lugar(x[0], x[1], x[2], x[3], 'Viajes')).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+export default [...SETS, ...AFUERA].flatMap((p) => [p, conTitulo(p), enRedondo(p)]);
 const esFoto = (template: string) => /-foto(-|$)/.test(template);
 /** Cada ciudad con sus cuatro dibujos y las fotos que encajan con ellos, para las colecciones de viajes. */
-const CIUDADES = SETS.map((p) => {
+const CIUDADES = [...SETS, ...AFUERA].map((p) => {
   const foto = `${p.id.replace('lug-set-', 'lug-')}-foto`;
   return {
     template: p.pieces[0].template, label: p.name.replace(', rompecabezas', ''),
     place: p.pieces.filter((x) => !esFoto(x.template)).map(({ template, label }) => ({ template, label })),
+    abroad: p.occasion === 'Viajes',
     photos: [{ template: foto, label: 'Cuadrada' }, { template: `${foto}-izquierda`, label: 'Horizontal, 2 imanes', plus: `${foto}-derecha` }, { template: `${foto}-arriba`, label: 'Vertical, 2 imanes', plus: `${foto}-abajo` }],
   };
 });
 /** Puntos especiales: no son ciudades. Van con un solo dibujo, propio del sitio. */
-const ESPECIALES = [['lug-huanca-santuario', 'Señor de Huanca'], ['lug-chalhuanca-parada', 'Chalhuanca']].map(([template, label]) => ({ template, label, place: [{ template, label }], photos: undefined, special: true }));
+const ESPECIALES = [['lug-huanca-santuario', 'Señor de Huanca'], ['lug-chalhuanca-parada', 'Chalhuanca']].map(([template, label]) => ({ template, label, place: [{ template, label }], photos: undefined, special: true, abroad: false }));
 export const LUGARES = [...CIUDADES, ...ESPECIALES];

@@ -229,7 +229,8 @@ test('en un set de lugar, mover o borrar una capa no toca los otros dibujos', ()
 
 const CUADROS = (lugares as Project[]).filter((p) => p.cuadro && !p.titulo), TITULOS = (lugares as Project[]).filter((p) => p.titulo);
 test('los imanes de un lugar encajan como rompecabezas: misma unión en todos, y lo que sale por un lado entra por el otro', async () => {
-  assert.equal(CUADROS.length, 25);
+  assert.equal(CUADROS.filter((p) => p.occasion !== 'Viajes').length, 25); // las del Perú
+  assert.deepEqual(CUADROS.filter((p) => p.occasion === 'Viajes').map((p) => p.name.split(',')[0]).sort(), ['Barcelona', 'Londres', 'Madrid', 'París', 'Venecia']); // las de afuera
   for (const p of CUADROS) {
     const list = openProject(p, find);
     assert.equal(list.length, p.cuadro! ** 2, p.name);

@@ -1,7 +1,7 @@
 // Panel «Plantillas»: las del producto abierto en estantes (lo que se viene, para quién, de dónde), con buscador, y las guardadas por la persona.
 // Son cientos: al entrar se ve el índice, no la lista. El orden y la búsqueda viven en `lib/botones/estantes`.
 import { SHAPES, type ShapeId } from '../../lib/botones/config';
-import { KINDS, OTHERS, PLACES, dichoDe, nextShelf, placeOf, search, shelvesOf, themesOf, type Dicho, type Kind, type Shelf } from '../../lib/botones/estantes';
+import { ABROAD, KINDS, OTHERS, PLACES, dichoDe, nextShelf, placeOf, search, shelvesOf, themesOf, type Dicho, type Kind, type Shelf } from '../../lib/botones/estantes';
 import type { Design } from '../../lib/botones/model';
 import { TEMPLATES, fitsIn, fitsLabel, fitsOf, fromTemplate, isAreaTemplate, type AnyTemplate } from '../../lib/botones/templates';
 import { stickerSize } from '../../lib/botones/templates/engine';
@@ -195,11 +195,11 @@ function drawIndex(list: AnyTemplate[]) {
 }
 
 /** Cada ciudad tiene una decena de piezas: primero se elige la ciudad. */
-function drawPlaces(list: AnyTemplate[]) {
+function drawPlaces(list: AnyTemplate[], shelf: string) {
   const cities = Map.groupBy(list, (t) => placeOf(t) ?? OTHERS);
   const loose = cities.get(OTHERS) ?? [];
   cities.delete(OTHERS);
-  const doors = [...cities].sort(([a], [b]) => a.localeCompare(b, 'es')).map(([name, own]) => door(name, own, { shelf: PLACES, place: name }));
+  const doors = [...cities].sort(([a], [b]) => a.localeCompare(b, 'es')).map(([name, own]) => door(name, own, { shelf, place: name }));
   return [gridOf(doors, 'tarjetas puertas'), ...(loose.length ? [gridOf(loose.map(templateCard))] : [])];
 }
 
@@ -246,7 +246,7 @@ function drawTemplates() {
   const groups = $('[data-templates]'), index = !query && !spot.shelf && !spot.style && see.length > FEW;
   if (!see.length) groups.replaceChildren(el('p', { className: 'nota', textContent: pool.length ? `Nada así para ${hereName()}.` : pending.size ? 'Buscando…' : query ? 'Nada con esa búsqueda. Prueba con otra palabra: para quién es, qué se celebra o lo que dice.' : 'Nada aquí con ese filtro. Elige «Todas».' }));
   else if (index) groups.replaceChildren(...drawIndex(see));
-  else if (!query && spot.shelf === PLACES && !spot.place) groups.replaceChildren(...drawPlaces(see));
+  else if (!query && (spot.shelf === PLACES || spot.shelf === ABROAD) && !spot.place) groups.replaceChildren(...drawPlaces(see, spot.shelf));
   else groups.replaceChildren(gridOf(see.map(templateCard)));
   $('[data-own-box]').hidden = !!query || !!spot.shelf || !!spot.style;
   shown = shelfNow();
