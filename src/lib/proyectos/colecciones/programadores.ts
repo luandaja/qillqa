@@ -88,4 +88,31 @@ export default [
       { template: 'pro-stk-produccion', label: 'Sello' },
     ],
   },
+  {
+    id: 'pro-set-feature', name: 'No es un bug', occasion: 'Programadores', kind: 'set',
+    about: 'La excusa de siempre, en el idioma de cada uno: arriba el lenguaje, abajo lo que en realidad pasó.',
+    pieces: [
+      { template: 'pro-stk-feature', label: 'JavaScript', texts: { Stack: '// javascript', Remate: 'es un undefined' } },
+      { template: 'pro-stk-feature', label: 'Python', texts: { Stack: '// python', Remate: 'es la indentación' } },
+      { template: 'pro-stk-feature', label: 'CSS', texts: { Stack: '// css', Remate: 'es el z-index' } },
+      { template: 'pro-stk-feature', label: 'Java', texts: { Stack: '// java', Remate: 'es un null' } },
+      { template: 'pro-stk-feature', label: 'Rust', texts: { Stack: '// rust', Remate: 'es el borrow checker' } },
+      { template: 'pro-stk-feature', label: 'Fechas', texts: { Stack: '// fechas', Remate: 'es la zona horaria' } },
+    ],
+  },
+  {
+    id: 'pro-set-stack', name: 'El stack, en la laptop', occasion: 'Programadores', kind: 'set',
+    about: 'Hexágonos como los de siempre, pero con el chiste de cada lenguaje en vez de su logo, y tres que no caben en un hexágono.',
+    pieces: [
+      { template: 'pro-stk-hex', label: 'JavaScript' },
+      { template: 'pro-stk-hex', label: 'Python', texts: { Stack: '// python', Frase: '4 ESPACIOS', Remate: 'ni uno más,\nni un tab' }, colors: { '#161616': '#6a3d9a' } },
+      { template: 'pro-stk-hex', label: 'Rust', texts: { Stack: '// rust', Frase: "&'a", Remate: 'el borrow checker\nme odia' }, colors: { '#161616': '#1f2b4d', '#9ed8c3': '#f3d23b' } },
+      { template: 'pro-stk-hex', label: 'SQL', texts: { Stack: '// sql', Frase: 'SELECT *', Remate: 'en producción,\nsin LIMIT' }, colors: { '#161616': '#1f8a4c', '#9ed8c3': '#f3d23b' } },
+      { template: 'pro-stk-hex', label: 'YAML', texts: { Stack: '// yaml', Frase: 'YAML', Remate: 'un espacio de más\ny se cae todo' }, colors: { '#161616': '#ea7b2e', '#9ed8c3': '#161616' } },
+      { template: 'pro-stk-hex', label: 'Regex', texts: { Stack: '// regex', Frase: '/.*/', Remate: 'ahora tengo\ndos problemas' }, colors: { '#161616': '#c3242f', '#9ed8c3': '#f3d23b' } },
+      { template: 'pro-stk-css', label: 'CSS' },
+      { template: 'pro-stk-go', label: 'Go' },
+      { template: 'pro-stk-vim', label: 'Vim' },
+    ],
+  },
 ] satisfies Project[];
