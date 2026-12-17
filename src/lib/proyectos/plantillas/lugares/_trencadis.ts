@@ -40,6 +40,12 @@ export const E = {
 } as const;
 export type Tonos = readonly string[];
 export const ZOCALO = E.botella[0];
+/** Lechada de color (Freixa y Salinè: juntas «a veces de color»). Oscura bajo el campo del fondo, la junta clara queda solo alrededor de
+ *  las figuras y dentro de ellas: así la forma se lee de lejos sin perder los trozos. En el muro de la Casa Batlló, gris azulada, para que
+ *  la loza blanca no se confunda con su propia junta. */
+export const LECHADA = { turquesa: '#175f6b', cobalto: '#18275c', muro: '#a9b9b9' } as const;
+/** La junta ancha que rodea a todas las figuras juntas: la línea que separa el dibujo del fondo. */
+export const HALO = 0.85;
 
 const area = (f: readonly Pt[]) => f.reduce((s, [x, y], i) => { const [u, v] = f[(i + 1) % f.length]; return s + x * v - u * y; }, 0) / 2;
 /** Todas giran para el mismo lado: donde dos del mismo color se pisan no queda hueco. */
@@ -191,6 +197,6 @@ export const conFoto = (p: Pieza): Made => {
 /** Solo el título: BARCE y LONA en trozos grandes, rojos y amarillos, sobre un campo turquesa. */
 export const titulo = (): Made => {
   const m = obra(61), a = palabra('BARCE', -10, 9.4, 11, 0.2, 0.42), b = palabra('LONA', 4.6, 9.4, 12, 0.2, 0.42);
-  m.libre().nivel('Fondo').pega(enPedazos(-27, -27, 27, 12.6, 3.6, 12, UNION), (_, z) => (z() < 0.72 ? E.turquesa : z() < 0.6 ? E.celeste : E.verde), { rompe: 6 }).junta('Junta de las letras', [...a, ...b], 0.5).encaja();
-  return { bg: bg({ a: MORTERO }), layers: [...m.capas(), ...suelta(TITULO, E.rojo[0], a), ...suelta(`${TITULO}, segundo renglón`, E.amarillo[0], b), ...conTitulo(union())] };
+  m.libre().nivel('Fondo').pega(enPedazos(-27, -27, 27, 12.6, 4.4, 12, UNION), (_, z) => (z() < 0.7 ? E.turquesa.slice(0, 1) : E.turquesa.slice(2, 3)), { rompe: 9 }).junta('Junta de las letras', [...a, ...b], 0.7).encaja();
+  return { bg: bg({ a: LECHADA.turquesa }), layers: [...m.capas(), ...suelta(TITULO, E.rojo[0], a), ...suelta(`${TITULO}, segundo renglón`, E.amarillo[0], b), ...conTitulo(union())] };
 };
