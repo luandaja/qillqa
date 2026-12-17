@@ -5,7 +5,7 @@ import { plain } from '../texto';
 import type { Layer } from './model';
 
 /** Lo que el catálogo mira de una plantilla. */
-export interface Ficha { id: string; name: string; style: string; occasion?: string }
+export interface Ficha { id: string; name: string; style: string; occasion?: string; also?: readonly string[] }
 
 /** Los sets celebran juntas dos fiestas del 31 de octubre, y las amistades venían con dos nombres: aquí cada una es un estante. */
 const SHELVES: Record<string, string[]> = {
@@ -14,7 +14,9 @@ const SHELVES: Record<string, string[]> = {
 };
 export const OTHERS = 'Frases y adornos';
 export const PLACES = 'Lugares del Perú';
-export const shelvesOf = (t: Ficha): string[] => (t.occasion ? SHELVES[t.occasion] ?? [t.occasion] : [OTHERS]);
+const shelf = (o: string) => SHELVES[o] ?? [o];
+/** Su estante y, si tiene ocasiones secundarias (`also`), también esos. */
+export const shelvesOf = (t: Ficha): string[] => (t.occasion ? [...new Set([...shelf(t.occasion), ...(t.also ?? []).flatMap(shelf)])] : [OTHERS]);
 /** Cuándo cae lo de un estante (Halloween no tiene fecha propia en el calendario: comparte la del set). */
 export const nextShelf = (shelf: string, today: Date) =>
   nextOf(Object.keys(SHELVES).find((k) => SHELVES[k].includes(shelf) && nextOf(k, today)) ?? shelf, today);
@@ -24,7 +26,7 @@ const THEMES: [string, string[]][] = [
   ['Para celebrar', ['Cumpleaños', 'Boda', 'Baby shower', 'Graduación', 'Aniversario', 'Bautizo y comunión', 'Logros', 'Agradecimiento', 'Eventos']],
   ['Para alguien', ['Amigos', 'Mascotas', 'Para el auto', 'Tu negocio']],
   ['Del Perú y de viaje', [PLACES, 'Viajes', 'Comida', 'Aguas termales']],
-  ['Para cada gusto', ['Memes', 'Deportes', 'Números y récords', OTHERS]],
+  ['Para cada gusto', ['Memes', 'Deportes', 'Insignias y medallas', 'Números y récords', OTHERS]],
 ];
 export interface Shelf<T> { name: string; list: T[]; days?: number }
 export interface Theme<T> { name: string; shelves: Shelf<T>[] }

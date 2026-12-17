@@ -32,6 +32,8 @@ export interface Piece {
 }
 export interface Project {
   id: string; name: string; occasion: Occasion;
+  /** Otras ocasiones donde también se muestra (ver `ocasiones.ts`). */
+  also?: readonly Occasion[];
   /** `serie`: una colección que crece; sus piezas de fábrica son la muestra y se empieza con la primera. */
   kind: 'pareja' | 'familia' | 'set' | 'serie';
   serie?: Serie;

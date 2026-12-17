@@ -33,11 +33,26 @@
 
 .proy-lado > .agenda { flex: 0 1 auto; min-height: 9rem; }
 .agenda { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; margin-inline: -10px; }
-.agenda ul { margin-top: var(--s3); padding-top: var(--s3); border-top: 1px solid var(--line); }
+/* títulos chicos, como «Sigue con»: la agenda se lee por grupos y no como dos listas largas */
+.agenda h2 { margin: var(--s4) 10px 2px; font-size: 0.82rem; font-weight: 620; letter-spacing: 0; color: var(--muted); }
+.agenda > h2:first-child { margin-top: 0; }
 .agenda a { display: grid; grid-template-columns: 3.8rem minmax(0, 1fr); align-items: baseline; padding: 7px 10px; border-radius: 8px; text-decoration: none; line-height: 1.3; }
 .agenda ul a { grid-template-columns: 1fr; }
 .agenda span { font-size: 0.88rem; font-variant-numeric: tabular-nums; color: var(--muted); }
 .agenda b { font-size: 0.95rem; font-weight: 600; }
+/* lo que viene: el nombre primero y, al otro lado, cuánto falta */
+.agenda [data-soon] a { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.agenda [data-soon] span { order: 1; white-space: nowrap; }
+.agenda [data-soon] b { font-size: 1rem; }
+.agenda-mas { display: flex; justify-content: space-between; align-items: baseline; width: 100%; min-height: 36px; padding: 7px 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: inherit; font-size: 0.95rem; font-weight: 600; text-align: left; cursor: pointer; }
+.agenda-mas span { font-size: 0.88rem; font-weight: 450; color: var(--muted); }
+.agenda-mas span::after { content: ''; display: inline-block; width: 0.42em; height: 0.42em; margin-left: 0.5em; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; translate: 0 -0.2em; transition: rotate 180ms var(--ease); }
+.agenda-mas[aria-expanded='true'] span::after { rotate: 225deg; translate: 0 0.1em; }
+.agenda-mas:focus-visible { outline-offset: -2px; }
+/* Deportes y Comida van sueltas, con el peso de un grupo */
+.agenda-grupo.suelta { margin-top: var(--s3); }
+.agenda-grupo.suelta b { font-size: 1rem; }
+.agenda-grupo.suelta + .agenda-grupo.suelta { margin-top: 0; }
 .agenda a[aria-current] { background: var(--mat); color: var(--mat-ink); }
 .agenda a[aria-current] span { color: inherit; }
 .agenda a:focus-visible { outline-offset: -2px; }
@@ -152,7 +167,7 @@
 .proy-vacio p { max-width: 52ch; margin-bottom: var(--s4); }
 
 @media (hover: hover) and (pointer: fine) {
-  .agenda a:not([aria-current]):hover { background: var(--paper-2); }
+  .agenda a:not([aria-current]):hover, .agenda-mas:hover { background: var(--paper-2); }
   .filtro label:not(:has(:checked), :has(:disabled)):hover { background: var(--paper-2); }
   .conjuntos a:hover b, .sueltas a:hover b, .sigue a:hover b, .ocasion-t a:hover { text-decoration: underline; text-decoration-color: var(--cantuta); text-underline-offset: 0.2em; }
   .suelta-arte, .conjunto-piezas, .escenario-piezas canvas { transition: translate 180ms var(--ease); }
@@ -189,7 +204,13 @@
   .sigue li:has(.sigue-mas) { max-width: none; }
   .sigue a.sigue-mas { min-height: 44px; }
   .agenda { position: sticky; top: 0; z-index: 2; display: flex; margin: var(--s3) calc(-1 * var(--gutter)) var(--s3); padding: 6px var(--gutter); overflow: auto hidden; background: var(--paper); border-bottom: 1px solid var(--line); scrollbar-width: none; }
-  .agenda ul, .agenda ol { display: flex; gap: 2px; margin: 0; padding: 0; border: 0; }
+  .agenda ul, .agenda ol, .agenda-grupo { display: flex; gap: 2px; margin: 0; padding: 0; border: 0; }
+  /* en la fila va todo, sin títulos ni pliegue: se recorre de lado */
+  .agenda h2, .agenda-mas { display: none; }
+  .agenda [data-year][hidden] { display: flex; }
+  .agenda [data-soon] span { order: 0; }
+  .agenda [data-soon] b, .agenda-grupo.suelta b { font-size: 0.95rem; }
+  .agenda-grupo.suelta { margin: 0; }
   .agenda a { display: flex; flex-direction: column; justify-content: center; min-height: 48px; white-space: nowrap; padding: 4px 12px; }
   .filtro { flex-wrap: nowrap; gap: 4px; margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); overflow-x: auto; scrollbar-width: none; }
   .filtro fieldset { flex: none; flex-wrap: nowrap; }
