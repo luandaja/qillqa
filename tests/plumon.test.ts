@@ -53,10 +53,11 @@ test('un trazo abierto se escribe de ida y vuelta: al cerrarlo no aparece una ra
 
 test('el SVG para Design Space: mm, una capa por operación, colores distintos y el corte debajo', () => {
   const a = armarDedicatoria({ ancho: 210, alto: 148, doblez: 'vertical' }, { texto: 'Para Ximena', firma: 'Piero' });
-  const svg = svgDesignSpace(a.capas, a.medida, { titulo: 'prueba' });
+  const svg = svgDesignSpace(a.capas, a.medida, { titulo: 'prueba', pieza: 'tarjeta' });
+  assert.match(svg, /<g id="tarjeta" data-pieza="tarjeta">/);
   assert.match(svg, /width="210mm" height="148mm" viewBox="0 0 210 148"/);
   const ids = [...svg.matchAll(/<g id="([^"]+)" data-operacion="(\w+)"/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(ids, [['cortar-tarjeta', 'cortar'], ['dibujar-dedicatoria', 'dibujar'], ['marcar-doblez', 'marcar']]);
+  assert.deepEqual(ids, [['tarjeta-cortar', 'cortar'], ['tarjeta-dibujar', 'dibujar'], ['tarjeta-marcar', 'marcar']]);
   const fills = [...svg.matchAll(/<path [^>]*fill="(#[0-9a-f]{6})/g)].map((m) => m[1]);
   assert.equal(new Set(fills).size, fills.length);
 });

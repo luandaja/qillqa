@@ -14,13 +14,15 @@ export interface OpcionesSvg {
   abiertos?: 'ida-y-vuelta' | 'abierto';
   /** Fondo de vista previa (solo para mirar; Design Space lo subiría como otra capa de corte, así que va aparte). */
   fondo?: string;
+  /** Si va, todo entra en un grupo `<g id="{pieza}" data-pieza>`, como las piezas de las cartas. */
+  pieza?: string;
   /** Corrección de tamaño del corte (calibración), como en `corte/svg.ts`. */
   escala?: Readonly<Punto>;
 }
 
 const n = (v: number) => String(Math.round(v * 100) / 100);
 const xml = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-const COLOR = { cortar: '#111111', marcar: '#3b7dd8' } as const;
+const COLOR = { cortar: '#111111', marcar: '#8a8f98' } as const;
 /**
  * Design Space separa las capas por color de relleno (lee `fill`, no `stroke` ni su grosor): cada capa de dibujo lleva
  * un color propio para llegar como su propia capa. El color del plumón se elige después, al poner «Pen».
@@ -40,7 +42,7 @@ export function dDe(t: Trazo, abiertos: OpcionesSvg['abiertos'] = 'ida-y-vuelta'
 /** Líneas que van «dobles»: la misma, corrida a un lado, para engrosar con el mismo plumón. */
 const doblar = (ts: Trazo[], d: number): Trazo[] => ts.flatMap((t) => [t, paralela(t, d)]);
 
-export function svgDesignSpace(capas: Capa[], [w, h]: readonly [number, number], { titulo, abiertos = 'ida-y-vuelta', fondo, escala = [1, 1] }: OpcionesSvg): string {
+export function svgDesignSpace(capas: Capa[], [w, h]: readonly [number, number], { titulo, abiertos = 'ida-y-vuelta', fondo, pieza, escala = [1, 1] }: OpcionesSvg): string {
   const [kx, ky] = escala, W = w * kx, H = h * ky;
   let i = 0;
   // el corte va primero (debajo): en Design Space y en el navegador el dibujo queda encima
@@ -58,5 +60,5 @@ export function svgDesignSpace(capas: Capa[], [w, h]: readonly [number, number],
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${n(W)}mm" height="${n(H)}mm" viewBox="0 0 ${n(W)} ${n(H)}"><title>${xml(titulo)}</title>`
     + (fondo ? `<rect id="vista-previa" width="${n(W)}" height="${n(H)}" fill="${fondo}"/>` : '')
-    + grupos.join('') + '</svg>';
+    + (pieza ? `<g id="${xml(pieza)}" data-pieza="${xml(pieza)}">${grupos.join('')}</g>` : grupos.join('')) + '</svg>';
 }

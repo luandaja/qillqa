@@ -69,10 +69,19 @@ export function armarDedicatoria(t: Tarjeta, d: Dedicatoria): Armado {
   const doblez: Trazo[] = t.doblez === 'vertical' ? [[[t.ancho / 2, 0], [t.ancho / 2, t.alto]]]
     : t.doblez === 'horizontal' ? [[[0, t.alto / 2], [t.ancho, t.alto / 2]]] : [];
   const capas: Capa[] = [
-    { nombre: 'dibujar-dedicatoria', operacion: 'dibujar', plumon: d.plumon ?? 'fino-04', trazos: e.trazos },
-    { nombre: 'marcar-doblez', operacion: 'marcar', trazos: doblez },
-    { nombre: 'cortar-tarjeta', operacion: 'cortar', trazos: [rectangulo(0, 0, t.ancho, t.alto, t.esquinas ?? 0)] },
+    // nombres como en las cartas (`<pieza>-<operación>`, ver docs/v2/dibujo-con-plumon.md, «Con cartas»)
+    { nombre: 'tarjeta-dibujar', operacion: 'dibujar', plumon: d.plumon ?? 'fino-04', trazos: e.trazos },
+    { nombre: 'tarjeta-marcar', operacion: 'marcar', trazos: doblez },
+    { nombre: 'tarjeta-cortar', operacion: 'cortar', trazos: [rectangulo(0, 0, t.ancho, t.alto, t.esquinas ?? 0)] },
   ];
   return { capas, medida: [t.ancho, t.alto], escrito: e, cara };
 }
 
+
+/**
+ * Solo la dedicatoria, en mm desde la esquina de arriba a la izquierda de una cara de `ancho` × `alto`: lo que una
+ * carta necesita para su capa «para dibujar» (`dibujoDe` en las cartas: `trazos.map((t) => dDe(t))`).
+ */
+export function dedicatoriaEnCara(ancho: number, alto: number, d: Dedicatoria): Trazo[] {
+  return armarDedicatoria({ ancho, alto }, d).capas[0].trazos;
+}

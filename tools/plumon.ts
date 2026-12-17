@@ -5,11 +5,11 @@
 import { createCanvas } from '@napi-rs/canvas';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { armarDedicatoria } from '../src/lib/plumon/dedicatoria';
+import { armarDedicatoria, rectangulo } from '../src/lib/plumon/dedicatoria';
 import { PLANOS } from '../src/lib/plumon/planos';
 import { svgDesignSpace } from '../src/lib/plumon/svg';
 import { paralela } from '../src/lib/plumon/geometria';
-import { PLUMONES, type Capa } from '../src/lib/plumon/tipos';
+import { AREA_TAPETE, PLUMONES, type Capa } from '../src/lib/plumon/tipos';
 
 const args = process.argv.slice(2), flag = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
 const out = resolve(flag('--out') ?? '.render/plumon'), ppmm = Number(flag('--ppmm') ?? 6);
@@ -52,12 +52,17 @@ if (que === 'dedicatoria') {
   });
   if (a.escrito.faltan.length) console.warn('faltan:', a.escrito.faltan.join(' '));
   console.log(png(a.capas, a.medida, 'cartulina', 'dedicatoria.png'));
-  writeFileSync(join(out, 'dedicatoria.svg'), svgDesignSpace(a.capas, a.medida, { titulo: 'Dedicatoria (tarjeta A5 doblada)' }));
+  writeFileSync(join(out, 'dedicatoria.svg'), svgDesignSpace(a.capas, a.medida, { titulo: 'Dedicatoria (tarjeta A5 doblada)', pieza: 'tarjeta' }));
+  // la misma, con los trazos abiertos: para comparar en Design Space qué pasa con un trazo sin cerrar
+  writeFileSync(join(out, 'dedicatoria-trazos-abiertos.svg'), svgDesignSpace(a.capas, a.medida, { titulo: 'Dedicatoria (trazos abiertos)', pieza: 'tarjeta', abiertos: 'abierto' }));
   console.log(join(out, 'dedicatoria.svg'));
 } else if (que === 'planos') {
   for (const p of PLANOS.filter((p) => !ids.length || ids.includes(p.id))) {
     const l = p.armar();
     console.log(png(l.capas, l.medida, 'cianotipo', `${p.id}.png`, false));
     writeFileSync(join(out, `${p.id}.svg`), svgDesignSpace(l.capas, l.medida, { titulo: p.nombre }));
+    // en A5 (y más chico) la hoja entra en el tapete: se puede dibujar y después cortar de una cartulina de 12 × 12 in
+    if (Math.max(...l.medida) <= AREA_TAPETE) writeFileSync(join(out, `${p.id}-con-corte.svg`), svgDesignSpace(
+      [...l.capas, { nombre: 'hoja-cortar', operacion: 'cortar', trazos: [rectangulo(0, 0, ...l.medida)] }], l.medida, { titulo: `${p.nombre} (con corte de la hoja)` }));
   }
 } else console.error('uso: pnpm tsx tools/plumon.ts dedicatoria | planos [id ...]');
