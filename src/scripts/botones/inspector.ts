@@ -770,8 +770,7 @@ function buildMany() {
 }
 
 function build() {
-  // el recorrido sigue abierto: ahí se pasa de una pieza a otra y se las gira
-  if (popOpen() && !popOpen(document.querySelector<HTMLElement>('[data-route]')!)) closePop('outside');
+  if (popOpen()) closePop('outside');
   if (S.many.length > 1) return buildMany();
   const l = layer();
   insp.dataset.kind = kind();
@@ -905,7 +904,7 @@ function sync(full = false) {
   // un desplegable sin nada visible tampoco se muestra
   insp.querySelectorAll<HTMLDetailsElement>('details.mas').forEach((d) => (d.hidden = ![...d.querySelectorAll<HTMLElement>('.mas-cuerpo > [data-f]')].some((x) => !x.hidden)));
   // ni un grupo (la sombra de una letra de un trazo, por ejemplo)
-  insp.querySelectorAll<HTMLDetailsElement>('details.grupo').forEach((d) => (d.hidden = ![...d.querySelectorAll<HTMLElement>('[data-f]')].some((x) => !x.hidden)));
+  root.querySelectorAll<HTMLDetailsElement>('details.grupo').forEach((d) => (d.hidden = ![...d.querySelectorAll<HTMLElement>('[data-f]')].some((x) => !x.hidden)));
   syncHead(full);
 }
 

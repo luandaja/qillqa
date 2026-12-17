@@ -1,6 +1,6 @@
-// Cápsula «piezas del proyecto»: en un set, una pareja, un grupo o una colección, pasar a la anterior o a la siguiente
-// (todas juntas se ven en «Grupo») y lo propio del proyecto: el nombre de la ciudad, el recorrido, sumar personas,
-// agregar la que sigue, lo que necesitas.
+// Las piezas de un proyecto (un set, una pareja, un grupo o una colección). Sobre el lienzo, una cápsula para pasar a la
+// anterior o a la siguiente (todas juntas se ven en «Grupo»). Arriba del inspector, lo del proyecto entero: agregar la que
+// sigue, el recorrido, el nombre de la ciudad, sumar personas y lo que necesitas.
 import { areaOf, shapeOf, surfaceClass } from '../../lib/productos/superficies';
 import { hasScene } from '../../lib/mockups/producto';
 import type { Design } from '../../lib/botones/model';
@@ -9,8 +9,7 @@ import { SERIE_MAX, turnPiece, viasDe, viasOf, hasPair, isPair, isSerie, nextPie
 import { another, pieceLabel } from '../../lib/proyectos/maestro';
 import { canName, hasName, isTitle, middle, onlyOne, putName, samePlace } from '../../lib/proyectos/rotulo';
 import { RECTA, VIAS, plano, recorrido, siguiente, trazo, viaOf, type Via } from '../../lib/proyectos/vias';
-import { closePop, togglePop } from './controls';
-import { S, addPieces, commit, emit, select, ensureFonts, ensurePhotos, esc, mates, on, open, removeWithUndo, say } from './state';
+import { S, addPieces, commit, emit, select, ensureFonts, ensurePhotos, esc, loadFonts, mates, on, open, removeWithUndo, say } from './state';
 import { faceThumb, productThumb, thumb } from './thumbs';
 
 const strip = document.querySelector<HTMLElement>('[data-pieces]')!;
@@ -27,8 +26,7 @@ here.setAttribute('aria-live', 'polite');
 here.append(pic, Object.assign(document.createElement('span'), { className: 'piezas-texto' }));
 here.lastElementChild!.append(nameEl, countEl);
 step.append(prev, here, nextOne);
-const actions = Object.assign(document.createElement('div'), { className: 'piezas-acciones' });
-strip.replaceChildren(step, actions);
+strip.replaceChildren(step);
 for (const [b, by] of [[prev, -1], [nextOne, 1]] as const) {
   b.addEventListener('click', () => {
     const list = mates(S.d), to = list[list.indexOf(S.d) + by];
@@ -36,18 +34,52 @@ for (const [b, by] of [[prev, -1], [nextOne, 1]] as const) {
   });
 }
 
-/** Cambia cuando hay que volver a armar las acciones. */
-let shown = '';
+/* lo del proyecto, arriba del inspector: cada parte se arma al abrirla */
+const box = document.querySelector<HTMLElement>('[data-project-box]')!, boxName = box.querySelector<HTMLElement>('[data-project-name]')!;
+const next = box.querySelector<HTMLDetailsElement>('[data-next]')!, route = box.querySelector<HTMLDetailsElement>('[data-route]')!;
+const titles = box.querySelector<HTMLDetailsElement>('[data-title]')!, panel = box.querySelector<HTMLDetailsElement>('[data-people]')!;
+/** Con qué pieza y cuántas se armó cada parte: si cambia, se vuelve a armar (lo escrito en una a medias no se pisa por otra cosa). */
+const made = new WeakMap<HTMLElement, string>();
+const keyOf = (list: Design[]) => `${S.d.id}|${list.map((d) => `${d.id}:${d.updated}`).join()}`;
+function refill(part: HTMLDetailsElement, key: string, fill: () => void) {
+  if (!part.open || part.hidden || made.get(part) === key) return;
+  made.set(part, key);
+  // se vuelve a armar: el foco sigue en la misma opción
+  const was = document.activeElement instanceof HTMLInputElement && part.contains(document.activeElement) ? document.activeElement : undefined;
+  fill();
+  if (was && !was.isConnected) part.querySelector<HTMLInputElement>(`input[name="${CSS.escape(was.name)}"][value="${CSS.escape(was.value)}"]`)?.focus({ preventScroll: true });
+}
+for (const part of [next, route, titles, panel]) {
+  part.addEventListener('toggle', () => {
+    if (!part.open) return;
+    made.delete(part);
+    draw();
+    // agregar: el cursor en el nombre, y los dibujos desde el principio (ahí están los lugares con dibujo propio)
+    if (part === next) { molds.querySelector('div')!.scrollTop = 0; inputs()[0]?.focus({ preventScroll: true }); }
+  });
+}
+
 let painted = '';
 
 function draw() {
   const list = mates(S.d), serie = serieOf(S.d);
-  strip.hidden = list.length < 2 && !serie;
+  strip.hidden = box.hidden = list.length < 2 && !serie;
   if (strip.hidden) return;
-  strip.setAttribute('aria-label', `${list[0].project?.name ?? 'Proyecto'}: piezas`);
-  const key = `${list[0].project?.id}|${list.length}|${Boolean(serie)}`;
-  if (key !== shown) { shown = key; build(list, serie); }
-  titleButton.hidden = samePlace(list, S.d).length < 2;
+  const name = list[0].project?.name ?? 'Proyecto';
+  strip.setAttribute('aria-label', `${name}: piezas`);
+  boxName.textContent = name;
+  next.hidden = !serie;
+  route.hidden = !serie || !isRoute(serie);
+  titles.hidden = samePlace(list, S.d).length < 2;
+  panel.hidden = Boolean(serie) || projectById(list[0].project!.from ?? '')?.kind !== 'familia';
+  if (serie) {
+    next.querySelector('[data-next-title]')!.textContent = serie.serie.add;
+    // agregar cambia solo con otra pieza abierta o una más en la colección: lo escrito no se borra mientras se escribe
+    refill(next, `${S.d.id}|${list.length}`, () => fill(serie));
+    refill(route, keyOf(list), fillRoute);
+  }
+  refill(titles, keyOf(list), fillTitles);
+  refill(panel, `${S.d.id}|${list.length}`, fillPeople);
 
   const at = list.indexOf(S.d), label = labelOf(S.d);
   step.hidden = list.length < 2;
@@ -76,28 +108,10 @@ function serieOf(d: Design): SerieProject | undefined {
   return isSerie(p) ? p : undefined;
 }
 const labelOf = (d: Design) => { const p = serieOf(d); return p ? serieLabel(d, p.serie) : pieceLabel(d); };
-function build(list: Design[], serie: SerieProject | undefined) {
-  if (serie) return actions.replaceChildren(nextButton(serie), ...(isRoute(serie) ? [routeButton] : []), titleButton, needsButton());
-  // a un grupo se le suman personas; una pareja es de dos y un set es de productos
-  const people = projectById(list[0].project!.from ?? '')?.kind === 'familia';
-  actions.replaceChildren(titleButton, ...(people ? [peopleButton()] : []), needsButton());
-}
-const needsButton = () => {
-  const b = Object.assign(document.createElement('button'), { type: 'button', className: 'piezas-lista', textContent: 'Lo que necesitas' });
-  b.dataset.needs = '';
-  return b;
-};
 
 /* ---------- el nombre de la ciudad ---------- */
 
-const titles = document.querySelector<HTMLElement>('[data-title]')!, board = titles.querySelector<HTMLElement>('[data-title-board]')!;
-const titleButton = Object.assign(document.createElement('button'), { type: 'button', className: 'piezas-lista', textContent: 'Nombre de la ciudad' });
-titleButton.setAttribute('aria-haspopup', 'dialog');
-titleButton.setAttribute('aria-expanded', 'false');
-titleButton.addEventListener('click', () => {
-  if (titles.hidden) fillTitles();
-  togglePop({ trigger: titleButton, panel: titles, width: 300, tall: 480 });
-});
+const board = titles.querySelector<HTMLElement>('[data-title-board]')!;
 /** Las piezas armadas, como van a quedar: se toca la que lleva el nombre. */
 function fillTitles() {
   const list = samePlace(mates(S.d), S.d), one = onlyOne(list);
@@ -112,7 +126,7 @@ function fillTitles() {
     return l;
   });
   box.replaceChildren(...cells);
-  void Promise.all([ensurePhotos(list), ensureFonts(list)]).then(() => { if (!titles.hidden) list.forEach((d, i) => cells[i].isConnected && cells[i].querySelector('canvas')!.replaceWith(faceThumb(d, 184))); });
+  void Promise.all([ensurePhotos(list), ensureFonts(list)]).then(() => { if (titles.open) list.forEach((d, i) => cells[i].isConnected && cells[i].querySelector('canvas')!.replaceWith(faceThumb(d, 184))); });
 }
 titles.addEventListener('change', (e) => {
   const el = e.target as HTMLInputElement, list = samePlace(mates(S.d), S.d);
@@ -128,16 +142,9 @@ titles.querySelector('form')!.addEventListener('submit', (e) => e.preventDefault
 
 /* ---------- por dónde va la carretera ---------- */
 
-const route = document.querySelector<HTMLElement>('[data-route]')!, routeBoard = route.querySelector<HTMLElement>('[data-route-board] div')!, routeWays = route.querySelector<HTMLElement>('[data-route-ways]')!;
+const routeBoard = route.querySelector<HTMLElement>('[data-route-board] div')!, routeWays = route.querySelector<HTMLElement>('[data-route-ways]')!;
 /** ¿Es una colección de tramos que se juntan? Lo dicen sus plantillas. */
 const isRoute = (p: SerieProject) => p.serie.molds.some((m) => viasOf(templateById(m.template)).length);
-const routeButton = Object.assign(document.createElement('button'), { type: 'button', className: 'piezas-lista', textContent: 'Recorrido' });
-routeButton.setAttribute('aria-haspopup', 'dialog');
-routeButton.setAttribute('aria-expanded', 'false');
-routeButton.addEventListener('click', () => {
-  togglePop({ trigger: routeButton, panel: route, width: 340, tall: 640 });
-  if (!route.hidden) fillRoute();
-});
 /** Las seis direcciones. Las que el dibujo no admite (un puente no dobla) quedan apagadas. */
 function ways(box: HTMLElement, name: string, can: readonly Via[], on: Via) {
   box.querySelector('div')!.replaceChildren(...(Object.keys(VIAS) as Via[]).map((via) => {
@@ -163,7 +170,7 @@ function fillRoute() {
   });
   routeBoard.replaceChildren(...cells);
   cells[at]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  void Promise.all([ensurePhotos(list), ensureFonts(list)]).then(() => { if (!route.hidden) list.forEach((d, i) => cells[i].isConnected && cells[i].querySelector('canvas')!.replaceWith(faceThumb(d, 184))); });
+  void Promise.all([ensurePhotos(list), ensureFonts(list)]).then(() => { if (route.open) list.forEach((d, i) => cells[i].isConnected && cells[i].querySelector('canvas')!.replaceWith(faceThumb(d, 184))); });
   routeWays.querySelector('legend')!.textContent = `Por dónde va ${labelOf(S.d)}`;
   ways(routeWays, 'recorrido-via', can, viaOf(S.d.project?.via));
   waysNote(routeWays, can, !at || casillas[at].sigue);
@@ -191,22 +198,13 @@ on(['open', 'library', 'photos'], () => { clearTimeout(timer); timer = window.se
 /* ---------- personas ---------- */
 
 const MAX = 24;
-const panel = document.querySelector<HTMLElement>('[data-people]')!;
 const names = panel.querySelector('textarea')!;
 const drop = panel.querySelector<HTMLButtonElement>('[data-people-drop]')!;
 
-function peopleButton() {
-  const b = Object.assign(document.createElement('button'), { type: 'button', className: 'piezas-lista', textContent: 'Personas' });
-  b.setAttribute('aria-haspopup', 'dialog');
-  b.setAttribute('aria-expanded', 'false');
-  b.addEventListener('click', () => {
-    names.value = '';
-    drop.textContent = `Quitar a ${pieceLabel(S.d)}`;
-    drop.hidden = mates(S.d).length < 3;
-    togglePop({ trigger: b, panel, width: 300 });
-    if (!panel.hidden) names.focus();
-  });
-  return b;
+function fillPeople() {
+  names.value = '';
+  drop.textContent = `Quitar a ${pieceLabel(S.d)}`;
+  drop.hidden = mates(S.d).length < 3;
 }
 panel.querySelector('form')!.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -214,20 +212,18 @@ panel.querySelector('form')!.addEventListener('submit', (e) => {
   if (!list.length) return names.focus();
   const now = mates(S.d), at = now.at(-1)!.project!.at + 1;
   const fresh = list.slice(0, Math.max(0, MAX - now.length)).map((name, i) => another(S.d, at + i, name));
-  closePop('done');
+  names.value = '';
   if (!fresh.length) return say(`Un proyecto lleva hasta ${MAX} piezas.`);
   addPieces(fresh);
 });
 drop.addEventListener('click', () => {
   const gone = S.d, list = mates(gone), i = list.indexOf(gone);
-  closePop('done');
   open((list[i + 1] ?? list[i - 1]).id);
   void removeWithUndo([gone.id], `«${pieceLabel(gone)}»`);
 });
 
 /* ---------- la que sigue en una colección ---------- */
 
-const next = document.querySelector<HTMLElement>('[data-next]')!;
 const form = next.querySelector('form')!;
 const part = (name: string) => next.querySelector<HTMLElement>(`[data-next-${name}]`)!;
 const first = part('first'), molds = part('molds'), art = part('art'), fields = part('fields'), pairs = part('pair'), note = part('note'), road = part('ways'), places = part('places');
@@ -239,26 +235,14 @@ const moldOf = (template: string) => molds.querySelector<HTMLInputElement>(`inpu
 const marked = () => molds.querySelector<HTMLInputElement>('input:checked')!.value;
 const chosen = () => (art.hidden ? undefined : art.querySelector<HTMLInputElement>('input:checked'))?.value ?? marked();
 
-function nextButton(p: SerieProject) {
-  const b = Object.assign(document.createElement('button'), { type: 'button', className: 'piezas-lista sumar', textContent: p.serie.add });
-  b.dataset.add = '';
-  b.setAttribute('aria-haspopup', 'dialog');
-  b.setAttribute('aria-expanded', 'false');
-  b.addEventListener('click', () => {
-    if (next.hidden) fill(p);
-    togglePop({ trigger: b, panel: next, width: 340, tall: 720 });
-    if (next.hidden) return;
-    next.scrollTop = 0;
-    inputs()[0].focus();
-    // se abre por el principio: ahí están los lugares con dibujo propio
-    molds.querySelector('div')!.scrollTop = 0;
-  });
-  return b;
-}
-/** Abre la ficha de la pieza que sigue (desde la galería). */
+/** Abre la ficha de la pieza que sigue (desde la galería): a la vista y con el cursor en el nombre. */
 export function openNext() {
   draw();
-  strip.querySelector<HTMLButtonElement>('[data-add]')?.click();
+  if (next.hidden) return;
+  next.open = true;
+  draw();
+  next.scrollIntoView({ block: 'start' });
+  inputs()[0]?.focus({ preventScroll: true });
 }
 
 /** Lo que se sugiere: un lugar con dibujo propio (`mold`) o solo su nombre y dónde queda. */
@@ -284,7 +268,6 @@ const moldCard = ({ template, label }: { template: string; label: string }, grou
 
 function fill(p: SerieProject) {
   const list = mates(S.d), { ask, molds: kinds } = p.serie;
-  next.setAttribute('aria-label', p.serie.add);
   const own = kinds.filter((m) => m.place), plainOnes = kinds.filter((m) => !m.place);
   const last = [...list].reverse().find((d) => plainOnes.some((m) => m.template === d.project!.mold))?.project!.mold;
   fallback = plainOnes[(plainOnes.findIndex((m) => m.template === last) + 1) % plainOnes.length].template;
@@ -351,27 +334,55 @@ function drawings(p: SerieProject) {
   art.querySelector('legend')!.textContent = `¿Qué de ${place.label}?`;
   box.replaceChildren(...place.place!.map((x) => moldCard({ template: x.template, label: x.label ?? '' }, 'dibujo')));
   box.querySelector('input')!.checked = true;
-  paint(box, place.place!.map((x) => ({ id: x.template, d: nextPiece(mates(S.d), p, templateById, x.template) })));
+  const list = mates(S.d);
+  paint(box, place.place!.map((x) => ({ id: x.template, make: () => nextPiece(list, p, templateById, x.template) })));
 }
-/** Pone la miniatura de cada modelo, y otra vez cuando llegan sus letras y fotos. */
-function paint(box: HTMLElement, made: { id: string; d: Design }[], fresh = () => true) {
-  const put = () => {
-    for (const { id, d } of made) {
-      const pic = thumb(d, 88);
-      pic.className = surfaceClass(d.shape);
-      box.querySelector(`[data-mold="${id}"]`)?.replaceChildren(pic);
-    }
-  };
-  put();
-  const designs = made.map((x) => x.d);
-  void Promise.all([ensurePhotos(designs), ensureFonts(designs)]).then(() => { if (fresh() && !next.hidden) put(); });
+
+/*
+ * Las miniaturas de los modelos: armar cada pieza y dibujarla cuesta, y una colección trae decenas (39 en el Perú). Se
+ * piden todas, pero se pintan de a pocas por cuadro, en el orden en que se ven, para que la ficha abra al instante. Por
+ * casilla manda el último pedido (escribir otro nombre deja atrás el anterior); al llegar sus letras y fotos, se repinta.
+ */
+const pending = new Map<Element, () => Design>();
+const shownIn = new WeakMap<Element, Design>();
+let pumping = false;
+function put(el: Element, d: Design) {
+  const pic = thumb(d, 88);
+  pic.className = surfaceClass(d.shape);
+  el.replaceChildren(pic);
+  shownIn.set(el, d);
 }
-let turn = 0;
+function pump() {
+  pumping = false;
+  const end = performance.now() + 8, done: [Element, Design][] = [];
+  for (const [el, make] of pending) {
+    pending.delete(el);
+    if (!el.isConnected || !next.open) continue;
+    const d = make();
+    put(el, d);
+    done.push([el, d]);
+    if (performance.now() > end) break;
+  }
+  if (done.length) {
+    const list = done.map(([, d]) => d);
+    void Promise.all([ensurePhotos(list), loadFonts(list)]).then(([, more]) => {
+      for (const [el, d] of done) if (el.isConnected && shownIn.get(el) === d && !pending.has(el) && (more || d.layers.some((l) => l.type === 'image'))) put(el, d);
+    });
+  }
+  if (pending.size) { pumping = true; requestAnimationFrame(pump); }
+}
+function paint(box: HTMLElement, list: { id: string; make: () => Design }[]) {
+  for (const { id, make } of list) {
+    const el = box.querySelector(`[data-mold="${CSS.escape(id)}"]`);
+    if (el) pending.set(el, make);
+  }
+  if (!pumping) pump();
+}
 /** Cada modelo como va a quedar, con lo que se va escribiendo o el ejemplo. Los lugares no cambian: se dibujan una vez. */
 function preview(p: SerieProject, all = false) {
-  const list = mates(S.d), now = written(), mine = ++turn;
+  const list = mates(S.d), now = written(), how = way();
   const shownAs = Object.fromEntries(p.serie.ask.map((a) => [a.layer, now[a.layer] || a.hint]));
-  paint(molds, p.serie.molds.filter((m) => all || !m.place).map((m) => ({ id: m.template, d: nextPiece(list, p, templateById, m.template, shownAs, way()) })), () => all || mine === turn);
+  paint(molds, p.serie.molds.filter((m) => all || !m.place).map((m) => ({ id: m.template, make: () => nextPiece(list, p, templateById, m.template, shownAs, how) })));
   const pace = paceOf(now.Distancia ?? '', now.Tiempo ?? '');
   note.textContent = !('Tiempo' in now) ? '' : pace ? `Ritmo: ${pace} por kilómetro.` : now.Tiempo && now.Distancia ? 'Escribe el tiempo como 1:58:40 o 52:10 para calcular el ritmo.' : 'Con distancia y tiempo, el ritmo sale calculado.';
   note.hidden = !note.textContent;
@@ -406,11 +417,10 @@ form.addEventListener('input', (e) => {
   }
   if (p) drawings(p);
   clearTimeout(wait);
-  wait = window.setTimeout(() => { if (p && !next.hidden) preview(p); }, 160);
+  wait = window.setTimeout(() => { if (p && next.open) preview(p); }, 160);
 });
 const full = (list: Design[], more: number) => {
   if (list.length + more <= SERIE_MAX) return false;
-  closePop('done');
   say(`Una colección lleva hasta ${SERIE_MAX} piezas.`);
   return true;
 };
@@ -420,7 +430,6 @@ form.addEventListener('submit', (e) => {
   const pair = p && asked ? pairsOf(p.serie, chosen()).find((x) => x.template === asked) : undefined;
   if (!p || full(list, pair ? (pair.plus ? 3 : 2) : 1)) return;
   const d = nextPiece(list, p, templateById, chosen(), written(), way());
-  closePop('done');
   addPieces(pair ? [d, ...pairPieces([...list, d], p, templateById, pair, d)] : [d]);
 });
 addPhoto.addEventListener('click', () => {
@@ -432,13 +441,10 @@ addPhoto.addEventListener('click', () => {
   // las de un lugar son formatos, no diseños que se turnan: la primera es la cuadrada
   const foto = options.find((x) => x.template === asked) ?? options[p.serie.pair?.includes(options[0]) ? used % options.length : 0];
   if (full(list, foto.plus ? 2 : 1)) return;
-  const made = pairPieces(list, p, templateById, foto, S.d);
-  closePop('done');
-  addPieces(made);
+  addPieces(pairPieces(list, p, templateById, foto, S.d));
 });
 dropOne.addEventListener('click', () => {
   const gone = S.d, list = mates(gone), i = list.indexOf(gone), name = labelOf(gone);
-  closePop('done');
   open((list[i + 1] ?? list[i - 1]).id);
   void removeWithUndo([gone.id], `«${name}»`);
 });
