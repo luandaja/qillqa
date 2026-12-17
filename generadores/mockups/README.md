@@ -42,3 +42,15 @@ centro del cuerpo mirando a la cámara (unidad: diámetro; u es **arco**, no pro
 La malla `maletera` de los autos no sale del generador: es una chapa casi plana, puesta a mano sobre el render (0,755 px por mm) y recortada
 por `tinte` (`"sobre"`), porque `zona` solo cubre la luneta y el parachoques.
 Al regenerar una escena de auto hay que volver a ponerla.
+
+## Superficies del grupo (`superficie-*`)
+
+No son productos: no llevan malla ni diseño deformado, y `datos()` devuelve `null` (no se escribe JSON). Son piezas que la
+vista de grupo compone a cualquier medida. `superficie-cuadro`: `marco` (RGBA, 600 × 600 mm a 3 px/mm, va con
+`border-image` en 9 partes de 38 mm: 24 de moldura y 14 de la sombra que echa sobre la tela) y `tela-sombra` / `tela-brillo`
+(baldosas de 80 mm que se repiten: multiplican y se suman sobre el color de la tela).
+
+```bash
+node generadores/mockups/render.mjs superficie-cuadro --vista /tmp/cuadro.png   # prueba: 40 × 30 cm en lino
+node generadores/mockups/render.mjs superficie-cuadro                           # escribe public/mockups/superficie-cuadro/
+```
