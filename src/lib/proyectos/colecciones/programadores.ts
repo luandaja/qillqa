@@ -101,7 +101,7 @@ export default [
     ],
   },
   {
-    id: 'pro-set-stack', name: 'El stack, en la laptop', occasion: 'Programadores', kind: 'set',
+    id: 'pro-set-stack', name: 'Chistes del stack', occasion: 'Programadores', kind: 'set',
     about: 'Hexágonos como los de siempre, pero con el chiste de cada lenguaje en vez de su logo, y tres que no caben en un hexágono.',
     pieces: [
       { template: 'pro-stk-hex', label: 'JavaScript' },
@@ -113,6 +113,34 @@ export default [
       { template: 'pro-stk-css', label: 'CSS' },
       { template: 'pro-stk-go', label: 'Go' },
       { template: 'pro-stk-vim', label: 'Vim' },
+    ],
+  },
+  {
+    id: 'pro-set-logos-front', name: 'Mi stack: frontend', occasion: 'Programadores', kind: 'set',
+    about: 'Los hexágonos de siempre para la tapa de la laptop: deja los que usas y borra el resto.',
+    pieces: [
+      { template: 'pro-logo-javascript', label: 'JavaScript' },
+      { template: 'pro-logo-typescript', label: 'TypeScript' },
+      { template: 'pro-logo-react', label: 'React' },
+      { template: 'pro-logo-vue', label: 'Vue' },
+      { template: 'pro-logo-angular', label: 'Angular' },
+      { template: 'pro-logo-astro', label: 'Astro' },
+    ],
+  },
+  {
+    id: 'pro-set-logos-herramientas', name: 'Mi stack: lenguajes y herramientas', occasion: 'Programadores', kind: 'set',
+    about: 'Del lenguaje a la base de datos y la terminal, un hexágono por cada uno.',
+    pieces: [
+      { template: 'pro-logo-node', label: 'Node.js' },
+      { template: 'pro-logo-python', label: 'Python' },
+      { template: 'pro-logo-go', label: 'Go' },
+      { template: 'pro-logo-rust', label: 'Rust' },
+      { template: 'pro-logo-kotlin', label: 'Kotlin' },
+      { template: 'pro-logo-swift', label: 'Swift' },
+      { template: 'pro-logo-postgresql', label: 'PostgreSQL' },
+      { template: 'pro-logo-docker', label: 'Docker' },
+      { template: 'pro-logo-git', label: 'Git' },
+      { template: 'pro-logo-linux', label: 'Linux' },
     ],
   },
 ] satisfies Project[];

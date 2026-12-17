@@ -1,0 +1,19 @@
+Logos de lenguajes y herramientas (plantillas «Mi stack», src/lib/proyectos/plantillas/programadores/_logos.ts)
+
+Fuente: Simple Icons 16.41.0 — https://simpleicons.org · https://github.com/simple-icons/simple-icons
+Licencia del paquete: CC0 1.0 (dominio público). Cambios: el trazo se pasó a coordenadas absolutas,
+centrado en el origen y partido en sus subtrazos; la forma no cambió.
+
+Algunos logos tienen además su propia licencia, según los datos de Simple Icons:
+- Git: CC BY 3.0, Jason Long.
+- Rust: CC BY-SA 4.0, Rust Foundation.
+- Angular: CC BY 4.0, Google.
+- Vue: CC BY-NC-SA 4.0, Evan You (uso no comercial).
+- JavaScript: MIT.
+
+Las marcas son de sus dueños y cada una tiene sus reglas de uso (enlazadas en los datos de Simple Icons:
+python.org/community/logos, rust-lang.org/policies/media-guide, go.dev/blog/go-brand, nodejs.org/en/about/branding,
+typescriptlang.org/branding, postgresql.org/about/policies/trademarks, docker.com/company/newsroom/media-resources,
+jetbrains.com/company/brand, developer.apple.com/swift/resources, angular.dev/press-kit).
+Están aquí para hacer stickers de uso personal, de quien usa la herramienta; no son para vender ni para
+dar a entender que la marca respalda nada.
