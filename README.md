@@ -57,7 +57,7 @@ El mismo editor de los botones (capas, textos, fuentes, formas, paletas, grupos,
 - **En el producto**: miniatura en vivo en la esquina del lienzo y, al tocarla, en grande. El diseño sigue las costuras, los pliegues y la curva.
 - **Cortar**: revisa (colores, trazos finos, contraste con el producto), descarga un **SVG en mm con un trazo por color de vinil** (en espejo si es vinil textil) o un PNG sin fondo a 300 dpi, y explica cómo se hace.
 
-**Stickers al contorno.** La cuchilla sigue la silueta del propio dibujo, con un borde de ancho y color a elección; no hay una forma fija. Tamaños de 4 a 14 cm. Se imprimen desde **Imprimir**, mezclados en la misma hoja: PDF A4 con 1 mm de borde extra y su SVG de corte, o PNG sin fondo para «Imprimir y cortar». Si un diseño sale en partes sueltas, avisa. Contorno en `src/lib/corte/silueta.ts`, hojas en `src/lib/botones/plancha.ts`.
+**Stickers al contorno.** La cuchilla sigue la silueta del propio dibujo, con un borde de ancho y color a elección; no hay una forma fija. Tamaños de 4 a 14 cm. Se imprimen desde **Imprimir**, mezclados en la misma hoja: PDF A4 con 1 mm de borde extra y su SVG de corte, o PNG sin fondo para «Imprimir y cortar». Si un diseño sale en partes sueltas, avisa. En Fotos, **Crear sticker** lo arma de una imagen tuya: con un PNG sin fondo el borde sigue el dibujo y los colores que se ofrecen salen de la imagen (`src/lib/corte/imagen.ts`). Contorno en `src/lib/corte/silueta.ts`, hojas en `src/lib/botones/plancha.ts`.
 
 ## Proyectos
 

@@ -1,12 +1,15 @@
 // Stickers: el corte sigue al dibujo, con su borde, y varias formas entran en la misma hoja.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newDesign, newShape, newText, type Design, type Sources } from '../src/lib/botones/model';
+import { assetRef } from '../src/lib/botones/assets';
+import { newDesign, newImage, newShape, newText, stickerOf, type Design, type ImageLayer, type Sources } from '../src/lib/botones/model';
 import { isSticker, outlineOf, stickerCanvas } from '../src/lib/botones/pieza';
 import { A4, cutouts, pack, sheetsFor, stickersSvg } from '../src/lib/botones/plancha';
+import { isCutPhoto, swapCut, trimCut } from '../src/lib/botones/recorte';
 import { keepReadable, reshape } from '../src/lib/botones/reshape';
 import { decodeDesigns, encodeDesigns } from '../src/lib/botones/share';
 import { fitsOf, fromTemplate, isAreaTemplate } from '../src/lib/botones/templates/engine';
+import { mainColors, tidyCut } from '../src/lib/corte/imagen';
 import { areaOfLoop } from '../src/lib/corte/trazo';
 import { needsOf } from '../src/lib/productos/materiales';
 import { loadTemplates } from '../tools/load-templates';
@@ -100,4 +103,80 @@ test('con un borde del color del texto, el texto cambia de tinta para leerse; lo
   const inks = d.layers.filter((l) => l.type === 'text').map((l) => l.color);
   assert.notEqual(inks[0], '#18211d');
   assert.equal(inks[1], '#161616');
+});
+
+test('de una imagen sale un sticker: sin aire, sin velo ni polvo, y del tamaño elegido con su borde', () => {
+  const W = 400, H = 300, px = new Uint8ClampedArray(W * H * 4);
+  const dot = (cx: number, cy: number, r: number, a = 255) => { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (Math.hypot(x - cx, y - cy) <= r) px[(y * W + x) * 4 + 3] = a; };
+  dot(200, 150, 400, 6); // velo en toda la imagen
+  dot(150, 150, 60); dot(260, 150, 8); // la figura y un punto que es parte del dibujo
+  dot(380, 20, 0); // polvo
+  const cut = tidyCut(px, W, H)!;
+  assert.deepEqual([cut.box, cut.solid], [[90, 90, 179, 121], false]);
+  assert.equal(px[(20 * W + 380) * 4 + 3], 0);
+  assert.equal(tidyCut(new Uint8ClampedArray(W * H * 4), W, H), undefined, 'vacía');
+  assert.deepEqual(tidyCut(new Uint8ClampedArray(16).fill(255), 2, 2), { box: [0, 0, 2, 2], solid: true });
+
+  for (const [aspect, w] of [[2, 56], [0.5, 28]] as const) {
+    const d = stickerOf('foto', aspect, 'Gato');
+    assert.deepEqual([d.shape, d.name, d.layers.length, (d.layers[0] as { w: number }).w], ['sticker:m:contorno', 'Gato', 1, w]);
+  }
+});
+
+test('los colores para el borde salen de la imagen, sin repetir tonos casi iguales ni contar lo transparente', () => {
+  const px = new Uint8ClampedArray(1000 * 4);
+  const fill = (from: number, to: number, c: number[]) => { for (let i = from; i < to; i++) px.set(c, i * 4); };
+  fill(0, 500, [224, 138, 60, 255]); fill(500, 600, [226, 140, 62, 255]); fill(600, 700, [34, 34, 34, 255]); fill(700, 1000, [0, 0, 255, 0]);
+  const colors = mainColors(px);
+  assert.equal(colors.length, 2);
+  assert.ok(colors[0].startsWith('#e0') && colors[1] === '#222222', colors.join());
+  assert.deepEqual(mainColors(new Uint8ClampedArray(40)), []);
+});
+
+/* ---------- cambiar la foto de una plantilla recortada ---------- */
+
+const PIC = { gato: [300, 200], jirafa: [100, 400] } as const;
+/** Un óvalo que llena la imagen, sin fondo. */
+const pics: Sources = {
+  photo: () => undefined,
+  image: (l) => {
+    const size = PIC[l.photo as keyof typeof PIC];
+    if (!size) return undefined;
+    const c = Object.assign(document.createElement('canvas'), { width: size[0], height: size[1] }), ctx = c.getContext('2d')!;
+    ctx.ellipse(size[0] / 2, size[1] / 2, size[0] / 2, size[1] / 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    return c;
+  },
+};
+const pet = () => sticker([{ ...newImage('gato', 1, 1), name: 'Foto', w: 45, y: -5 }, { ...newText('KIRA'), name: 'Nombre', size: 8, y: 22 }], { base: '#fff3e0', edge: 2.5 });
+
+test('al cambiar la foto de un sticker recortado el borde sigue la silueta nueva, en el mismo lugar y sin mover el texto', () => {
+  const d = pet(), [l, text] = d.layers, was = structuredClone(text);
+  assert.ok(isCutPhoto(d, l));
+  swapCut(l, 'jirafa', 1 / 4, { w: 45, h: 30 });
+  assert.deepEqual([l.x, l.y, l.w, l.mask.shape], [0, -5, 7.5, 'none'], 'de 30 mm de alto, sin deformarse');
+  assert.deepEqual(text, was);
+  assert.deepEqual([d.base, d.edge], ['#fff3e0', 2.5]);
+  const { loops } = outlineOf({ ...d, layers: [l] }, pics, 'fine');
+  assert.equal(loops.length, 1);
+  // un óvalo de 7,5 × 30 crecido 2,5 mm; el rectángulo daría unos 431
+  near(Math.abs(areaOfLoop(loops[0])), 357, 6, 'óvalo, no rectángulo:');
+});
+
+test('solo cuenta la foto sin máscara de un sticker: ni un elemento, ni una foto con forma, ni un botón', () => {
+  const d = pet(), l = d.layers[0] as ImageLayer;
+  assert.ok(isCutPhoto(d, { ...l, photo: '' }), 'un hueco sí');
+  assert.ok(!isCutPhoto(d, { ...l, photo: assetRef('emoji/feliz.svg') }));
+  assert.ok(!isCutPhoto(d, { ...l, mask: { ...l.mask, shape: 'circle' } }));
+  assert.ok(!isCutPhoto({ shape: 'square' }, l));
+  assert.ok(!isCutPhoto(d, d.layers[1]));
+});
+
+test('quitar el aire no mueve lo que se ve, aunque la foto esté girada o volteada', () => {
+  const l: ImageLayer = { ...newImage('a', 1, 1), w: 40, x: 3, y: 2 };
+  trimCut(l, 'b', 2, [0.5, 0, 0.5, 0.5]); // la esquina de arriba a la derecha de una foto de 40 × 20
+  assert.deepEqual([l.photo, l.x, l.y, l.w], ['b', 13, -3, 20]);
+  const turned: ImageLayer = { ...newImage('a', 1, 1), w: 40, rot: 90, flip: true };
+  trimCut(turned, 'b', 2, [0.5, 0, 0.5, 0.5]);
+  near(turned.x, 5, 1e-9); near(turned.y, -10, 1e-9);
 });

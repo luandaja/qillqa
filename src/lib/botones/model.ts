@@ -1,7 +1,7 @@
 // Un botón: fondo + capas (imágenes, textos y formas). Todo en mm, con el origen en el centro de la pieza.
 import { alCentro } from './alinear';
 import { FAMILY_REF, SHAPES, print, shapePath, type ShapeId } from './config';
-import { areaOf, faceBox, shapeOf, type SurfaceId } from '../productos/superficies';
+import { areaIn, areaOf, faceBox, shapeOf, type SurfaceId } from '../productos/superficies';
 import type { TechId } from '../productos/catalogo';
 import { luma, mix } from './color';
 import { filterPixels } from './filters';
@@ -242,6 +242,17 @@ export function newDesign(shape: SurfaceId = 'square'): Design {
     updated: Date.now(),
     ...(product ? { base: product.colors[0][0] } : {}),
   };
+}
+
+/** Lo que puede ocupar el dibujo para que, con su borde, el sticker llegue a la medida. */
+export function stickerRoom(shape: SurfaceId) {
+  const [w, h] = faceBox(shapeOf(shape));
+  return { w: w - 2 * EDGE.def, h: h - 2 * EDGE.def };
+}
+/** Un sticker con solo esa imagen: con su borde, el lado largo llega a la medida elegida. */
+export function stickerOf(photo: string, aspect: number, name = '', shape: SurfaceId = areaIn('sticker')): Design {
+  const d = newDesign(shape), { w, h } = stickerRoom(shape);
+  return { ...d, name: name || d.name, layers: [{ ...newImage(photo, 1, 1), w: Math.round(Math.min(w, h * aspect) * 10) / 10 }] };
 }
 
 /** Tinta que se lee sobre `ground`. */

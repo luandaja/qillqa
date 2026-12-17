@@ -134,6 +134,11 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
           <span>Suelta fotos aquí o <u>elige</u></span>
         </label>
         <p class="nota">Se quedan en este navegador. Toca una para ponerla; si tienes elegida una imagen o un hueco, la reemplaza. También puedes soltarlas sobre el diseño.</p>
+        <div class="sticker-nuevo">
+          <input id="sticker-imagen" type="file" accept="image/*" data-sticker-file class="visually-hidden" />
+          <label class="boton secundario" for="sticker-imagen">Crear sticker</label>
+          <p class="nota">Sube un PNG sin fondo: el borde sigue tu dibujo, con el color y el ancho que elijas.</p>
+        </div>
         <ul class="fotos" role="list" data-photos></ul>
       </section>
 
@@ -754,6 +759,10 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .texto-muestra:hover { background: var(--line); }
   .texto-muestra:focus-visible { outline: 2px solid var(--cantuta); }
 
+  .sticker-nuevo { display: grid; gap: var(--s2); padding-block: var(--s3); border-block: 1px solid var(--line); }
+  .sticker-nuevo .boton { justify-content: center; }
+  .sticker-nuevo .nota { margin: 0; }
+  #sticker-imagen:focus-visible + label { outline: 2px solid var(--cantuta); outline-offset: 3px; }
   #subir-fotos:focus-visible ~ label:not([hidden]) { outline: 2px solid var(--cantuta); outline-offset: 3px; }
   .soltar-fotos {
     display: grid; place-items: center; align-content: center; gap: var(--s2); min-height: 160px; padding: var(--s4);
