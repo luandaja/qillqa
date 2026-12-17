@@ -1168,4 +1168,5 @@ on(['change', 'drag'], () => {
   if (now !== showing) { showing = now; sinSoltar(build); } else sync();
 });
 // la foto llega después: las miniaturas de estilo la necesitan
-on('photos', () => { if (layer()?.type === 'image') sync(); });
+// sin nada elegido también: lo que mide un sticker sale de su foto, que puede llegar después
+on('photos', () => { const l = layer(); if (!l || l.type === 'image') sync(); });

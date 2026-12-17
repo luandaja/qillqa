@@ -59,10 +59,10 @@ export default [
   },
   {
     id: 'temp-set-navidad-en-fotos', name: 'Navidad en familia', occasion: 'Navidad', kind: 'set',
-    about: 'La foto de la familia como tarjeta impresa, un saludo a dos tintas y las ocho mejores fotos del año para la refri de los abuelos.',
+    about: 'La foto de la familia entre hojas de acebo, un botón con la ciudad donde la pasan y las mejores fotos del año para la refri de los abuelos.',
     pieces: [
-      { template: 'temp-foto-nav-tarjeta', label: 'Imán tarjeta', on: 'square' },
-      { template: 'temp-foto-nav-rojo', label: 'Botón feliz Navidad' },
+      { template: 'temporada-navidad-foto', label: 'Imán con su foto', on: 'square' },
+      { template: 'nav-cusco-boton-foto', label: 'Botón de la ciudad' },
       { template: 'temp-foto-an-ocho', label: 'Imán del año', on: 'square' },
     ],
   },

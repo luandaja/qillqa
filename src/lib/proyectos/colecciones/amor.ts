@@ -115,7 +115,7 @@ export default [
     about: 'Dos polos con una foto grande: cada uno lleva la foto del otro, y la segunda responde a la primera.',
     pieces: [
       { template: 'amor-foto-polo-lugar', label: 'Con la foto de ella' },
-      { template: 'amor-foto-polo-lugar', label: 'Con la foto de él', on: 'polo:s:frente', texts: { Frase: 'y tú eres el mío' } },
+      { template: 'amor-foto-polo-lugar', label: 'Con la foto de él', on: 'polo:s:frente', texts: { Frase: 'y tú eres el mío', Nombre: 'Luis, a 0 km' } },
     ],
   },
   {

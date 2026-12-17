@@ -75,14 +75,19 @@ function thinnest(l: Layer): number {
   return Math.min(Infinity, ...strips);
 }
 
+/** La caja de una capa ya girada: su centro y la mitad de cada lado. De una foto con forma cuenta lo que se ve, no lo que la forma recorta. */
+function seenBox(l: Layer, aspect: (l: Layer) => number) {
+  const m = l.type === 'image' && l.mask.shape !== 'none' ? l.mask : undefined, at = m ? { x: m.x ?? 0, y: m.y ?? 0, rot: m.rot ?? 0 } : l;
+  const { w, h, cx = 0, cy = 0 } = m ? { w: m.size, h: m.h ?? m.size } : layerBox(l, aspect(l)), a = (at.rot * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+  return { x: at.x + cx * c - cy * s, y: at.y + cx * s + cy * c, bw: (Math.abs(w * c) + Math.abs(h * s)) / 2, bh: (Math.abs(w * s) + Math.abs(h * c)) / 2 };
+}
+
 function edgeIssues(d: Design, layers: Layer[], aspect: (l: Layer) => number): Issue[] {
   // en un sticker de forma fija el fondo y el dibujo se pasan a propósito: la forma los corta
   if (d.cut) return [];
   const [W, H] = extent(shapeOf(d.shape));
   const out = layers.filter((l) => {
-    const { w, h, cx = 0, cy = 0 } = layerBox(l, aspect(l)), a = (l.rot * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
-    const x = l.x + cx * c - cy * s, y = l.y + cx * s + cy * c;
-    const bw = (Math.abs(w * c) + Math.abs(h * s)) / 2, bh = (Math.abs(w * s) + Math.abs(h * c)) / 2;
+    const { x, y, bw, bh } = seenBox(l, aspect);
     return Math.abs(x) + bw > W / 2 + 2 || Math.abs(y) + bh > H / 2 + 2;
   });
   return out.slice(0, 3).map((l) => ({ level: 'warn', layer: l.id, text: `«${l.name}» se sale del área.` }));
@@ -97,7 +102,7 @@ function contrastIssues(d: Design, layers: Layer[], against: string, aspect: (l:
   // en un sticker es normal repetir el color del borde dentro del dibujo
   if (!lost.length || (against === 'borde' && lost.length < inks.length)) return [];
   // impreso, una letra del color de la tela sobre una mancha de otro es una letra calada: se lee
-  if (!TECHS[techOf(d)].flat && lost.length < inks.length && layers.every((l, i) => !mainInks(l).some(gone) || layers.slice(0, i).some((b) => !mainInks(b).every(gone) && covers(b, l, aspect)))) return [];
+  if (!TECHS[techOf(d)].flat && lost.length < inks.length && layers.every((l, i) => !mainInks(l).some(gone) || layers.slice(0, i).some((b) => (isPhoto(b) || !mainInks(b).every(gone)) && covers(b, l, aspect)))) return [];
   return lost.length === inks.length
     ? [{ level: 'stop', text: `El diseño es casi del mismo color que el ${against}: no se va a ver.` }]
     : [{ level: 'warn', text: `Un color es casi igual al del ${against}: se nota solo si va encima de otro.` }];
@@ -105,13 +110,11 @@ function contrastIssues(d: Design, layers: Layer[], against: string, aspect: (l:
 /** El color de lo que se lee en una capa; una foto o un dibujo de varios colores no se juzga. */
 const mainInks = (l: Layer): string[] =>
   (l.type === 'text' ? [l.color] : l.type === 'shape' ? [...(l.filled ? [l.fill] : []), ...(l.stroke ? [l.strokeColor] : [])] : l.tint ? [l.tint] : []).filter(isHex).map(norm);
+/** Una foto, o su hueco: encima de ella cualquier tinta se nota. */
+const isPhoto = (l: Layer) => l.type === 'image' && !l.tint && !isAssetRef(l.photo);
 /** ¿`l` queda casi toda dentro de la caja de `under`? */
 function covers(under: Layer, l: Layer, aspect: (l: Layer) => number): boolean {
-  const box = (x: Layer) => {
-    const { w, h, cx = 0, cy = 0 } = layerBox(x, aspect(x)), a = (x.rot * Math.PI) / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
-    const px = x.x + cx * Math.cos(a) - cy * Math.sin(a), py = x.y + cx * Math.sin(a) + cy * Math.cos(a), bw = (w * c + h * s) / 2, bh = (w * s + h * c) / 2;
-    return { x0: px - bw, x1: px + bw, y0: py - bh, y1: py + bh };
-  };
+  const box = (q: Layer) => { const { x, y, bw, bh } = seenBox(q, aspect); return { x0: x - bw, x1: x + bw, y0: y - bh, y1: y + bh }; };
   const a = box(under), b = box(l), w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
   return w > 0 && h > 0 && w * h > 0.8 * (b.x1 - b.x0) * (b.y1 - b.y0);
 }
