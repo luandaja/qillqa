@@ -4,7 +4,7 @@
 // lleva siete espiguillas por lado y sus barbas. Cada pétalo es un puñado de trozos y la junta los separa, como en un banco de Jujol.
 import { bg } from '../../../botones/templates/kit';
 import { pie } from './_pie';
-import { E, enHoja, enPedazos, MORTERO, obra, orilla, redonda, reparte, siluetaHoja, suave, tira, UNION, union, ZOCALO } from './_trencadis';
+import { E, enHoja, enPedazos, obra, orilla, redonda, reparte, siluetaHoja, suave, tira, UNION, union, ZOCALO, HALO, LECHADA } from './_trencadis';
 import type { Pt } from './_dibujo';
 import { enRedondo } from './_redondo';
 
@@ -27,7 +27,7 @@ export default enRedondo({ order: 40, id: 'lug-barcelona-rosa', name: 'Barcelona
     const espiguillas = Array.from({ length: 14 }, (_, i) => { const s = i % 2 ? 1 : -1, t = 0.08 + Math.floor(i / 2) * 0.13 + (s > 0 ? 0.06 : 0), p: Pt = [raquis[0][0] + (raquis[1][0] - raquis[0][0]) * t, raquis[0][1] + (raquis[1][1] - raquis[0][1]) * t], g = Math.atan2(raquis[1][1] - raquis[0][1], raquis[1][0] - raquis[0][0]) + s * 0.62, k = 1 - t * 0.3, c: Pt = [p[0] + Math.cos(g) * 1.55 * k, p[1] + Math.sin(g) * 1.55 * k];
       return { f: redonda(c[0], c[1], 1.85 * k, 1.1 * k, 10, g), barba: [[c[0] + Math.cos(g) * 1.6 * k, c[1] + Math.sin(g) * 1.6 * k], [c[0] + Math.cos(g - s * 0.1) * 6 * k, c[1] + Math.sin(g - s * 0.1) * 6 * k]] as Pt[] }; });
     const flor = [atrasI, atrasD, copa, delI, delD, frente], siluetas = [...flor, ...tira(tallo, 1.3, 9, 1, 0), ...tira(caña, 0.8, 9, 1, 0), ...espiguillas.map((e) => e.f), ...hojas.flatMap((h) => h.fol.map(({ p, q, w }) => siluetaHoja(p, q, w))), ...sepalos.map(([a, b]) => siluetaHoja(a, b, 1.1))];
-    m.libre().nivel('Fondo').pega(enPedazos(-27, -27, 27, 12.6, 5, 41, [...siluetas.map((s) => orilla(s, 0.4)), ...UNION]), (_, z) => [z() < 0.62 ? E.turquesa[0] : z() < 0.7 ? E.turquesa[1] : E.celeste[0]], { tapa: siluetas, rompe: 10 }).encaja();
+    m.libre().nivel('Fondo').pega(enPedazos(-27, -27, 27, 12.6, 6, 41, [...siluetas.map((s) => orilla(s, HALO)), ...UNION]), (_, z) => [z() < 0.7 ? E.turquesa[0] : E.turquesa[2]], { tapa: siluetas, rompe: 16 }).encaja().junta('Junta de las figuras', siluetas, HALO);
     // la espiga
     const barbas = espiguillas.map((e) => tira(e.barba, 0.42, 9, 1, 0)[0]), raq = tira(raquis, 0.55, 9, 1, 0)[0];
     m.junta('Junta de la espiga', [...tira(caña, 0.8, 9, 1, 0), raq, ...barbas, ...espiguillas.map((e) => e.f)], 0.3).nivel('Espiga').suelta(tira(caña, 0.8, 2.4, 3, 0.3), [E.ocre[0], E.amarillo[0]], 0).suelta([raq, ...barbas], [E.ocre[0]], 0).suelta(espiguillas.map((e) => e.f), [E.amarillo[0], E.amarillo[0], E.ocre[0]], 0.14);
@@ -42,5 +42,5 @@ export default enRedondo({ order: 40, id: 'lug-barcelona-rosa', name: 'Barcelona
     petalo('Pétalos de atrás', atrasI, [E.granate[0], E.granate[1]], 51); petalo('Pétalo de atrás', atrasD, [E.granate[1], E.granate[0]], 52);
     m.junta('Junta de la copa', [copa], 0.4).nivel('Copa').suelta([copa], [E.granate[2]], 0).suelta(tira(espiral, 0.8, 1.6, 9, 0.3), [E.rojo[1]], 0);
     petalo('Pétalo izquierdo', delI, [E.rojo[0], E.rojo[2]], 53); petalo('Pétalo derecho', delD, [E.rojo[2], E.rojo[0]], 54); petalo('Pétalo del frente', frente, [E.rojo[0], E.rojo[1]], 55);
-    return { bg: bg({ a: MORTERO }), layers: [...m.capas(), ...union(), ...pie('Rosa de Sant Jordi', ZOCALO, { esquina: 'arriba-izquierda', corre: -0.6, cantonera: E.blanco[0], filo: ZOCALO })] };
+    return { bg: bg({ a: LECHADA.turquesa }), layers: [...m.capas(), ...union(), ...pie('Rosa de Sant Jordi', ZOCALO, { esquina: 'arriba-izquierda', corre: -0.6, cantonera: E.blanco[0], filo: ZOCALO })] };
   } }, { filo: E.amarillo[0] });

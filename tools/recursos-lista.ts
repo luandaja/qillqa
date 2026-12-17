@@ -248,8 +248,8 @@ export const LISTA: Receta[] = [
   comida('croissant', 'Croissant en vitral', 'lug-paris-croissant', 'Puntas … Vetas*', 'parís, francia, desayuno, pan, panadería, viaje'),
   campo('castano-indias', 'Hoja y flor de castaño de Indias', 'lug-paris-castano', 'Rama … Flores, mancha amarilla', 'parís, francia, árbol, hoja, flor, primavera'),
   animal('gorrion', 'Gorrión en una rama', 'lug-paris-gorrion', 'Rama … Ojo, pupila', 'ave, parís, pájaro, ciudad, francia'),
-  cosa('casa-batllo', 'Casa Batlló', 'lug-barcelona-batllo', 'Junta del muro … Ventanas, negro 2 | -Cielo*', 'barcelona, gaudí, modernismo, edificio, trencadís, viaje, españa, europa'),
+  cosa('casa-batllo', 'Casa Batlló', 'lug-barcelona-batllo', 'Junta de las figuras … Piezas redondas, negro | -Cielo*', 'barcelona, gaudí, modernismo, edificio, trencadís, viaje, españa, europa'),
   comida('pa-amb-tomaquet', 'Pa amb tomàquet', 'lug-barcelona-pa-amb-tomaquet', 'Junta del pan … Celdas, amarillo | -Plato*', 'pan con tomate, tomate, pan, desayuno, barcelona, cataluña, viaje, españa'),
   campo('rosa-sant-jordi', 'Rosa de Sant Jordi', 'lug-barcelona-rosa', 'Junta de la espiga … Copa, rojo 2 | -Fondo*', 'rosa, flor, espiga, trigo, sant jordi, 23 de abril, barcelona, amor, viaje'),
-  animal('cotorra-argentina', 'Cotorra argentina', 'lug-barcelona-cotorra', 'Junta de la cola … Ojo y patas, gris | -Fondo*', 'cotorra, loro, ave, pájaro, verde, barcelona, viaje'),
+  animal('cotorra-argentina', 'Cotorra argentina', 'lug-barcelona-cotorra', 'Junta de las figuras … Ojo y patas, gris | -Fondo*', 'cotorra, loro, ave, pájaro, verde, barcelona, viaje'),
 ];

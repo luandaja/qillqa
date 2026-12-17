@@ -5,7 +5,7 @@
 // perfil sobre una rama: dos dedos adelante y dos atrás en cada pata. El pecho va en hileras de gris y perla: así sale el escamado.
 import { bg } from '../../../botones/templates/kit';
 import { pie } from './_pie';
-import { cinta, E, enHileras, enPedazos, MORTERO, obra, orilla, redonda, suave, tira, UNION, union, ZOCALO } from './_trencadis';
+import { cinta, E, enHileras, enPedazos, obra, orilla, redonda, suave, tira, UNION, union, ZOCALO, HALO, LECHADA } from './_trencadis';
 import type { Pt } from './_dibujo';
 import { enRedondo } from './_redondo';
 
@@ -21,7 +21,7 @@ export default enRedondo({ order: 40, id: 'lug-barcelona-cotorra', name: 'Barcel
     const cola = cinta([[-1.6, 0.2, 2.5], [-6, 4.4, 2.1], [-11, 8, 1.4], [-15.4, 10.8, 0.25]], 6), rama = cinta([[-18.2, 5.4, 1.3], [-8, 4.4, 1.25], [2, 3.5, 1.2], [10, 2.7, 1.1], [16.4, 1.8, 0.95]], 6);
     const patas = [2.2, 4.6].map((x) => { const y = 3.5 - (x - 2) * 0.1 - 1.2; return [[[x + 0.1, y - 1.5], [x, y]], [[x, y], [x + 1.3, y + 1.3]], [[x, y], [x + 0.5, y + 1.9]], [[x, y], [x - 1.2, y + 1.4]], [[x, y], [x - 0.5, y + 1.9]]] as Pt[][]; });
     const ojo = redonda(7.6, -16.4, 0.78, 0.78, 12), siluetas = [cabeza, pico, torso, ala, cola.silueta, rama.silueta];
-    m.libre().nivel('Fondo').pega(enPedazos(-27, -27, 27, 12.6, 4.8, 61, [...siluetas.map((s) => orilla(s, 0.45)), ...UNION]), (_, z) => [z() < 0.7 ? E.cobalto[0] : z() < 0.86 ? E.cobalto[2] : E.turquesa[2]], { tapa: siluetas, rompe: 10 }).encaja();
+    m.libre().nivel('Fondo').pega(enPedazos(-27, -27, 27, 12.6, 4.8, 61, [...siluetas.map((s) => orilla(s, HALO)), ...UNION]), (_, z) => [z() < 0.72 ? E.cobalto[0] : E.cobalto[2]], { tapa: siluetas, rompe: 10 }).encaja().junta('Junta de las figuras', siluetas, HALO);
     // la cola, detrás de la rama
     m.junta('Junta de la cola', [cola.silueta], 0.45).nivel('Cola').pega(enHileras(cola.en, cola.largo, 2, 2.4, 62), (c) => [c.i ? E.verde[2] : E.verde[0]], { junta: 0.32 });
     m.junta('Junta de la rama', [rama.silueta], 0.45).nivel('Rama').pega(enHileras(rama.en, rama.largo, 2, 2.6, 63), (c, z) => [c.i ? E.corteza[0] : z() < 0.6 ? E.tostado[0] : E.corteza[1]]);
@@ -34,5 +34,5 @@ export default enRedondo({ order: 40, id: 'lug-barcelona-cotorra', name: 'Barcel
     // pico, ojo y patas
     m.nivel('Pico').pega([{ f: pico, u: 0, v: 0, i: 0, j: 0 }], [E.miga[2]], { rompe: 2.2, junta: 0.3 });
     m.junta('Junta del ojo y las patas', [ojo, ...patas.flat().map((t) => tira(t, 0.7, 9, 1, 0)[0])], 0.3).nivel('Ojo y patas').suelta([ojo], [E.negro[0]], 0).suelta(patas.flat().map((t) => tira(t, 0.7, 9, 1, 0)[0]), [E.gris[2]], 0);
-    return { bg: bg({ a: MORTERO }), layers: [...m.capas(), ...union(), ...pie('Cotorreta pitgrisa', ZOCALO, { esquina: 'arriba-izquierda', corre: -0.4, cantonera: E.blanco[0], filo: ZOCALO })] };
+    return { bg: bg({ a: LECHADA.cobalto }), layers: [...m.capas(), ...union(), ...pie('Cotorreta pitgrisa', ZOCALO, { esquina: 'arriba-izquierda', corre: -0.4, cantonera: E.blanco[0], filo: ZOCALO })] };
   } }, { filo: E.amarillo[0] });

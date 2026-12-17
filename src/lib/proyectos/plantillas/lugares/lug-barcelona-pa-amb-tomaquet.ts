@@ -21,7 +21,7 @@ export default enRedondo({ order: 40, id: 'lug-barcelona-pa-amb-tomaquet', name:
     // el tomate partido y el entero
     const T = [10.6, -12.6] as const, R = 6.3, entero = suave([[12.4, -0.6], [15, -0.4], [16.7, 1.8], [16.6, 5], [14.4, 7.4], [11.2, 7.6], [8.6, 6], [8, 2.6], [9.4, 0], [11.2, -0.8]], 6);
     const siluetas = [corte, redonda(T[0], T[1], R, R, 32), entero];
-    m.libre().nivel('Plato').pega(enPedazos(-27, -27, 27, 12.6, 4.4, 31, [...siluetas.map((s) => orilla(s, 0.45)), ...UNION]), (_, z) => [z() < 0.88 ? E.blanco[0] : E.celeste[0]], { tapa: siluetas, rompe: 10, pintada: [0.13, [E.cobalto[0], E.verde[0]]] }).encaja();
+    m.libre().nivel('Plato').pega(enPedazos(-27, -27, 27, 12.6, 4.4, 31, [...siluetas.map((s) => orilla(s, 0.45)), ...UNION]), [E.blanco[0], E.blanco[1]], { tapa: siluetas, rompe: 10 }).encaja();
     // la rebanada: corteza en tira, miga en trozos; donde se frotó el tomate, rojo; aquí y allá, aceite
     const manchas = [suave([[-15, -1], [-11, -5.6], [-6, -5], [-6.4, 0.4], [-11.4, 2.6]], 4), suave([[-3, -7], [2.6, -8], [4, -3.4], [-0.6, -1.6], [-4.2, -3.6]], 4), suave([[-4.6, 1.4], [0.6, 0.4], [3.4, 3.6], [-1, 5.4], [-5, 4.4]], 4), suave([[5.6, -2.4], [9.4, -3], [9.6, 1.6], [6, 2]], 4)];
     m.junta('Junta del pan', [corte], 0.5).nivel('Pan').suelta(tira(reparte(corteza, 2.3), 1.75, 9, 12, 0.36, true), [E.corteza[0], E.corteza[1], E.tostado[0]], 0)

@@ -6,7 +6,7 @@
 // fachada ya es trencadís: el muro es de loza blanca con vidrios sueltos y discos enteros.
 import { bg } from '../../../botones/templates/kit';
 import { pie } from './_pie';
-import { cinta, E, enHileras, enPedazos, MORTERO, obra, orilla, redonda, suave, tira, UNION, union, ZOCALO } from './_trencadis';
+import { cinta, E, enHileras, enPedazos, obra, orilla, redonda, suave, tira, UNION, union, ZOCALO, HALO, LECHADA } from './_trencadis';
 import type { Pt } from './_dibujo';
 import { enRedondo } from './_redondo';
 
@@ -22,9 +22,9 @@ export default enRedondo({ order: 40, id: 'lug-barcelona-batllo', name: 'Barcelo
     const cruz = [[[-10.6, -18], [-10.6, -21.9]], [[-12.35, -20.05], [-8.85, -20.05]]] as Pt[][], brazos = cruz.map((c) => tira(c, 1.15, 9, 1, 0)[0]);
     const siluetas = [muro, tejado, fuste.silueta, bulbo, ...brazos];
     // el cielo
-    m.libre().nivel('Cielo').pega(enPedazos(-27, -27, 27, 12.6, 5.5, 21, [...siluetas.map((s) => orilla(s, 0.45)), ...UNION]), (_, z) => (z() < 0.8 ? E.turquesa.slice(0, 2) : E.celeste.slice(0, 1)), { tapa: siluetas, rompe: 11 }).encaja();
+    m.libre().nivel('Cielo').pega(enPedazos(-27, -27, 27, 12.6, 5.5, 21, [...siluetas.map((s) => orilla(s, HALO)), ...UNION]), (_, z) => (z() < 0.7 ? E.turquesa.slice(0, 1) : E.turquesa.slice(2, 3)), { tapa: siluetas, rompe: 11 }).encaja().junta('Junta de las figuras', siluetas, HALO);
     // el muro: loza blanca, con vidrios de colores
-    m.junta('Junta del muro', [muro], 0.5).nivel('Muro').pega(enPedazos(-14, -12, 14, 13, 3.2, 5), (_, z) => { const t = z(); return t < 0.62 ? E.blanco.slice(0, 1) : t < 0.8 ? E.celeste.slice(0, 1) : t < 0.92 ? E.verde.slice(1, 2) : E.cobalto.slice(0, 1); }, { figura: muro, rompe: 5.5 });
+    m.junta('Junta del muro', [muro], 0.5).junta('Lechada del muro', [muro], 0, LECHADA.muro).nivel('Muro').pega(enPedazos(-14, -12, 14, 13, 3.2, 5), (_, z) => { const t = z(); return t < 0.62 ? E.blanco.slice(0, 1) : t < 0.8 ? E.celeste.slice(0, 1) : t < 0.92 ? E.verde.slice(1, 2) : E.cobalto.slice(0, 1); }, { figura: muro, rompe: 5.5 });
     // el tejado: escamas en tres hileras que siguen el lomo, de colores revueltos y algunas partidas
     m.junta('Junta del tejado', [tejado], 0.5).nivel('Escamas').pega(enHileras(lomo.en, lomo.largo, 3, 2.4, 41), (_, z) => { const t = z(); return [t < 0.36 ? E.cobalto[0] : t < 0.54 ? E.turquesa[2] : t < 0.8 ? E.verde[0] : t < 0.92 ? E.rosa[0] : E.ocre[0]]; }, { rompe: 4.2, junta: 0.32 });
     // la torre
@@ -45,5 +45,5 @@ export default enRedondo({ order: 40, id: 'lug-barcelona-batllo', name: 'Barcelo
     const cresta = Array.from({ length: 12 }, (_, i) => { const [x, y] = lomo.en(-1.1, 0.07 + i * 0.077); return redonda(x, y, 0.75, 0.75, 9); }), boton = [redonda(-10.6, -20.05, 0.66, 0.66, 10)];
     const ojos = [...balcones.flatMap(([x, y, a, b]) => [-1, 1].map((s) => redonda(x + s * 0.42 * a, y - 0.2 * b, 0.22 * a, 0.3 * b, 12, s * 0.3))), redonda(0, -7.4, 0.55, 0.85, 10)];
     m.junta('Junta de las piezas redondas', [...discos, ...cresta, ...boton], 0.3).nivel('Piezas redondas').suelta(discos, [E.ocre[0], E.tostado[0]], 0).suelta(cresta, [E.amarillo[0], E.ocre[0]], 0).suelta(boton, [E.ocre[0]], 0).suelta(ojos, [E.negro[0]], 0);
-    return { bg: bg({ a: MORTERO }), layers: [...m.capas(), ...union(), ...pie('Casa Batlló', ZOCALO, { esquina: 'arriba-derecha', corre: 0.6, cantonera: E.blanco[0], filo: ZOCALO })] };
+    return { bg: bg({ a: LECHADA.turquesa }), layers: [...m.capas(), ...union(), ...pie('Casa Batlló', ZOCALO, { esquina: 'arriba-derecha', corre: 0.6, cantonera: E.blanco[0], filo: ZOCALO })] };
   } }, { filo: E.amarillo[0] });
