@@ -240,42 +240,6 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
       <div class="sobre-lienzo" data-over>
       <GrupoBarra />
       <div class="piezas-proyecto" role="toolbar" aria-label="Piezas del proyecto" data-pieces hidden></div>
-      <div class="personas" role="dialog" aria-label="Personas del proyecto" data-people hidden>
-        <form>
-          <label for="personas-nombres">Agregar personas, un nombre por línea</label>
-          <textarea id="personas-nombres" rows="4" placeholder={'Piero\nAllison\nKenneth'} autocomplete="off"></textarea>
-          <p class="nota">Cada una sale como esta pieza, con su nombre. La talla se cambia arriba.</p>
-          <div class="acciones"><button class="boton chico" type="submit">Agregar</button><button class="boton chico secundario" type="button" data-people-drop hidden></button></div>
-        </form>
-      </div>
-      <div class="personas rotulo" role="dialog" aria-label="Nombre de la ciudad" data-title hidden>
-        <form>
-          <fieldset class="con-foto dos"><legend>Nombre de la ciudad</legend><div>
-            <label><input type="radio" name="rotulo" value="todas" />En todas</label>
-            <label><input type="radio" name="rotulo" value="una" />Solo en una</label>
-          </div></fieldset>
-          <fieldset class="rotulo-cuadro" data-title-board><legend></legend><div></div></fieldset>
-        </form>
-      </div>
-      <div class="personas rotulo" role="dialog" aria-label="Recorrido" data-route hidden>
-        <form>
-          <fieldset class="rotulo-cuadro recorrido" data-route-board><legend>Así se arma</legend><div></div></fieldset>
-          <fieldset class="moldes vias" data-route-ways><legend></legend><div></div><p class="nota" data-ways-note></p></fieldset>
-        </form>
-      </div>
-      <div class="personas siguiente" role="dialog" aria-label="Agregar a la colección" data-next hidden>
-        <form>
-          <div class="siguiente-campos" data-next-first></div>
-          <datalist id="lugares-sugeridos" data-next-places></datalist>
-          <fieldset class="moldes" data-next-molds><legend>Dibujo</legend><div></div></fieldset>
-          <fieldset class="moldes cuatro" data-next-art hidden><legend></legend><div></div></fieldset>
-          <fieldset class="moldes vias" data-next-ways hidden><legend>¿Por dónde va la carretera?</legend><div></div><p class="nota" data-ways-note></p></fieldset>
-          <div class="siguiente-campos" data-next-fields></div>
-          <fieldset class="con-foto" data-next-pair hidden><legend>Tu foto, en otro imán al lado</legend><div></div></fieldset>
-          <p class="nota" data-next-note hidden></p>
-          <div class="acciones"><button class="boton chico" type="submit">Agregar</button><button class="boton chico secundario" type="button" data-next-photo hidden></button><button class="boton chico secundario" type="button" data-next-drop hidden></button></div>
-        </form>
-      </div>
       <fieldset class="vistas" data-views hidden>
         <legend class="visually-hidden">Vista</legend>
         <label><input type="radio" name="vista" value="diseno" checked />Diseño</label>
@@ -301,6 +265,52 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
     <div class="aviso" popover="manual" data-toast><span data-toast-text></span><button type="button" data-toast-undo>Deshacer</button></div>
 
     <aside class="inspector" aria-labelledby="insp-t">
+      <section class="proyecto-insp" aria-labelledby="proy-t" data-project-box hidden>
+        <div class="proyecto-cabeza">
+          <h2 id="proy-t" class="insp-titulo" data-project-name></h2>
+          <button type="button" class="enlace" data-needs>Lo que necesitas</button>
+        </div>
+        <details class="grupo proyecto-parte siguiente" data-next>
+          <summary data-next-title>Agregar</summary>
+          <form class="grupo-cuerpo">
+            <div class="siguiente-campos" data-next-first></div>
+            <datalist id="lugares-sugeridos" data-next-places></datalist>
+            <fieldset class="moldes" data-next-molds><legend>Dibujo</legend><div></div></fieldset>
+            <fieldset class="moldes cuatro" data-next-art hidden><legend></legend><div></div></fieldset>
+            <fieldset class="moldes vias" data-next-ways hidden><legend>¿Por dónde va la carretera?</legend><div></div><p class="nota" data-ways-note></p></fieldset>
+            <div class="siguiente-campos" data-next-fields></div>
+            <fieldset class="con-foto" data-next-pair hidden><legend>Tu foto, en otro imán al lado</legend><div></div></fieldset>
+            <p class="nota" data-next-note hidden></p>
+            <div class="acciones"><button class="boton chico" type="submit">Agregar</button><button class="boton chico secundario" type="button" data-next-photo hidden></button><button class="boton chico secundario" type="button" data-next-drop hidden></button></div>
+          </form>
+        </details>
+        <details class="grupo proyecto-parte rotulo" data-route>
+          <summary>Recorrido</summary>
+          <form class="grupo-cuerpo">
+            <fieldset class="rotulo-cuadro recorrido" data-route-board><legend>Así se arma</legend><div></div></fieldset>
+            <fieldset class="moldes vias" data-route-ways><legend></legend><div></div><p class="nota" data-ways-note></p></fieldset>
+          </form>
+        </details>
+        <details class="grupo proyecto-parte rotulo" data-title>
+          <summary>Nombre de la ciudad</summary>
+          <form class="grupo-cuerpo">
+            <fieldset class="con-foto dos"><legend class="visually-hidden">Dónde va el nombre</legend><div>
+              <label><input type="radio" name="rotulo" value="todas" />En todas</label>
+              <label><input type="radio" name="rotulo" value="una" />Solo en una</label>
+            </div></fieldset>
+            <fieldset class="rotulo-cuadro" data-title-board><legend></legend><div></div></fieldset>
+          </form>
+        </details>
+        <details class="grupo proyecto-parte" data-people>
+          <summary>Personas</summary>
+          <form class="grupo-cuerpo">
+            <label for="personas-nombres">Agregar personas, un nombre por línea</label>
+            <textarea id="personas-nombres" rows="4" placeholder={'Piero\nAllison\nKenneth'} autocomplete="off"></textarea>
+            <p class="nota">Cada una sale como esta pieza, con su nombre. La talla se cambia arriba.</p>
+            <div class="acciones"><button class="boton chico" type="submit">Agregar</button><button class="boton chico secundario" type="button" data-people-drop hidden></button></div>
+          </form>
+        </details>
+      </section>
       <h2 id="insp-t" class="visually-hidden" data-inspector-title>Botón</h2>
       <div class="insp-cabeza" data-inspector-head></div>
       <div class="alcance" data-scope hidden>

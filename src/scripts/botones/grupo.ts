@@ -322,19 +322,25 @@ function piece(p: Pieza) {
 
 /* ---------- conmutador ---------- */
 
-/** Abre el grupo que lleva la pieza abierta (o el último); si no hay ninguno, lo crea con ella y su proyecto. */
+/**
+ * Abre el grupo que lleva la pieza abierta (o, si es de un set, alguna de sus piezas). Si ninguno la lleva: un set es su
+ * propio grupo y se crea con todas sus piezas; una pieza suelta se queda en el último grupo (o crea uno con ella).
+ */
 function pickGroup() {
-  const mine = (g: Grupo) => g.items.some((p) => p.kind === 'diseno' && p.design === S.d.id);
-  const now = current();
-  if (now && (mine(now) || !grupos.some(mine))) return;
-  const found = [...grupos].sort((a, b) => b.updated - a.updated).find(mine);
-  if (found) { activeId = found.id; save(); return; }
-  if (now) return;
+  const set = mates(S.d), ids = new Set(set.map((d) => d.id));
+  const lleva = (g: Grupo, id: (x: string) => boolean) => g.items.some((p) => p.kind === 'diseno' && id(p.design));
+  const now = current(), recientes = [...grupos].sort((a, b) => b.updated - a.updated);
+  const found = (now && lleva(now, (x) => x === S.d.id) ? now : undefined)
+    ?? recientes.find((g) => lleva(g, (x) => x === S.d.id))
+    ?? (now && lleva(now, (x) => ids.has(x)) ? now : undefined)
+    ?? recientes.find((g) => lleva(g, (x) => ids.has(x)));
+  if (found) { if (found !== now) { activeId = found.id; save(); } return; }
+  if (now && set.length < 2) return;
   newGroup(true);
 }
 function newGroup(withHere: boolean) {
-  // un diseño en blanco sin tocar no entra solo: se guardaría vacío
-  const list = withHere && !S.d.draft ? mates(S.d) : [], name = nombreLibre(S.d.project && list.length > 1 ? S.d.project.name : 'Mi grupo', grupos.map((g) => g.name));
+  // un diseño en blanco sin tocar no entra solo: se guardaría vacío; un set recién abierto sí (se ve junto, y se guarda)
+  const set = mates(S.d), list = withHere && (!S.d.draft || set.length > 1) ? set : [], name = nombreLibre(S.d.project && list.length > 1 ? S.d.project.name : 'Mi grupo', grupos.map((g) => g.name));
   const g: Grupo = { id: uid(), name, items: [], iman: { ...IMAN }, fondo: { kind: 'tapete' }, updated: Date.now() };
   for (const d of list) keepDraft(d);
   g.items = list.map((d) => ({ kind: 'diseno', design: d.id, x: 0, y: 0 }));
