@@ -4,6 +4,7 @@ import { SHAPES, shapeIcon, type ShapeId } from '../../lib/botones/config';
 import { PRODUCTS } from '../../lib/productos/catalogo';
 import { PRODUCT_ICON } from '../../lib/productos/iconos';
 import { cmBox } from '../../lib/productos/superficies';
+import '../../styles/medidas.css';
 
 const kinds = [['boton', 'Botón o imán'], ...Object.values(PRODUCTS).map((p) => [p.id, p.label])] as [keyof typeof PRODUCT_ICON, string][];
 ---
@@ -42,8 +43,14 @@ const kinds = [['boton', 'Botón o imán'], ...Object.values(PRODUCTS).map((p) =
             <span class="forma-texto"><b>{s.label}</b><small>{p.contour ? 'más el borde' : cmBox(Object.values(s.zones)[0])}</small></span>
           </label>
         ))}
+        <div class="medidas-propias" data-own={p.id}></div>
+        <button type="button" class="medida-abrir" data-medida-abrir>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 7.5h15v5h-15zM6 7.5v2.5M9.5 7.5v3M13 7.5v2.5"/></svg>
+          <span class="forma-texto"><b>Medida a mano…</b><small>{p.measure ? `Otro ${p.measure.label.toLowerCase()} y el área de cada zona` : 'Otro ancho y alto'}</small></span>
+        </button>
       </fieldset>
     ))}
     <p class="nota">Al cambiar, el diseño se ajusta a la medida nueva.</p>
+    <div class="medida-editor" data-medida-editor hidden></div>
   </div>
 </div>

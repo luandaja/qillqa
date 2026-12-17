@@ -8,4 +8,4 @@ const M = '#1f2b4d', F = { font: 'Shrikhand', size: 27, color: M, y: -101, maxW:
 export default { order: 16, id: 'fam-polo-manada-2', name: 'La manada (correas)', style: 'Gráfico', occasion: 'Mascotas', product: 'polo', zone: 'frente', base: '#f4f2ec',
   make: () => ({ layers: justas([
     ...CORREA.map(([nombre, d]) => pon(nombre, '#ea7b2e', d, { holes: true, w: 75.4, h: 75.4, y: -4.6 })),
-    text('Toby', { ...F, name: 'Nombre 1', x: -79 }), text('Luna', { ...F, name: 'Nombre 2', x: 0 }), text('Kira', { ...F, name: 'Nombre 3', x: 79 })]) }) };
+    text('Bruno', { ...F, name: 'Nombre 1', x: -79 }), text('Dana', { ...F, name: 'Nombre 2', x: 0 }), text('Moyo', { ...F, name: 'Nombre 3', x: 79 })]) }) };

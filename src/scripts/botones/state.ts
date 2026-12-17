@@ -4,6 +4,7 @@ import { shapeOf } from '../../lib/productos/superficies';
 import { assetFile, assetOf, assetUrl, isAssetRef, isIlloAsset } from '../../lib/botones/assets';
 import { applyFilter, composeIllo, enHoja, fillOf, filterKey, illoParts, newDesign, plainFilter, surfaceFill, surfaced, tinted, uid, upgrade, type IlloParts, type Design, type ImageLayer, type Layer } from '../../lib/botones/model';
 import { mainColors, tidyCut } from '../../lib/corte/imagen';
+import { inkPaths } from '../../lib/corte/svg';
 import * as store from '../../lib/botones/store';
 import { isLinked, linkPieces, spread } from '../../lib/proyectos/maestro';
 import { projectById } from '../../lib/proyectos';
@@ -439,7 +440,32 @@ function muestraOf(l: ImageLayer): Picture | undefined {
   if (toned.size > TONED) toned.delete(toned.keys().next().value!);
   return hit;
 }
-export const sources = { image: sourceOf, photo: photoOf, muestra: muestraOf };
+const bordes = new Map<string, { key: string; path: Path2D }>();
+/**
+ * El borde de una imagen que dibuja el plumón, en mm y centrado en la capa: lo mismo que se trazará al bajar el SVG
+ * (lo que no es transparente). Se calcula una vez por imagen y tamaño.
+ */
+function contornoOf(l: ImageLayer): Path2D | undefined {
+  const raw = sourceOf(l);
+  if (!raw) return;
+  const key = `${l.photo}|${Math.round(l.w * 10)}|${l.tint ?? ''}|${raw.width}x${raw.height}`;
+  let hit = bordes.get(l.id);
+  if (hit?.key !== key) {
+    const h = (l.w * raw.height) / raw.width, ppmm = Math.min(12, 1600 / Math.max(l.w, h)), W = Math.ceil(l.w * ppmm) + 2, H = Math.ceil(h * ppmm) + 2;
+    const c = Object.assign(document.createElement('canvas'), { width: W, height: H }), ctx = c.getContext('2d', { willReadFrequently: true })!;
+    ctx.drawImage(raw, 1, 1, W - 2, H - 2);
+    const px = ctx.getImageData(0, 0, W, H).data, at = new Float32Array(W * H);
+    for (let i = 0; i < at.length; i++) at[i] = px[i * 4 + 3] / 255;
+    const path = new Path2D();
+    for (const loop of inkPaths({ w: W, h: H, at }, ppmm)) {
+      loop.forEach(([x, y], i) => (i ? path.lineTo(x - W / ppmm / 2, y - H / ppmm / 2) : path.moveTo(x - W / ppmm / 2, y - H / ppmm / 2)));
+      path.closePath();
+    }
+    bordes.set(l.id, (hit = { key, path }));
+  }
+  return hit.path;
+}
+export const sources = { image: sourceOf, photo: photoOf, muestra: muestraOf, contorno: contornoOf };
 /** Para lo que se imprime o se descarga: un hueco sin foto sale en gris, no con su muestra. */
 export const paperSources = enHoja(sources);
 /** Para pintar una copia con otros colores: solo los elementos teñidos, sin tocar lo guardado del diseño abierto. */
@@ -538,7 +564,8 @@ const loadedFonts = new Set<string>();
 const fontLoads = new Map<string, Promise<unknown>>();
 /** Trae las letras que falten. Dice si faltaba alguna: lo que se dibujó antes hay que volver a dibujarlo. */
 export async function loadFonts(list: Design[]): Promise<boolean> {
-  const wanted = list.flatMap((x) => x.layers.flatMap((l) => (l.type === 'text' ? [`${l.weight} 40px "${l.font}"`] : [])));
+  // las de un trazo no son fuentes del navegador: las dibuja lib/plumon
+  const wanted = list.flatMap((x) => x.layers.flatMap((l) => (l.type === 'text' && !l.font.startsWith('plumon:') ? [`${l.weight} 40px "${l.font}"`] : [])));
   const missing = [...new Set(wanted)].filter((f) => !loadedFonts.has(f));
   await Promise.all(missing.map((f) => {
     if (!fontLoads.has(f)) fontLoads.set(f, document.fonts.load(f).catch(() => []).then(() => loadedFonts.add(f)));

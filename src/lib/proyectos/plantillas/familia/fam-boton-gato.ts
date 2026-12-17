@@ -34,7 +34,7 @@ export default {
       drawing('M-21.63-3.57L-13-3.57L-13 3.56L-21.63 3.56L-18.94 0ZM21.63-3.57L13-3.57L13 3.56L21.63 3.56L18.94 0Z', [43.26, 7.13], { name: 'Puntas de la cinta', y: 15.23, fill: '#f4ead5', group: 'cinta' }),
       drawing('M-16.24-0.26L-13-0.26L-13 0.26ZM16.24-0.26L13-0.26L13 0.26Z', [32.48, 0.52], { name: 'Sombra de la cinta', y: 18.53, fill: '#000000', opacity: 0.35, group: 'cinta' }),
       shape('rect', 32.48, { name: 'Cinta', h: 8.7, y: 13.92, fill: '#f4ead5', group: 'cinta' }),
-      text('PELUSA', { name: 'Nombre', font: 'Titan One', size: 6.09, color: '#3b4a6b', y: 13.97, maxW: 28, group: 'cinta' }),
+      text('CATA', { name: 'Nombre', font: 'Titan One', size: 6.09, color: '#3b4a6b', y: 13.97, maxW: 28, group: 'cinta' }),
     ],
   }),
 } satisfies Template;

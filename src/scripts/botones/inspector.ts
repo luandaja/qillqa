@@ -24,7 +24,11 @@ import { inkFrom } from '../../lib/botones/armonia';
 import { contrast, deltaE } from '../../lib/botones/color';
 import { areaOf, isButton } from '../../lib/productos/superficies';
 import { designKey, productGroup, textsGroup, wordGroup } from './inspector-product';
+import { cartaGroup } from './carta';
 import { sinSoltar, vivoGroups, vivoKey } from './vivos';
+import { plumonDisenoGroup, plumonGroup, plumonKey, seMuestra } from './plumon';
+import { seDibuja } from '../../lib/plumon/capa';
+import { esDePlumon } from '../../lib/plumon/texto';
 
 type Target = Record<string, any>;
 type When = (t: Target) => boolean;
@@ -56,6 +60,8 @@ export type Field =
 export interface Group { title: string; fields: Field[] }
 
 const side = () => shape().side;
+/** La capa la dibuja el plumón: no tiene color propio (es el del plumón), ni relleno, sombra o contorno. */
+const pen = (l: Target) => seDibuja(S.d, l as Layer);
 const param = (l: Target) => FIGURE_PARAMS[l.figure as FigureId] ?? {};
 const isPattern = (d: Target) => d.bg.kind === 'pattern';
 /** En una miniatura de ~50 px un motivo de 1–3 mm es solo ruido (y miles de celdas): se muestra a 5 mm como mínimo. */
@@ -173,10 +179,10 @@ export const SCHEMA: Record<LayerType, Group[]> = {
         { t: 'textarea', k: 'text', label: 'Frase' },
         { t: 'font', k: 'font', label: 'Fuente' },
         { t: 'range', k: 'size', label: 'Tamaño', min: 1.5, max: 30, step: 0.5, unit: 'mm' },
-        { t: 'color', k: 'color', label: 'Color', when: (l) => !l.gradient },
-        { t: 'color', k: 'color', label: 'Color de arriba', when: (l) => l.gradient },
-        { t: 'color', k: 'fill2', label: 'Color de abajo', when: (l) => l.gradient, def: (l) => mix(l.color, '#000000', 0.4) },
-        { t: 'toggle', k: 'gradient', label: 'En degradado', put: (l, v) => { l.gradient = v; if (v) l.fill2 ??= mix(l.color, '#000000', 0.4); } },
+        { t: 'color', k: 'color', label: 'Color', when: (l) => !pen(l) && (!l.gradient || esDePlumon(l.font)) },
+        { t: 'color', k: 'color', label: 'Color de arriba', when: (l) => !pen(l) && l.gradient && !esDePlumon(l.font) },
+        { t: 'color', k: 'fill2', label: 'Color de abajo', when: (l) => !pen(l) && l.gradient && !esDePlumon(l.font), def: (l) => mix(l.color, '#000000', 0.4) },
+        { t: 'toggle', k: 'gradient', label: 'En degradado', when: (l) => !pen(l) && !esDePlumon(l.font), put: (l, v) => { l.gradient = v; if (v) l.fill2 ??= mix(l.color, '#000000', 0.4); } },
         {
           t: 'choice', look: 'icons', k: 'align', label: 'Alineación', when: (l) => !l.curve, options: [['left', 'A la izquierda'], ['center', 'Centrado'], ['right', 'A la derecha']],
           get: (l) => alignOf(l as TextLayer) ?? 'center', put: (l, v) => alinear(l as TextLayer, v === 'center' ? undefined : v), art: (v) => svg(ALIGN_ICON[v]),
@@ -336,6 +342,10 @@ export const SCHEMA: Record<LayerType, Group[]> = {
 };
 
 /** Un hueco sin foto: lo único que falta es elegirla; los filtros y «Quitar fondo» vienen después. */
+// una letra de un trazo no tiene contorno ni sombra: es una línea (los grupos se esconden solos si no les queda nada)
+for (const g of SCHEMA.text.filter((x) => x.title === 'Contorno' || x.title === 'Sombra'))
+  g.fields = g.fields.map((f) => { const was = (f as { when?: When }).when; return { ...f, when: (l: Target) => !esDePlumon(l.font) && (was?.(l) ?? true) } as Field; });
+
 const EMPTY_PHOTO: Group[] = [
   {
     title: 'Imagen',
@@ -553,11 +563,14 @@ const groups = (): Group[] => {
   const l = layer(), word = wordGroup(picked());
   if (S.many.length > 1) return word ? [word] : [];
   if (l?.type === 'image' && !l.photo) return EMPTY_PHOTO;
-  if (isAsset(l)) return assetGroups(l);
-  if (l) return [...(word ? [word] : []), ...vivoGroups(l), ...SCHEMA[l.type].filter((g) => !(g.title === 'Borde' && l.vivo?.tipo === 'qr'))];
+  const cricut = l && plumonGroup(l);
+  if (isAsset(l)) return [...(cricut ? [cricut] : []), ...assetGroups(l).filter((g) => seMuestra(l, g.title))];
+  if (l) return [...(word ? [word] : []), ...vivoGroups(l), ...(cricut ? [cricut] : []), ...SCHEMA[l.type].filter((g) => !(g.title === 'Borde' && l.vivo?.tipo === 'qr') && seMuestra(l, g.title))];
   const button = isButton(S.d.shape);
   return [
     productGroup(),
+    cartaGroup(),
+    plumonDisenoGroup(),
     // lo primero que se cambia es el nombre
     textsGroup(),
     ...vivoGroups(),
@@ -891,6 +904,8 @@ function sync(full = false) {
   });
   // un desplegable sin nada visible tampoco se muestra
   insp.querySelectorAll<HTMLDetailsElement>('details.mas').forEach((d) => (d.hidden = ![...d.querySelectorAll<HTMLElement>('.mas-cuerpo > [data-f]')].some((x) => !x.hidden)));
+  // ni un grupo (la sombra de una letra de un trazo, por ejemplo)
+  insp.querySelectorAll<HTMLDetailsElement>('details.grupo').forEach((d) => (d.hidden = ![...d.querySelectorAll<HTMLElement>('[data-f]')].some((x) => !x.hidden)));
   syncHead(full);
 }
 
@@ -915,7 +930,7 @@ function syncFont(el: HTMLElement, l: TextLayer) {
   const info = fontInfo(l.font);
   const name = el.querySelector<HTMLElement>('[data-fontname]')!;
   name.textContent = info.label;
-  name.style.fontFamily = `'${l.font}'`;
+  name.style.fontFamily = esDePlumon(l.font) ? '' : `'${l.font}'`;
   const box = el.querySelector<HTMLElement>('[data-weights]')!;
   if (box.dataset.font !== l.font) {
     box.dataset.font = l.font;
@@ -1143,6 +1158,7 @@ insp.addEventListener('click', (e) => {
   if (act === 'frame-swap' && S.d.frame) { const f = S.d.frame; [f.a, f.b] = [f.b, f.a]; commit(); return; }
   if (act === 'frame-remove') { delete S.d.frame; commit(); say('Marco quitado. ⌘Z para recuperarlo.'); return; }
   if (act === 'frame-text') return writeOnFrame();
+  if (act?.startsWith('carta-')) return void document.dispatchEvent(new CustomEvent('qillqa:carta', { detail: act }));
   if (!act || !l) return;
   if (act === 'change-asset') return startReplace(l.id);
   if (act === 'illo-reset' && l.type === 'image') { delete l.illo; commit(); say('Colores originales.'); return; }
@@ -1161,7 +1177,7 @@ insp.addEventListener('click', (e) => {
 let showing = '';
 // con o sin marco cambian los grupos del botón
 // un elemento de la biblioteca cambia de esquema (y de grupo «Color») según el asset
-const shownKey = () => { const l = layer(); return `${S.many.join()}|${picked().map((x) => x.group ?? '').join()}|${S.sel}|${l?.type}|${l?.type === 'image' && !l.photo}|${Boolean(S.d.frame) && framesFit(S.d.shape)}|${l ? '' : designKey()}|${vivoKey(l)}|${isAsset(l) ? assetInfo(l)?.recolor : '-'}`; };
+const shownKey = () => { const l = layer(); return `${S.many.join()}|${picked().map((x) => x.group ?? '').join()}|${S.sel}|${l?.type}|${l?.type === 'image' && !l.photo}|${Boolean(S.d.frame) && framesFit(S.d.shape)}|${l ? '' : designKey()}|${vivoKey(l)}|${plumonKey(l)}|${isAsset(l) ? assetInfo(l)?.recolor : '-'}`; };
 on(['select', 'open'], () => { showing = shownKey(); build(); });
 on(['change', 'drag'], () => {
   const now = shownKey();

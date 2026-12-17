@@ -1,13 +1,18 @@
 // Un botón: fondo + capas (imágenes, textos y formas). Todo en mm, con el origen en el centro de la pieza.
 import { alCentro } from './alinear';
 import { FAMILY_REF, SHAPES, print, shapePath, type ShapeId } from './config';
-import { areaIn, areaOf, faceBox, shapeOf, type SurfaceId } from '../productos/superficies';
+import { areaIn, areaOf, faceBox, isSurface, nearestSurface, shapeOf, type SurfaceId } from '../productos/superficies';
 import type { TechId } from '../productos/catalogo';
+import type { CartaOpts } from '../cartas/armado';
 import { luma, mix } from './color';
 import { filterPixels } from './filters';
 import { FRAMES, frameWindow, paintFrame, type Frame } from './frames';
 import { esRecorte, muestraDe } from './muestras';
 import type { Vivo } from './vivos/tipos';
+import { tintaDe, type OpCapa } from '../plumon/capa';
+import { CURVE_K as CURVA, anchosDe, ajustado, fuenteDe, trazosDeTexto } from '../plumon/texto';
+import type { Plumon } from '../plumon/tipos';
+import type { IdPlumon } from '../plumon/tipos';
 
 export {
   FRAMES, FRAME_GAPS, FRAME_GAP, FRAME_WIDTH, FRAME_FIXED, FRAME_DENS, FRAME_GAP_SIZE, newFrame, frameWindow, frameWidth, frameInk, paintFrame,
@@ -79,7 +84,9 @@ interface Base { id: string; x: number; y: number; rot: number; hidden: boolean;
   /** Sale de un dato (una ruta, un QR) y se pone al día sola (`vivos/`). Lo que se ve sigue siendo su `drawing` o su `text`. */
   vivo?: Vivo;
   /** En un texto: cómo lo llaman los datos vivos que lo usan (`{nombre}`). */
-  dato?: string }
+  dato?: string;
+  /** En la carta y la lámina: si la Cricut la corta o la dibuja con plumón, y con cuál. Sin esto, lo de siempre del producto (`plumon/capa`). */
+  op?: OpCapa; plumon?: IdPlumon }
 /**
  * Foto o elemento de la biblioteca. `photo` = id de la foto guardada, `asset:<file>` para un asset de /botones/assets
  * o '' para un hueco. `tint` tiñe todo el dibujo de un color (solo assets de una tinta, `recolor`).
@@ -214,6 +221,8 @@ export interface Design {
   cut?: Cut;
   /** Con qué se hace, si no es la técnica de siempre del producto. */
   tech?: TechId;
+  /** Carta: cómo se arma sin goma, cómo se dobla y si lleva sobre (`lib/cartas`). Sin esto, con inserto y marcada. */
+  carta?: CartaOpts;
   /** Con qué se arma un botón. Si no está, lo dice su nombre. */
   back?: 'alfiler' | 'iman';
   /** Cómo era de botón, mientras es un producto: al volver se le devuelve tal cual (`reshape`). */
@@ -295,6 +304,8 @@ export const newShape = (figure: FigureId, size = 20, fill = '#f4cc2e'): ShapeLa
 
 /** Capas guardadas antes de que existieran algunos campos. */
 export function upgrade(d: Design) {
+  // una medida que ya no existe: la más cercana del mismo producto (o un botón, si el producto tampoco existe)
+  if (!isSurface(d.shape)) d.shape = nearestSurface(d.shape) ?? 'square';
   // fondo: c, rot, alpha y grain son opcionales (sin ellos: acento derivado, sin giro, tinta plena, sin textura)
   d.layers.forEach((l) => {
     l.opacity ??= 1;
@@ -1060,6 +1071,15 @@ function paintDrawing(ctx: CanvasRenderingContext2D, l: ShapeLayer, dr: Drawing,
   }
 }
 
+/** Una figura o un dibujo que hace el plumón: su línea (el trazo central de un dibujo de línea, el contorno de lo relleno), sin relleno. */
+function paintPen(ctx: CanvasRenderingContext2D, l: ShapeLayer, pen: Plumon) {
+  Object.assign(ctx, { strokeStyle: pen.tinta, lineWidth: pen.punta, lineJoin: 'round', lineCap: 'round' });
+  if (l.dash) ctx.setLineDash([l.dash, l.dash + pen.punta]);
+  if (l.drawing) ctx.stroke(drawingPath(l, l.drawing));
+  else { figurePath(ctx, l.figure, l.w, l.h, l); ctx.stroke(); }
+  ctx.setLineDash([]);
+}
+
 function paintShape(ctx: CanvasRenderingContext2D, l: ShapeLayer, photoOf?: PhotoOf) {
   if (l.drawing) return paintDrawing(ctx, l, l.drawing, photoOf);
   figurePath(ctx, l.figure, l.w, l.h, l);
@@ -1249,7 +1269,7 @@ function textLines(ctx: CanvasRenderingContext2D, l: TextLayer) {
 }
 
 /** Radio del arco en mm (con signo: positivo = arco arriba, centro debajo). 0 = recto. */
-export const CURVE_K = 2000;
+export const CURVE_K = CURVA;
 export const radiusOf = (curve: number) => (curve ? CURVE_K / curve : 0);
 
 let scratchCtx: CanvasRenderingContext2D | undefined;
@@ -1257,6 +1277,7 @@ const scratch = () => (scratchCtx ??= document.createElement('canvas').getContex
 
 /** Ancho de cada letra en mm (medido a 100×: el canvas redondea las fuentes chicas). */
 function advances(l: TextLayer, line: string) {
+  if (fuenteDe(l.font)) return anchosDe(l, line);
   const ctx = scratch();
   // siempre al mismo tamaño: pasado cierto límite el navegador recorta la letra y la mide de menos
   ctx.font = fontOf(l, 1000);
@@ -1286,6 +1307,7 @@ export const alignOf = (l: Pick<TextLayer, 'align' | 'curve'>): Align | undefine
 /** La capa con la letra ya achicada a su `maxW` (la misma si cabe o si no tiene tope). */
 export function fitted(l: TextLayer): TextLayer {
   if (!l.maxW) return l;
+  if (fuenteDe(l.font)) return ajustado(l);
   const w = Math.max(0.1, ...l.text.split('\n').map((t) => advances(l, t).reduce((sum, c) => sum + c.w, 0) - l.spacing));
   const k = l.maxW / w;
   if (k >= 1) return l;
@@ -1313,7 +1335,19 @@ function inkSpan(l: TextLayer, lines: string[], h: number): [top: number, bottom
   return bottom > top ? [top, bottom] : [-h / 2, h / 2];
 }
 
-function paintText(ctx: CanvasRenderingContext2D, raw: TextLayer) {
+/** Una letra de un solo trazo: líneas del grosor del plumón (o, si no se dibuja, de un trazo parejo del color del texto). */
+function paintPlumonText(ctx: CanvasRenderingContext2D, l: TextLayer, pen?: Plumon) {
+  const { trazos } = trazosDeTexto(l);
+  ctx.beginPath();
+  for (const t of trazos) t.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  Object.assign(ctx, { strokeStyle: pen?.tinta ?? l.color, lineWidth: pen?.punta ?? monolinea(l), lineCap: 'round', lineJoin: 'round' });
+  ctx.stroke();
+}
+/** El grueso de una letra de un trazo que no dibuja el plumón (en un botón, por ejemplo): como una letra de palo. */
+export const monolinea = (l: Pick<TextLayer, 'size' | 'weight'>) => l.size * 0.075 * (l.weight >= 700 ? 1.5 : 1);
+
+function paintText(ctx: CanvasRenderingContext2D, raw: TextLayer, pen?: Plumon) {
+  if (fuenteDe(raw.font)) return paintPlumonText(ctx, raw, pen);
   const l = fitted(raw);
   const { lines, h } = textLines(ctx, l);
   const side = alignOf(l);
@@ -1334,6 +1368,11 @@ function paintText(ctx: CanvasRenderingContext2D, raw: TextLayer) {
       fn(p);
       ctx.restore();
     });
+  if (pen) {
+    // el plumón sigue el borde de cada letra: letra hueca, sin relleno, sombra ni contorno
+    Object.assign(ctx, { strokeStyle: pen.tinta, lineWidth: pen.punta });
+    return each((p) => ctx.strokeText(p.ch, 0, 0));
+  }
   const offset = l.shadowX !== undefined || l.shadowY !== undefined || l.shadowBlur !== undefined;
   if (offset) {
     // sombra desplazada en mm (hacia abajo/derecha de la hoja, gire como gire el texto); blur 0 = copia nítida
@@ -1377,6 +1416,10 @@ function paintText(ctx: CanvasRenderingContext2D, raw: TextLayer) {
 export function layerBox(raw: Layer, aspect = 1): { w: number; h: number; cx?: number; cy?: number } {
   if (raw.type === 'image') return { w: raw.w, h: raw.w / aspect };
   if (raw.type === 'shape') return { w: raw.w + raw.stroke, h: raw.h + raw.stroke };
+  if (fuenteDe(raw.font)) {
+    const t = trazosDeTexto(raw), pad = monolinea(raw);
+    return { w: Math.max(1, t.ancho + pad), h: Math.max(1, t.alto + pad), ...(t.cx || t.cy ? { cx: t.cx, cy: t.cy } : {}) };
+  }
   const l = fitted(raw);
   const ctx = scratch();
   // medir a 10× y volver a mm: el canvas redondea tamaños de fuente pequeños
@@ -1420,6 +1463,8 @@ export interface Sources {
   muestra?: (l: ImageLayer) => Pic | undefined;
   /** Fotos guardadas, para rellenar figuras (undefined si aún no cargan). */
   photo?: PhotoOf;
+  /** El contorno de una imagen que dibuja el plumón, en mm con el centro de la capa en el origen (lo traza quien tiene lienzo). */
+  contorno?: (l: ImageLayer) => Path2D | undefined;
 }
 
 /** Pinta el botón completo en mm × scale, con el origen arriba a la izquierda de la pieza. */
@@ -1433,7 +1478,22 @@ export function paint(ctx: CanvasRenderingContext2D, d: Design, scale: number, s
   const one = (l: Layer) => {
     ctx.save();
     ctx.globalAlpha = l.opacity ?? 1;
-    if (l.type === 'image') {
+    // lo que dibuja el plumón se ve como lo dejará: líneas del grosor de la punta y del color de la tinta
+    const pen = tintaDe(d, l);
+    if (pen && l.type === 'image') {
+      ctx.translate(side / 2 + l.x, side / 2 + l.y);
+      ctx.rotate((l.rot * Math.PI) / 180);
+      if (l.flip) ctx.scale(-1, 1);
+      const c = l.photo ? src.contorno?.(l) : undefined;
+      if (c) {
+        Object.assign(ctx, { strokeStyle: pen.tinta, lineWidth: pen.punta, lineJoin: 'round', lineCap: 'round' });
+        ctx.stroke(c);
+      } else if (l.photo) {
+        // mientras se traza su contorno (o donde no hay quien lo trace), la imagen apenas se insinúa
+        const img = src.image(l);
+        if (img) { ctx.globalAlpha *= 0.25; ctx.drawImage(img, -l.w / 2, (-l.w * img.height) / img.width / 2, l.w, (l.w * img.height) / img.width); }
+      }
+    } else if (l.type === 'image') {
       const img = l.photo ? src.image(l) : src.muestra?.(l);
       if (l.photo && !img) { ctx.restore(); return; }
       ctx.translate(side / 2, side / 2);
@@ -1460,7 +1520,8 @@ export function paint(ctx: CanvasRenderingContext2D, d: Design, scale: number, s
     } else {
       ctx.translate(side / 2 + l.x, side / 2 + l.y);
       ctx.rotate((l.rot * Math.PI) / 180);
-      if (l.type === 'text') paintText(ctx, l);
+      if (l.type === 'text') paintText(ctx, l, pen);
+      else if (pen) paintPen(ctx, l, pen);
       else paintShape(ctx, l, src.photo);
     }
     ctx.restore();

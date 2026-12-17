@@ -5,5 +5,5 @@ const pelos = (semilla: number, k: number, l0: number, l1: number) => { const r 
 export default { order: 9, id: 'reacciones-cat-mom-2', name: 'Mamá de gata (pelos)', style: 'Kawaii', occasion: 'Mascotas',
   make: (s: any) => boton(s, '#17151a', () => [
     linea('Pelos, oscuros', '#9c4e1f', 0.2, pelos(5, 50, 5, 13)), linea('Pelos', '#e8862f', 0.22, pelos(17, 76, 6, 16)), linea('Pelos, claros', '#f9cf98', 0.2, pelos(29, 44, 4, 12)), linea('Pelos, gruesos', '#ee9238', 0.34, pelos(83, 12, 8, 17)),
-    text('mamá de Pelusa', { name: 'Bordado', font: 'Pacifico', size: 6, color: '#f7efe2', y: 14, maxW: 44 }),
+    text('mamá de Cata', { name: 'Bordado', font: 'Pacifico', size: 6, color: '#f7efe2', y: 14, maxW: 44 }),
   ] as Layer[]) };

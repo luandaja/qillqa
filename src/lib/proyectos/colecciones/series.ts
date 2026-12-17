@@ -29,7 +29,7 @@ const sello = (molde: string, label: string, tone: number) => ({ template: `col-
 export default [
   {
     id: 'col-viajes', name: 'Imanes de mis viajes', occasion: 'Viajes', kind: 'serie',
-    about: 'Un imán por viaje. Puestos en fila, los paisajes se juntan y el panorama sigue en la refri. Para 25 ciudades del Perú y dos puntos especiales hay además dibujos propios.',
+    about: 'Un imán por viaje. Puestos en fila, los paisajes se juntan y el panorama sigue en la refri. Para 25 ciudades del Perú, dos puntos especiales y ciudades de afuera como Madrid, Barcelona, París, Londres y Venecia hay además dibujos propios.',
     pieces: [viaje('montana', 'Ausangate', 0), viaje('ciudad', 'Arequipa', 1), viaje('playa', 'Máncora', 2), viaje('selva', 'Tambopata', 3), viaje('camino', 'Patapampa', 4), viaje('foto', 'Huchuy Qosqo', 5)],
     serie: VIAJES,
   },
@@ -43,7 +43,7 @@ export default [
     id: 'col-peru', name: 'Perú, ciudad por ciudad', occasion: 'Lugares del Perú', kind: 'serie',
     about: 'Empieza por la tuya y suma las que vayas conociendo. Hay 25 ciudades con cuatro dibujos cada una y dos puntos especiales, y a cualquiera le puedes poner tu foto al lado.',
     pieces: ['cusco', 'lima', 'arequipa', 'iquitos'].map(lugar).map(({ template, label }) => ({ template, label })),
-    serie: { ...VIAJES, add: 'Otro lugar', flush: false },
+    serie: { ...VIAJES, molds: [...LUGARES.filter((x) => !x.abroad), ...PAISAJES], add: 'Otro lugar', flush: false },
   },
   {
     id: 'col-termas', name: 'Aguas termales del Perú', occasion: 'Aguas termales', kind: 'serie',
@@ -100,7 +100,7 @@ export default [
     serie: { add: 'Otro año', count: 'Año', tones: TONOS, ask: [{ layer: 'Frase', label: '¿Qué año fue?', hint: 'el año de la mudanza' }], molds: [{ template: 'col-anio', label: 'Foto' }] },
   },
   {
-    id: 'col-carreras', name: 'Mis dorsales', occasion: 'Números y récords', kind: 'serie',
+    id: 'col-carreras', name: 'Mis dorsales', occasion: 'Números y récords', also: ['Deportes'], kind: 'serie',
     about: 'Un imán por carrera, como el número que se prende al polo. Pones distancia y tiempo, y el ritmo sale calculado.',
     pieces: [{ template: 'col-dorsal', label: 'Media de Cusco', tone: 0 }, { template: 'col-dorsal-tiempo', label: 'Valle Sagrado', tone: 1 }, { template: 'col-dorsal-distancia', label: 'Maratón de Lima', tone: 4 }],
     serie: {

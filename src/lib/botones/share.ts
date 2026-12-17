@@ -2,12 +2,15 @@
 // (`/botones/#c=<código>`) o se copia y pega. Sin servidor: el código ES el diseño.
 // Las fotos de la persona nunca salen: quedan como hueco. Lo recibido es input externo y se valida por lista blanca.
 import { ASSETS, ASSET_PREFIX } from './assets';
-import { areaOf, isSurface } from '../productos/superficies';
+import { opcionesDe, type CartaOpts } from '../cartas/armado';
+import { areaOf, nearestSurface } from '../productos/superficies';
 import { TECHS } from '../productos/catalogo';
 import { FRAMES, FRAME_GAPS, FRAME_WIDTH } from './frames';
 import { limpiarMuestra } from './muestras';
 import { CUTS } from './troquel';
 import { DATO, limpiarVivo } from './vivos';
+import { LETRAS_PLUMON } from '../plumon/texto';
+import { esPlumon, type OpCapa } from '../plumon/capa';
 import {
   EDGE, FIGURES, FONTS, MASKS, MODES, PATTERNS, newFilter, newImage, newShape, newText, uid, upgrade,
   type Cut, type Design, type Drawing, type Layer,
@@ -136,7 +139,7 @@ const oneOf = <T extends string>(v: unknown, keys: readonly T[] | Record<T, unkn
   return typeof v === 'string' && list.includes(v as T) ? (v as T) : def;
 };
 const ASSET_FILES = new Set(ASSETS.map((a) => a.file));
-const FAMILIES = FONTS.map((f) => f.family);
+const FAMILIES = [...FONTS.map((f) => f.family), ...LETRAS_PLUMON.map((f) => f.family)];
 
 function cleanBg(b: unknown) {
   const o = isObj(b) ? b : {};
@@ -185,6 +188,7 @@ function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
     hidden: bool(x.hidden, false), opacity: num(x.opacity, 1, 0, 1),
     ...(typeof x.group === 'string' && /^[\w-]{1,40}$/.test(x.group) ? { group: x.group } : {}),
     ...(vivo ? { vivo } : {}), ...(x.type === 'text' && typeof x.dato === 'string' && DATO.test(x.dato) ? { dato: x.dato } : {}),
+    ...(x.op === 'cortar' || x.op === 'dibujar' ? { op: x.op as OpCapa } : {}), ...(esPlumon(x.plumon) ? { plumon: x.plumon } : {}),
   };
   if (x.type === 'text') {
     const t = newText();
@@ -258,13 +262,20 @@ function cleanFrame(f: unknown) {
   return out as unknown as Design['frame'];
 }
 
+/** Lo de la carta, campo por campo; lo que no se conoce vuelve a lo de siempre. */
+function cleanCarta(c: Obj): CartaOpts {
+  const o = opcionesDe(c as CartaOpts);
+  return { armado: o.armado, doblez: o.doblez, ...(o.sobre ? { sobre: true } : {}), ...(o.hecha ? { hecha: true } : {}) };
+}
+
 function cleanDesign(x: unknown, notes: Set<string>): Design | undefined {
   if (!isObj(x) || !Array.isArray(x.layers)) return;
   const layers = x.layers.slice(0, LAYERS_MAX).map((l) => cleanLayer(l, notes)).filter((l): l is Layer => Boolean(l));
   if (layers.some((l) => l.type === 'image' && !l.photo)) notes.add('Los huecos de foto llegan vacíos: toca uno para poner tu foto.');
   const frame = cleanFrame(x.frame);
-  const shape = isSurface(x.shape) ? x.shape : 'square';
-  if (shape !== x.shape && x.shape !== undefined) notes.add('Viene de un producto que esta versión no conoce: se abrió como botón.');
+  const near = nearestSurface(x.shape), shape = near ?? 'square';
+  if (!near && x.shape !== undefined) notes.add('Viene de un producto que esta versión no conoce: se abrió como botón.');
+  else if (near && shape !== x.shape) notes.add('Una medida ya no existe: se abrió en la más cercana.');
   return upgrade({
     id: uid(), name: str(x.name, 'Botón compartido', 80) || 'Botón compartido', shape,
     qty: 1, bg: cleanBg(x.bg), layers, updated: Date.now(), ...(frame ? { frame } : {}),
@@ -273,5 +284,6 @@ function cleanDesign(x: unknown, notes: Set<string>): Design | undefined {
     ...(areaOf(shape)?.product.contour && x.edge !== undefined ? { edge: num(x.edge, EDGE.def, 0, EDGE.max) } : {}),
     ...(areaOf(shape)?.product.contour && typeof x.cut === 'string' && Object.hasOwn(CUTS, x.cut) ? { cut: x.cut as Cut } : {}),
     ...(areaOf(shape) && x.tech !== undefined ? { tech: oneOf(x.tech, TECHS, 'impreso') } : {}),
+    ...(areaOf(shape)?.product.id === 'carta' && isObj(x.carta) ? { carta: cleanCarta(x.carta) } : {}),
   });
 }

@@ -4,7 +4,9 @@ import type { TextLayer } from '../../lib/botones/model';
 import { plain } from '../../lib/texto';
 import { S, commit, emit, ensureFonts, esc } from './state';
 import { closePop, openPop, popOpen, type CloseHow } from './controls';
-import { CATS, CAT_OF, ORDERED, fontInfo, pushRecent, recentFonts, weightFor, type Cat } from './fonts';
+import { CATS, CAT_OF, ORDERED, fontInfo, muestraPlumon, pushRecent, recentFonts, weightFor, type Cat } from './fonts';
+import { esDePlumon } from '../../lib/plumon/texto';
+import { admiteDibujo } from '../../lib/plumon/capa';
 
 let panel: HTMLElement;
 let search: HTMLInputElement;
@@ -94,7 +96,7 @@ function row(family: string, id: string) {
   const f = fontInfo(family);
   const w = weightFor(family, target?.weight ?? 400);
   return `<div role="option" id="${id}" class="fp-fila${family === orig.font ? ' actual' : ''}" data-family="${esc(family)}" aria-selected="false">
-    <span class="fp-muestra" style="font-family:'${esc(family)}';font-weight:${w}">${esc(sampleText())}</span>
+    ${esDePlumon(family) ? `<span class="fp-muestra">${muestraPlumon(family, sampleText())}</span>` : `<span class="fp-muestra" style="font-family:'${esc(family)}';font-weight:${w}">${esc(sampleText())}</span>`}
     <span class="fp-nombre">${esc(f.label)}</span></div>`;
 }
 
@@ -105,7 +107,9 @@ function draw() {
     b.setAttribute('aria-checked', String(on));
     b.tabIndex = on ? 0 : -1;
   });
-  const fonts = ORDERED.filter((f) => (cat === 'todas' || CAT_OF[f.family] === cat) && (!q || plain(f.label).includes(q) || plain(f.family).includes(q)));
+  // en lo que dibuja el plumón (la lámina, la carta), las de un trazo van primero
+  const pen = admiteDibujo(S.d), order = pen ? [...ORDERED].sort((a, b) => +esDePlumon(b.family) - +esDePlumon(a.family)) : ORDERED;
+  const fonts = order.filter((f) => (cat === 'todas' || CAT_OF[f.family] === cat) && (!q || plain(f.label).includes(q) || plain(f.family).includes(q) || (esDePlumon(f.family) && 'plumon un trazo'.includes(q))));
   const recent = !q && cat === 'todas' ? recentFonts() : [];
   let n = 0;
   list.innerHTML =
@@ -164,9 +168,9 @@ function preview(family: string) {
 
 function confirm(family: string) {
   if (!target) return;
+  const l = target;
   preview(family);
   pushRecent(family);
-  const l = target;
   target = null;
   previewing = '';
   closePop('done');

@@ -26,7 +26,7 @@ export default {
         asset('loro', 9.4, { name: 'Loro', x: -13.4, y: y - 19.4 }),
         shape('rect', 72, { name: 'Jardín', h: 26, y: y + 28.6, fill: '#2f7d4f' }),
         text('AQUÍ MANDAN ELLOS', { name: 'Frase', font: 'Titan One', size: round ? 4.4 : 5, color: '#fff4dc', y: round ? 19.6 : 21.2, maxW: round ? 38 : 48 }),
-        ...(round ? [] : [text('Toby, Michi, Copo y Cuy', { name: 'Nombres', font: 'Caveat Variable', weight: 700, size: 4.8, color: '#ffe08a', y: 26, maxW: 44 })]),
+        ...(round ? [] : [text('Bruno, Cata, Bondi y Moyo', { name: 'Nombres', font: 'Caveat Variable', weight: 700, size: 4.8, color: '#ffe08a', y: 26, maxW: 44 })]),
       ],
     });
   },

@@ -5,6 +5,7 @@ svg: tapa-adviento.svg
 size: { w: 300, h: 180 }
 material: vinilo-dorado
 support: Tapa de 30 × 18 cm, 4 sectores de 15 × 9 cm
+editor: plantilla=carta-tapa-adviento
 date: 2026-11-30
 layers:
   - id: guirnalda-wallata

@@ -4,7 +4,7 @@ import { turn, look } from './_comun';
 
 const plantilla: Template = {
   order: 6,
-  style: 'Fiesta', id: 'fiesta-promo', occasion: 'Graduación', name: 'Promo 2026 (polaroid)',
+  style: 'Fiesta', id: 'fiesta-promo', occasion: 'Graduación', also: ['Grupo de amigos', 'Viajes'], name: 'Promo 2026 (polaroid)',
   make: (s) => {
     const { round } = dims(s);
     const W = round ? 36.5 : 37, H = W * 1.17, rot = -5;

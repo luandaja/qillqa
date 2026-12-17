@@ -1,0 +1,20 @@
+---
+// Pie de todas las páginas: dice qué versión de qillqa se está viendo (se sube a mano en package.json).
+import { VERSION } from '../lib/version';
+---
+
+<footer class="pie">
+  <p>Cortados en una Cricut Maker 5.</p>
+  <a href="https://github.com/luandaja/qillqa">GitHub</a>
+  <span class="mono version" title="Versión publicada">v{VERSION}</span>
+  <span class="mono">© {new Date().getFullYear()} luandaja</span>
+</footer>
+
+<style>
+  .pie {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s3) var(--s6);
+    padding: var(--s6) clamp(1rem, 4vw, 3rem) var(--s7);
+    border-top: 1px solid var(--line); color: var(--muted); font-size: 0.95rem;
+  }
+  .pie p { margin: 0; }
+</style>

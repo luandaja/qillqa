@@ -37,6 +37,8 @@ export interface Template {
   style: string;
   /** Ocasión para filtrar en el panel: Navidad, Año Nuevo, San Valentín, Cumpleaños, Día del Cusco… (opcional) */
   occasion?: string;
+  /** Otras ocasiones donde también se muestra (ver `ocasiones.ts`); la principal sigue siendo `occasion`. */
+  also?: readonly Occasion[];
   make: Maker;
 }
 
@@ -52,8 +54,12 @@ export interface AreaTemplate {
   name: string;
   style: string;
   occasion?: Occasion;
+  /** Otras ocasiones donde también se muestra (ver `ocasiones.ts`). */
+  also?: readonly Occasion[];
   product: ProductId;
   zone: string;
+  /** La medida para la que se dibujó (y donde se abre), si no es la de referencia del producto. */
+  size?: string;
   /** Color del producto con que se pensó (uno del catálogo). */
   base: string;
   /** Borde del sticker (mm), si no es el de siempre. */

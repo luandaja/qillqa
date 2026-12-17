@@ -76,3 +76,5 @@ export const byDate = <T>(list: readonly T[], occasionOf: (x: T) => string, toda
   const days = (x: T) => nextOf(occasionOf(x), today)?.days ?? Infinity;
   return [...list].sort((a, b) => { const x = days(a), y = days(b); return x === y ? 0 : x - y; });
 };
+/** En «Se viene»: cuánto falta mientras sea este mes («en 9 días»); más lejos, el día («28 ene»). */
+export const soonLabel = ({ date, days }: Next) => (days <= 31 ? waitLabel(days) : dayLabel(date));

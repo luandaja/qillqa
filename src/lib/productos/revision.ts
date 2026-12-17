@@ -5,8 +5,12 @@ import { SCRIPT_FONTS, groundOf, layerBox, techOf, type Design, type Layer, type
 import { colorsOf } from '../botones/recolor';
 import { flatten } from '../corte/tintas';
 import { TECHS, type Tech } from './catalogo';
-import { areaOf, extent, shapeOf } from './superficies';
+import { areaOf, extent, isCustom, medidaIn, shapeOf } from './superficies';
+import { CRICUT_AREA, PRINT_CUT, matFor } from './guia';
+import { avisos } from './medidas';
 import { avisosDe } from '../botones/vivos';
+import { seDibuja } from '../plumon/capa';
+import { avisosPlumon, juntarChicas } from '../plumon/revision';
 
 /** `stop`: así no se puede cortar; `warn`: se puede, pero saldrá mal. `layer`: la capa que hay que tocar. */
 export interface Issue { level: 'stop' | 'warn'; text: string; layer?: string }
@@ -26,14 +30,21 @@ const softShadow = (l: Layer) => l.type === 'text' && Boolean(l.shadowBlur || (l
 /** `measure` = proporción ancho/alto de una imagen y caja real del texto las sabe quien pinta. */
 export function review(d: Design, fit: (l: TextLayer) => TextLayer, aspect: (l: Layer) => number): Issue[] {
   if (!areaOf(d.shape)) return [];
-  const t = TECHS[techOf(d)], layers = visible(d), against = areaOf(d.shape)!.product.contour ? 'borde' : 'producto';
-  if (!layers.some((l) => l.type !== 'text' || l.text.trim())) return [{ level: 'stop', text: 'No hay nada que cortar: agrega un texto o un dibujo.' }];
-  return [...(t.flat ? flatIssues(d, layers, t) : photoIssues(layers)), ...sizeIssues(layers, t, fit), ...edgeIssues(d, layers, aspect), ...contrastIssues(d, layers, against, aspect), ...layers.flatMap((l) => avisosDe(d, l).map(({ text }): Issue => ({ level: 'warn', layer: l.id, text })))];
+  const t: Tech = TECHS[techOf(d)], layers = visible(d), against = areaOf(d.shape)!.product.contour ? 'borde' : 'producto';
+  if (!layers.some((l) => l.type !== 'text' || l.text.trim())) return [{ level: 'stop', text: 'No hay nada que cortar ni dibujar: agrega un texto o un dibujo.' }];
+  // lo que dibuja el plumón (el interior de la carta, la lámina, o la capa que se marcó así) tiene sus propias reglas: las de la punta
+  const cut = layers.filter((l) => !seDibuja(d, l)), dCut = { ...d, layers: d.layers.filter((l) => !seDibuja(d, l)) };
+  const pen = juntarChicas(layers.flatMap((l) => avisosPlumon(d, l, (x) => capOf(fit(x))).map((a) => ({ ...a, layer: l.id })))).map(({ level, text, layer }): Issue => ({ level, layer, text }));
+  return [
+    ...(t.flat ? (cut.length ? flatIssues(dCut, cut, t) : []) : photoIssues(layers)), ...sizeIssues(cut, t, fit), ...edgeIssues(d, layers, aspect),
+    ...(cut.length ? contrastIssues(dCut, cut, against, aspect) : []), ...measureIssues(d), ...pen,
+    ...layers.flatMap((l) => avisosDe(d, l).map(({ text }): Issue => ({ level: 'warn', layer: l.id, text }))),
+  ];
 }
 
 function flatIssues(d: Design, layers: Layer[], t: Tech): Issue[] {
   const other = areaOf(d.shape)!.product.techs.includes('impreso') ? ', o pasa a «Impreso»' : '';
-  const out: Issue[] = d.bg.kind === 'none' ? [] : [{ level: 'warn', text: 'El fondo no se corta en vinil: solo salen las capas. Elige fondo «Ninguno».' }];
+  const out: Issue[] = d.bg.kind === 'none' || techOf(d) === 'plumon' ? [] : [{ level: 'warn', text: 'El fondo no se corta en vinil: solo salen las capas. Elige fondo «Ninguno».' }];
   for (const l of layers) {
     if (!isFlatImage(l)) out.push({ level: 'stop', layer: l.id, text: `«${l.name}» tiene muchos colores y no se puede cortar en vinil. Cámbialo por un sticker de un color${other}.` });
     else if (hasTexture(l) || softShadow(l)) out.push({ level: 'warn', layer: l.id, text: `«${l.name}» tiene degradado, textura, sombra difusa o transparencia: en vinil sale de un color liso.` });
@@ -91,6 +102,15 @@ function edgeIssues(d: Design, layers: Layer[], aspect: (l: Layer) => number): I
     return Math.abs(x) + bw > W / 2 + 2 || Math.abs(y) + bh > H / 2 + 2;
   });
   return out.slice(0, 3).map((l) => ({ level: 'warn', layer: l.id, text: `«${l.name}» se sale del área.` }));
+}
+
+/** La medida real: si la máquina no la corta entera, y lo raro de una puesta a mano. */
+function measureIssues(d: Design): Issue[] {
+  const area = areaOf(d.shape)!, tech = techOf(d), { w, h } = area.zone, short = Math.min(w, h), long = Math.max(w, h);
+  const tooBig = tech === 'adhesivo' ? short > PRINT_CUT.short || long > PRINT_CUT.long : TECHS[tech].flat && short > CRICUT_AREA.short;
+  const out: Issue[] = tooBig ? [{ level: 'warn', text: matFor(area, tech) }] : [];
+  if (isCustom(area)) for (const a of avisos(medidaIn(area))) if (!a.zone || a.zone === area.zoneId) out.push({ level: 'warn', text: `Medida a mano. ${a.text}` });
+  return out;
 }
 
 /** Cada tinta contra el color del producto, salvo las que van encima de otra más grande. */

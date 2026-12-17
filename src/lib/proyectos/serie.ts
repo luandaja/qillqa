@@ -15,9 +15,9 @@ export interface Serie {
   /** Lo que se pregunta al agregar: la capa de texto que llena, la etiqueta y un ejemplo. La primera da nombre a la pieza. */
   ask: readonly { layer: string; label: string; hint: string }[];
   /** Plantillas de donde puede salir la pieza. */
-  molds: readonly { template: string; label: string; /** Un lugar con dibujos propios, con sus colores y su nombre ya puestos; el primero es `template`. */ place?: readonly { template: string; label?: string }[]; /** Sus fotos, que encajan con los dibujos. */ photos?: readonly Foto[]; /** Un punto en el camino, no una ciudad: un solo dibujo. */ special?: boolean }[];
-  /** Lugares que se sugieren al escribir, sin dibujo propio. */
-  places?: readonly { name: string; about: string }[];
+  molds: readonly { template: string; label: string; /** Un lugar con dibujos propios, con sus colores y su nombre ya puestos; el primero es `template`. */ place?: readonly { template: string; label?: string }[]; /** Sus fotos, que encajan con los dibujos. */ photos?: readonly Foto[]; /** Un punto en el camino, no una ciudad: un solo dibujo. */ special?: boolean; /** Una ciudad de afuera del Perú. */ abroad?: boolean }[];
+  /** Lugares (o platos) que se sugieren al escribir, sin dibujo propio. Con `mold`, escribirlo elige ese molde. */
+  places?: readonly { name: string; about: string; mold?: string }[];
   /** La foto que acompaña a una pieza ilustrada: mismo tono y mismo lugar, pegada a su derecha. */
   pair?: readonly Foto[];
   /** Se abre con todas sus piezas, no solo con la primera. */

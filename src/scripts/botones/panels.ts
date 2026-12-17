@@ -120,10 +120,26 @@ export async function saveAsTemplate() {
 /* ---------- elementos (biblioteca de assets) ---------- */
 
 // Formas (figuras del motor) + los assets libres de /botones/assets, por secciones. Buscar mira nombre y etiquetas.
-const SECTIONS: { id: AssetPack | 'formas' | 'vivos'; title: string }[] = [
-  { id: 'formas', title: 'Formas' }, { id: 'vivos', title: 'Se dibujan con tus datos' }, { id: 'recursos', title: 'Recursos' }, { id: 'emoji', title: 'Emoji' }, { id: 'iconos', title: 'Stickers' },
-  { id: 'dibujos', title: 'Ilustraciones' }, { id: 'doodles', title: 'Personas (doodles)' }, { id: 'banderas', title: 'Banderas' },
+/** Los dibujos propios: los de las plantillas (`recursos`) y las ilustraciones sueltas (`dibujos`) son una sola sección. */
+const QILLQA = 'qillqa';
+const SECTIONS: { id: Exclude<AssetPack, 'recursos' | 'dibujos'> | 'formas' | 'vivos' | typeof QILLQA; title: string }[] = [
+  { id: 'formas', title: 'Formas' }, { id: 'vivos', title: 'Se dibujan con tus datos' }, { id: QILLQA, title: 'Dibujos de qillqa' }, { id: 'emoji', title: 'Emoji' }, { id: 'iconos', title: 'Stickers' },
+  { id: 'doodles', title: 'Personas (doodles)' }, { id: 'banderas', title: 'Banderas' },
 ];
+/** Un cajón de «Dibujos de qillqa»: cada categoría de `recursos.ts` y, al final, las ilustraciones sueltas. Una categoría nueva cae sola como un cajón más. */
+interface Cajon { name: string; list: Asset[] }
+const CAJONES: Cajon[] = [
+  ...RECURSO_CATEGORIES.map((name) => ({ name, list: RECURSOS.filter((r) => r.category === name) as Asset[] })),
+  { name: 'Ilustraciones', list: ASSETS.filter((a) => a.pack === 'dibujos') },
+].filter((c) => c.list.length);
+const DIBUJOS_QILLQA = CAJONES.flatMap((c) => c.list);
+const cajonOf = new Map(CAJONES.flatMap((c) => c.list.map((a) => [a, c.name] as const)));
+/** Cuatro de muestra para la tarjeta del cajón: de los que llenan su casilla (casi cuadrados), repartidos por toda la lista para que no salgan cuatro parecidos. */
+const muestraDe = (c: Cajon) => {
+  const squarish = c.list.filter((a) => Math.min(a.w, a.h) / Math.max(a.w, a.h) > 0.72);
+  const from = squarish.length >= 4 ? squarish : c.list;
+  return [...new Set([0, 1, 2, 3].map((i) => from[Math.floor((i * from.length) / 4)]))];
+};
 /** Ocasiones: chip → etiquetas que la cuentan. Solo salen las que tienen algún asset. */
 const ASSET_OCCASIONS = ([
   ['Cumpleaños', ['cumpleaños']], ['Navidad', ['navidad']], ['Año Nuevo', ['año nuevo']], ['San Valentín', ['san valentín']],
@@ -133,17 +149,17 @@ const ASSET_OCCASIONS = ([
   ['Deportes', ['deportes']], ['Boda', ['boda']], ['Viajes', ['viajes']], ['Música', ['música']],
 ] as [string, string[]][]).filter(([, tags]) => ASSETS.some((a) => a.tags.some((t) => tags.includes(t))));
 
-const HAY = new Map(ASSETS.map((a) => [a, plain([a.label, a.id.replace(/-/g, ' '), ...a.tags, PACKS[a.pack].label].join(' '))]));
-const PREVIEW = { formas: 6, assets: 10, recursos: 12 };
+const HAY = new Map(ASSETS.map((a) => [a, plain([a.label, a.id.replace(/-/g, ' '), ...a.tags, PACKS[a.pack].label, cajonOf.get(a) ?? ''].join(' '))]));
+const PREVIEW = { formas: 6, assets: 10 };
 let assetQuery = '';
 let assetOccasion = ALL;
-/** Categoría elegida en «Recursos». */
-let resourceKind: string = ALL;
-/** Los recursos sin nada elegido: uno de cada categoría por vuelta, para que la primera vista enseñe de todo. */
-const MIXED: Asset[] = (() => {
-  const piles = RECURSO_CATEGORIES.map((c) => RECURSOS.filter((r) => r.category === c));
-  return Array.from({ length: Math.max(...piles.map((p) => p.length)) }, (_, i) => piles.flatMap((p) => p[i] ?? [])).flat();
-})();
+/** Ocasiones a la vista antes de «N más»: unas dos líneas en el panel. */
+const FEW_OCCASIONS = 4;
+let occasionsOpen = false;
+/** El cajón abierto de «Dibujos de qillqa» (ninguno: se ven las tarjetas de todos). */
+let cajon: string | null = null;
+/** De dónde se entró al cajón: volver deja el panel donde estaba y el foco en su tarjeta. */
+let cajonFrom = 0;
 const expanded = new Set<string>();
 /** Capa cuyo elemento se está cambiando («Cambiar elemento» del inspector). */
 let replacing: string | null = null;
@@ -192,10 +208,7 @@ const soon = new IntersectionObserver((list) => {
 function assetButton(a: Asset) {
   const b = Object.assign(document.createElement('button'), { type: 'button', className: 'asset', title: a.pack === 'recursos' ? a.label : `${a.label} · ${PACKS[a.pack].credit}`, draggable: true });
   b.setAttribute('aria-label', `${replacing ? 'Cambiar a' : 'Agregar'} ${a.label}`);
-  const img = Object.assign(document.createElement('img'), { alt: '', decoding: 'async', width: 40, height: 40, draggable: false });
-  img.dataset.src = assetSrc(a);
-  soon.observe(img);
-  b.append(img);
+  b.append(lazyImg(a, 40));
   b.addEventListener('click', () => {
     const l = replacing ? S.d.layers.find((x) => x.id === replacing) : undefined;
     if (l && isAsset(l)) { swapAsset(l, a); stopReplace(); if (a.pack !== 'recursos') select(l.id); return; }
@@ -220,38 +233,156 @@ function drawElements() {
   if (!panel.dataset.built) {
     panel.dataset.built = '1';
     const search = $<HTMLInputElement>('[data-asset-search]', panel);
+    search.dataset.placeholder = search.placeholder;
     search.addEventListener('input', () => { assetQuery = search.value; drawAssetSections(); });
     $('[data-asset-replace-cancel]', panel).addEventListener('click', stopReplace);
+    // Escape cierra el cajón abierto; con algo escrito, primero lo borra (eso lo hace el buscador solo)
+    panel.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !cajon || e.defaultPrevented || (e.target === search && search.value)) return;
+      e.preventDefault();
+      leaveCajon();
+    });
   }
-  $('[data-asset-occasions]').replaceChildren(chipRow({ label: 'Ocasión', values: ASSET_OCCASIONS.map(([o]) => o), current: assetOccasion, scope: 'elementos', pick: (v) => { assetOccasion = v; drawElements(); } }));
+  drawOccasions();
   drawAssetSections();
+}
+
+/** Las ocasiones en varias líneas, nada escondido de costado: unas pocas y «N más» para las demás (la elegida siempre se ve). */
+function drawOccasions() {
+  const all = ASSET_OCCASIONS.map(([o]) => o), folds = all.length > FEW_OCCASIONS + 1;
+  const few = !folds || occasionsOpen ? all : all.filter((o, i) => i < FEW_OCCASIONS || o === assetOccasion);
+  const row = chipRow({ label: 'Ocasión', values: few, current: assetOccasion, scope: 'elementos', pick: (v) => { assetOccasion = v; drawElements(); } });
+  if (folds) {
+    const rest = all.length - few.length;
+    const more = Object.assign(document.createElement('button'), { type: 'button', className: 'mas-chips', textContent: occasionsOpen ? 'Menos' : `${rest} más` });
+    more.dataset.occasionsMore = '';
+    more.setAttribute('aria-expanded', String(occasionsOpen));
+    more.setAttribute('aria-label', occasionsOpen ? 'Ver menos ocasiones' : `Ver ${rest} ocasiones más`);
+    more.addEventListener('click', () => { occasionsOpen = !occasionsOpen; drawOccasions(); $<HTMLElement>('[data-occasions-more]').focus(); });
+    $('.estilos', row).append(more);
+  }
+  $('[data-asset-occasions]').replaceChildren(row);
+}
+
+/** Lo que se desliza: el panel en la computadora, la página en el teléfono. */
+const panelScroller = () => { const p = $('.panel'); return p.scrollHeight > p.clientHeight + 1 && getComputedStyle(p).overflowY !== 'visible' ? p : document.scrollingElement!; };
+
+/** Abre un cajón en el mismo panel, desde arriba, con el foco en «Todos los dibujos». */
+function enterCajon(name: string) {
+  const s = panelScroller();
+  cajonFrom = s.scrollTop;
+  cajon = name;
+  drawAssetSections();
+  const top = $('[data-panel="elementos"]').getBoundingClientRect().top - (s === document.scrollingElement ? $('.riel').getBoundingClientRect().bottom : s.getBoundingClientRect().top);
+  if (top < 0) s.scrollTop += top;
+  $<HTMLElement>('[data-asset-back]').focus({ preventScroll: true });
+}
+/** Vuelve a las tarjetas: el panel queda donde estaba y el foco en la tarjeta del cajón. Lo buscado adentro se borra. */
+function leaveCajon() {
+  const from = cajon;
+  cajon = null;
+  const search = $<HTMLInputElement>('[data-asset-search]');
+  if (search.value) { search.value = ''; assetQuery = ''; }
+  drawAssetSections();
+  panelScroller().scrollTop = cajonFrom;
+  if (from) document.querySelector<HTMLElement>(`[data-asset-sections] [data-cajon="${CSS.escape(from)}"]`)?.focus({ preventScroll: true });
+}
+
+function lazyImg(a: Asset, size: number) {
+  const img = Object.assign(document.createElement('img'), { alt: '', decoding: 'async', width: size, height: size, draggable: false });
+  img.dataset.src = assetSrc(a);
+  soon.observe(img);
+  return img;
+}
+
+/** La tarjeta de un cajón: cuatro de muestra, su nombre y cuántos trae. */
+function cajonButton(c: Cajon) {
+  const b = Object.assign(document.createElement('button'), { type: 'button', className: 'cajon' });
+  b.dataset.cajon = c.name;
+  b.setAttribute('aria-label', `${c.name}, ${c.list.length} ${c.list.length === 1 ? 'dibujo' : 'dibujos'}`);
+  const muestra = Object.assign(document.createElement('span'), { className: 'cajon-muestra' });
+  muestra.setAttribute('aria-hidden', 'true');
+  muestra.append(...muestraDe(c).map((a) => lazyImg(a, 48)));
+  b.append(muestra, Object.assign(document.createElement('span'), { className: 'cajon-nombre', textContent: c.name }), Object.assign(document.createElement('span'), { className: 'cajon-cuantos', textContent: String(c.list.length) }));
+  b.addEventListener('click', () => enterCajon(c.name));
+  return b;
+}
+
+/** El cajón abierto: «Todos los dibujos», su nombre y el buscador mirando solo adentro. */
+function drawWhere(c?: Cajon) {
+  const box = $('[data-asset-where]'), search = $<HTMLInputElement>('[data-asset-search]');
+  box.hidden = !c;
+  $('[data-asset-occasions]').hidden = Boolean(c);
+  search.placeholder = c ? `Buscar en ${c.name}…` : search.dataset.placeholder ?? search.placeholder;
+  if (!c) { box.replaceChildren(); return; }
+  const back = Object.assign(document.createElement('button'), { type: 'button', className: 'volver-a' });
+  back.dataset.assetBack = '';
+  back.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 4-6 6 6 6"/></svg>';
+  back.append('Todos los dibujos');
+  back.addEventListener('click', leaveCajon);
+  const h = Object.assign(document.createElement('h3'), { textContent: `${c.name} ` });
+  h.append(Object.assign(document.createElement('span'), { className: 'cuando', textContent: `${c.list.length} ${c.list.length === 1 ? 'dibujo' : 'dibujos'}` }));
+  box.replaceChildren(back, h);
 }
 
 function drawAssetSections() {
   const box = $('[data-asset-sections]');
   const words = plain(assetQuery).split(/\s+/).filter(Boolean);
-  const occ = assetOccasion === ALL ? undefined : ASSET_OCCASIONS.find(([o]) => o === assetOccasion)?.[1];
+  const inside = cajon ? CAJONES.find((c) => c.name === cajon) : undefined;
+  if (!inside) cajon = null;
+  drawWhere(inside);
+  const occ = inside || assetOccasion === ALL ? undefined : ASSET_OCCASIONS.find(([o]) => o === assetOccasion)?.[1];
   const filtering = words.length > 0 || Boolean(occ);
   const replaceNote = $('[data-asset-replace]');
   replaceNote.hidden = !replacing;
   box.replaceChildren();
+  if (inside) {
+    const found = inside.list.filter((a) => matches(a, words));
+    if (found.length) {
+      const grid = Object.assign(document.createElement('div'), { className: 'assets recursos' });
+      grid.setAttribute('role', 'group');
+      grid.setAttribute('aria-label', inside.name);
+      grid.append(...found.map(assetButton));
+      box.append(grid);
+      return;
+    }
+    const everywhere = Object.assign(document.createElement('button'), { type: 'button', className: 'enlace', textContent: 'Buscar en todos los elementos' });
+    everywhere.addEventListener('click', () => { cajon = null; drawAssetSections(); $<HTMLInputElement>('[data-asset-search]').focus(); });
+    const note = Object.assign(document.createElement('p'), { className: 'nota', textContent: `Nada con «${assetQuery.trim()}» en ${inside.name}. ` });
+    note.append(everywhere);
+    box.append(note);
+    return;
+  }
   let total = 0;
   for (const sec of SECTIONS) {
     // con una ocasión elegida las formas no aplican; al buscar, se buscan por nombre
     const figs = sec.id === 'formas' ? (occ || replacing ? [] : FIG_ITEMS.filter(([label]) => words.every((w) => plain(label).includes(w)))) : [];
     const drawn = sec.id === 'vivos' && !occ && !replacing ? DRAWN.filter(([label, hay]) => words.every((w) => plain(`${label} ${hay}`).includes(w))) : [];
-    const own = sec.id === 'recursos', kind = own && !filtering ? resourceKind : ALL;
-    const pool: Asset[] = !own ? ASSETS.filter((a) => a.pack === sec.id) : kind === ALL ? MIXED : RECURSOS.filter((r) => r.category === kind);
+    const own = sec.id === QILLQA;
+    const pool: Asset[] = own ? DIBUJOS_QILLQA : ASSETS.filter((a) => a.pack === sec.id);
     const assets = sec.id === 'formas' || sec.id === 'vivos' ? [] : pool.filter((a) => matches(a, words, occ));
     const n = figs.length + drawn.length + assets.length;
     if (!n) continue;
     total += n;
-    const limit = sec.id === 'formas' ? PREVIEW.formas : own ? PREVIEW.recursos : PREVIEW.assets;
-    const open = filtering || expanded.has(sec.id) || n <= limit;
     const wrap = Object.assign(document.createElement('section'), { className: 'elementos-seccion' });
+    wrap.dataset.sec = sec.id;
     const head = Object.assign(document.createElement('div'), { className: 'seccion-cabeza' });
     const h = Object.assign(document.createElement('h3'), { textContent: sec.title });
     head.append(h);
+    wrap.append(head);
+    // sin buscar, los dibujos propios se ven por cajones: todas las categorías a la vista, cada una con su muestra
+    if (own && !filtering) {
+      head.append(Object.assign(document.createElement('span'), { className: 'seccion-cuenta', textContent: String(n) }));
+      const doors = Object.assign(document.createElement('div'), { className: 'cajones' });
+      doors.setAttribute('role', 'group');
+      doors.setAttribute('aria-label', sec.title);
+      doors.append(...CAJONES.map(cajonButton));
+      wrap.append(doors);
+      box.append(wrap);
+      continue;
+    }
+    const limit = sec.id === 'formas' ? PREVIEW.formas : PREVIEW.assets;
+    const open = filtering || expanded.has(sec.id) || n <= limit;
     if (!filtering && n > limit) {
       const more = Object.assign(document.createElement('button'), { type: 'button', className: 'ver-todo', textContent: open ? 'Ver menos ‹' : `Ver todo (${n}) ›` });
       more.setAttribute('aria-expanded', String(open));
@@ -262,20 +393,12 @@ function drawAssetSections() {
       });
       head.append(more);
     }
-    wrap.dataset.sec = sec.id;
     const grid = Object.assign(document.createElement('div'), { className: sec.id === 'formas' || sec.id === 'vivos' ? 'figuras' : own ? 'assets recursos' : 'assets' });
     grid.setAttribute('role', 'group');
     grid.setAttribute('aria-label', sec.title);
     if (figs.length) grid.append(...(open ? figs : figs.slice(0, limit)).map(figureButton));
     if (drawn.length) grid.append(...drawn.map(drawnButton));
     if (assets.length) grid.append(...(open ? assets : assets.slice(0, limit)).map(assetButton));
-    wrap.append(head);
-    // al buscar o elegir ocasión se mira en todas las categorías
-    if (own && !filtering) {
-      const kinds = Object.assign(document.createElement('div'), { className: 'filtros desliza' });
-      kinds.append(chipRow({ label: 'Tipo', values: [...RECURSO_CATEGORIES], current: resourceKind, scope: 'recursos', pick: (v) => { resourceKind = v; drawAssetSections(); } }));
-      wrap.append(kinds);
-    }
     wrap.append(grid);
     box.append(wrap);
   }

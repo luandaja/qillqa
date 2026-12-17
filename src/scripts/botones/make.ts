@@ -12,6 +12,10 @@ import { S, downloadBlob, esc, select, flatSources } from './state';
 import { aspectOf } from './ops';
 import { showCalibration } from './calibracion';
 import { busy, downloadPng, ready, fileName } from './downloads';
+import { bajarCarta, dibujarEnCortar } from './carta';
+import { seCala } from '../../lib/cartas/carta';
+import { laminaEnCortar, svgLamina } from './plumon';
+import { esLamina } from '../../lib/plumon/lamina';
 
 const dlg = document.querySelector<HTMLDialogElement>('[data-make]')!;
 const $ = <T extends Element = HTMLElement>(s: string) => dlg.querySelector<T>(s)!;
@@ -32,6 +36,11 @@ function draw(area: Area) {
   $('[data-make-cut]').hidden = !t.flat;
   $('[data-make-mirror]').hidden = !t.mirror;
   $('[data-make-png]').className = `boton ${t.flat ? 'secundario' : 'acento'}`;
+  $('[data-make-carta]').hidden = true;
+  // una carta calada no se imprime: el PNG no le sirve
+  $('[data-make-png]').hidden = seCala(S.d);
+  if (seCala(S.d)) dibujarEnCortar(dlg);
+  laminaEnCortar(dlg);
   showCalibration(dlg);
   drawIssues();
   $('[data-make-inks]').replaceChildren();
@@ -56,13 +65,16 @@ export const inksOf = (d: Design, detail?: number) => separate(d, canvas, flatSo
 
 /** Cuántas pasadas de corte son y de qué color (con pocos píxeles: aquí no importa el trazo). */
 function drawInks() {
-  if (!TECHS[techOf(S.d)].flat) return;
+  if (!TECHS[techOf(S.d)].flat || seCala(S.d) || esLamina(S.d)) return;
   $('[data-make-inks]').innerHTML = inksOf(S.d, 3).map((i) => `<li><span class="color-producto" style="--c:${i.color}"></span>${esc(i.name)}</li>`).join('');
 }
 
 $('[data-make-cut]').addEventListener('click', (e) => busy(e.currentTarget as HTMLButtonElement, 'Trazando…', async () => {
+  if (seCala(S.d)) return bajarCarta();
+  if (esLamina(S.d)) return downloadBlob(new Blob([await svgLamina(S.d, $<HTMLInputElement>('[data-make-hoja-corte]').checked)], { type: 'image/svg+xml' }), `${fileName(S.d.name)}-plumon.svg`);
   await ready([S.d]);
   const svg = cutSvg(inksOf(S.d), extent(shapeOf(S.d.shape)), { title: S.d.name, mirror: TECHS[techOf(S.d)].mirror, scale: cutScale(calibration().cut) });
   downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), `${fileName(S.d.name)}-corte.svg`);
 }));
 $('[data-make-png]').addEventListener('click', (e) => busy(e.currentTarget as HTMLButtonElement, 'Creando…', downloadPng));
+dlg.querySelector('[data-make-hoja-corte]')!.addEventListener('change', () => laminaEnCortar(dlg));

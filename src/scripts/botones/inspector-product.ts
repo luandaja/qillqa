@@ -1,7 +1,8 @@
 // Grupos del inspector cuando no hay nada elegido: el producto (zona, medida, color, técnica) y los textos del diseño.
 import { EDGE, baseOf, edgeOf, techOf, type Cut, type Design, type Layer } from '../../lib/botones/model';
 import { TECHS } from '../../lib/productos/catalogo';
-import { areaIn, areaOf } from '../../lib/productos/superficies';
+import { areaIn, areaOf, ownArea, zoneIn } from '../../lib/productos/superficies';
+import { ownGen, ownSize, ownSizes } from '../../lib/productos/medidas';
 import { keepReadable } from '../../lib/botones/reshape';
 import { cutSize, outlineOf } from '../../lib/botones/pieza';
 import { CUTS } from '../../lib/botones/troquel';
@@ -29,12 +30,20 @@ export function productGroup(): Group | undefined {
   const fields: Field[] = [
     {
       t: 'choice', look: zones.length > 3 ? 'chips' : 'segment', k: 'zone', label: 'Zona', options: zones, when: () => zones.length > 1,
-      get: () => zoneId, put: (_d, v) => setSurface(areaIn(product.id, size.id, v)),
+      get: () => zoneId, put: (_d, v) => setSurface(zoneIn(area, v)),
     },
     {
-      t: 'choice', look: 'chips', k: 'size', label: product.sizeLabel, options: product.sizes.map((s) => [s.id, s.label]),
-      get: () => size.id, put: (_d, v) => setSurface(areaIn(product.id, v, zoneId)),
+      // las de fábrica, las guardadas («own:id») y la que se está usando a mano, si no está guardada
+      t: 'choice', look: 'chips', k: 'size', label: product.sizeLabel,
+      options: [...product.sizes.map((s) => [s.id, s.label] as [string, string]), ...ownSizes(product.id).map((o) => [`own:${o.id}`, o.name] as [string, string]), ...(size.from && !size.own ? [[size.id, size.label] as [string, string]] : [])],
+      get: () => (size.own ? `own:${size.own}` : size.id),
+      put: (_d, v) => {
+        const own = v.startsWith('own:') ? ownSize(v.slice(4)) : undefined;
+        if (own) setSurface(ownArea(own, zoneId));
+        else if (v !== size.id) setSurface(areaIn(product.id, v, zoneId));
+      },
     },
+    { t: 'propio', html: () => '<button type="button" class="boton chico secundario" data-medida-inspector>Medida a mano…</button>', sync: () => {} },
     {
       t: 'choice', look: 'chips', k: 'cut', label: 'Forma', options: [['', 'La del dibujo'], ...Object.entries(CUTS)], when: () => Boolean(product.contour),
       get: () => S.d.cut ?? '', put: (_d, v) => setCut((v || undefined) as Cut | undefined),
@@ -85,4 +94,4 @@ export function textsGroup(): Group | undefined {
   };
 }
 /** Cambia cuando hay que rearmar estos grupos. */
-export const designKey = () => `${S.d.shape}|${S.d.cut ?? ''}|${escritos(S.d).map(keyOf).join()}`;
+export const designKey = () => `${S.d.shape}|${S.d.cut ?? ''}|${escritos(S.d).map(keyOf).join()}|${JSON.stringify(S.d.carta ?? '')}|${S.d.project?.id ?? ''}|${ownGen()}`;

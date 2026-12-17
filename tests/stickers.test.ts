@@ -148,7 +148,7 @@ const pics: Sources = {
     return c;
   },
 };
-const pet = () => sticker([{ ...newImage('gato', 1, 1), name: 'Foto', w: 45, y: -5 }, { ...newText('KIRA'), name: 'Nombre', size: 8, y: 22 }], { base: '#fff3e0', edge: 2.5 });
+const pet = () => sticker([{ ...newImage('gato', 1, 1), name: 'Foto', w: 45, y: -5 }, { ...newText('NIKKI'), name: 'Nombre', size: 8, y: 22 }], { base: '#fff3e0', edge: 2.5 });
 
 test('al cambiar la foto de un sticker recortado el borde sigue la silueta nueva, en el mismo lugar y sin mover el texto', () => {
   const d = pet(), [l, text] = d.layers, was = structuredClone(text);

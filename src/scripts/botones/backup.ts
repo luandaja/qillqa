@@ -5,6 +5,7 @@ import * as store from '../../lib/botones/store';
 import { S, addDesign, addToLibrary, downloadBlob, emit, on, open, photoLibrary, removeDesigns, restoreDesigns, saved, say, showPhoto, templates, toast } from './state';
 import { fileName } from './downloads';
 import { reloadPalettes } from './paleta';
+import { reloadGroups } from './grupo';
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 const LAST = 'qillqa:botones:copia';
@@ -68,6 +69,7 @@ export async function applyCopy({ copy, plan }: Opened, how: Clash) {
   if (copy.library.length) addToLibrary(copy.library);
   settingsInto(localStorage, copy.settings);
   reloadPalettes();
+  reloadGroups();
   if (drop.length) {
     // sin abrir otra cosa entremedio: la abierta vuelve con el mismo id
     const ids = new Set(drop.map((d) => d.id));

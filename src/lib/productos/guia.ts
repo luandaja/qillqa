@@ -1,6 +1,6 @@
 // Cómo se hace cada producto: qué material, qué ajuste de la Cricut, dónde va y los pasos. Texto puro, sin interfaz.
 import type { Area } from './superficies';
-import { cmBox } from './superficies';
+import { cmBox, isCustom } from './superficies';
 import { TECHS, type ProductId, type TechId } from './catalogo';
 
 export interface Guide { facts: [label: string, value: string][]; steps: string[] }
@@ -9,8 +9,10 @@ const CRICUT: Record<TechId, string> = {
   textil: '«Everyday Iron-On», con espejo y lo brillante hacia el tapete.',
   impreso: 'No se corta: manda el PNG a imprimir (DTF) o a sublimar.',
   vinil: '«Premium Vinyl – Permanent», sin espejo.',
-  exterior: '«Premium Vinyl – Permanent», sin espejo. Más de 29 cm: tapete de 12 × 24 in. Más de 59 cm: vinil para cortar sin tapete, o en dos partes.',
+  exterior: '«Premium Vinyl – Permanent», sin espejo.',
   adhesivo: '«Imprimir y cortar», con el material que diga tu papel adhesivo.',
+  calado: '«Medium Cardstock – 80 lb» (216 g); con la tarjeta de Cricut, «Insert Card – Cardstock» en el Card Mat.',
+  plumon: '«Medium Cardstock – 80 lb» en el tapete azul (LightGrip). Las capas «…-dibujar» van en «Pen», con el plumón que dice su nombre.',
 };
 
 type Where = Record<string, string>;
@@ -34,6 +36,8 @@ const PLACE: Record<ProductId, Where> = {
     parachoques: 'En la parte lisa y pintada, no sobre plástico texturado.',
   },
   sticker: { contorno: 'En algo liso, limpio y seco: laptop, cuaderno, caja, vidrio.' },
+  carta: { frente: 'En la tapa de la carta, vista de afuera.', interior: 'Adentro, donde se escribe: en el inserto o en la contratapa.' },
+  lamina: { hoja: 'La hoja entera, en la esquina de arriba a la izquierda del tapete.' },
 };
 
 /** Prepararlo y plancharlo con vinil textil. Los tiempos son de las guías de Cricut y Siser; manda la ficha del vinil. */
@@ -65,17 +69,55 @@ const STEPS: Record<TechId, (p: ProductId) => string[]> = {
     'Corta uno de prueba: la cuchilla debe pasar el sticker y no el papel de atrás. Si lo pasa, baja la presión.',
     'Dobla un poco el papel de atrás para despegarlo.',
   ],
+  // los pasos de la carta dependen de cómo se arma: los da lib/cartas/guia
+  calado: () => [],
+  // ver docs/v2/dibujo-con-plumon.md, «Cómo probarlo en Design Space»
+  plumon: () => [
+    'Design Space › Nuevo proyecto › Subir › el SVG. Mide al ponerlo: tiene que decir lo mismo que la hoja.',
+    'Desagrupa. Cada capa «…-dibujar-…» va en «Operation» › «Pen», con el plumón de su nombre; «…-cortar» queda en «Basic Cut».',
+    'Elige todas las capas › «Attach»: así lo dibujado cae en su sitio.',
+    'Pon la cartulina en la esquina del tapete. Si la hoja es A4 y no entra entera, pégala con cinta y corre el dibujo ≈ 10 mm de cada borde en la vista del tapete.',
+    'Dibuja; si hay corte, saca el plumón antes de que corte (en la Maker 5 van juntos).',
+  ],
   exterior: () => ['Limpia con alcohol. Pega desde los 10 °C, sin sol directo.', 'Retira el vinil que sobra y cubre el diseño con cinta de transferencia.', 'Fija el centro con cinta de pintor, levanta una mitad, pela y pega. Después la otra.', 'Pasa la espátula del centro hacia afuera.', 'Quita la cinta casi plana y no laves el auto por 48 horas.'],
 };
 
-export function guideFor({ product, zoneId, size, zone }: Area, tech: TechId): Guide {
-  const t = TECHS[tech];
+/** Lo que corta la Cricut, en mm: tapete de 12 × 12 in, de 12 × 24 in, y ancho del material Smart, que va sin tapete. */
+export const CRICUT_AREA = { short: 292, long: 597, smart: 330 } as const;
+/** Imprimir y cortar: lo más grande que acepta Design Space (6,75 × 9,25 in). */
+export const PRINT_CUT = { short: 171, long: 235 } as const;
+const cm = (mm: number) => String(Math.round(mm) / 10).replace('.', ',');
+
+/** Qué tapete pide la medida, o si no entra entera. Vacío si entra en el de siempre. */
+export function matFor({ zone }: Pick<Area, 'zone'>, tech: TechId): string {
+  const short = Math.min(zone.w, zone.h), long = Math.max(zone.w, zone.h);
+  if (tech === 'impreso') return '';
+  // la hoja va entera en el tapete de 12 × 12 (305 mm); lo que la Maker dibuja llega a 292
+  if (tech === 'plumon') return long > CRICUT_AREA.short ? `La hoja mide ${cm(long)} cm y la Maker dibuja hasta ${cm(CRICUT_AREA.short)} cm: deja ≈ 10 mm sin dibujar en cada borde y pega la hoja en el tapete de 12 × 12 in.` : '';
+  if (tech === 'adhesivo') return short > PRINT_CUT.short || long > PRINT_CUT.long ? `Imprimir y cortar acepta hasta ${cm(PRINT_CUT.short)} × ${cm(PRINT_CUT.long)} cm: este mide ${cmBox(zone)}. Achícalo o imprímelo y córtalo a mano.` : '';
+  if (short > CRICUT_AREA.smart) return `Mide ${cmBox(zone)} y la Cricut corta hasta ${cm(CRICUT_AREA.short)} cm de ancho: divídelo en partes y júntalas al pegar.`;
+  if (short > CRICUT_AREA.short) return `Mide ${cmBox(zone)}: solo entra en vinil Smart, sin tapete (hasta ${cm(CRICUT_AREA.smart)} cm de ancho). Si no, divídelo en dos.`;
+  if (long > CRICUT_AREA.long) return `Mide ${cm(long)} cm de largo: más que el tapete de 12 × 24 in. Usa vinil Smart, sin tapete, o córtalo en dos partes.`;
+  if (long > CRICUT_AREA.short) return `Mide ${cm(long)} cm de largo: usa el tapete de 12 × 24 in.`;
+  return '';
+}
+
+/** «M: área de ≈ 25 × 30 cm» si es de fábrica; la medida que se puso, sin «≈», si es a medida. */
+function measureFact({ product, size, zone }: Area): string {
+  const of = product.measure ? `, en ${cm(size.ref.main)} cm de ${product.measure.label.toLowerCase()}` : '';
+  return isCustom({ size } as Area)
+    ? `${size.label}: área de ${cmBox(zone)}${of}. Es la que pusiste a mano: vuelve a medir antes de cortar.`
+    : `${size.label}: área de ≈ ${cmBox(zone)}. Confírmala con una wincha.`;
+}
+
+export function guideFor(area: Area, tech: TechId): Guide {
+  const { product, zoneId } = area, t = TECHS[tech], mat = matFor(area, tech);
   return {
     facts: [
-      ['Material', t.flat ? `${t.label}, hasta ${t.inks} colores.` : `${t.label}, todos los colores.`],
-      ['Cricut', CRICUT[tech]],
+      ['Material', tech === 'plumon' ? 'Cartulina de 216 g del color de la lámina, y los plumones que diga cada capa.' : t.flat ? `${t.label}, hasta ${t.inks} colores.` : `${t.label}, todos los colores.`],
+      ['Cricut', mat ? `${CRICUT[tech]} ${mat}` : CRICUT[tech]],
       ['Dónde va', PLACE[product.id][zoneId]],
-      ['Mide antes', `${size.label}: área de ≈ ${cmBox(zone)}. Confírmala con una wincha.`],
+      ['Mide antes', measureFact(area)],
     ],
     steps: STEPS[tech](product.id),
   };

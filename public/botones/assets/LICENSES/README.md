@@ -26,3 +26,10 @@ No hay wiphala: no existe en ninguna de las fuentes aprobadas.
 
 Las licencias MIT piden conservar el aviso de copyright y la licencia junto a las copias del software/archivos;
 basta con mantener esta carpeta junto a los SVG. Un botón impreso no necesita llevar créditos.
+
+## Logos de lenguajes y herramientas
+
+Las plantillas «Mi stack» (Programadores) llevan 16 logos de Simple Icons 16.41.0 (CC0), guardados como trazos en
+`src/lib/proyectos/plantillas/programadores/_logos.ts`. Algunos tienen licencia propia (Git CC BY 3.0, Rust CC BY-SA 4.0,
+Angular CC BY 4.0, Vue CC BY-NC-SA 4.0) y todos son marcas de sus dueños: son para stickers de uso personal, no para vender.
+Detalle en `simple-icons.txt`.

@@ -3,7 +3,8 @@ import { fromTemplate, isAreaTemplate, stickerSize } from '../../lib/botones/tem
 import type { Design } from '../../lib/botones/model';
 import { hasScene, type Crop } from '../../lib/mockups/producto';
 import { surfaceClass } from '../../lib/productos/superficies';
-import { byDate, dayLabel, leftLabel, longLabel, nextOf } from '../../lib/proyectos/fechas';
+import { byDate, dayLabel, leftLabel, longLabel, nextOf, soonLabel } from '../../lib/proyectos/fechas';
+import { SOON } from '../../lib/proyectos/secciones';
 import { homeOf, openPiece, openProject, projectById, templateById, viasDe } from '../../lib/proyectos';
 import { plano } from '../../lib/proyectos/vias';
 import { plain } from '../../lib/texto';
@@ -18,18 +19,24 @@ const main = $('[data-gallery]'), stage = $('[data-stage]'), search = $<HTMLInpu
 /* ---------- calendario ---------- */
 
 const today = new Date();
-for (const el of $$('[data-when]')) el.textContent = dayLabel(nextOf(el.dataset.when!, today)!.date);
-// si pasó una fecha desde que se publicó, se va al final de la lista
+// lo publicado puede tener semanas: se reordena por fecha y las primeras pasan a «Se viene»
 let shelves = $$('[data-shelf]');
 const sorted = byDate(shelves, (x) => x.dataset.shelf!, today);
-if (sorted.some((x, i) => x !== shelves[i])) {
-  shelves = sorted;
-  for (const x of sorted) {
-    $('[data-empty]').before(x);
-    const row = $(`[data-go="${x.dataset.id}"]`).closest('li')!;
-    if (nextOf(x.dataset.shelf!, today)) $('[data-dated]').append(row);
-  }
+if (sorted.some((x, i) => x !== shelves[i])) { shelves = sorted; for (const x of sorted) $('[data-empty]').before(x); }
+const soon = $('[data-soon]'), year = $('[data-year]'), unfold = $('[data-year-toggle]');
+const dated = sorted.filter((x) => nextOf(x.dataset.shelf!, today)).map((x) => $(`[data-go="${x.dataset.id}"]`).closest('li')!);
+soon.append(...dated.slice(0, SOON));
+year.append(...dated.slice(SOON));
+for (const el of $$('[data-when]')) {
+  const next = nextOf(el.dataset.when!, today)!;
+  el.textContent = soon.contains(el) ? soonLabel(next) : dayLabel(next.date);
 }
+/** «Todo el año» queda plegado; se abre al tocarlo o si lo elegido está adentro. */
+function fold(open: boolean) {
+  year.hidden = !open;
+  unfold.setAttribute('aria-expanded', String(open));
+}
+unfold.addEventListener('click', () => fold(Boolean(year.hidden)));
 
 /* ---------- miniaturas ---------- */
 
@@ -164,7 +171,8 @@ function setStage(shelf: HTMLElement, shown: HTMLElement[]): HTMLElement[] {
 
 function show() {
   const searching = words.length > 0, whole = searching || at === ALL, here = shelves.find((x) => x.dataset.id === at);
-  const pool = (searching ? items.filter(said) : whole ? items : items.filter((li) => here!.contains(li)));
+  // lo que está de visita en otra ocasión (`also`) sale solo ahí: buscando o con «Ver todo», una vez
+  const pool = whole ? items.filter((li) => li.dataset.guest === undefined && (!searching || said(li))) : items.filter((li) => here!.contains(li));
   dress();
   const shown = pool.filter((li) => fits(li, only));
   if (asStickers) shown.sort(ownFirst);
@@ -196,7 +204,9 @@ function fromAddress() {
 }
 /** Deja a la vista la ocasión elegida. En el teléfono la agenda es una fila que tapa arriba: devuelve su alto. */
 function reveal() {
-  const list = $('[data-agenda]'), row = $(`[data-go="${at}"]`).getBoundingClientRect(), box = list.getBoundingClientRect();
+  const link = $(`[data-go="${at}"]`);
+  if (year.contains(link)) fold(true);
+  const list = $('[data-agenda]'), row = link.getBoundingClientRect(), box = list.getBoundingClientRect();
   if (list.scrollWidth > list.clientWidth) { list.scrollBy({ left: row.left - box.left - 16 }); return list.offsetHeight; }
   if (row.top < box.top || row.bottom > box.bottom) list.scrollBy({ top: row.top - box.top - box.height / 2 });
   return 0;

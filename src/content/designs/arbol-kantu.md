@@ -4,6 +4,7 @@ summary: El árbol en una sola pieza.
 svg: arbol-kantu.svg
 size: { w: 69.19, h: 107.26 }
 material: cartulina
+editor: proyecto=carta-kantu-solo
 date: 2026-12-02
 layers:
   - id: arbol

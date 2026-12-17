@@ -7,6 +7,8 @@ import Calibracion from '../../components/editor/Calibracion.astro';
 import MaterialsDialog from '../../components/editor/MaterialsDialog.astro';
 import MakeDialog from '../../components/editor/MakeDialog.astro';
 import SurfaceMenu from '../../components/editor/SurfaceMenu.astro';
+import GrupoBarra from '../../components/editor/GrupoBarra.astro';
+import GrupoVista from '../../components/editor/GrupoVista.astro';
 import { VERSION } from '../../lib/version';
 import { base } from '../../lib/materials';
 import { HEART_MARGIN, SHAPES, print } from '../../lib/botones/config';
@@ -33,11 +35,12 @@ const MESAS = [['#25594b', 'Verde'], ['#f4f4f1', 'Blanco'], ['#8d9490', 'Gris'],
 const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg>`;
 ---
 
-<Base title="Editor" description="Editor de botones, imanes, polos, gorros, tomatodos y vinil para auto: plantillas, capas, fotos sin fondo, hojas A4 y corte Cricut.">
+<Base pie={false} title="Editor" description="Editor de botones, imanes, polos, gorros, tomatodos y vinil para auto: plantillas, capas, fotos sin fondo, hojas A4 y corte Cricut.">
   <Fonts />
   <div class="editor">
     <header class="arriba">
       <a href={base()} class="volver" aria-label="Volver a qillqa"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>qillqa</a>
+      <span class="mono version-arriba" title="Versión de qillqa">v{VERSION}</span>
       <button class="boton chico nuevo" type="button" data-new aria-label="Nuevo" title="Empezar un diseño nuevo en blanco (el actual queda en Mis diseños)"><Fragment set:html={ic('<path d="M10 4v12M4 10h12"/>')} /><span>Nuevo</span></button>
       <button class="boton chico oscuro mis-botones" type="button" data-tab="botones" aria-pressed="false" aria-label="Mis diseños" title="Mis diseños"><Fragment set:html={MIS_DISENOS} /><span>Mis diseños</span></button>
       <span class="separa" aria-hidden="true"></span>
@@ -113,7 +116,8 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
           <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5"/><path d="m12.5 12.5 4 4"/></svg>
           <input type="search" placeholder="Buscar llama, corazón, marco…" autocomplete="off" spellcheck="false" data-asset-search />
         </label>
-        <div class="filtros desliza" data-asset-occasions></div>
+        <div class="donde" data-asset-where hidden></div>
+        <div class="filtros" data-asset-occasions></div>
         <p class="nota cambiando" data-asset-replace hidden>Elige el elemento nuevo. <button type="button" class="enlace" data-asset-replace-cancel>Cancelar</button></p>
         <div class="elementos-secciones" data-asset-sections></div>
         <p class="nota creditos-pie">Toca para agregar o arrastra al lienzo. Emoji, stickers, banderas e ilustraciones libres para uso comercial · <button type="button" class="enlace" data-open-credits>Créditos</button></p>
@@ -211,6 +215,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         <div class="lote" role="toolbar" aria-label="Acciones con los elegidos" data-bulk hidden>
           <span class="lote-cuenta" data-bulk-count></span>
           <button class="boton chico secundario" type="button" data-bulk-act="all">Todos</button>
+          <button class="boton chico secundario" type="button" data-bulk-act="grupo" title="Ponerlos juntos en un grupo, a escala, para ordenarlos">Ver juntos</button>
           <button class="boton chico secundario" type="button" data-bulk-act="dup">Duplicar</button>
           <button class="boton chico secundario" type="button" data-bulk-act="share">Compartir</button>
           <button class="boton chico peligro" type="button" data-bulk-act="del">Borrar</button>
@@ -231,7 +236,9 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
 
     <main id="contenido" class="escenario tapete" data-stage>
       <canvas data-canvas tabindex="0" aria-label="Lienzo del diseño. Arrastra para mover; las manijas escalan y giran; flechas para ajustar."></canvas>
+      <GrupoVista />
       <div class="sobre-lienzo" data-over>
+      <GrupoBarra />
       <div class="piezas-proyecto" role="toolbar" aria-label="Piezas del proyecto" data-pieces hidden></div>
       <div class="personas" role="dialog" aria-label="Personas del proyecto" data-people hidden>
         <form>
@@ -380,7 +387,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
       <button class="icono" value="cancel" aria-label="Cerrar" set:html={ic('<path d="m5 5 10 10M15 5 5 15"/>')} />
     </form>
     <div class="creditos-cuerpo">
-      <p class="nota">Los recursos y los dibujos son de qillqa; los emoji, stickers, banderas y personas son de colecciones libres que permiten uso comercial. Un botón impreso no necesita llevar créditos.</p>
+      <p class="nota">Los dibujos de qillqa son propios; los emoji, stickers, banderas y personas son de colecciones libres que permiten uso comercial. Un botón impreso no necesita llevar créditos.</p>
       <ul role="list">
         {Object.values(PACKS).map((p) => (
           <li><strong>{p.label}</strong> <span class="licencia">{p.license}</span><br /><span>{p.credit}</span> · <a href={p.url} target="_blank" rel="noopener">fuente</a></li>
@@ -733,6 +740,25 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .assets.recursos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .recursos .asset { min-width: 0; min-height: 0; overflow: hidden; }
   .recursos .asset img { width: 84%; height: 84%; min-width: 0; min-height: 0; }
+  /* dibujos de qillqa: un cajón por categoría con cuatro de muestra; se abre en el mismo panel */
+  .filtros[hidden] { display: none; }
+  .seccion-cuenta { font-size: 0.76rem; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .cajones { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: var(--s2); }
+  .cajon {
+    all: unset; cursor: pointer; box-sizing: border-box; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 6px;
+    padding: 5px 6px 7px; border-radius: 10px; border: 1px solid var(--line); background: var(--paper); transition: border-color 150ms var(--ease-out);
+  }
+  .cajon:hover { border-color: var(--muted); }
+  .cajon:active { scale: 0.98; }
+  .cajon:focus-visible { outline: 2px solid var(--cantuta); outline-offset: 2px; }
+  .cajon-muestra {
+    flex: 1 0 100%; box-sizing: border-box; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 4px;
+    aspect-ratio: 1; padding: 6px; margin-bottom: 3px; border-radius: 7px; background: var(--paper-2);
+  }
+  .cajon-muestra img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+  .cajon-nombre { min-width: 0; font-size: 0.8rem; font-weight: 640; line-height: 1.2; color: var(--ink); overflow-wrap: break-word; padding-left: 2px; }
+  .cajon-cuantos { font-size: 0.74rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .estilos .mas-chips { border-color: transparent; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
   .colores-grupo { padding-block: var(--s2) var(--s3); }
   .colores-grupo[hidden] { display: none; }
   .elementos-seccion .filtro-eti { display: none; }
@@ -834,6 +860,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .recentrar:hover { background: #fff; }
   .recentrar:focus-visible { outline: 2px solid var(--cantuta-soft); outline-offset: 2px; }
   .recentrar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .version-arriba { font-size: 0.7rem; color: var(--chrome-muted); white-space: nowrap; margin-left: -4px; }
   .pie-lienzo { position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 12px; pointer-events: none; }
   .mesa-boton {
     all: unset; pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px 6px 7px; border-radius: 999px;
@@ -1160,6 +1187,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
     .fondos { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
     .assets { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); }
     .assets.recursos { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+    .cajones { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
     .riel-separa { width: 1px; height: auto; margin: 8px 2px; }
     /* alto parejo: la barra de arriba puede irse aunque las miniaturas no hayan llegado */
     .panel { min-height: calc(55dvh - 62px); width: auto; border-right: 0; border-bottom: 1px solid var(--line); }
