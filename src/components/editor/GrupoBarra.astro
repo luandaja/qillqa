@@ -1,0 +1,51 @@
+---
+// Arriba del lienzo: «Pieza | Grupo» y, en el grupo, cuál es, agregar piezas y sus menús. Lo mueve scripts/botones/grupo.ts.
+import '../../styles/editor-grupo.css';
+const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg>`;
+---
+
+<fieldset class="vistas ver-grupo" data-group-switch>
+  <legend class="visually-hidden">Ver</legend>
+  <label title="Editar la pieza abierta"><input type="radio" name="ver" value="pieza" checked />Pieza</label>
+  <label title="Varias piezas juntas, a escala, para ordenarlas antes de imprimir"><input type="radio" name="ver" value="grupo" />Grupo</label>
+</fieldset>
+<div class="grupo-barra" data-group-bar hidden>
+  <button type="button" class="grupo-cual" data-group-pick aria-haspopup="dialog" aria-expanded="false"><span data-group-name>Grupo</span><Fragment set:html={ic('<path d="m6 8 4 4 4-4"/>')} /></button>
+  <button type="button" class="grupo-mas" data-group-add-open aria-haspopup="dialog" aria-expanded="false"><Fragment set:html={ic('<path d="M10 4.5v11M4.5 10h11"/>')} />Agregar</button>
+  <button type="button" class="grupo-mas" data-group-here hidden></button>
+</div>
+
+<div class="personas grupo-menu" role="dialog" aria-label="Grupos" data-group-menu hidden>
+  <form>
+    <label class="grupo-renombrar">Nombre del grupo<input name="nombre" maxlength="60" autocomplete="off" data-group-rename /></label>
+    <fieldset class="grupo-lista" data-group-list><legend>Tus grupos</legend><div></div></fieldset>
+    <div class="acciones">
+      <button class="boton chico" type="button" data-group-new>Grupo nuevo</button>
+      <button class="boton chico secundario" type="button" data-group-drop>Borrar este grupo</button>
+    </div>
+    <p class="nota">Borrar un grupo no borra sus diseños: siguen en «Mis diseños».</p>
+  </form>
+</div>
+
+<div class="personas grupo-agregar" role="dialog" aria-label="Agregar al grupo" data-group-add hidden>
+  <form>
+    <fieldset class="grupo-elegir" data-group-mine><legend>De «Mis diseños»</legend><div></div><p class="nota" data-group-mine-empty hidden>Todo lo que tienes ya está en el grupo.</p></fieldset>
+    <fieldset class="con-foto dos" data-group-as>
+      <legend>Entran como</legend>
+      <div>
+        <label title="Si lo editas, cambia también fuera del grupo"><input type="radio" name="como" value="mismo" checked />El mismo diseño</label>
+        <label title="Un diseño nuevo, aparte del original"><input type="radio" name="como" value="copia" />Una copia</label>
+      </div>
+    </fieldset>
+    <fieldset class="grupo-elegir fotos" data-group-photos hidden><legend>De «Fotos», impresa</legend><div></div></fieldset>
+    <div class="acciones">
+      <button class="boton chico" type="submit" data-group-add-go disabled>Agregar</button>
+      <button class="boton chico secundario" type="button" data-group-blank></button>
+    </div>
+  </form>
+</div>
+
+<div class="personas grupo-copia" role="menu" aria-label="Duplicar la pieza" data-group-dup hidden>
+  <button type="button" role="menuitem" data-dup-as="suelta"><b>Copia suelta</b><small>Otro diseño: cambiar uno no toca al otro.</small></button>
+  <button type="button" role="menuitem" data-dup-as="master"><b>Copia con máster</b><small>Lo que cambies cambia en las dos; en «Capas», «Solo esta» deja una capa aparte.</small></button>
+</div>

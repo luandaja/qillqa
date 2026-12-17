@@ -7,6 +7,8 @@ import Calibracion from '../../components/editor/Calibracion.astro';
 import MaterialsDialog from '../../components/editor/MaterialsDialog.astro';
 import MakeDialog from '../../components/editor/MakeDialog.astro';
 import SurfaceMenu from '../../components/editor/SurfaceMenu.astro';
+import GrupoBarra from '../../components/editor/GrupoBarra.astro';
+import GrupoVista from '../../components/editor/GrupoVista.astro';
 import { VERSION } from '../../lib/version';
 import { base } from '../../lib/materials';
 import { HEART_MARGIN, SHAPES, print } from '../../lib/botones/config';
@@ -211,6 +213,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         <div class="lote" role="toolbar" aria-label="Acciones con los elegidos" data-bulk hidden>
           <span class="lote-cuenta" data-bulk-count></span>
           <button class="boton chico secundario" type="button" data-bulk-act="all">Todos</button>
+          <button class="boton chico secundario" type="button" data-bulk-act="grupo" title="Ponerlos juntos en un grupo, a escala, para ordenarlos">Ver juntos</button>
           <button class="boton chico secundario" type="button" data-bulk-act="dup">Duplicar</button>
           <button class="boton chico secundario" type="button" data-bulk-act="share">Compartir</button>
           <button class="boton chico peligro" type="button" data-bulk-act="del">Borrar</button>
@@ -231,7 +234,9 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
 
     <main id="contenido" class="escenario tapete" data-stage>
       <canvas data-canvas tabindex="0" aria-label="Lienzo del diseño. Arrastra para mover; las manijas escalan y giran; flechas para ajustar."></canvas>
+      <GrupoVista />
       <div class="sobre-lienzo" data-over>
+      <GrupoBarra />
       <div class="piezas-proyecto" role="toolbar" aria-label="Piezas del proyecto" data-pieces hidden></div>
       <div class="personas" role="dialog" aria-label="Personas del proyecto" data-people hidden>
         <form>
