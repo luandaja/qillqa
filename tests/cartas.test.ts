@@ -157,3 +157,10 @@ test('las cartas que eran páginas fijas se abren con frente e interior y se cor
   const tapa = find('carta-tapa-adviento')!;
   assert.ok('size' in tapa && tapa.size === 'tapa');
 });
+
+test('frente e interior se emparejan por su medida, no por el nombre de la talla', () => {
+  const frente = newDesign(areaIn('carta', 'r20', 'frente')), interior = newDesign(areaIn('carta', 'r20', 'interior'));
+  const otra = newDesign(areaIn('carta', 'r40', 'interior'));
+  assert.deepEqual(carasDe(frente, [frente, otra, interior]), { frente, interior });
+  assert.deepEqual(carasDe(frente, [frente, otra]), { frente, interior: undefined });
+});

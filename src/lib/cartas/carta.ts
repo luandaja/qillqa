@@ -19,10 +19,13 @@ export interface Caras { frente?: Design; interior?: Design }
 export function carasDe(d: Design, mates: readonly Design[]): Caras {
   const a = areaOf(d.shape);
   if (a?.product.id !== 'carta') return {};
-  const same = [d, ...mates.filter((x) => x !== d && areaOf(x.shape)?.size.id === a.size.id && areaOf(x.shape)?.product.id === 'carta')];
+  // misma medida = mismo ancho y alto de la cara, no misma talla: así también empareja las medidas a mano (carta:r10:frente@120x170)
+  const igual = (x: Design) => { const b = areaOf(x.shape); return b?.product.id === 'carta' && Math.abs(b.zone.w - a.zone.w) < 0.05 && Math.abs(b.zone.h - a.zone.h) < 0.05; };
+  const same = [d, ...mates.filter((x) => x !== d && igual(x))];
   return { frente: same.find((x) => areaOf(x.shape)!.zoneId === 'frente'), interior: same.find((x) => areaOf(x.shape)!.zoneId === 'interior') };
 }
-/** La otra cara, para crearla si falta: la misma medida, la otra zona. */
+/** La otra cara, para crearla si falta: la misma medida, la otra zona. Al juntar con las medidas a mano
+ * (rama feat/medidas-editables-productos) esto pasa a `zoneIn(a, otra)`, para que una medida propia no vuelva a la de fábrica. */
 export const otraCara = (d: Pick<Design, 'shape'>): AreaId | undefined => {
   const a = areaOf(d.shape);
   return a?.product.id === 'carta' ? areaIn('carta', a.size.id, a.zoneId === 'frente' ? 'interior' : 'frente') : undefined;
