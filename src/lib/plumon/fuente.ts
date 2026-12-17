@@ -63,9 +63,12 @@ function glifo(f: Fuente, c: string): { avance: number; trazos: Trazo[] } | unde
   return r;
 }
 
-/** Todo en mayúsculas menos las unidades que siguen a un número («12,5 m», «58 mm»), que en un plano van en minúscula. */
+/**
+ * Todo en mayúsculas menos las unidades que siguen a un número («12,5 m», «58 mm»), que en un plano van en minúscula,
+ * y la α de los nombres de modelo («α7C»), que en mayúscula sería una A.
+ */
 export const mayusculas = (s: string) => /^\s*(?:mm|cm|m|km|kg|g|s)\s*$/.test(s) ? s :
-  s.split(/(\d[\d.,]*\s?(?:mm|cm|km|kg|m|g|s)(?:\/(?:m|s|h))?\b|\b(?:mm|cm|km|kg)\b)/).map((p, i) => (i % 2 ? p : p.toLocaleUpperCase('es'))).join('');
+  s.split(/(\d[\d.,]*\s?(?:mm|cm|km|kg|m|g|s)(?:\/(?:m|s|h))?\b|\b(?:mm|cm|km|kg)\b)/).map((p, i) => (i % 2 ? p : p.replace(/[^α]+/g, (x) => x.toLocaleUpperCase('es')))).join('');
 
 export const sabe = (f: Fuente, c: string) => c === ' ' || !!glifo(f, c);
 

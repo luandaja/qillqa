@@ -1,9 +1,9 @@
-// Cámara compacta de formato completo (la α7C de 2020), A4 vertical en estilo «cartel»: vista superior, frente, lateral
+// Sony α7C (2020), cámara compacta de formato completo, A4 vertical en estilo «cartel»: vista superior, frente, lateral
 // y posterior a 4:5, el sensor a tamaño real y las piezas con números de referencia.
 //
 // Medidas: 124,0 × 71,1 × 59,7 mm, 509 g, sensor de 35,6 × 23,8 mm (ficha de Sony). Las posiciones de botones, diales
 // y montura salen de medir las fotos ortogonales del fabricante (frente, arriba, atrás y lado), escaladas a esas medidas.
-// Sin logo, sin nombre de marca y sin letras del cuerpo: el título se cambia al usar la plantilla.
+// El nombre va en el título, que se cambia al usar la plantilla; el cuerpo se dibuja sin logo ni letras.
 //
 // Coordenadas, en mm: X de izquierda a derecha mirando el frente (0 = lado de la empuñadura), Y hacia arriba (0 = base),
 // Z hacia atrás (0 = cara del frente; la empuñadura sale a Z −16,1 y el visor llega a Z 43,6).
@@ -174,18 +174,18 @@ function posterior(v: Vista) {
 
 export const camaraCompacta: Plano = {
   id: 'camara-compacta',
-  nombre: 'Cámara compacta de formato completo',
-  descripcion: 'Una cámara compacta de formato completo en cuatro vistas, con el sensor a tamaño real y sus piezas numeradas.',
+  nombre: 'Sony α7C',
+  descripcion: 'La Sony α7C en cuatro vistas, con el sensor a tamaño real y sus piezas numeradas.',
   hoja: 'A4',
   orientacion: 'v',
   papel: 'marino',
-  rotulo: { dibujo: 'Pierina', fecha: '17.12.2026', titulo: 'CÁMARA COMPACTA', detalle: 'FORMATO COMPLETO · 24,2 MP · 2020' },
+  rotulo: { dibujo: 'Pierina', fecha: '17.12.2026', titulo: 'SONY α7C', detalle: 'CÁMARA COMPACTA DE FORMATO COMPLETO · 2020' },
   armar(datos = {}) {
     const r = { ...this.rotulo, ...datos };
     const l = new Lamina({ hoja: 'A4', orientacion: 'v', estilo: 'cartel' });
     const fino = l.punta < 0.6, k = 0.75;
     const [ax, , aw] = l.area, derecha = ax + aw;
-    const top = l.encabezado(r.titulo ?? 'CÁMARA COMPACTA', r.detalle, ['LÁMINA N.º 01', 'ESC. 3:4']);
+    const top = l.encabezado(r.titulo ?? 'SONY α7C', r.detalle, ['LÁMINA N.º 01', 'ESC. 3:4']);
     l.franja([
       [['SENSOR', '35,6 × 23,8 mm'], ['RESOLUCIÓN', '24,2 MP'], ['PESO', '509 g'], ['MEDIDAS', '124 × 71,1 × 59,7']],
       [['DIBUJÓ', r.dibujo], ['FECHA', r.fecha], ['MONTURA', `Ø ${fmt(R_BOCA * 2, 1)} · BRIDA ${BRIDA}`], ['UNIDADES', 'mm']],

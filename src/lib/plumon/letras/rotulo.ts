@@ -103,6 +103,8 @@ const D: Record<string, string> = {
   k: g([[0, 0], [0, 10]], [[4.6, 6], [0, 2.2]], [[1.6, 3.6], [4.8, 0]]),
   g: g([arc(2.6, 3, 2.6, 3, 0, 360)], [[5.2, 6], [5.2, -1.4], arc(2.6, -1.4, 2.6, 2.4, 0, -160)]),
   s: g([arc(2.4, 4.55, 2.2, 1.45, 20, 270), arc(2.4, 1.55, 2.4, 1.55, 90, -200)]),
+  // alfa minúscula, para nombres de modelo («α7C»): un lazo que cruza y sale en cola a los dos lados
+  'α': g([[6.8, 0], [6.1, 0.3], [5.3, 1.6], [4.5, 3.8], [3.6, 5.5], arc(2.6, 3, 2.6, 3, 70, 290), [3.6, 0.45], [4.5, 2.2], [5.3, 4.4], [6.1, 6]]),
 };
 // vocales con tilde, Ñ y Ü
 for (const [base, con, marca] of [['A', 'Á', aguda], ['E', 'É', aguda], ['I', 'Í', aguda], ['O', 'Ó', aguda], ['U', 'Ú', aguda], ['N', 'Ñ', tilde]] as const) {

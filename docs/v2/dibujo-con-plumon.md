@@ -201,10 +201,11 @@ vende en Etsy ([blueprint art](https://www.etsy.com/market/blueprint_art),
   - Los de marca (autos, aviones, naves de películas, logos de agencias): aquí solo modelos genéricos.
   - Despieces con engranajes chicos: con el plumón blanco de 1,0 mm no se leen en A5.
 
-### La primera en estilo cartel: cámara compacta (A4 vertical)
+### La primera en estilo cartel: Sony α7C (A4 vertical)
 
-`src/lib/plumon/planos/camara-compacta.ts`. Es la α7C (2020), dibujada sin logo, sin nombre de marca y sin las letras
-del cuerpo; el título y la línea de abajo se cambian al usar la plantilla.
+`src/lib/plumon/planos/camara-compacta.ts`. La α7C de 2020. El nombre va en el título, porque así se pidió
+(«SONY α7C», con una α propia en la letra técnica); el cuerpo se dibuja sin logo ni letras, y el título y la línea de
+abajo se cambian al usar la plantilla.
 
 - **Medidas:** 124,0 × 71,1 × 59,7 mm, 509 g y sensor de 35,6 × 23,8 mm, de la ficha de Sony
   ([UK](https://www.sony.co.uk/electronics/interchangeable-lens-cameras/ilce-7c/specifications)). Nombres de las piezas
