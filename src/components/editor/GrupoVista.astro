@@ -1,23 +1,39 @@
 ---
-// El grupo sobre el tapete: las piezas a escala real, la superficie donde van y cómo se ordenan. Lo mueve scripts/botones/grupo.ts.
-import { DISPOSICIONES, FONDOS, FONDO_IDS } from '../../lib/botones/grupos';
+// El grupo sobre el tapete: las piezas a escala real, la superficie donde van y el imán que las alinea. Lo mueve scripts/botones/grupo.ts.
+import { FONDOS, FONDO_IDS, IMAN_GAPS } from '../../lib/botones/grupos';
 ---
 
 <section class="grupo-vista tapete" aria-label="Grupo: las piezas juntas" data-group hidden>
-  <div class="grupo-fondo" data-group-ground hidden></div>
+  <div class="grupo-fondo" data-group-ground hidden><span class="grupo-tela"></span></div>
+  <div class="grupo-guias" aria-hidden="true" data-group-guides></div>
   <div class="grupo-mesa" role="list" aria-label="Piezas del grupo" data-group-board></div>
   <div class="grupo-vacio" data-group-empty hidden>
     <p><b>Un grupo vacío.</b> Agrega piezas de «Mis diseños» o fotos para ver cómo quedan juntas.</p>
   </div>
   <div class="grupo-pie" data-group-foot>
-    <fieldset class="vistas" data-group-layout>
-      <legend class="visually-hidden">Orden</legend>
-      {Object.entries(DISPOSICIONES).map(([id, d]) => <label><input type="radio" name="grupo-orden" value={id} />{d.label}</label>)}
-    </fieldset>
+    <div class="grupo-herramientas" role="group" aria-label="Imán y orden">
+      <button type="button" aria-pressed="true" data-group-magnet title="Al soltar cerca de otra pieza o del borde, se pega. Con Alt se suelta donde está.">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5v6a4.5 4.5 0 0 0 9 0v-6"/><path d="M3.5 5.5h3M9.5 5.5h3M6.5 2.5v6a1.5 1.5 0 0 0 3 0v-6"/></svg>Imán
+      </button>
+      <label class="grupo-aire" title="Separación entre piezas con el imán">
+        <span class="visually-hidden">Separación</span>
+        <select data-group-gap>{IMAN_GAPS.map((g) => <option value={g}>{g === 0 ? 'juntas' : `${g} mm`}</option>)}</select>
+      </label>
+      <button type="button" data-group-arrange title="Las pone en filas parejas, en el orden en que se leen">Acomodar</button>
+    </div>
     <fieldset class="vistas" data-group-grounds>
       <legend class="visually-hidden">Sobre</legend>
       {FONDO_IDS.map((id) => <label><input type="radio" name="grupo-fondo" value={id} />{FONDOS[id]?.label ?? 'Tapete'}</label>)}
     </fieldset>
     <div class="grupo-tonos" role="group" aria-label="Color de la superficie" data-group-tones hidden></div>
+    <div class="grupo-medida" role="group" aria-label="Medida de la superficie, en cm" data-group-size hidden>
+      <label><span class="visually-hidden">Ancho en cm</span><input type="text" inputmode="decimal" autocomplete="off" data-group-w /></label>
+      <span aria-hidden="true">×</span>
+      <label><span class="visually-hidden">Alto en cm</span><input type="text" inputmode="decimal" autocomplete="off" data-group-h /></label>
+      <span class="grupo-cm" aria-hidden="true">cm</span>
+      <button type="button" aria-label="Volver a la medida de siempre" data-group-size-reset hidden>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.6"/><path d="M3 2.5v2.8h2.8"/></svg>
+      </button>
+    </div>
   </div>
 </section>
