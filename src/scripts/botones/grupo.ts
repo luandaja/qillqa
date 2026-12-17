@@ -1,10 +1,10 @@
-// Vista de grupo: varias piezas de «Mis diseños» (y fotos) juntas sobre el tapete, a escala real, para decidir el orden
-// antes de imprimir. Se arrastran para reordenarlas (o, en «Libre», dejarlas donde se sueltan), se ponen sobre una refri,
-// una laptop o una mochila, y al tocar una se edita. El grupo guarda qué piezas van y dónde (`lib/botones/grupos.ts`),
+// Vista de grupo: varias piezas de «Mis diseños» (y fotos) juntas sobre el tapete, a escala real, para ver cómo quedan
+// antes de imprimir. Se arrastran a donde sea y quedan donde se sueltan; el imán las pega a las demás (a la separación
+// elegida) y al borde. Se ponen sobre una refri, una laptop, una mochila o un cuadro, y al tocar una se edita. El grupo guarda qué piezas van y dónde (`lib/botones/grupos.ts`),
 // en este navegador; viaja en la copia de todo con los demás ajustes. Imprimir sigue sacando todo lo que tiene copias.
 import {
-  DISPOSICIONES, FONDOS, FOTO_LADOS, GRUPO_MAX, alLado, caja, claveDe, colorDe, disponer, enLectura, escribirGrupos, fijar,
-  leerGrupos, lugarMasCerca, mover, nombreLibre, type Caja, type Disposicion, type FondoId, type Grupo, type Medida, type Pieza,
+  FONDOS, FOTO_LADOS, GRUPO_MAX, IMAN, acomodar, alLado, caja, centrar, claveDe, colorDe, enLectura, escribirGrupos, imantar,
+  leerGrupos, medidaDe as medidaFondoDe, medidaFondo, nombreLibre, superficie, zonaUtil, type Caja, type FondoId, type Grupo, type Guia, type Medida, type Pieza,
 } from '../../lib/botones/grupos';
 import { luma } from '../../lib/botones/color';
 import { newDesign, uid, type Design } from '../../lib/botones/model';
@@ -23,8 +23,10 @@ const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document)
 // «grupos» ya es del inspector (sus secciones abiertas): estos son los grupos de piezas
 const KEY = 'qillqa:botones:juntos', NOW = 'qillqa:botones:juntos-abierto', VIEW = 'qillqa:botones:vista';
 
-const stage = $('[data-stage]'), host = $('[data-group]'), board = $('[data-group-board]'), ground = $('[data-group-ground]');
+const stage = $('[data-stage]'), host = $('[data-group]'), board = $('[data-group-board]'), ground = $('[data-group-ground]'), guides = $('[data-group-guides]');
 const empty = $('[data-group-empty]'), foot = $('[data-group-foot]'), tones = $('[data-group-tones]');
+const sizeBox = $('[data-group-size]'), sizeW = $<HTMLInputElement>('[data-group-w]'), sizeH = $<HTMLInputElement>('[data-group-h]'), sizeReset = $<HTMLButtonElement>('[data-group-size-reset]');
+const magnetBtn = $<HTMLButtonElement>('[data-group-magnet]'), gapSel = $<HTMLSelectElement>('[data-group-gap]'), arrangeBtn = $<HTMLButtonElement>('[data-group-arrange]');
 const switcher = $('[data-group-switch]'), bar = $('[data-group-bar]'), nameLabel = $('[data-group-name]');
 const pickBtn = $<HTMLButtonElement>('[data-group-pick]'), addBtn = $<HTMLButtonElement>('[data-group-add-open]'), hereBtn = $<HTMLButtonElement>('[data-group-here]');
 const menu = $('[data-group-menu]'), adder = $('[data-group-add]'), dupMenu = $('[data-group-dup]');
@@ -145,16 +147,38 @@ function caraDe(p: Pieza, px: number) {
 
 /* ---------- dibujo ---------- */
 
-/** px de pantalla por mm, y dónde cae el mm 0 del grupo. Quietos mientras se arrastra. */
-let scale = 2, ox = 0, oy = 0;
+/** px de pantalla por mm, y dónde cae el mm 0 (el centro de la superficie). Solo cambian al abrir el grupo, al cambiar de
+ * superficie o de tamaño de ventana, al sumar o quitar piezas, o si una quedó fuera de la vista: mover una no mueve las demás. */
+let scale = 2, ox = 0, oy = 0, fitKey = '';
 let shown: { items: Pieza[]; cajas: Caja[] } = { items: [], cajas: [] };
 const nodes = new Map<string, HTMLElement>();
+const TOP = 64;
+const bottomOf = () => foot.offsetHeight + 24;
 
-function frame(g: Grupo, cajas: Caja[]) {
-  const b = caja(cajas), f = FONDOS[g.fondo.kind];
-  const surface = f && { x: b.x + b.w / 2 - f.w / 2, y: b.y + b.h / 2 - f.h / 2, w: f.w, h: f.h };
-  const all = caja([...(cajas.length ? [b] : []), ...(surface ? [surface] : [])]);
-  return { all: all.w ? all : { x: 0, y: 0, w: 100, h: 100 }, surface };
+/** Lo que se ve, en mm. */
+function visible() {
+  const W = host.clientWidth, H = host.clientHeight;
+  return { x: -ox / scale, y: (TOP - oy) / scale, w: W / scale, h: (H - TOP - bottomOf()) / scale };
+}
+function fit(g: Grupo, cajas: Caja[]) {
+  const s = superficie(g.fondo), list = [...cajas, ...(s ? [s] : [])];
+  const all = list.length ? caja(list) : { x: -50, y: -50, w: 100, h: 100 };
+  // todo entra, con 2 cm de aire; arriba y abajo van las barras
+  const W = host.clientWidth, H = host.clientHeight, top = TOP, bottom = bottomOf();
+  scale = Math.max(0.4, Math.min(8, (W - 48) / (all.w + 40), (H - top - bottom) / (all.h + 40)));
+  ox = W / 2 - (all.x + all.w / 2) * scale;
+  oy = top + (H - top - bottom) / 2 - (all.y + all.h / 2) * scale;
+}
+const fuera = (c: Caja) => { const v = visible(); return c.x < v.x || c.y < v.y || c.x + c.w > v.x + v.w || c.y + c.h > v.y + v.h; };
+
+/** Un grupo de la versión con órdenes fijos: la primera vez se acomoda (o, si era «libre», se centra) y se guarda así. */
+function migrar(g: Grupo, items: Pieza[], list: Medida[]) {
+  if (!g.legado) return;
+  const z = zonaUtil(g.fondo);
+  const cajas = g.legado === 'acomodar' ? acomodar(list, g.iman.gap, z && z.w - 2 * g.iman.gap) : centrar(items.map((p, i) => ({ x: p.x, y: p.y, w: list[i][0], h: list[i][1] })));
+  items.forEach((p, i) => { p.x = cajas[i].x; p.y = cajas[i].y; });
+  delete g.legado;
+  save();
 }
 
 function draw() {
@@ -163,22 +187,19 @@ function draw() {
   if (!g) return;
   nameLabel.textContent = g.name;
   pickBtn.setAttribute('aria-label', `Grupo: ${g.name}. Cambiar de grupo o de nombre`);
-  const items = g.items.filter(alive), list = items.map(medidaDe), cajas = disponer({ items, layout: g.layout }, list);
+  const items = g.items.filter(alive), list = items.map(medidaDe);
+  migrar(g, items, list);
+  const cajas = items.map((p, i) => ({ x: p.x, y: p.y, w: list[i][0], h: list[i][1] }));
   shown = { items, cajas };
-  const { all, surface } = frame(g, cajas);
-  // a escala: todo entra, con 2 cm de aire; arriba y abajo van las barras
-  const W = host.clientWidth, H = host.clientHeight, top = 64, bottom = foot.offsetHeight + 24;
-  if (!drag) {
-    scale = Math.max(0.4, Math.min(8, (W - 48) / (all.w + 40), (H - top - bottom) / (all.h + 40)));
-    ox = W / 2 - (all.x + all.w / 2) * scale;
-    oy = top + (H - top - bottom) / 2 - (all.y + all.h / 2) * scale;
-  }
+  const W = host.clientWidth, H = host.clientHeight, key = `${W}x${H}|${g.id}|${g.fondo.kind}|${medidaFondoDe(g.fondo)}|${items.length}`;
+  if (!drag && key !== fitKey) { fitKey = key; fit(g, cajas); }
   const cm = scale * 10, mod = (v: number) => ((v % (cm * 5)) + cm * 5) % (cm * 5);
   host.style.setProperty('--cm', `${cm}px`);
   host.style.setProperty('--grid-x', `${mod(ox)}px`);
   host.style.setProperty('--grid-y', `${mod(oy)}px`);
   host.style.setProperty('--mm', `${scale}px`);
 
+  const surface = superficie(g.fondo);
   ground.hidden = !surface;
   if (surface) {
     const c = colorDe(g)!;
@@ -186,6 +207,7 @@ function draw() {
     Object.assign(ground.style, { left: `${ox + surface.x * scale}px`, top: `${oy + surface.y * scale}px`, width: `${surface.w * scale}px`, height: `${surface.h * scale}px` });
     ground.style.setProperty('--c', c);
     ground.style.setProperty('--hilo', luma(c) > 140 ? 'rgb(0 0 0 / 0.22)' : 'rgb(255 255 255 / 0.26)');
+    ground.classList.toggle('claro', luma(c) > 140);
   }
 
   const keys = new Set(items.map(claveDe));
@@ -208,16 +230,39 @@ function draw() {
     if (el.parentElement !== board) board.append(el);
   });
   // el orden del teclado es el de lectura
-  for (const p of items) board.append(nodes.get(claveDe(p))!);
+  for (const i of enLectura(cajas)) board.append(nodes.get(claveDe(items[i]))!);
   empty.hidden = items.length > 0;
-  setRadio('grupo-orden', g.layout);
   setRadio('grupo-fondo', g.fondo.kind);
+  magnetBtn.setAttribute('aria-pressed', String(g.iman.on));
+  gapSel.value = String(g.iman.gap);
+  arrangeBtn.disabled = items.length < 2;
   drawTones(g);
+  drawSize(g);
   hereBtn.hidden = !canAddHere(g);
   if (!hereBtn.hidden) hereBtn.textContent = `Sumar «${S.d.name}»`;
   // letras y fotos que faltan: al llegar se repinta
   const designs = items.map(designOf).filter((d): d is Design => Boolean(d));
   void Promise.all([loadFonts(designs), ensurePhotos(designs), ...items.map((p) => (p.kind === 'foto' ? ensurePhoto(p.photo) : null))]).then(([more]) => { if (more) { gen++; redraw(); } });
+}
+/** Ancho y alto de la superficie, en cm; «↺» vuelve a la de siempre. Mientras se escribe no se pisa lo escrito. */
+function drawSize(g: Grupo) {
+  const m = medidaFondoDe(g.fondo), base = FONDOS[g.fondo.kind];
+  sizeBox.hidden = !m;
+  if (!m || !base) return;
+  const cm = (v: number) => String(Math.round(v * 10) / 100).replace('.', ',');
+  if (document.activeElement !== sizeW) sizeW.value = cm(m[0]);
+  if (document.activeElement !== sizeH) sizeH.value = cm(m[1]);
+  sizeReset.hidden = g.fondo.w === undefined;
+  sizeReset.title = `Volver a ${cm(base.w)} × ${cm(base.h)} cm`;
+}
+/** Las guías del imán mientras se arrastra. */
+function drawGuides(list: Guia[]) {
+  guides.replaceChildren(...list.map((l) => {
+    const el = document.createElement('i');
+    el.className = l.eje === 'x' ? 'v' : 'h';
+    el.style.setProperty('--at', `${(l.eje === 'x' ? ox : oy) + l.at * scale}px`);
+    return el;
+  }));
 }
 let timer = 0;
 const redraw = () => { clearTimeout(timer); timer = window.setTimeout(draw, 60); };
@@ -278,9 +323,11 @@ function pickGroup() {
 function newGroup(withHere: boolean) {
   // un diseño en blanco sin tocar no entra solo: se guardaría vacío
   const list = withHere && !S.d.draft ? mates(S.d) : [], name = nombreLibre(S.d.project && list.length > 1 ? S.d.project.name : 'Mi grupo', grupos.map((g) => g.name));
-  const g: Grupo = { id: uid(), name, items: [], layout: 'cuadricula', fondo: { kind: 'tapete' }, updated: Date.now() };
+  const g: Grupo = { id: uid(), name, items: [], iman: { ...IMAN }, fondo: { kind: 'tapete' }, updated: Date.now() };
   for (const d of list) keepDraft(d);
   g.items = list.map((d) => ({ kind: 'diseno', design: d.id, x: 0, y: 0 }));
+  // juntas, como en su proyecto
+  if (g.items.length) acomodar(g.items.map(medidaDe), g.iman.gap).forEach((c, i) => Object.assign(g.items[i], { x: c.x, y: c.y }));
   past.push(snap());
   grupos.push(g);
   activeId = g.id;
@@ -339,18 +386,18 @@ function keepDraft(d: Design) {
 const has = (g: Grupo, p: Pieza) => g.items.some((x) => claveDe(x) === claveDe(p));
 const canAddHere = (g: Grupo) => g.items.length < GRUPO_MAX && !has(g, { kind: 'diseno', design: S.d.id, x: 0, y: 0 }) && !S.d.template;
 
-/** Las suma al final; en «Libre», a la derecha de lo que ya hay. */
+/** Las suma encima, a la derecha de lo que ya hay (la primera, al centro). */
 function addItems(list: Pieza[], g = current()) {
   if (!g) return 0;
   const fresh = list.filter((p) => !has(g, p)).slice(0, Math.max(0, GRUPO_MAX - g.items.length));
   if (!fresh.length) { if (list.length) say(g.items.length >= GRUPO_MAX ? `Un grupo lleva hasta ${GRUPO_MAX} piezas.` : 'Ya estaba en el grupo.'); return 0; }
   change((x) => {
-    if (x.layout === 'libre') {
-      for (const p of fresh) {
-        const at = alLado(shown.cajas);
-        Object.assign(p, at);
-        shown.cajas.push({ ...at, w: medidaDe(p)[0], h: medidaDe(p)[1] });
-      }
+    const live = x.items.filter(alive), cajas = live.map((p) => { const [w, h] = medidaDe(p); return { x: p.x, y: p.y, w, h }; });
+    for (const p of fresh) {
+      if (!alive(p)) continue;
+      const m = medidaDe(p), at = alLado(cajas, m, x.iman.gap);
+      Object.assign(p, at);
+      cajas.push({ ...at, w: m[0], h: m[1] });
     }
     x.items.push(...fresh);
   }, g);
@@ -537,23 +584,42 @@ blankBtn.addEventListener('click', async () => {
 foot.addEventListener('change', (e) => {
   const el = e.target as HTMLInputElement, g = current();
   if (!g) return;
-  if (el.name === 'grupo-orden') {
-    const to = el.value as Disposicion;
-    change((x) => {
-      // de «Libre» a un orden: en el que se leen. A «Libre»: donde se ven ahora
-      if (x.layout === 'libre' && to !== 'libre') {
-        const live = x.items.filter(alive), rest = x.items.filter((p) => !alive(p));
-        x.items = [...enLectura({ ...x, items: live }, live.map(medidaDe)).items, ...rest];
-      }
-      if (to === 'libre') fijar({ ...x, items: shown.items }, shown.cajas);
-      x.layout = to;
-    });
-    say(`Orden: ${DISPOSICIONES[to].label.toLowerCase()}.`);
-  }
   if (el.name === 'grupo-fondo') {
     change((x) => { x.fondo = { kind: el.value as FondoId }; });
     say(el.value === 'tapete' ? 'Sobre el tapete.' : `Sobre ${FONDOS[el.value as FondoId]!.label.toLowerCase()}.`);
   }
+});
+magnetBtn.addEventListener('click', () => {
+  change((x) => { x.iman = { ...x.iman, on: !x.iman.on }; });
+  say(current()?.iman.on ? 'Imán prendido: se pegan al soltarlas cerca.' : 'Imán apagado: quedan donde se sueltan.');
+});
+gapSel.addEventListener('change', () => {
+  const gap = Number(gapSel.value);
+  change((x) => { x.iman = { on: true, gap }; });
+  say(gap ? `Separación de ${gap} mm.` : 'Juntas, sin separación.');
+});
+/** En filas parejas, en el orden en que se leen ahora, a la separación del imán y del ancho de la superficie. */
+arrangeBtn.addEventListener('click', () => {
+  change((x) => {
+    const live = x.items.filter(alive), list = live.map(medidaDe), z = zonaUtil(x.fondo);
+    const order = enLectura(live.map((p, i) => ({ x: p.x, y: p.y, w: list[i][0], h: list[i][1] })));
+    const cajas = acomodar(order.map((i) => list[i]), x.iman.gap, z && z.w - 2 * Math.max(4, x.iman.gap));
+    order.forEach((i, k) => { live[i].x = cajas[k].x; live[i].y = cajas[k].y; });
+  });
+  fitKey = '';
+  draw();
+  say('Acomodadas en filas.');
+});
+sizeBox.addEventListener('change', () => {
+  const w = Number(sizeW.value.replace(',', '.')) * 10, h = Number(sizeH.value.replace(',', '.')) * 10;
+  if (!(w > 0) || !(h > 0)) { const g = current(); if (g) drawSize(g); return; }
+  change((x) => { x.fondo = { ...x.fondo, w: medidaFondo(w), h: medidaFondo(h) }; });
+  const m = medidaFondoDe(current()!.fondo)!;
+  say(`Superficie de ${String(m[0] / 10).replace('.', ',')} × ${String(m[1] / 10).replace('.', ',')} cm.`);
+});
+sizeReset.addEventListener('click', () => {
+  change((x) => { const { w: _w, h: _h, ...rest } = x.fondo; x.fondo = rest; });
+  say('Medida de siempre.');
 });
 tones.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-tone]');
@@ -562,16 +628,19 @@ tones.addEventListener('click', (e) => {
 
 /* ---------- tocar, arrastrar, quitar ---------- */
 
-/** El arrastre de una pieza. `moved`: pasó el umbral (si no, fue un toque y se edita). */
-let drag: { key: string; el: HTMLElement; sx: number; sy: number; x0: number; y0: number; moved: boolean; was: Snap; at: number } | null = null;
+/** El arrastre de una pieza: `x0`, `y0` es su lugar al empezar, en mm. `moved`: pasó el umbral (si no, fue un toque y se edita). */
+let drag: { key: string; el: HTMLElement; sx: number; sy: number; x0: number; y0: number; at: { x: number; y: number }; moved: boolean; was: Snap } | null = null;
 
 board.addEventListener('pointerdown', (e) => {
   const el = (e.target as HTMLElement).closest<HTMLElement>('.grupo-pieza');
   if (!el || e.button !== 0 || (e.target as HTMLElement).closest('.grupo-acciones')) return;
-  const key = el.dataset.key!;
-  drag = { key, el, sx: e.clientX, sy: e.clientY, x0: el.offsetLeft, y0: el.offsetTop, moved: false, was: snap(), at: shown.items.findIndex((p) => claveDe(p) === key) };
+  const key = el.dataset.key!, i = shown.items.findIndex((p) => claveDe(p) === key), c = shown.cajas[i];
+  if (!c) return;
+  drag = { key, el, sx: e.clientX, sy: e.clientY, x0: c.x, y0: c.y, at: { x: c.x, y: c.y }, moved: false, was: snap() };
+  // el puntero sigue con la pieza aunque salga de ella (o del navegador)
+  el.setPointerCapture(e.pointerId);
 });
-addEventListener('pointermove', (e) => {
+board.addEventListener('pointermove', (e) => {
   if (!drag) return;
   const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy, g = current();
   if (!drag.moved) {
@@ -579,24 +648,29 @@ addEventListener('pointermove', (e) => {
     drag.moved = true;
     drag.el.classList.add('arrastrando');
   }
-  drag.el.style.left = `${drag.x0 + dx}px`;
-  drag.el.style.top = `${drag.y0 + dy}px`;
-  if (!g || g.layout === 'libre') return;
-  // en un orden: se corre a su nuevo lugar mientras se arrastra
-  const r = drag.el.getBoundingClientRect(), b = host.getBoundingClientRect();
-  const mx = (r.left + r.width / 2 - b.left - ox) / scale, my = (r.top + r.height / 2 - b.top - oy) / scale;
-  const to = lugarMasCerca(shown.cajas, mx, my), from = shown.items.findIndex((p) => claveDe(p) === drag!.key);
-  if (to === from || from < 0) return;
-  const live = shown.items, target = live[to];
-  const all = g.items, i = all.findIndex((p) => claveDe(p) === drag!.key), j = all.findIndex((p) => p === target);
-  g.items = mover(all, i, j);
-  draw();
+  if (!g) return;
+  const i = shown.items.findIndex((p) => claveDe(p) === drag!.key), c = shown.cajas[i], v = visible();
+  // no se sale de lo que se ve
+  let x = Math.max(v.x - c.w / 2, Math.min(v.x + v.w - c.w / 2, drag.x0 + dx / scale));
+  let y = Math.max(v.y - c.h / 2, Math.min(v.y + v.h - c.h / 2, drag.y0 + dy / scale));
+  let lines: Guia[] = [];
+  // el imán; con Alt (u Opción) se suelta donde está
+  if (g.iman.on && !e.altKey) {
+    const otras = shown.cajas.filter((_, k) => k !== i), z = zonaUtil(g.fondo);
+    ({ x, y, guias: lines } = imantar({ x, y, w: c.w, h: c.h }, otras, g.iman.gap, 7 / scale, z));
+  }
+  drag.at = { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
+  drag.el.style.left = `${ox + x * scale}px`;
+  drag.el.style.top = `${oy + y * scale}px`;
+  drawGuides(lines);
 });
-addEventListener('pointerup', (e) => {
+function endDrag(e: PointerEvent) {
   if (!drag) return;
   const d = drag, g = current();
   drag = null;
   d.el.classList.remove('arrastrando');
+  drawGuides([]);
+  if (e.type === 'pointercancel') { draw(); return; }
   if (!d.moved) {
     // un toque: se edita (una foto no tiene nada que editar). Con el dedo, el primero la elige y muestra sus botones
     const p = g?.items.find((x) => claveDe(x) === d.key);
@@ -604,17 +678,21 @@ addEventListener('pointerup', (e) => {
     if (p?.kind === 'diseno' && !(e.target as HTMLElement).closest('.grupo-acciones')) edit(p.design);
     return;
   }
-  if (g?.layout === 'libre') {
-    const p = g.items.find((x) => claveDe(x) === d.key)!;
-    p.x = Math.round(((d.el.offsetLeft - ox) / scale) * 2) / 2;
-    p.y = Math.round(((d.el.offsetTop - oy) / scale) * 2) / 2;
+  const p = g?.items.find((x) => claveDe(x) === d.key);
+  if (g && p) {
+    p.x = d.at.x;
+    p.y = d.at.y;
     // la que se suelta queda encima
     g.items = [...g.items.filter((x) => x !== p), p];
+    past.push(d.was); future = []; g.updated = Date.now(); save();
+    const [w, h] = medidaDe(p);
+    if (fuera({ x: p.x, y: p.y, w, h })) fitKey = '';
   }
-  if (g && d.was !== snap()) { past.push(d.was); future = []; g.updated = Date.now(); save(); }
   draw();
   syncUndo();
-});
+}
+board.addEventListener('pointerup', endDrag);
+board.addEventListener('pointercancel', endDrag);
 // un clic en la cara lo maneja el arrastre (toque = editar); con teclado, Intro también edita
 board.addEventListener('click', (e) => {
   const cara = (e.target as HTMLElement).closest<HTMLElement>('.grupo-cara');
@@ -667,20 +745,12 @@ document.addEventListener('keydown', (e) => {
   }
   const el = (e.target as HTMLElement).closest?.<HTMLElement>('.grupo-pieza'), k = el?.dataset.key, g = current();
   if (el && k && g && (key === 'delete' || key === 'backspace')) { e.preventDefault(); e.stopImmediatePropagation(); remove(k); return; }
-  // Alt + flechas: en un orden la corre de lugar; en «Libre» la mueve 1 cm
+  // Alt + flechas: la mueve 1 cm (con Mayúsculas, 1 mm)
   if (el && k && g && e.altKey && e.key.startsWith('Arrow')) {
     e.preventDefault(); e.stopImmediatePropagation();
-    const i = g.items.findIndex((p) => claveDe(p) === k);
-    if (g.layout === 'libre') {
-      const step: Record<string, [number, number]> = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }, [dx, dy] = step[e.key];
-      const c = shown.cajas[shown.items.indexOf(g.items[i])];
-      change((x) => { const p = x.items[i]; p.x = (c?.x ?? p.x) + dx; p.y = (c?.y ?? p.y) + dy; });
-    } else {
-      const d = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
-      if (i + d < 0 || i + d >= g.items.length) return;
-      change((x) => { x.items = mover(x.items, i, i + d); });
-      say(`Lugar ${i + d + 1} de ${g.items.length}.`);
-    }
+    const i = g.items.findIndex((p) => claveDe(p) === k), n = e.shiftKey ? 1 : 10;
+    const step: Record<string, [number, number]> = { ArrowLeft: [-n, 0], ArrowRight: [n, 0], ArrowUp: [0, -n], ArrowDown: [0, n] }, [dx, dy] = step[e.key];
+    change((x) => { const p = x.items[i]; p.x += dx; p.y += dy; });
     nodes.get(k)?.querySelector<HTMLElement>('.grupo-cara')?.focus();
     return;
   }
