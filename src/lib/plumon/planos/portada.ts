@@ -97,6 +97,6 @@ export const portada: Plano = {
       titulo: 'PORTADA INCA', detalle: 'TRAPEZOIDAL DE DOBLE JAMBA', escala: '1:40', numero: 'QL-INK-02', unidades: 'm',
       ...portada.rotulo, ...datos,
     });
-    return { capas: l.capas(), medida: l.medida };
+    return l.salida();
   },
 };

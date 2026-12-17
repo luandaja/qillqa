@@ -92,6 +92,6 @@ export const sacsayhuaman: Plano = {
       material: 'CALIZA SIN MORTERO · BLOQUES DE HASTA ≈ 9 m Y ≈ 125 t',
       ...sacsayhuaman.rotulo, ...datos,
     });
-    return { capas: l.capas(), medida: l.medida };
+    return l.salida();
   },
 };

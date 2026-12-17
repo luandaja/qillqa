@@ -67,7 +67,8 @@ test('cada plantilla de producto usa un color del catálogo y vinilos que existe
     if (t.product === 'sticker') { assert.match(t.base!, /^#[0-9a-f]{6}$/, t.id); continue; }
     assert.ok(PRODUCTS[t.product].colors.some(([hex]) => hex === t.base), `${t.id}: ${t.base}`);
     // impreso sale de cualquier color; lo que se corta, solo del rollo que existe
-    if (t.tech === 'impreso') continue;
+    // y lo que dibuja el plumón sale de la tinta del plumón, no de un rollo
+    if (t.tech === 'impreso' || t.tech === 'plumon') continue;
     // en una carta calada lo que se ve por el calado es el inserto: una cartulina del catálogo
     const calada = t.product === 'carta' && (t.tech ?? 'calado') === 'calado', cards = new Set(PRODUCTS.carta.colors.map(([hex]) => hex));
     for (const c of colorsOf(fromTemplate(t, homeOf(t)))) assert.ok(calada ? cards.has(c) : vinyls.has(c), `${t.id}: ${c} no es ${calada ? 'una cartulina' : 'un vinil'}`);

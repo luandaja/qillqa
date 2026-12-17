@@ -56,7 +56,7 @@ export function otra(act: string) {
   if (interior) {
     // el interior es el inserto: su color es el que se ve por el calado
     d.base = '#f3d23b';
-    d.layers = [{ ...newText('Querida Ximena:\n¡feliz cumpleaños!\nPiero'), name: 'Dedicatoria', font: 'Caveat Variable', weight: 700, size: 9, color: '#18211d', maxW: areaOf(to)!.zone.w - 24 }];
+    d.layers = [{ ...newText('Querida Ximena:\n¡feliz cumpleaños!\nPiero'), name: 'Dedicatoria', font: 'plumon:hershey-script', weight: 400, size: 9, color: '#18211d', maxW: areaOf(to)!.zone.w - 24 }];
   }
   commit();
   addPieces([d]);

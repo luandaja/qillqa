@@ -165,20 +165,25 @@ test('frente e interior se emparejan por su medida, no por el nombre de la talla
   assert.deepEqual(carasDe(frente, [frente, otra]), { frente, interior: undefined });
 });
 
-test('el texto del interior se escribe de un solo trazo, en su sitio; lo demás sigue como contorno', async () => {
+test('el interior se dibuja como se ve: letra de un trazo y figuras por su línea; una letra de contorno, hueca', async () => {
   const { dibujoDe } = await import('../src/lib/cartas/dibujo');
   const { newShape, newText } = await import('../src/lib/botones/model');
   const d = newDesign(areaIn('carta', 'r20', 'interior')), { w, h } = areaOf(d.shape)!.zone;
-  d.layers = [{ ...newText('Feliz día'), font: 'Pacifico', size: 10, x: 0, y: -10 }];
+  d.layers = [{ ...newText('Feliz día'), font: 'plumon:hershey-script', size: 10, x: 0, y: -10 }];
   let contornos = 0;
-  const solo = dibujoDe(d, () => { contornos++; return []; });
-  assert.equal(contornos, 0, 'un texto derecho no pide contorno');
+  const pide = () => { contornos++; return [[[0, 0], [5, 0], [5, 5]]] as [number, number][][]; };
+  const solo = dibujoDe(d, pide);
+  assert.equal(contornos, 0, 'la letra de un trazo no pide contorno');
   assert.ok(solo.length > 2, 'cada pasada del plumón es un trazo');
   const xs = solo.flatMap((s) => [...s.matchAll(/([\d.-]+) ([\d.-]+)/g)].map((m) => [+m[1], +m[2]]));
   const cx = xs.reduce((a, [x]) => a + x, 0) / xs.length, cy = xs.reduce((a, [, y]) => a + y, 0) / xs.length;
   assert.ok(Math.abs(cx - w / 2) < 6 && Math.abs(cy - (h / 2 - 10)) < 6, `centrado donde está la capa (${cx}, ${cy})`);
   d.layers.push(newShape('heart'));
-  const mixto = dibujoDe(d, () => { contornos++; return [[[0, 0], [5, 0], [5, 5]]]; });
-  assert.equal(contornos, 1);
-  assert.equal(mixto.length, solo.length + 1, 'el corazón va como contorno');
+  const conFigura = dibujoDe(d, pide);
+  assert.equal(contornos, 0, 'la figura se dibuja por su propia línea');
+  assert.ok(conFigura.length > solo.length);
+  d.layers.push({ ...newText('Hola'), font: 'Pacifico', size: 10, y: 20 });
+  const conHueca = dibujoDe(d, pide);
+  assert.equal(contornos, 1, 'una letra de contorno sale hueca: se pide su contorno');
+  assert.equal(conHueca.length, conFigura.length + 1);
 });

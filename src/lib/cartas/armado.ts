@@ -8,9 +8,6 @@ import type { Point } from '../corte/trazo';
  * `popup`: una hoja interior con una caja que se levanta al abrir, trabada por sus esquinas en la tapa.
  * `plana`: sin doblez (postal, tapa, etiqueta).
  */
-/** El interior de una carta lo escribe el plumón: la letra puede ser más chica y fina que la que se cala (punta de 0,4 mm). */
-export const PLUMON = { label: 'Plumón', short: 'plumón', cap: 3, line: 0.4, inks: 99, flat: true, mirror: false } as const;
-
 export type ArmadoId = 'inserto' | 'pestana' | 'popup' | 'plana';
 export const ARMADOS: Record<ArmadoId, { label: string; hint: string }> = {
   inserto: { label: 'Con inserto', hint: 'El inserto va detrás del frente, trabado en cuatro ranuras en diagonal: se ve por el calado y adentro se escribe en él.' },
@@ -114,19 +111,23 @@ export interface Entrada {
   calado?: Point[][];
   /** Lo que se dibuja en el interior, en mm, con el origen arriba a la izquierda de la cara interior. */
   dibujo?: string[];
+  /** Lo que se dibuja en el frente (solo plana o con la tarjeta hecha: el frente queda hacia arriba). Origen del frente, visto de afuera. */
+  dibujoFrente?: string[];
+  /** Lo que se cala en el interior (capas marcadas «Cortar»): se corta en la pieza que lleva lo dibujado del interior. */
+  caladoInterior?: Point[][];
 }
 
 /** Las piezas de una carta. */
-export function armar({ w, h, opts, calado = [], dibujo = [] }: Entrada): Pieza[] {
+export function armar({ w, h, opts, calado = [], dibujo = [], dibujoFrente = [], caladoInterior = [] }: Entrada): Pieza[] {
   const o = opcionesDe(opts), m = HOLGURA.inserto;
   const trazos = (x: number, y = 0): Pick<Pieza, 'dibujar' | 'en'> => ({ dibujar: dibujo, en: [x, y] });
   const piezas: Pieza[] = [];
   if (o.armado === 'plana') {
-    piezas.push({ id: 'tarjeta', label: 'Tarjeta', w, h, cortar: [rect(0, 0, w, h), ...calado], marcar: [], dibujar: [], papel: 'Cartulina, con la cara de afuera hacia arriba.' });
+    piezas.push({ id: 'tarjeta', label: 'Tarjeta', w, h, cortar: [rect(0, 0, w, h), ...calado], marcar: [], dibujar: dibujoFrente, en: [0, 0], papel: 'Cartulina, con la cara de afuera hacia arriba.' });
   } else if (o.hecha) {
     // la tarjeta de Cricut ya trae doblez y ranuras: en el Card Mat solo se corta la tapa de arriba
-    piezas.push({ id: 'frente', label: 'Frente', w, h, cortar: calado, marcar: [], dibujar: [], papel: 'Tarjeta de Cricut en el Card Mat, con el frente hacia arriba.' });
-    if (dibujo.length) piezas.push({ id: 'inserto', label: 'Inserto', w: w - 2 * m, h: h - 2 * m, cortar: [], marcar: [], ...trazos(-m, -m), papel: 'El inserto de la tarjeta, suelto en el tapete.' });
+    piezas.push({ id: 'frente', label: 'Frente', w, h, cortar: calado, marcar: [], dibujar: dibujoFrente, en: [0, 0], papel: 'Tarjeta de Cricut en el Card Mat, con el frente hacia arriba.' });
+    if (dibujo.length || caladoInterior.length) piezas.push({ id: 'inserto', label: 'Inserto', w: w - 2 * m, h: h - 2 * m, cortar: [], marcar: [], ...trazos(-m, -m), papel: 'El inserto de la tarjeta, suelto en el tapete.' });
   } else {
     // la tapa se corta por adentro: la cuchilla deja la rebaba y el surco del marcado donde no se ven, y el plumón escribe ahí
     const tapa = tapaDe(w, h, o.armado);
@@ -146,6 +147,9 @@ export function armar({ w, h, opts, calado = [], dibujo = [] }: Entrada): Pieza[
       piezas.push({ id: 'hoja', label: 'Hoja pop-up', w: W, h: H, ...caja(W, H), ...trazos(w - m, -m), papel: 'Papel o cartulina de 160 a 216 g, con la cara de adentro hacia arriba.' });
     }
   }
+  // lo calado del interior va en la pieza que lleva su dibujo, corrido igual
+  const adentro = piezas.find((p) => p.dibujar === dibujo && p.en);
+  if (adentro && caladoInterior.length) adentro.cortar.push(...move(caladoInterior, adentro.en![0], adentro.en![1]));
   if (o.sobre) piezas.push(sobre(o.armado === 'pestana' ? w + 2 * HOLGURA.lomo : w, h));
   // la Cricut marca solo desde arriba: un doblez al revés (monte) sale mejor punteado, y con «punteado» todos
   for (const p of piezas) {

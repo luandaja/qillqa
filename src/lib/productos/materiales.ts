@@ -62,6 +62,7 @@ const TOOLS: Record<TechId, string[]> = {
   exterior: [CRICUT, 'Gancho para retirar vinil', 'Espátula', 'Paño sin pelusa', 'Wincha'],
   adhesivo: [CRICUT, 'Impresora'],
   calado: ['Cricut con tapete azul (LightGrip) o Card Mat', 'Punta o rueda para marcar (Scoring Stylus o Scoring Wheel)', 'Plegadera o una regla para doblar'],
+  plumon: ['Cricut con tapete azul (LightGrip)', 'Plumones de Cricut (el gel blanco para cartulina oscura)', 'Cinta de pintor, si la hoja no entra entera en el tapete'],
 };
 const HEAT: Partial<Record<ProductId, string[]>> = {
   polo: ['Plancha transfer, EasyPress o plancha sin vapor', 'Base firme y plana'],

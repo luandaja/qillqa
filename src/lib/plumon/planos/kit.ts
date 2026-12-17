@@ -2,7 +2,8 @@
 // a escala con cotas, ejes, líneas ocultas, cortes rayados y notas. Todo sale en trazos de un solo trazo, para un
 // plumón blanco sobre cartulina azul. Una lámina nueva es un archivo en esta carpeta y una línea en `index.ts`.
 import { escribirEn } from '../fuente';
-import { arco, caja, girar, largo, simplificar } from '../geometria';
+import { arco, caja, discontinua, girar, largo, simplificar } from '../geometria';
+export { discontinua };
 import { FUENTES } from '../letras';
 import { medidaDe, PLUMONES, type Capa, type Hoja, type IdPlumon, type Punto, type Trazo } from '../tipos';
 
@@ -38,6 +39,15 @@ export interface OpcionesLamina {
   estilo?: 'norma' | 'cartel';
 }
 
+/** Un texto de la lámina tal como se pidió: se vuelve una capa de texto editable en el editor. */
+export interface TextoLamina {
+  s: string; p: Punto; alto: number; alinear: 'izquierda' | 'centro' | 'derecha'; ancla: 'arriba' | 'centro' | 'base'; giro: number; ancho?: number;
+  /** La parte de la lámina donde va (una vista, el cajetín…): en el editor se mueve con ella. */
+  parte: string;
+}
+/** Una parte de la lámina (el marco, una vista, el cajetín): sus trazos por pluma. En el editor, un dibujo que se mueve y escala. */
+export interface ParteLamina { id: string; nombre: string; trazos: Record<Pluma, Trazo[]> }
+
 /** 147 → «147»; 71.5 → «71,5»: sin decimales de más. */
 export const fmt = (v: number, dec = 0) => (Number.isInteger(+v.toFixed(dec)) ? String(+v.toFixed(dec)) : v.toFixed(dec).replace(/0+$/, '')).replace('.', ',');
 const R = FUENTES.rotulo;
@@ -58,8 +68,30 @@ export class Lamina {
 
   readonly estilo: 'norma' | 'cartel';
 
+  /** Lo que se recuerda para el editor: cada parte con sus trazos y cada texto sin aplanar. */
+  private readonly partes = new Map<string, ParteLamina>();
+  readonly textos: TextoLamina[] = [];
+  private actual = 'marco';
+  /** Textos que quedan como trazo de su parte (las zonas del marco): no se editan uno por uno. */
+  private fijo = false;
+  private vistas = 0;
+
+  /** Lo que se haga en `fn` va a la parte `id` (la crea con `nombre` si no está). */
+  en<T>(id: string, nombre: string, fn: () => T): T {
+    if (!this.partes.has(id)) this.partes.set(id, { id, nombre, trazos: { grueso: [], fino: [], texto: [], cuadricula: [] } });
+    const antes = this.actual;
+    this.actual = id;
+    try { return fn(); } finally { this.actual = antes; }
+  }
+  /** Cambia el nombre de una parte (una vista toma el de su letrero). */
+  nombrar(id: string, nombre: string) { const p = this.partes.get(id); if (p) p.nombre = nombre; }
+  get parteActual() { return this.actual; }
+  /** El nombre de una parte, aunque no tenga trazos propios (la leyenda de un cartel). */
+  nombreDeParte(id: string) { return this.partes.get(id)?.nombre ?? id; }
+
   constructor({ hoja, orientacion, plumon = 'gel-blanco', cuadricula, estilo = 'norma' }: OpcionesLamina) {
     this.estilo = estilo;
+    this.partes.set('marco', { id: 'marco', nombre: 'Marco', trazos: { grueso: [], fino: [], texto: [], cuadricula: [] } });
     this.medida = medidaDe(hoja, orientacion);
     this.plumon = plumon;
     this.punta = PLUMONES[plumon].punta;
@@ -79,7 +111,9 @@ export class Lamina {
       this.area = [m + d + aire, m + d + aire, W - 2 * (m + d + aire), H - 2 * (m + d + aire)];
     } else {
       this.area = [m + z, m + z, W - 2 * (m + z), H - 2 * (m + z)];
+      this.fijo = true;
       this.marco(m, z, chica);
+      this.fijo = false;
     }
   }
 
@@ -87,7 +121,9 @@ export class Lamina {
    * Encabezado de cartel: título grande arriba a la izquierda, una línea chica debajo y, a la derecha, datos cortos
    * (número de lámina, escala). Termina con una raya a todo el ancho. Devuelve la y donde empieza el dibujo.
    */
-  encabezado(titulo: string, detalle?: string, derecha: string[] = []) {
+  encabezado(...a: Parameters<Lamina['armarEncabezado']>) { return this.en('encabezado', 'Encabezado', () => this.armarEncabezado(...a)); }
+  /** El cuerpo de `encabezado`, en su parte. */
+  armarEncabezado(titulo: string, detalle?: string, derecha: string[] = []) {
     const [x, y, w] = this.area, grande = this.medida[0] * this.medida[1] > 50000 ? 7.5 : 6;
     const t = this.texto(titulo, [x, y], { alto: grande, ancla: 'arriba', ancho: w * 0.72 });
     let b = y + t.alto;
@@ -102,7 +138,9 @@ export class Lamina {
    * Franja de datos al pie: celdas con una etiqueta chica arriba y el valor debajo, en una o más filas que llenan el
    * ancho. Devuelve la y donde empieza (lo que queda arriba es para dibujar).
    */
-  franja(filas: [etiqueta: string, valor: string][][]) {
+  franja(...a: Parameters<Lamina['armarFranja']>) { return this.en('franja', 'Franja de datos', () => this.armarFranja(...a)); }
+  /** El cuerpo de `franja`, en su parte. */
+  armarFranja(filas: [etiqueta: string, valor: string][][]) {
     const [x, y, w, h] = this.area, L = this.letra * 0.7, alto = L + this.letra + 3.6, y0 = y + h - filas.length * alto;
     this.pon('grueso', [[x, y0], [x + w, y0]]);
     filas.forEach((fila, j) => {
@@ -119,7 +157,9 @@ export class Lamina {
   }
 
   /** Lista numerada de piezas (la leyenda de los números de referencia). Devuelve el alto que ocupó. */
-  leyenda([x, y]: Punto, items: string[], { ancho = 60, desde = 1, alto = this.letra * 0.9 } = {}) {
+  leyenda(...a: Parameters<Lamina['armarLeyenda']>) { return this.en('leyenda', 'Leyenda', () => this.armarLeyenda(...a)); }
+  /** El cuerpo de `leyenda`, en su parte. */
+  armarLeyenda([x, y]: Punto, items: string[], { ancho = 60, desde = 1, alto = this.letra * 0.9 } = {}) {
     let yy = y; const num = alto * 2.2;
     items.forEach((s, i) => {
       this.texto(String(desde + i), [x + num - 1.5, yy], { alto, alinear: 'derecha', ancla: 'arriba' });
@@ -129,7 +169,12 @@ export class Lamina {
   }
 
   /** Agrega trazos ya en mm de la hoja. */
-  pon(p: Pluma, ...ts: Trazo[]) { this.t[p].push(...ts.filter((t) => t.length > 1)); }
+  pon(p: Pluma, ...ts: Trazo[]) {
+    const ok = ts.filter((t) => t.length > 1);
+    this.t[p].push(...ok);
+    this.partes.get(this.actual)!.trazos[p].push(...ok);
+  }
+  ponEn(parte: string, p: Pluma, ...ts: Trazo[]) { this.en(parte, parte, () => this.pon(p, ...ts)); }
 
   /** Un rectángulo donde no van cruces de la cuadrícula (vistas, cajetín, notas). */
   reserva(x: number, y: number, w: number, h: number, holgura = 3) { this.libres.push([x - holgura, y - holgura, x + w + holgura, y + h + holgura]); }
@@ -137,12 +182,16 @@ export class Lamina {
   texto(s: string, p: Punto, { alto = this.letra, alinear = 'izquierda', ancla = 'base', giro = 0, ancho }: { alto?: number; alinear?: 'izquierda' | 'centro' | 'derecha'; ancla?: 'arriba' | 'centro' | 'base'; giro?: number; ancho?: number } = {}) {
     const e = escribirEn(s, R, p, { alto, alinear, ancla, ancho, interlineado: 0.9, tracking: 0.04 });
     const ts = giro ? girar(e.trazos, giro, p) : e.trazos;
-    this.pon('texto', ...ts);
+    // en el editor cada texto es una capa que se escribe; los fijos (las zonas del marco) van en el dibujo de su parte
+    if (this.fijo) this.pon('texto', ...ts);
+    else { this.t.texto.push(...ts.filter((t) => t.length > 1)); if (s.trim()) this.textos.push({ s, p, alto, alinear, ancla, giro, ancho, parte: this.actual }); }
     return e;
   }
+  textoEn(parte: string, ...a: Parameters<Lamina['texto']>) { return this.en(parte, parte, () => this.texto(...a)); }
 
   /** Letrero de vista en un punto de la hoja (centro de arriba del letrero). */
   titulo(P: Punto, texto: string, escala?: string) {
+    if (this.actual.startsWith('vista-')) this.nombrar(this.actual, texto.charAt(0) + texto.slice(1).toLocaleLowerCase('es'));
     const e = this.texto(texto, P, { alto: this.letra * 1.25, alinear: 'centro', ancla: 'arriba' });
     this.pon('fino', [[P[0] - e.ancho / 2, P[1] + e.alto + 1.2], [P[0] + e.ancho / 2, P[1] + e.alto + 1.2]]);
     if (escala) this.texto(escala, [P[0], P[1] + e.alto + 2.6], { alto: this.letra * 0.85, alinear: 'centro', ancla: 'arriba' });
@@ -150,7 +199,9 @@ export class Lamina {
   }
 
   /** Escala gráfica: barra de `tramos` × `paso` unidades del objeto, alternando llena (rayada) y vacía. */
-  escalaGrafica([x, y]: Punto, mmPorUnidad: number, paso: number, tramos: number, unidad: string) {
+  escalaGrafica(...a: Parameters<Lamina['armarEscalaGrafica']>) { return this.en('escalaGrafica', 'Escala gráfica', () => this.armarEscalaGrafica(...a)); }
+  /** El cuerpo de `escalaGrafica`, en su parte. */
+  armarEscalaGrafica([x, y]: Punto, mmPorUnidad: number, paso: number, tramos: number, unidad: string) {
     const L = paso * mmPorUnidad, h = 1.6;
     for (let i = 0; i < tramos; i++) {
       const a = x + i * L;
@@ -163,7 +214,9 @@ export class Lamina {
   }
 
   /** Flecha del norte: un círculo, la aguja y la N. `giro` en grados (0 = arriba de la hoja). */
-  norte([x, y]: Punto, r = 6, giro = 0) {
+  norte(...a: Parameters<Lamina['armarNorte']>) { return this.en('norte', 'Norte', () => this.armarNorte(...a)); }
+  /** El cuerpo de `norte`, en su parte. */
+  armarNorte([x, y]: Punto, r = 6, giro = 0) {
     const c = arco([x, y], r, r, 0, 360, 6), g = (t: Trazo) => girar([t], giro, [x, y])[0];
     this.pon('fino', c);
     this.pon('grueso', g([[x, y - r * 1.25], [x + r * 0.38, y + r * 0.6], [x, y + r * 0.25], [x - r * 0.38, y + r * 0.6], [x, y - r * 1.25]]));
@@ -174,7 +227,13 @@ export class Lamina {
   }
 
   /** Vista a escala: `origen` es dónde cae el (0, 0) del objeto en la hoja; `escala` = mm de hoja por unidad del objeto. */
-  vista(origen: Punto, escala: number, o: { flecha?: 'flecha' | 'tilde'; dec?: number } = {}) { return new Vista(this, origen, escala, o.flecha ?? 'flecha', o.dec ?? 0); }
+  vista(origen: Punto, escala: number, o: { flecha?: 'flecha' | 'tilde'; dec?: number } = {}) {
+    // cada vista es una parte: lo que se dibuje después con la lámina (un letrero suelto) también va en ella
+    const id = `vista-${++this.vistas}`;
+    this.partes.set(id, { id, nombre: `Vista ${this.vistas}`, trazos: { grueso: [], fino: [], texto: [], cuadricula: [] } });
+    this.actual = id;
+    return new Vista(this, origen, escala, o.flecha ?? 'flecha', o.dec ?? 0, id);
+  }
 
   private marco(m: number, z: number, chica: boolean) {
     const [W, H] = this.medida, x0 = m, y0 = m, x1 = W - m, y1 = H - m;
@@ -199,7 +258,9 @@ export class Lamina {
   }
 
   /** Cajetín en la esquina de abajo a la derecha. Devuelve su rectángulo. */
-  rotulo(r: Rotulo) {
+  rotulo(...a: Parameters<Lamina['armarRotulo']>) { return this.en('rotulo', 'Cajetín', () => this.armarRotulo(...a)); }
+  /** El cuerpo de `rotulo`, en su parte. */
+  armarRotulo(r: Rotulo) {
     const [ax, ay, aw, ah] = this.area, chica = this.medida[0] * this.medida[1] < 50000;
     const w = chica ? 100 : 130, h = chica ? 27 : 33, x = ax + aw - w, y = ay + ah - h;
     const L = this.letra * 0.7, V = this.letra;
@@ -228,10 +289,27 @@ export class Lamina {
   }
 
   /** Las capas para exportar. La cuadrícula va en su propia capa: se puede ocultar en Design Space. */
-  capas(): Capa[] {
+  private cruces(): Trazo[] {
     const [ax, ay, aw, ah] = this.area, cruces: Trazo[] = [], s = 1.2;
     if (this.paso) for (let x = ax + this.paso; x < ax + aw - 1; x += this.paso) for (let y = ay + this.paso; y < ay + ah - 1; y += this.paso)
       if (!this.libres.some(([a, b, c, d]) => x > a && x < c && y > b && y < d)) cruces.push([[x - s, y], [x + s, y]], [[x, y - s], [x, y + s]]);
+    return cruces;
+  }
+
+  /** Las partes para el editor, con la cuadrícula aparte (se oculta o se borra sola). Sin las vacías. */
+  partesParaEditor(): ParteLamina[] {
+    const cruces = this.cruces();
+    const todas = [...this.partes.values(), ...(cruces.length ? [{ id: 'cuadricula', nombre: 'Cuadrícula', trazos: { grueso: [], fino: [], texto: [], cuadricula: cruces } }] : [])];
+    return todas.filter((p) => Object.values(p.trazos).some((t) => t.length));
+  }
+  /** El grosor doble de las aristas con un plumón fino (0 si no hace falta). */
+  get doble() { return this.dobleGrueso; }
+
+  /** Lo que devuelve `armar`: las capas para el SVG y la lámina misma, para pasarla al editor. */
+  salida() { return { capas: this.capas(), medida: this.medida, lamina: this as Lamina }; }
+
+  capas(): Capa[] {
+    const cruces = this.cruces();
     return [
       { nombre: 'dibujar-cuadricula', operacion: 'dibujar', plumon: this.plumon, trazos: cruces },
       { nombre: 'dibujar-fino', operacion: 'dibujar', plumon: this.plumon, trazos: this.t.fino },
@@ -243,31 +321,31 @@ export class Lamina {
 
 /** Una vista: coordenadas del objeto con y hacia arriba, en sus unidades (mm, m). */
 export class Vista {
-  constructor(readonly l: Lamina, readonly o: Punto, readonly k: number, readonly flecha: 'flecha' | 'tilde', readonly dec: number) {}
+  constructor(readonly l: Lamina, readonly o: Punto, readonly k: number, readonly flecha: 'flecha' | 'tilde', readonly dec: number, readonly parte: string) {}
 
   /** De objeto a hoja. */
   h = ([x, y]: Punto): Punto => [this.o[0] + x * this.k, this.o[1] - y * this.k];
   private pts = (ps: Punto[]) => ps.map(this.h);
 
-  linea(ps: Punto[], p: Pluma = 'grueso') { this.l.pon(p, this.pts(ps)); return this; }
+  linea(ps: Punto[], p: Pluma = 'grueso') { this.l.ponEn(this.parte, p, this.pts(ps)); return this; }
   cerrada(ps: Punto[], p: Pluma = 'grueso') { return this.linea([...ps, ps[0]], p); }
   rect(x: number, y: number, w: number, h: number, r = 0, p: Pluma = 'grueso') { return this.cerrada(rectRedondo(x, y, w, h, r), p); }
   circulo(c: Punto, r: number, p: Pluma = 'grueso') { return this.linea(arco(c, r, r, 0, 360, 4), p); }
   arco(c: Punto, r: number, a0: number, a1: number, p: Pluma = 'grueso') { return this.linea(arco(c, r, r, a0, a1, 4), p); }
 
   /** Línea oculta (trazos cortos). */
-  oculta(ps: Punto[]) { this.l.pon('fino', ...discontinua(this.pts(ps), [3, 1.5])); return this; }
+  oculta(ps: Punto[]) { this.l.ponEn(this.parte, 'fino', ...discontinua(this.pts(ps), [3, 1.5])); return this; }
   /** Eje o línea de centro (trazo largo y punto). */
   eje(a: Punto, b: Punto, sobra = 3) {
     const [p, q] = [this.h(a), this.h(b)], L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ux = (q[0] - p[0]) / L, uy = (q[1] - p[1]) / L;
-    this.l.pon('fino', ...discontinua([[p[0] - ux * sobra, p[1] - uy * sobra], [q[0] + ux * sobra, q[1] + uy * sobra]], [9, 1.5, 1, 1.5]));
+    this.l.ponEn(this.parte, 'fino', ...discontinua([[p[0] - ux * sobra, p[1] - uy * sobra], [q[0] + ux * sobra, q[1] + uy * sobra]], [9, 1.5, 1, 1.5]));
     return this;
   }
   /** Cruz de centro de un círculo. */
   centro(c: Punto, r: number) { this.eje([c[0] - r, c[1]], [c[0] + r, c[1]], 2); this.eje([c[0], c[1] - r], [c[0], c[1] + r], 2); return this; }
 
   /** Rayado de corte (45°, cada `paso` mm de hoja) dentro de un polígono. */
-  rayado(poli: Punto[], paso = 0, angulo = 45) { this.l.pon('fino', ...rayar(this.pts(poli), Math.max(paso, this.l.punta * 2.6), angulo)); return this; }
+  rayado(poli: Punto[], paso = 0, angulo = 45) { this.l.ponEn(this.parte, 'fino', ...rayar(this.pts(poli), Math.max(paso, this.l.punta * 2.6), angulo)); return this; }
 
   /**
    * Cota lineal entre `a` y `b`, separada `sep` mm de hoja (positivo: a la izquierda yendo de a a b; en una cota
@@ -278,16 +356,16 @@ export class Vista {
     const ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L, nx = uy, ny = -ux; // normal a la izquierda en la hoja
     const s = Math.sign(sep) || 1, d = Math.abs(sep), off = (P: Punto, t: number): Punto => [P[0] + nx * t * s, P[1] + ny * t * s];
     const a1 = off(A, d), b1 = off(B, d);
-    if (linea) this.l.pon('fino', [off(A, 1), off(A, d + 1.5)], [off(B, 1), off(B, d + 1.5)]);
-    this.l.pon('fino', [a1, b1]);
-    this.l.pon('fino', ...(this.flecha === 'tilde' ? [tilde(a1, ux, uy), tilde(b1, ux, uy)] : [punta(a1, ux, uy), punta(b1, -ux, -uy)]));
+    if (linea) this.l.ponEn(this.parte, 'fino', [off(A, 1), off(A, d + 1.5)], [off(B, 1), off(B, d + 1.5)]);
+    this.l.ponEn(this.parte, 'fino', [a1, b1]);
+    this.l.ponEn(this.parte, 'fino', ...(this.flecha === 'tilde' ? [tilde(a1, ux, uy), tilde(b1, ux, uy)] : [punta(a1, ux, uy), punta(b1, -ux, -uy)]));
     const v = texto ?? fmt(Math.hypot(b[0] - a[0], b[1] - a[1]), this.dec);
     // el texto se lee desde abajo o desde la derecha (ISO 129): giro en [-90, 90)
     let giro = (Math.atan2(uy, ux) * 180) / Math.PI; if (giro >= 89.5) giro -= 180; if (giro < -90.5) giro += 180;
     const g = (giro * Math.PI) / 180, m: Punto = [(a1[0] + b1[0]) / 2, (a1[1] + b1[1]) / 2];
     // el texto, encima de la línea de cota (del lado de arriba según se lee)
     const arriba: Punto = [Math.sin(g), -Math.cos(g)];
-    this.l.texto(v, [m[0] + arriba[0] * 1.2, m[1] + arriba[1] * 1.2], { alinear: 'centro', ancla: 'base', giro });
+    this.l.textoEn(this.parte, v, [m[0] + arriba[0] * 1.2, m[1] + arriba[1] * 1.2], { alinear: 'centro', ancla: 'base', giro });
     return this;
   }
   cotaH(x0: number, x1: number, y: number, sep: number, texto?: string) { return this.cota([x0, y], [x1, y], sep, texto); }
@@ -298,8 +376,8 @@ export class Vista {
     const a = (ang * Math.PI) / 180, p = this.h([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]), C = this.h(c);
     const ux = (p[0] - C[0]) / Math.hypot(p[0] - C[0], p[1] - C[1]), uy = (p[1] - C[1]) / Math.hypot(p[0] - C[0], p[1] - C[1]);
     const q: Punto = [p[0] + ux * largoFuera, p[1] + uy * largoFuera], codo: Punto = [q[0] + (ux >= 0 ? 4 : -4), q[1]];
-    this.l.pon('fino', [C, q, codo], punta(p, -ux, -uy));
-    this.l.texto(texto, [codo[0] + (ux >= 0 ? 1 : -1), codo[1] - 0.8], { alinear: ux >= 0 ? 'izquierda' : 'derecha' });
+    this.l.ponEn(this.parte, 'fino', [C, q, codo], punta(p, -ux, -uy));
+    this.l.textoEn(this.parte, texto, [codo[0] + (ux >= 0 ? 1 : -1), codo[1] - 0.8], { alinear: ux >= 0 ? 'izquierda' : 'derecha' });
     return this;
   }
 
@@ -307,33 +385,33 @@ export class Vista {
   nota(a: Punto, [dx, dy]: Punto, texto: string, ancho?: number) {
     const P = this.h(a), Q: Punto = [P[0] + dx, P[1] + dy], izq = dx < 0, codo: Punto = [Q[0] + (izq ? -3 : 3), Q[1]];
     const L = Math.hypot(dx, dy) || 1;
-    this.l.pon('fino', [P, Q, codo], punta(P, dx / L, dy / L));
-    this.l.texto(texto, [codo[0] + (izq ? -1 : 1), codo[1] + this.l.letra / 2], { alinear: izq ? 'derecha' : 'izquierda', ancla: 'centro', ancho });
+    this.l.ponEn(this.parte, 'fino', [P, Q, codo], punta(P, dx / L, dy / L));
+    this.l.textoEn(this.parte, texto, [codo[0] + (izq ? -1 : 1), codo[1] + this.l.letra / 2], { alinear: izq ? 'derecha' : 'izquierda', ancla: 'centro', ancho });
     return this;
   }
 
   /** Letrero de vista: «VISTA FRONTAL» subrayado y la escala debajo, centrado bajo el punto dado (en el objeto). */
-  titulo(p: Punto, texto: string, escala?: string) { this.l.titulo(this.h(p), texto, escala); return this; }
+  titulo(p: Punto, texto: string, escala?: string) { this.l.en(this.parte, this.parte, () => this.l.titulo(this.h(p), texto, escala)); return this; }
 
   /** Corte A–A: trazo de eje con extremos gruesos, flechas hacia donde se mira y las letras. */
   marcaCorte(a: Punto, b: Punto, letra: string, lado = 1) {
     const A = this.h(a), B = this.h(b), L = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L;
     const nx = -uy * lado, ny = ux * lado;
-    this.l.pon('grueso', [A, [A[0] + ux * 5, A[1] + uy * 5]], [B, [B[0] - ux * 5, B[1] - uy * 5]]);
+    this.l.ponEn(this.parte, 'grueso', [A, [A[0] + ux * 5, A[1] + uy * 5]], [B, [B[0] - ux * 5, B[1] - uy * 5]]);
     for (const P of [A, B]) {
       const Q: Punto = [P[0] + nx * 6, P[1] + ny * 6];
-      this.l.pon('fino', [P, Q], punta(Q, -nx, -ny));
-      this.l.texto(letra, [Q[0] + nx * 2.5, Q[1] + ny * 2.5], { alto: this.l.letra * 1.3, alinear: 'centro', ancla: 'centro' });
+      this.l.ponEn(this.parte, 'fino', [P, Q], punta(Q, -nx, -ny));
+      this.l.textoEn(this.parte, letra, [Q[0] + nx * 2.5, Q[1] + ny * 2.5], { alto: this.l.letra * 1.3, alinear: 'centro', ancla: 'centro' });
     }
-    this.l.pon('fino', ...discontinua([A, B], [9, 1.5, 1, 1.5]));
+    this.l.ponEn(this.parte, 'fino', ...discontinua([A, B], [9, 1.5, 1, 1.5]));
     return this;
   }
 
   /** Círculo de detalle con su letra (el detalle se dibuja aparte, más grande). */
   detalle(c: Punto, r: number, letra: string, ang = 45) {
-    this.l.pon('fino', ...discontinua(arco(this.h(c), r * this.k, r * this.k, 0, 360, 4), [6, 1.5]));
+    this.l.ponEn(this.parte, 'fino', ...discontinua(arco(this.h(c), r * this.k, r * this.k, 0, 360, 4), [6, 1.5]));
     const a = (ang * Math.PI) / 180, P = this.h([c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)]);
-    this.l.texto(letra, [P[0] + 2.5 * Math.cos(a), P[1] - 2.5 * Math.sin(a)], { alto: this.l.letra * 1.4, alinear: 'centro', ancla: 'centro' });
+    this.l.textoEn(this.parte, letra, [P[0] + 2.5 * Math.cos(a), P[1] - 2.5 * Math.sin(a)], { alto: this.l.letra * 1.4, alinear: 'centro', ancla: 'centro' });
     return this;
   }
 
@@ -341,7 +419,7 @@ export class Vista {
   rotura(a: Punto, b: Punto) {
     const m: Punto = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], A = this.h(a), B = this.h(b), M = this.h(m);
     const L = Math.hypot(B[0] - A[0], B[1] - A[1]), ux = (B[0] - A[0]) / L, uy = (B[1] - A[1]) / L, d = 2;
-    this.l.pon('fino', [[A[0] - ux * 2, A[1] - uy * 2], [M[0] - ux * d, M[1] - uy * d], [M[0] - ux * d + uy * d * 1.2, M[1] - uy * d - ux * d * 1.2],
+    this.l.ponEn(this.parte, 'fino', [[A[0] - ux * 2, A[1] - uy * 2], [M[0] - ux * d, M[1] - uy * d], [M[0] - ux * d + uy * d * 1.2, M[1] - uy * d - ux * d * 1.2],
       [M[0] + ux * d - uy * d * 1.2, M[1] + uy * d + ux * d * 1.2], [M[0] + ux * d, M[1] + uy * d], [B[0] + ux * 2, B[1] + uy * 2]]);
     return this;
   }
@@ -355,8 +433,8 @@ export class Vista {
     const alto = this.l.letra, s = String(n), media = (s.length * alto * 0.48) + 1.2;
     // la guía para antes del número, del lado de donde viene
     const fin: Punto = [Q[0] - ux * media, Q[1] - uy * (alto * 0.5 + 1.2)];
-    this.l.pon('fino', [P, fin], arco(P, 0.35, 0.35, 0, 360, 60));
-    this.l.texto(s, Q, { alto, alinear: 'centro', ancla: 'centro' });
+    this.l.ponEn(this.parte, 'fino', [P, fin], arco(P, 0.35, 0.35, 0, 360, 60));
+    this.l.textoEn(this.parte, s, Q, { alto, alinear: 'centro', ancla: 'centro' });
     return this;
   }
 
@@ -367,7 +445,7 @@ export class Vista {
       if (!dentro([x, y], poli) || fuera?.([x, y])) continue;
       const P = this.h([x, y]); out.push([P, [P[0] + 0.15, P[1]]]);
     }
-    this.l.pon('fino', ...out);
+    this.l.ponEn(this.parte, 'fino', ...out);
     return this;
   }
 
@@ -436,21 +514,6 @@ function tilde(P: Punto, ux: number, uy: number, L = 1.6): Trazo {
   return [[P[0] - dx, P[1] - dy], [P[0] + dx, P[1] + dy]];
 }
 
-/** Parte una polilínea según un patrón [trazo, hueco, trazo, hueco…] en mm. */
-export function discontinua(t: Trazo, patron: number[]): Trazo[] {
-  const out: Trazo[] = []; let i = 0, resto = patron[0], dibuja = true, cur: Trazo = [t[0]];
-  for (let s = 1; s < t.length; s++) {
-    let [x, y] = t[s - 1]; const [x2, y2] = t[s]; let L = Math.hypot(x2 - x, y2 - y);
-    while (L > 1e-9) {
-      const d = Math.min(resto, L), k = d / L; x += (x2 - x) * k; y += (y2 - y) * k; L -= d; resto -= d;
-      if (dibuja) cur.push([x, y]);
-      if (resto <= 1e-9) { if (dibuja && cur.length > 1) out.push(cur); dibuja = !dibuja; i = (i + 1) % patron.length; resto = patron[i]; cur = dibuja ? [[x, y]] : []; }
-    }
-  }
-  if (dibuja && cur.length > 1) out.push(cur);
-  return out;
-}
-
 /** Líneas paralelas que llenan un polígono (par-impar), en mm de hoja; alternan el sentido para no levantar de más. */
 export function rayar(poli: Punto[], paso: number, angulo: number): Trazo[] {
   const a = (angulo * Math.PI) / 180, co = Math.cos(a), si = Math.sin(a);
@@ -483,5 +546,5 @@ export interface Plano {
   papel?: 'cianotipo' | 'marino';
   /** Lo que se puede cambiar: va al cajetín. */
   rotulo: Pick<Rotulo, 'dibujo' | 'fecha'> & Partial<Rotulo>;
-  armar(datos?: Partial<Rotulo>): { capas: Capa[]; medida: [number, number] };
+  armar(datos?: Partial<Rotulo>): { capas: Capa[]; medida: [number, number]; lamina?: Lamina };
 }

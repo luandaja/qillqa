@@ -76,6 +76,6 @@ export const camara: Plano = {
       titulo: 'CÁMARA SIN ESPEJO', detalle: 'FORMATO COMPLETO · MONTURA GENÉRICA', escala: '1:1', numero: 'QL-003', unidades: 'mm',
       ...camara.rotulo, ...datos,
     });
-    return { capas: l.capas(), medida: l.medida };
+    return l.salida();
   },
 };

@@ -17,6 +17,7 @@ import Calibracion from './Calibracion.astro';
         <button class="boton acento" type="button" data-make-cut>SVG para la Cricut</button>
         <button class="boton secundario" type="button" data-make-png>PNG sin fondo (300 dpi)</button>
       </div>
+      <label class="check" data-make-hoja hidden><input type="checkbox" data-make-hoja-corte /> Cortar también la hoja (entra entera en el tapete)</label>
       <p class="nota" data-make-mirror>El SVG ya sale en espejo: no lo vuelvas a voltear en Design Space.</p>
       <Calibracion />
       <ul class="tintas" role="list" aria-label="Colores de vinil" data-make-inks></ul>

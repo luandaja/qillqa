@@ -71,6 +71,6 @@ export const cantalloc: Plano = {
       titulo: 'CANTALLOC', detalle: 'PUQUIOS · NASCA, ICA', escala: 'INDICADA', numero: 'QL-INK-03', unidades: 'm',
       ...cantalloc.rotulo, ...datos,
     });
-    return { capas: l.capas(), medida: l.medida };
+    return l.salida();
   },
 };

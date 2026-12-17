@@ -236,6 +236,6 @@ export const camaraCompacta: Plano = {
       'DISPARADOR', 'COMPENSACIÓN', 'DIAL DE MODO', 'BOTÓN DE VIDEO', 'ZAPATA', 'PLANO DEL SENSOR', 'LUZ DE ENFOQUE',
       'SOLTAR EL LENTE', 'MONTURA', 'SENSOR', 'CONECTORES', 'VISOR', 'RUEDA DE CONTROL', 'PANTALLA ABATIBLE',
     ], { ancho: derecha - xd + 2, alto: l.letra * 0.8 });
-    return { capas: l.capas(), medida: l.medida };
+    return l.salida();
   },
 };

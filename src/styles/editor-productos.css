@@ -208,3 +208,12 @@ canvas.suelto { object-fit: contain; border-radius: 0; box-shadow: none; filter:
 .carta-pista { margin: 0; color: var(--muted); font-size: .85rem; line-height: 1.4; text-wrap: pretty; }
 .carta-piezas { display: grid; gap: var(--s2); }
 .carta-piezas svg { width: 100%; height: auto; max-height: 40vh; background: #fff; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); padding: 6px; }
+
+/* plumón: la punta de cada plumón en su tinta y grosor, y los avisos de la capa */
+.punta-plumon { display: inline-block; inline-size: 1.4rem; block-size: .9rem; vertical-align: middle; margin-inline-end: .35rem;
+  background: linear-gradient(var(--tinta) 0 0) center / 100% calc(var(--punta) * 3px) no-repeat, #b7bcc4; border-radius: 4px; }
+.plumon-nota { display: grid; gap: .4rem; }
+.plumon-avisos { margin: 0; padding: 0; list-style: none; display: grid; gap: .35rem; font-size: .85rem; line-height: 1.4; }
+.plumon-avisos li { padding: .4rem .55rem; border-radius: var(--radius, 8px); background: var(--cantuta-soft, #fbe7ea); text-wrap: pretty; }
+.plumon-avisos li[data-level="warn"] { background: #fff4d6; }
+.muestra-plumon { display: block; color: currentColor; max-inline-size: 100%; }

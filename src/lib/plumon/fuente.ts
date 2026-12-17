@@ -72,6 +72,12 @@ export const mayusculas = (s: string) => /^\s*(?:mm|cm|m|km|kg|g|s)\s*$/.test(s)
 
 export const sabe = (f: Fuente, c: string) => c === ' ' || !!glifo(f, c);
 
+/** Una letra suelta (en unidades, y hacia abajo, línea base en 0): la que pide o la misma sin tilde. `falta` si no está tal cual. */
+export function letraDe(f: Fuente, c: string): { avance: number; trazos: Trazo[]; falta: boolean } | undefined {
+  const g = glifo(f, c) ?? glifo(f, c.normalize('NFD').replace(/\p{Diacritic}/gu, ''));
+  return g && { ...g, falta: !glifo(f, c) };
+}
+
 /** Texto a trazos de un solo trazo, en mm, desde la esquina de arriba a la izquierda del bloque. */
 export function escribir(texto: string, f: Fuente, { alto, ancho, alinear = 'izquierda', interlineado = 1, tracking = 0 }: OpcionesEscribir): Escrito {
   if (f.soloMayusculas) texto = mayusculas(texto);

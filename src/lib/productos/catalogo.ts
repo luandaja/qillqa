@@ -2,8 +2,8 @@
 // (y su escena en `lib/mockups`). El botón y el imán viven en `botones/config` (formas con corte y doblez propios).
 // Medidas aproximadas (mm): la guía pide confirmarlas con wincha antes de cortar.
 
-export type ProductId = 'polo' | 'gorro' | 'tomatodo' | 'auto' | 'sticker' | 'carta';
-export type TechId = 'textil' | 'impreso' | 'vinil' | 'exterior' | 'adhesivo' | 'calado';
+export type ProductId = 'polo' | 'gorro' | 'tomatodo' | 'auto' | 'sticker' | 'carta' | 'lamina';
+export type TechId = 'textil' | 'impreso' | 'vinil' | 'exterior' | 'adhesivo' | 'calado' | 'plumon';
 
 /** Dónde va el diseño: tamaño y centro en mm desde el origen de la escena (ver generadores/mockups/README.md). */
 export interface Zone {
@@ -78,6 +78,8 @@ export const TECHS: Record<TechId, Tech> = {
   adhesivo: { label: 'Papel o vinil adhesivo imprimible', short: 'Sticker', cap: 2, line: 0.3, inks: 99, flat: false, mirror: false },
   // lo que se dibuja en la carta se corta: deja ver el inserto. Los colores son los del inserto (ver lib/cartas)
   calado: { label: 'Cartulina calada', short: 'Calado', cap: 5, line: 1, inks: 99, flat: true, mirror: false },
+  // la lámina la dibuja el plumón: el mínimo de la letra y de la línea depende de la punta (lo revisa lib/plumon/revision)
+  plumon: { label: 'Dibujo con plumón', short: 'Plumón', cap: 2.2, line: 0.3, inks: 99, flat: true, mirror: false },
 };
 
 /** Viniles de color parejo que se consiguen siempre. */
@@ -113,6 +115,8 @@ const sticker = (id: string, label: string, mm: number): Size => ({
 const card = (id: string, label: string, w: number, h: number, cricut?: string): Size => ({
   id, label, ref: { main: w }, zones: { frente: { w, h, x: 0, y: 0 }, interior: { w, h, x: 0, y: 0 } }, scene: {}, ...(cricut ? { cricut } : {}),
 });
+/** Una hoja de cartulina que dibuja el plumón (y, si cabe en el tapete, también corta). */
+const sheet = (id: string, label: string, w: number, h: number): Size => ({ id, label, ref: { main: w }, zones: { hoja: { w, h, x: 0, y: 0 } }, scene: {} });
 const GLASS = '#30383c';
 /** `glass` = luneta [ancho abajo, alto al centro siguiendo el vidrio, que en el sedán va muy echado]. */
 const car = (id: string, label: string, scene: string, width: number, glass: [number, number], band: [number, number], corner: number, bumper: [number, number]): Size => ({
@@ -221,6 +225,19 @@ export const PRODUCTS: Record<ProductId, Product> = {
     ],
     colorLabel: 'Color de la cartulina',
     colors: [['#f4f2ec', 'Blanco'], ['#18211d', 'Negro'], ['#e9b9c4', 'Rosado'], ['#b3202a', 'Rojo'], ['#2f5d4a', 'Verde'], ['#1f3b6e', 'Azul'], ['#d9c7a3', 'Kraft'], ['#f3d23b', 'Amarillo']],
+  },
+  // hojas de las láminas de plumón (blueprints, dedicatorias, cuadros): docs/v2/dibujo-con-plumon.md
+  lamina: {
+    id: 'lamina', label: 'Lámina', plural: 'Láminas', worn: '', defaultSize: 'a5h', fresh: 'Nueva lámina', sizeLabel: 'Hoja', techs: ['plumon'],
+    zones: { hoja: 'Hoja' },
+    sizes: [
+      sheet('a5h', 'A5 horizontal', 210, 148), sheet('a5v', 'A5 vertical', 148, 210),
+      sheet('a4h', 'A4 horizontal', 297, 210), sheet('a4v', 'A4 vertical', 210, 297),
+      sheet('a6h', 'A6 horizontal', 148, 105), sheet('a6v', 'A6 vertical', 105, 148),
+    ],
+    colorLabel: 'Color de la cartulina',
+    // el azul del cianotipo y el marino van con gel blanco; las claras, con el fino negro
+    colors: [['#1d4f91', 'Azul cianotipo'], ['#1c2b47', 'Azul marino'], ['#18211d', 'Negro'], ['#2f5d4a', 'Verde'], ['#8f1d27', 'Vino'], ['#f4f2ec', 'Blanco'], ['#f3ede0', 'Crema'], ['#d9c7a3', 'Kraft']],
   },
 };
 export const PRODUCT_IDS = Object.keys(PRODUCTS) as ProductId[];

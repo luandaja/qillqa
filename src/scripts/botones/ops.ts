@@ -1,4 +1,5 @@
 // Acciones sobre capas que usan el lienzo, los paneles, el inspector y el teclado.
+import { paraDibujar } from './plumon';
 import { print } from '../../lib/botones/config';
 import { assetOf, assetRef, assetUrl, isAssetRef, type Asset } from '../../lib/botones/assets';
 import { layersOfRecurso, type Place } from '../../lib/botones/recurso-capas';
@@ -33,6 +34,7 @@ export const aspectOf = (l: Layer) => {
 export const boxOf = (l: Layer) => layerBox(l, aspectOf(l));
 
 export function addLayer(l: Layer, below = false) {
+  paraDibujar(l);
   if (below) {
     // fotos debajo de los textos
     const firstText = S.d.layers.findIndex((x) => x.type === 'text');

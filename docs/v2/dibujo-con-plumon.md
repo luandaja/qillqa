@@ -1,9 +1,9 @@
 # v2.5 (prototipo): que la Cricut dibuje con plumón
 
-Estado al 17 de diciembre de 2026: **se está cocinando**. Hay un motor que escribe con letra de un solo trazo y arma
-el SVG para Design Space, una dedicatoria de ejemplo y siete láminas tipo plano (blueprint). Todavía no hay pantalla
-en el editor: todo sale por `pnpm tsx tools/plumon.ts`. Nada de esto se probó aún en la Maker: abajo están las pruebas
-que faltan («Cómo probarlo»).
+Estado al 17 de diciembre de 2026: **ya está en el editor** («En el editor», abajo). Cada capa se corta o se dibuja,
+hay letras «Para plumón» en el selector, la lámina es un producto y los planos son plantillas editables. El motor
+sigue en `src/lib/plumon/` y `pnpm tsx tools/plumon.ts` sigue armando los SVG de referencia. Nada de esto se probó
+aún en la Maker: abajo están las pruebas que faltan («Cómo probarlo»).
 
 ![Dedicatoria](plumon/dedicatoria.png)
 
@@ -261,7 +261,52 @@ Con la lámina: cartulina azul oscuro A5, Opaque Gel o Acrylic Gel blanco de 1,0
 Basic Cut y sirve para cortar la A5 de una cartulina de 12 × 12. En A4, poner la hoja en la esquina del tapete y, en la
 vista del tapete, correr el dibujo ≈ 10 mm de cada borde.
 
+## En el editor
+
+Las plantillas son solo ayudas: todo lo que hace una plantilla se puede hacer y cambiar en el editor.
+
+- **Cortar o dibujar, por capa.** Cualquier capa (texto, figura, dibujo, ilustración de línea) lleva `op?: 'cortar' |
+  'dibujar'` y `plumon?: IdPlumon` (`Base` en `botones/model.ts`). En el inspector, el grupo «Cricut» lo cambia.
+  Solo aparece donde tiene sentido: en la lámina, en la carta (interior; el frente si se arma plana o ya hecha) y en lo
+  calado. En lo impreso y en vinil no hay plumón, y `opDe` responde «cortar» aunque la capa diga otra cosa.
+  `lib/plumon/capa.ts` tiene las reglas.
+- **Sin `op`, lo de siempre.** Un diseño guardado antes no cambia: la carta corta su frente y dibuja su interior, la
+  lámina se dibuja entera. El plumón de siempre es el que se ve sobre la cartulina: gel opaco blanco 1,0 sobre una
+  oscura y Fine Point 0,4 sobre una clara (`plumonPara`).
+- **Un solo plumón.** Con nada elegido, el grupo «Plumón» cambia de una vez todas las capas que se dibujan. Lo que se
+  agrega después toma ese mismo. Un plano se hace con un solo plumón. La Cricut viene con el **Fine Point de 0,4 mm,
+  negro**. Para blanco sobre azul, Cricut solo vende el **gel opaco de 1,0 mm**: las plantillas de lámina no fijan
+  plumón y toman el que va con la cartulina.
+- **Se ve como sale.** Lo que se dibuja se pinta en el lienzo con la tinta y la punta real del plumón, sin relleno:
+  letras de un trazo; figuras y dibujos por su línea (con guiones, si los tiene). Una letra de contorno o una imagen
+  quedan huecas (el plumón repasa su borde), y la revisión lo avisa.
+- **Letras «Para plumón».** «Cursiva de un trazo» (Hershey Script) y «Rótulo técnico» se guardan como
+  `plumon:<id>` en `font`. Se escriben, alinean, curvan y achican a su ancho como cualquier texto (`lib/plumon/texto.ts`).
+  Un texto nuevo en algo que se dibuja ya entra con una de ellas. La revisión (`lib/plumon/revision.ts`) avisa:
+  - si falta una letra;
+  - si la mayúscula queda más chica que lo que la punta escribe sin empastarse: 2,2 puntas de alto, que en una «E»
+    deja entre palo y palo un hueco de 0,6 puntas (2,2 mm con 1 mm, 1,8 mm con una fina); con muchas, en un solo
+    aviso. Al abrir un plano, lo que queda más chico sube a ese mínimo;
+  - si es letra hueca;
+  - si la tinta casi no se ve sobre la cartulina.
+- **Exportar.** `operacionesDe(d, contorno)` (`lib/plumon/diseno.ts`) separa lo que se corta (contorno de lo que se
+  ve) y lo que se dibuja, por plumón. La lámina baja con `laminaSvg`: pieza `hoja`, `hoja-cortar` (y la hoja misma si
+  entra en el tapete) y una `hoja-dibujar-<plumón>` por plumón, con `data-operacion` y `data-plumon`. La carta usa lo
+  mismo para sus dos caras (`caraDe` en `lib/cartas/dibujo.ts`).
+- **Lámina.** Producto `lamina`, zona `hoja`, en A6, A5 y A4, horizontal o vertical, sobre cartulina de color (azul
+  cianotipo, azul marino, negro, verde, vino, blanco, crema, kraft). Técnica `plumon`.
+- **Planos como plantillas.** El kit (`planos/kit.ts`) recuerda cada parte (marco, vistas, cajetín, leyenda,
+  cuadrícula) y cada texto sin aplanar. `planos/editor.ts` los pasa a capas:
+  - cada parte es un dibujo de línea que se mueve y escala;
+  - cada texto (título, rótulo, cotas, fecha, notas) es una capa en «Rótulo técnico», en el mismo sitio;
+  - lo de una vista va en un grupo: un toque mueve la vista con sus cotas, y doble toque elige una sola capa.
+  
+  Las plantillas están en `proyectos/plantillas/laminas/`, una por plano. Las letras de las zonas del marco quedan en el
+  dibujo del marco.
+
 ## Con cartas
+
+(Historia: así se acordó antes de que hubiera editor. Hoy el interior se arma con `caraDe`, «En el editor».)
 
 La sesión de cartas (rama `feat/cartas-cricut-bda70a`, commit `b7117fd`; aquí no se toca su código) arma la tarjeta y
 deja lo que dibuja el plumón en una sola función: `dibujoDe(d, contorno): string[]` en `src/lib/cartas/dibujo.ts`
@@ -298,6 +343,7 @@ de un solo trazo en vivo con el grosor del plumón elegido, y avisaría si queda
 ## Pendiente
 
 - Probar en la Maker (arriba) y anotar los resultados aquí.
-- Pantalla en el editor: elegir plumón, escribir la dedicatoria, ver el grosor real.
 - Lámina de Tipón; más fuentes (una EMS de palo seco, Relief SingleLine); números de un trazo para la cursiva.
-- Láminas como plantillas de Proyectos (con su ocasión: graduación de ingeniería, Día del Padre, Día del Cusco).
+- Un plano abierto con un plumón fino no duplica las aristas gruesas (el kit las dobla al armarse, con el plumón de
+  entonces): si se cambia a 0,4 mm, las aristas quedan del mismo grosor que las cotas.
+- La caja de un texto de un trazo es un poco más alta que sus letras.

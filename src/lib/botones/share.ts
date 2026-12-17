@@ -9,6 +9,8 @@ import { FRAMES, FRAME_GAPS, FRAME_WIDTH } from './frames';
 import { limpiarMuestra } from './muestras';
 import { CUTS } from './troquel';
 import { DATO, limpiarVivo } from './vivos';
+import { LETRAS_PLUMON } from '../plumon/texto';
+import { esPlumon, type OpCapa } from '../plumon/capa';
 import {
   EDGE, FIGURES, FONTS, MASKS, MODES, PATTERNS, newFilter, newImage, newShape, newText, uid, upgrade,
   type Cut, type Design, type Drawing, type Layer,
@@ -137,7 +139,7 @@ const oneOf = <T extends string>(v: unknown, keys: readonly T[] | Record<T, unkn
   return typeof v === 'string' && list.includes(v as T) ? (v as T) : def;
 };
 const ASSET_FILES = new Set(ASSETS.map((a) => a.file));
-const FAMILIES = FONTS.map((f) => f.family);
+const FAMILIES = [...FONTS.map((f) => f.family), ...LETRAS_PLUMON.map((f) => f.family)];
 
 function cleanBg(b: unknown) {
   const o = isObj(b) ? b : {};
@@ -186,6 +188,7 @@ function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
     hidden: bool(x.hidden, false), opacity: num(x.opacity, 1, 0, 1),
     ...(typeof x.group === 'string' && /^[\w-]{1,40}$/.test(x.group) ? { group: x.group } : {}),
     ...(vivo ? { vivo } : {}), ...(x.type === 'text' && typeof x.dato === 'string' && DATO.test(x.dato) ? { dato: x.dato } : {}),
+    ...(x.op === 'cortar' || x.op === 'dibujar' ? { op: x.op as OpCapa } : {}), ...(esPlumon(x.plumon) ? { plumon: x.plumon } : {}),
   };
   if (x.type === 'text') {
     const t = newText();

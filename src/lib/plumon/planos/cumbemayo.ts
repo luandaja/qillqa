@@ -73,6 +73,6 @@ export const cumbemayo: Plano = {
       titulo: 'CUMBEMAYO', detalle: 'CANAL TALLADO · CAJAMARCA', escala: 'INDICADA', numero: 'QL-INK-04', unidades: 'm',
       ...cumbemayo.rotulo, ...datos,
     });
-    return { capas: l.capas(), medida: l.medida };
+    return l.salida();
   },
 };

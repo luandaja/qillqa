@@ -295,18 +295,17 @@ Las piezas se acomodan en fila con 10 mm entre ellas.
 - **Ranuras, guiones y dobleces son segmentos de dos puntos.** No se sabe si Design Space cierra los trazos abiertos.
   Si lo hace, el cierre de un segmento cae sobre él mismo y no aparece una raya de más.
 
-### Para dibujar (acuerdo con la sesión del plumón)
+### Para dibujar
 
 - **En el SVG**: un grupo `{pieza}-dibujar` con `data-operacion="dibujar"`, y adentro un solo `path`
   `{pieza}-trazos`, con relleno. El `id` termina en «-dibujar» para que se lea en la lista de capas de Design Space.
-- **En el código**: hoy lo que se dibuja sale de `dibujoDe()` en `src/lib/cartas/dibujo.ts`. Toma la cara interior y la
-  pasa a contornos, así que el plumón repasa el borde de cada letra. Esa función es **el único punto que la sesión del
-  plumón reemplaza** con su trazo de una línea. Recibe el diseño y devuelve `d` de SVG en mm, con origen en la
-  esquina de la cara. Cuando se junten las ramas, la sesión del plumón propone usar `dedicatoriaEnCara()` o
-  `escribirEn()` y `dDe()` de `src/lib/plumon/`. `dDe()` escribe cada trazo de ida y vuelta (`M a L b L c L b Z`) para
-  que un cierre caiga encima.
-- **Propuesta, sin hacer**: un campo `op?: 'dibujar'` en la capa, para que cualquier producto marque una capa «para
-  dibujar». En la carta no hace falta: la cara interior entera se dibuja.
+- **En el código**: `caraDe(d, contorno)` en `src/lib/cartas/dibujo.ts` separa cada cara en lo que se corta y lo que se
+  dibuja, capa por capa (`op` en la capa; sin él, el frente se corta y el interior se dibuja). La letra «Para plumón»
+  y las figuras van por su propio trazo. Una letra de contorno queda hueca: lo que se ve es lo que sale. `dDe()`
+  escribe cada trazo abierto de ida y vuelta (`M a L b L c L b Z`), para que un cierre caiga encima.
+- **Frente**: si la carta se arma plana o ya hecha, el frente también puede llevar capas para dibujar. Con un pop-up
+  o un sobre, el frente solo se corta. Lo calado del interior va en la pieza que lo dibuja.
+- Detalle: `docs/v2/dibujo-con-plumon.md`, «En el editor».
 
 ### Cómo comprobar que entra bien en Design Space
 

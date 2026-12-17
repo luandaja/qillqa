@@ -6,7 +6,7 @@ import { flatten } from '../corte/tintas';
 import type { Point } from '../corte/trazo';
 import { areaOf, zoneIn, type AreaId } from '../productos/superficies';
 import { armar, opcionesDe, type CartaOpts, type Pieza } from './armado';
-import { dibujoDe } from './dibujo';
+import { caraDe } from './dibujo';
 import type { Colores } from './svg';
 
 export const esCarta = (d: Pick<Design, 'shape'>) => areaOf(d.shape)?.product.id === 'carta';
@@ -40,12 +40,11 @@ export const unaTinta = (d: Design) => mapColors(structuredClone(d), () => '#fff
 export function piezasDe(caras: Caras, trazar: (d: Design) => Point[][]): Pieza[] {
   const { frente, interior } = caras, d = frente ?? interior;
   if (!d) return [];
-  const { zone } = areaOf(d.shape)!;
-  return armar({
-    w: zone.w, h: zone.h, opts: opcionesDeCaras(caras),
-    calado: frente ? trazar(unaTinta(frente)) : [],
-    dibujo: dibujoDe(interior, (x) => trazar(unaTinta(x))),
-  });
+  const { zone } = areaOf(d.shape)!, contorno = (x: Design) => trazar(unaTinta(x));
+  // lo que va al frente o al interior según la operación de cada capa (`plumon/capa`); las opciones de la carta mandan en las dos
+  const opts = opcionesDeCaras(caras), con = (x?: Design) => x && { ...x, carta: opts };
+  const f = caraDe(con(frente), contorno), i = caraDe(con(interior), contorno);
+  return armar({ w: zone.w, h: zone.h, opts, calado: f.cortar, dibujo: i.dibujar, dibujoFrente: f.dibujar, caladoInterior: i.cortar });
 }
 
 /** Tarjeta del color de la cartulina del frente; el inserto, del de la cara interior (o del primer color que se cala). */

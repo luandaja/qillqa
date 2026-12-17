@@ -94,6 +94,6 @@ export const telefono: Plano = {
       titulo: 'TELÉFONO INTELIGENTE', detalle: 'MODELO GENÉRICO · CUERPO Y CÁMARAS', escala: '1:1', numero: 'QL-001', unidades: 'mm',
       ...telefono.rotulo, ...datos,
     });
-    return { capas: l.capas(), medida: l.medida };
+    return l.salida();
   },
 };

@@ -154,3 +154,18 @@ export function paralela(t: Trazo, d: number): Trazo {
     return [p[0] + (nx * d) / k, p[1] + (ny * d) / k];
   });
 }
+
+/** Parte una polilínea según un patrón [trazo, hueco, trazo, hueco…] en mm. */
+export function discontinua(t: Trazo, patron: number[]): Trazo[] {
+  const out: Trazo[] = []; let i = 0, resto = patron[0], dibuja = true, cur: Trazo = [t[0]];
+  for (let s = 1; s < t.length; s++) {
+    let [x, y] = t[s - 1]; const [x2, y2] = t[s]; let L = Math.hypot(x2 - x, y2 - y);
+    while (L > 1e-9) {
+      const d = Math.min(resto, L), k = d / L; x += (x2 - x) * k; y += (y2 - y) * k; L -= d; resto -= d;
+      if (dibuja) cur.push([x, y]);
+      if (resto <= 1e-9) { if (dibuja && cur.length > 1) out.push(cur); dibuja = !dibuja; i = (i + 1) % patron.length; resto = patron[i]; cur = dibuja ? [[x, y]] : []; }
+    }
+  }
+  if (dibuja && cur.length > 1) out.push(cur);
+  return out;
+}

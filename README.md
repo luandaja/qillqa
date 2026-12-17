@@ -141,10 +141,12 @@ Cloudflare arma con `pnpm check && pnpm test && pnpm build`, publica `dist` y ne
 
 Los diseños guardados viven en el navegador y son de cada dirección: los de luandaja.github.io no aparecen solos en el dominio nuevo.
 
-## Dibujo con plumón (prototipo v2.5)
+## Dibujo con plumón (v2.5)
 
-La Cricut **dibuja** en vez de cortar: letra de un solo trazo (Hershey Script y un rótulo técnico propio), SVG con
-capas dibujar / cortar / marcar para Design Space, una dedicatoria en tarjeta y siete láminas tipo plano (blueprint:
-gel blanco sobre cartulina azul, A5 y A4). Sin pantalla todavía: `pnpm tsx tools/plumon.ts dedicatoria | planos`.
-Investigación, licencias, cómo probarlo en Design Space y cómo se une a las cartas: `docs/v2/dibujo-con-plumon.md`.
-Código en `src/lib/plumon/`.
+La Cricut **dibuja** en vez de cortar. En el editor, cada capa se corta o se dibuja con el plumón que se elija (grupo
+«Cricut»). En la carta y en la lámina, el grupo «Plumón» pone uno solo para todo. Hay letras «Para plumón» de un solo
+trazo (Cursiva y Rótulo técnico), y el lienzo muestra la punta real. La **lámina** (A6, A5, A4 en cartulina de color)
+es un producto, y los planos tipo blueprint son plantillas editables: título, rótulo, cotas y fecha se escriben, y cada
+vista se mueve y escala. El SVG para Design Space lleva una capa por operación y por plumón. Los SVG de referencia
+siguen en `pnpm tsx tools/plumon.ts dedicatoria | planos`. Investigación, licencias, cómo probarlo y cómo está hecho:
+`docs/v2/dibujo-con-plumon.md`. Código en `src/lib/plumon/`.

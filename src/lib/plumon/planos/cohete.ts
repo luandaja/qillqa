@@ -97,6 +97,6 @@ export const cohete: Plano = {
       titulo: 'COHETE DE DOS ETAPAS', detalle: 'LANZADOR GENÉRICO · ELEVACIÓN Y DETALLES', escala: 'INDICADA', numero: 'QL-002', unidades: 'm',
       ...cohete.rotulo, ...datos,
     });
-    return { capas: l.capas(), medida: l.medida };
+    return l.salida();
   },
 };
