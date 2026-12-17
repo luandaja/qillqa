@@ -416,29 +416,90 @@ function tintOf(l: ImageLayer, raw: Picture): [Picture, string] {
   return [hit.canvas, key];
 }
 
-const filtered = new Map<string, { key: string; canvas: HTMLCanvasElement }>();
-/** La imagen de una capa lista para pintar: teñida (assets de una tinta) y con su filtro. */
-export const sourceOf = (l: ImageLayer): Picture | undefined => {
+/** La imagen de una capa antes del filtro (teñida, o la ilustración armada) y lo que la identifica junto con su filtro. */
+function unfiltered(l: ImageLayer): [Picture, string] | undefined {
   let raw = bitmaps.get(l.photo);
   if (!raw) return;
   if (l.illo && isIllo(l.photo)) raw = illoSource(l) ?? raw;
   const [bmp, tintKey] = l.tint ? tintOf(l, raw) : [raw, ''];
+  return [bmp, `${l.photo}|${tintKey}|${filterKey(l.filter)}|${l.illo ? composed.get(l.id)?.key : ''}`];
+}
+
+const filtered = new Map<string, { key: string; canvas: HTMLCanvasElement }>();
+/** La imagen de una capa lista para pintar: teñida (assets de una tinta) y con su filtro. */
+export const sourceOf = (l: ImageLayer): Picture | undefined => {
+  const got = unfiltered(l);
+  if (!got) return;
+  const [bmp, key] = got;
   if (plainFilter(l.filter)) return bmp;
-  const key = `${l.photo}|${tintKey}|${filterKey(l.filter)}|${l.illo ? composed.get(l.id)?.key : ''}`;
   let hit = filtered.get(l.id);
   if (hit?.key !== key) filtered.set(l.id, (hit = { key, canvas: applyFilter(bmp, l.filter) }));
   return hit.canvas;
 };
+
+/** Las últimas usadas de un mapa: se mueve al final al leerla y se suelta la más vieja al pasarse de `max`. */
+function lru<T>(map: Map<string, T>, key: string, max: number, make: () => T): T {
+  const hit = map.get(key) ?? make();
+  map.delete(key);
+  map.set(key, hit);
+  if (map.size > max) map.delete(map.keys().next().value!);
+  return hit;
+}
+
 const toned = new Map<string, HTMLCanvasElement>(), TONED = 40;
 /** La muestra de un hueco sin foto, con el filtro de la capa. Muchas plantillas comparten muestra y tono: se guardan las últimas. */
 function muestraOf(l: ImageLayer): Picture | undefined {
   const id = imagenDe(l), raw = photoOf(id);
   if (!raw || plainFilter(l.filter)) return raw;
-  const key = `${id}|${filterKey(l.filter)}`, hit = toned.get(key) ?? applyFilter(raw, l.filter);
-  toned.delete(key);
-  toned.set(key, hit);
-  if (toned.size > TONED) toned.delete(toned.keys().next().value!);
-  return hit;
+  return lru(toned, `${id}|${filterKey(l.filter)}`, TONED, () => applyFilter(raw, l.filter));
+}
+
+/* En pantalla: filtrar la foto entera (hasta 2000 px) para pintarla en 100 px era lo que trababa el panel de paletas,
+   que rehace decenas de miniaturas a la vez, y el lienzo tampoco la muestra entera. Se filtra una copia achicada al
+   tamaño en que se verá, y se guarda por contenido (no por capa: las miniaturas de paletas tienen las mismas capas
+   que el diseño abierto y se pisaban con él). Lo que se imprime o se descarga sigue con la foto entera. */
+const shrunk = new WeakMap<object, Map<number, HTMLCanvasElement>>();
+/** La imagen con su lado largo en `side` px (o tal cual, si ya es más chica). */
+function shrink(src: Picture, side: number): Picture {
+  const long = Math.max(src.width, src.height);
+  if (long <= side) return src;
+  let bySide = shrunk.get(src);
+  if (!bySide) shrunk.set(src, (bySide = new Map()));
+  let c = bySide.get(side);
+  if (!c) {
+    const k = side / long;
+    c = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(src.width * k)), height: Math.max(1, Math.round(src.height * k)) });
+    const ctx = c.getContext('2d')!;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(src, 0, 0, c.width, c.height);
+    bySide.set(side, c);
+  }
+  return c;
+}
+const small = new Map<string, HTMLCanvasElement>(), SMALL = 120;
+/** Lado que alcanza para pintar `l` a `k` px/mm, en pasos de √2 para reusarlo al acercar o alejar un poco. */
+const sideFor = (l: ImageLayer, src: Picture, k: number) => Math.round(2 ** (Math.ceil(2 * Math.log2(Math.max(64, l.w * k * Math.max(1, src.height / src.width)))) / 2));
+
+/** Las fuentes para pintar en pantalla a `k` px/mm: la foto con filtro sale de una copia achicada a ese tamaño. */
+export function sourcesAt(k: number): typeof sources {
+  return {
+    ...sources,
+    image: (l) => {
+      if (plainFilter(l.filter)) return sourceOf(l);
+      const got = unfiltered(l);
+      if (!got) return;
+      const [bmp, key] = got, side = sideFor(l, bmp, k);
+      if (side >= Math.max(bmp.width, bmp.height)) return sourceOf(l);
+      return lru(small, `${side}|${key}`, SMALL, () => applyFilter(shrink(bmp, side), l.filter));
+    },
+    muestra: (l) => {
+      const id = imagenDe(l), raw = photoOf(id);
+      if (!raw || plainFilter(l.filter)) return raw;
+      const side = sideFor(l, raw, k);
+      if (side >= Math.max(raw.width, raw.height)) return muestraOf(l);
+      return lru(small, `${side}|${id}|${filterKey(l.filter)}`, SMALL, () => applyFilter(shrink(raw, side), l.filter));
+    },
+  };
 }
 const bordes = new Map<string, { key: string; path: Path2D }>();
 /**

@@ -100,7 +100,8 @@ export interface FilterPreset { id: string; name: string; f: Partial<Filter> }
 /** Combinaciones probadas: cada una deja el resto de ajustes en cero. */
 export const FILTER_PRESETS: FilterPreset[] = [
   { id: 'duo-cantuta', name: 'Cantuta', f: { mode: 'duo', dark: '#5b0e2d', light: '#f6dbe3', contrast: 10 } },
-  { id: 'duo-andino', name: 'Andino', f: { mode: 'duo', dark: '#123c2f', light: '#f2c94c', contrast: 12 } },
+  // la retama de los caminos de la sierra: tallo verde oscuro en las sombras, flor amarilla en las luces
+  { id: 'duo-retama', name: 'Retama', f: { mode: 'duo', dark: '#123c2f', light: '#f2c94c', contrast: 12 } },
   { id: 'duo-atardecer', name: 'Atardecer', f: { mode: 'duo', dark: '#2e3b7c', light: '#f6a96b', contrast: 8 } },
   { id: 'duo-oceano', name: 'Océano', f: { mode: 'duo', dark: '#0b2545', light: '#9fd8f0', contrast: 8 } },
   { id: 'duo-chicha', name: 'Chicha', f: { mode: 'duo', dark: '#3a0ca3', light: '#ff8fab', contrast: 15 } },

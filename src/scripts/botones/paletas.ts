@@ -36,12 +36,16 @@ function painted(base: Design, colors: string[], variant = 0) {
   return d;
 }
 
+let applying = false;
 function applyPalette(p: Palette) {
   const base = trialBase() === S.d ? structuredClone(S.d) : trial!.base;
   const variant = trial && trial.base === base && trial.palette === p.id ? (trial.variant + 1) % VARIANTS : 0;
   const { bg, layers, frame, palette: colors, base: edge } = painted(base, p.colors, variant);
   Object.assign(S.d, { bg, layers, palette: colors }, frame && { frame }, edge && { base: edge });
-  commit();
+  // `commit` avisa del cambio y el panel se redibujaría antes de saber que esto es una prueba (y con el diseño
+  // ya recoloreado como base): rearmaba todas las miniaturas dos veces por toque
+  applying = true;
+  try { commit(); } finally { applying = false; }
   trial = { id: S.d.id, base, after: JSON.stringify(S.d), palette: p.id, variant };
   toast(`Paleta «${p.name}»${variant ? ` · combinación ${variant + 1} de ${VARIANTS}` : ''}.`, undo);
   drawPalettes();
@@ -81,23 +85,35 @@ function paletteCard(p: Palette, base: Design, known?: string) {
 
 let drawn = '';
 export function drawPalettes() {
+  if (applying) return;
   if (making) return drawMaker();
   const base = trialBase(), own = ownPalettes();
-  // las miniaturas son caras: solo se rehacen si cambió el diseño del que salen o la lista
   const now = palette(), known = namedPalette(now);
-  const key = JSON.stringify([group, trial?.palette, known?.id, own, base]);
-  if (key === drawn && $('[data-palettes]').childElementCount) return;
+  // las miniaturas son caras: solo se rehacen si cambió el diseño del que salen (`base`, que no cambia mientras se
+  // prueban paletas) o la lista; tocar una paleta solo mueve la marca y la tira de arriba
+  const key = JSON.stringify([group, own, base]);
+  if (key === drawn && $('[data-palettes]').childElementCount) {
+    if (JSON.stringify([now, known?.id]) !== drawnNow) drawNow(now, known);
+    panel.querySelectorAll<HTMLElement>('[data-pal]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pal === known?.id)));
+    return;
+  }
   drawn = key;
+  drawNow(now, known);
+  if (group === OWN && !own.length) group = ALL;
+  const groups = [...(own.length ? [OWN] : []), ...PALETTE_GROUPS];
+  $('[data-palette-groups]').replaceChildren(chipRow({ label: 'Estilo', values: groups, current: group, scope: 'paletas', pick: (v) => { group = v; drawPalettes(); } }));
+  $('[data-palettes]').replaceChildren(...[...own, ...PALETTES].filter((p) => group === ALL || p.group === group).map((p) => paletteCard(p, base, known?.id)));
+}
+let drawnNow = '';
+/** «Colores de este diseño»: la tira de arriba, con su nombre si es una paleta conocida. */
+function drawNow(now: string[], known: Palette | undefined) {
+  drawnNow = JSON.stringify([now, known?.id]);
   $('[data-palette-now]').replaceChildren(strip(now), Object.assign(document.createElement('span'), { textContent: known?.name ?? 'Colores de este diseño' }));
   if (!known) {
     const b = Object.assign(document.createElement('button'), { type: 'button', className: 'enlace', textContent: 'Guardar' });
     b.addEventListener('click', () => openMaker({ name: S.d.name, colors: now }));
     $('[data-palette-now]').append(b);
   }
-  if (group === OWN && !own.length) group = ALL;
-  const groups = [...(own.length ? [OWN] : []), ...PALETTE_GROUPS];
-  $('[data-palette-groups]').replaceChildren(chipRow({ label: 'Estilo', values: groups, current: group, scope: 'paletas', pick: (v) => { group = v; drawPalettes(); } }));
-  $('[data-palettes]').replaceChildren(...[...own, ...PALETTES].filter((p) => group === ALL || p.group === group).map((p) => paletteCard(p, base, known?.id)));
 }
 /** «Cambiar», con el panel ya abierto: lleva a la paleta puesta (o a la primera) para que el toque haga algo. */
 export function focusPalette() {
