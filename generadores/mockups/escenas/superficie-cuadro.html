@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <title>superficie-cuadro</title>
 <script type="module">
-import { comun, pintar } from '../comun/superficie.js';
+import { foto, pintar } from '../comun/superficie.js';
 // Cuadro de pines del grupo: marco de madera y tela tensada, vistos de frente. No es una escena de producto (no lleva malla):
 // salen piezas que el editor compone a cualquier medida.
 //   marco        RGBA, se pone con `border-image` (9 partes): esquinas en inglete tal cual, lados estirados a lo largo de la
@@ -12,16 +12,18 @@ import { comun, pintar } from '../comun/superficie.js';
 // Todo en mm: el marco sale de MARCO_MM × MARCO_MM a K px por mm; la baldosa, de TELA_MM a KT px por mm.
 const MARCO_MM = 600, F = 24, BANDA = 14, K = 3;
 const TELA_MM = 80, KT = 6;
+// cuántos mm cubre cada foto: el lino (Fabric036) y el pino (Wood092, la veta corre a lo alto de la foto)
+const LINO_MM = 80, MADERA_MM = 240;
 
 const marco = /* glsl */ `
 const float W = ${MARCO_MM}.0, F = ${F}.0, BANDA = ${BANDA}.0;
 // alto de la moldura (mm) a la distancia t del borde de afuera: canto redondeado, lomo, media caña hacia adentro, filete
 float perfil(float t) {
   if (t >= F) return 0.0;
-  float h = 11.0 * sqrt(clamp(t / 3.2, 0.0, 1.0));
-  h -= 1.2 * smoothstep(3.0, 9.0, t);
-  h -= 4.2 * smoothstep(11.0, 20.5, t);
-  h += 0.9 * smoothstep(20.6, 21.0, t) - 0.9 * smoothstep(22.6, 23.0, t);
+  // listón plano de cantos matados: así se ven los de los cuadros de corcho y tela
+  float h = 12.0 * sqrt(clamp(t / 2.2, 0.0, 1.0));
+  h -= 1.4 * smoothstep(2.0, 21.0, t);
+  h -= 2.5 * smoothstep(20.5, 23.0, t);
   return h * (1.0 - smoothstep(F - 1.6, F, t));
 }
 // qué lado (0 arriba, 1 derecha, 2 abajo, 3 izquierda) y a qué distancia del borde de afuera
@@ -32,17 +34,14 @@ vec2 lado(vec2 p) {
   return vec2(s, t);
 }
 float alto(vec2 p) { return perfil(lado(p).y); }
-// la madera de cada listón: veta a lo largo, anillos ondulados, poros finos; cada lado es otra tabla
+// la madera de cada listón, de la foto: la veta corre a lo largo; cada lado es otro tramo de tabla
 vec3 madera(vec2 p, float s, float t) {
-  float largo = mod(s, 2.0) == 0.0 ? p.x : p.y, sem = s * 37.1;
-  // anillos anchos que se curvan (catedrales suaves), sobre un tono que cambia despacio a lo largo de la tabla
-  float v = t * 0.16 + 1.8 * fbm(vec2(largo * 0.0045 + sem, t * 0.03 + sem)) + 0.25 * fbm(vec2(largo * 0.02, t * 0.2 + sem));
-  float anillo = pow(abs(fract(v) * 2.0 - 1.0), 2.5);
-  float fibra = ruido(vec2(largo * 0.05 + sem, t * 2.2)) * 0.5 + ruido(vec2(largo * 0.13, t * 5.0 + sem)) * 0.5;
-  float poro = smoothstep(0.7, 0.95, ruido(vec2(largo * 0.7 + sem, t * 7.0)));
-  vec3 claro = vec3(0.74, 0.55, 0.36), oscuro = vec3(0.55, 0.36, 0.21);
-  vec3 c = mix(claro, oscuro, clamp(anillo * 0.55 + 0.35 * fbm(vec2(largo * 0.0025, t * 0.02 + sem)) + 0.12 * fibra, 0.0, 1.0));
-  c *= 1.0 - 0.10 * poro;
+  float largo = mod(s, 2.0) == 0.0 ? p.x : p.y;
+  vec2 uv = vec2(t / ${MADERA_MM}.0 + s * 0.27, largo / ${MADERA_MM}.0 + s * 0.41);
+  vec3 c = texture(uFoto0, uv).rgb;
+  // el pino de la foto, un poco más tostado (barnizado)
+  // el pino de la foto, menos naranja: un roble claro
+  c = mix(vec3(lum(c)), c, 0.55) * vec3(1.02, 0.97, 0.88);
   return pow(c, vec3(2.2));
 }
 vec4 pixel(vec2 p) {
@@ -52,16 +51,16 @@ vec4 pixel(vec2 p) {
     // la veta también se siente: un relieve mínimo
     vec3 n = normalize(vec3(-hx, -hy, 1.0));
     vec3 al = madera(p, st.x, t);
-    float dif = max(dot(n, LUZ), 0.0), amb = 0.22 + 0.10 * n.z;
+    float dif = max(dot(n, LUZ), 0.0), amb = 0.42 + 0.12 * n.z;
     vec3 h = normalize(LUZ + vec3(0, 0, 1));
-    float esp = pow(max(dot(n, h), 0.0), 36.0) * 0.12 + pow(max(dot(n, h), 0.0), 6.0) * 0.03;   // barniz satinado
+    float esp = pow(max(dot(n, h), 0.0), 24.0) * 0.035;   // barniz mate
     // la junta del inglete
     vec4 d = vec4(p.y, W - p.x, W - p.y, p.x);
     vec4 q = vec4(abs(d.x - d.w), abs(d.x - d.y), abs(d.z - d.y), abs(d.z - d.w));
     float junta = 1.0 - 0.45 * (1.0 - smoothstep(0.0, 0.35, min(min(q.x, q.y), min(q.z, q.w))));
     // oclusión en el fondo de la media caña y contra la tela
     float oc = 1.0 - 0.25 * smoothstep(17.0, 22.0, t) * (1.0 - smoothstep(22.5, 23.5, t));
-    vec3 c = al * (amb + 1.25 * dif) * junta * oc + esp;
+    vec3 c = al * (amb + 0.75 * dif) * junta * oc + esp;
     return vec4(pow(c, vec3(1.0 / 2.2)), 1.0);
   }
   if (t > F + BANDA) return vec4(0);
@@ -90,28 +89,15 @@ void main() {
 `;
 
 const tela = /* glsl */ `
-// De lejos (a escala, 2 a 4 px por mm) el lino no se ve como cuadrícula de hilos: se ven vetas finas, a lo largo y a lo ancho,
-// de hilos más gruesos o más claros que otros, y nudos alargados. Eso es lo que se pinta; el cruce de los hilos casi no.
-const float T = ${TELA_MM}.0, P = 0.55, N = floor(T / P);
-float hilo(float i, float largo, float sem) {
-  float base = hash(vec2(mod(i, N), sem)) - 0.5;                       // cada hilo con su tono
-  float tramo = ruidoP(vec2(largo / 14.0, mod(i, N) * 3.1 + sem), vec2(T / 14.0, 1e4)) - 0.5;   // cambia despacio a lo largo
-  float nudo = smoothstep(0.8, 0.97, ruidoP(vec2(largo / 5.0, mod(i, N) * 5.7 + sem), vec2(T / 5.0, 1e4)));
-  return base * 0.55 + tramo * 0.6 + nudo * 0.9;
-}
+// el lino de la foto: 1 = su tono medio; lo oscuro multiplica (tela-sombra) y lo claro se suma con screen (tela-brillo)
 void main() {
   float acum = 0.0;
-  for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) {
-    vec2 p = (vec2(gl_FragCoord.x, uPx.y - gl_FragCoord.y) + (vec2(i, j) + 0.5) / 3.0 - 0.5) / uK;
-    vec2 c = p / P, k = floor(c), f = fract(c) - 0.5;
-    float u = hilo(k.x, p.y, 1.0), t = hilo(k.y, p.x, 2.0);
-    bool arriba = mod(k.x + k.y, 2.0) == 0.0;
-    float cruce = 1.0 - 0.25 * smoothstep(0.3, 0.5, max(abs(f.x), abs(f.y)));   // el hueco entre hilos, apenas
-    float mancha = ruidoP(p / 25.0, vec2(T / 25.0)) - 0.5;                    // la tela no es pareja
-    if (uModo == 1) acum += clamp((0.93 + 0.055 * (arriba ? u : t) + 0.035 * (arriba ? t : u) + 0.03 * mancha) * mix(1.0, cruce, 0.4), 0.0, 1.0);
-    else acum += max(0.0, (arriba ? u : t)) * 0.06 + 0.01;
+  for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) {
+    vec2 p = (vec2(gl_FragCoord.x, uPx.y - gl_FragCoord.y) + (vec2(i, j) + 0.5) / 2.0 - 0.5) / uK;
+    float d = detalle0(p / ${LINO_MM}.0);
+    acum += uModo == 1 ? clamp(0.97 * min(d, 1.0) + 0.03, 0.0, 1.0) : max(d - 1.0, 0.0) * 0.8;
   }
-  float v = acum / 9.0;
+  float v = acum / 4.0;
   o = vec4(vec3(uModo == 1 ? v : pow(v, 1.0 / 2.2)), 1.0);
 }
 `;
@@ -120,9 +106,10 @@ let L = {};
 window.escena = {
   capas: ['marco', 'tela-sombra', 'tela-brillo'],
   async preparar() {
-    L.marco = pintar(marco, MARCO_MM * K, MARCO_MM * K, K, 0);
-    L['tela-sombra'] = pintar(tela, TELA_MM * KT, TELA_MM * KT, KT, 1);
-    L['tela-brillo'] = pintar(tela, TELA_MM * KT, TELA_MM * KT, KT, 2);
+    const [madera, lino] = await Promise.all([foto('madera'), foto('lino')]);
+    L.marco = pintar(marco, MARCO_MM * K, MARCO_MM * K, K, 0, [madera]);
+    L['tela-sombra'] = pintar(tela, TELA_MM * KT, TELA_MM * KT, KT, 1, [lino]);
+    L['tela-brillo'] = pintar(tela, TELA_MM * KT, TELA_MM * KT, KT, 2, [lino]);
   },
   capa: (n) => L[n].toDataURL('image/webp', n === 'marco' ? 0.86 : 0.9),
   // no lleva malla: no hay datos de escena

@@ -53,7 +53,8 @@ vista de grupo compone a cualquier medida. `superficie-cuadro`: `marco` (RGBA, 6
 `superficie-refri`: `puerta-sombra` y `puerta-brillo` (560 × 640 mm a 2 px/mm, en 9 partes de 40 mm con `fill`), `junta`
 (la ranura del congelador, franja que se estira a lo ancho) y `tirador` (RGBA a su medida, con su sombra en la puerta).
 `superficie-mochila`: `tinte` (la silueta, como máscara), `sombra`, `brillo` y `fijo` (el cierre), que se estiran enteros, y
-`tela-sombra` (baldosa de 40 mm del poliéster con ripstop). Lo común (ruido, luz, pintar un shader) está en `comun/superficie.js`.
+`tela-sombra` (baldosa de 40 mm del poliéster con ripstop). Lo común (ruido, luz, pintar un shader) está en `comun/superficie.js`. Lino, madera, esmalte y lona salen de fotos CC0
+de ambientCG (`texturas/`, ver su README): el shader solo pone la silueta y una luz de cuarto blanda; la textura es de foto.
 
 ```bash
 node generadores/mockups/render.mjs superficie-cuadro --vista /tmp/cuadro.png   # prueba: 40 × 30 cm en lino

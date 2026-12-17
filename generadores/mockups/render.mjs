@@ -14,7 +14,7 @@ const args = process.argv.slice(2), id = args[0];
 const flag = (k, def) => { const i = args.indexOf(`--${k}`); return i < 0 ? def : args[i + 1]; };
 if (!/^[a-z0-9-]+$/.test(id ?? '')) { console.error('uso: node render.mjs <escena> [--ancho N] [--muestras N] [--vista x.png]'); process.exit(1); }
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const MIME = { html: 'text/html', js: 'text/javascript', glsl: 'text/plain', json: 'application/json' };
+const MIME = { html: 'text/html', js: 'text/javascript', glsl: 'text/plain', json: 'application/json', jpg: 'image/jpeg' };
 
 const server = createServer((req, res) => {
   const file = join(here, normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)));

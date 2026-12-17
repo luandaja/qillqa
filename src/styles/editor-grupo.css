@@ -61,7 +61,7 @@
   filter: drop-shadow(0 calc(var(--mm) * 1) calc(var(--mm) * 1.5) rgb(0 0 0 / 0.35)) drop-shadow(0 calc(var(--mm) * 8) calc(var(--mm) * 14) rgb(0 0 0 / 0.4));
 }
 .grupo-fondo[data-kind='mochila'] .sup-tela {
-  display: block; background: var(--img-tela-sombra) 0 0 / calc(var(--mm) * 40), var(--c); background-blend-mode: multiply;
+  display: block; background: var(--img-tela-sombra) 0 0 / calc(var(--mm) * 70), var(--c); background-blend-mode: multiply;
   -webkit-mask: var(--img-tinte) 0 0 / 100% 100%; mask: var(--img-tinte) 0 0 / 100% 100%;
 }
 .grupo-fondo[data-kind='mochila'] .sup-sombra { display: block; background: var(--img-sombra) 0 0 / 100% 100%; mix-blend-mode: multiply; }
