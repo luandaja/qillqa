@@ -18,7 +18,7 @@ export default {
         ...(round ? [] : [drawing('M-34.8-15.2L34.8-15.2M-34.8 15.2L34.8 15.2', [69.6, 30.39], { name: 'Filetes', filled: false, stroke: 0.58, strokeColor: '#e2b04a' })]),
         ...(round ? [drawing(ESTRELLAS, [49.06, 2.53], { name: 'Estrellas', y: -0.13, fill: '#e2b04a' })] : []),
         text('CHOCOLATADA', { name: 'Título', font: 'Alfa Slab One', size: 5.48, color: '#f4e6cb', spacing: 0.33, ...(round ? { y: -22.53, curve: 88.78, maxW: 50.1 } : { y: -21.36, maxW: 53.6, x: 0.17 }) }),
-        text('FAMILIA QUISPE', { name: 'Familia', font: 'Alfa Slab One', color: '#e2b04a', spacing: 0.46, ...(round ? { size: 4.6, y: 24.13, curve: -82.89, maxW: 53.2 } : { size: 3.75, y: 22.54, maxW: 41, x: 0.23 }) }),
+        text('FAMILIA JACOBO', { name: 'Familia', font: 'Alfa Slab One', color: '#e2b04a', spacing: 0.46, ...(round ? { size: 4.6, y: 24.13, curve: -82.89, maxW: 53.2 } : { size: 3.75, y: 22.54, maxW: 41, x: 0.23 }) }),
         drawing(...PANETON_COPA, { name: 'Panetón', w: 12.02, h: 7.34, x: 8.1, y: -2.11, fill: '#a85a24', stroke: 0.4, strokeColor: '#3b2116', group: 'paneton' }),
         drawing(...PANETON_CORTES, { name: 'Cortes', w: 6.94, h: 4.7, x: 8.1, y: -2.86, filled: false, stroke: 0.56, strokeColor: '#e9b36b', group: 'paneton' }),
         drawing(...PANETON_ROJAS, { name: 'Frutas rojas', w: 8.93, h: 4.34, x: 8.34, y: -2.38, fill: '#c22a34', group: 'paneton' }),

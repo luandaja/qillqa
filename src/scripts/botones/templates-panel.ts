@@ -1,65 +1,71 @@
-// Panel «Plantillas»: solo las del producto abierto, por ocasión y estilo, más las guardadas por la persona.
+// Panel «Plantillas»: las del producto abierto en estantes (lo que se viene, para quién, de dónde), con buscador, y las guardadas por la persona.
+// Son cientos: al entrar se ve el índice, no la lista. El orden y la búsqueda viven en `lib/botones/estantes`.
 import { SHAPES, type ShapeId } from '../../lib/botones/config';
+import { KINDS, OTHERS, PLACES, dichoDe, nextShelf, placeOf, search, shelvesOf, themesOf, type Dicho, type Kind, type Shelf } from '../../lib/botones/estantes';
 import type { Design } from '../../lib/botones/model';
 import { TEMPLATES, fitsIn, fitsLabel, fitsOf, fromTemplate, isAreaTemplate, type AnyTemplate } from '../../lib/botones/templates';
-import { areaIn, areaOf, isButton, shapeOf, type SurfaceId } from '../../lib/productos/superficies';
-import { byDate } from '../../lib/proyectos/fechas';
-import { plain } from '../../lib/texto';
+import { stickerSize } from '../../lib/botones/templates/engine';
+import { isSticker } from '../../lib/botones/pieza';
+import { areaIn, areaOf, extent, isButton, shapeOf, type SurfaceId } from '../../lib/productos/superficies';
+import { homeOf } from '../../lib/proyectos/proyecto';
+import { waitLabel } from '../../lib/proyectos/fechas';
 import { ALL, card, chipRow } from './cards';
 import { S, addDesign, ensurePhoto, removeWithUndo, say, templates, toast } from './state';
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...kids: (Node | string)[]) => {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+};
 
-// estilos en el orden en que aparecen los sets; «Todas» muestra cada estilo con su título
-const STYLES = [...new Set(TEMPLATES.map((t) => t.style))];
-/** Los sets celebran juntas dos fiestas del 31 de octubre; aquí cada una tiene su filtro y la plantilla sale en ambos. */
-const occasionsOf = (t: AnyTemplate): string[] => (t.occasion === 'Halloween y Canción Criolla' ? ['Halloween', 'Canción Criolla'] : t.occasion ? [t.occasion] : []);
-const inOccasion = (t: AnyTemplate) => occasion === ALL || occasionsOf(t).includes(occasion);
-/** Primero la fecha que viene antes, como en Proyectos. */
-const OCCASIONS = byDate([...new Set(TEMPLATES.flatMap(occasionsOf))], (o) => o, new Date());
-let style = ALL;
-let occasion = ALL;
-let query: string[] = [];
-const found = (t: AnyTemplate) => { const text = plain([t.name, t.style, t.occasion ?? ''].join(' ')); return query.every((w) => text.includes(w)); };
-let typed = 0;
-$<HTMLInputElement>('[data-template-search]').addEventListener('input', (e) => {
-  query = plain((e.target as HTMLInputElement).value).split(/\s+/).filter(Boolean);
-  clearTimeout(typed);
-  typed = window.setTimeout(drawTemplates, 120);
-});
-/** También las que no caben en la medida (o no son de la zona) abierta. */
+/* ---------- qué se está mirando ---------- */
+
+/** Dónde está la persona: el índice (sin nada), un estante, una ciudad dentro de los lugares o un estilo. */
+interface Spot { shelf?: string; place?: string; style?: string }
+let spot: Spot = {};
+let kind: Kind | typeof ALL = ALL;
+let query = '';
+/** También las que no caben en la medida abierta. */
 let showAll = false;
 
-/** Las del producto abierto: el creador de polos solo ve polos. */
+/** Las del producto abierto: el creador de polos solo ve polos. Las de botón salen también donde se puedan hacer (un sticker). */
 const sameKind = (t: AnyTemplate) => {
   const product = areaOf(S.d.shape)?.product.id;
-  return isAreaTemplate(t) ? t.product === product : !product;
+  return isAreaTemplate(t) ? t.product === product : !product || fitsIn(t, S.d.shape);
 };
-const shelf = () => TEMPLATES.filter(sameKind);
-/** Con pocas se ven todas de un vistazo: filtrarlas estorba. */
+const here = () => {
+  const list = TEMPLATES.filter(sameKind);
+  // primero las pensadas para este producto
+  return isButton(S.d.shape) ? list : [...list.filter(isAreaTemplate), ...list.filter((t) => !isAreaTemplate(t))];
+};
+/** Con pocas se ven todas de un vistazo: un índice estorba. */
 const FEW = 24;
-/** Los productos tienen menos que los botones: ahí solo se filtra por ocasión, y si hay para filtrar. */
-const filters = () => {
-  if (isButton(S.d.shape)) return { byOccasion: true, byStyle: true };
-  return { byOccasion: shelf().filter((t) => showAll || fitsIn(t, S.d.shape)).length > FEW, byStyle: false };
-};
+/** Cuántas asoman de cada fiesta que se viene, y cuántas fiestas. */
+const PEEK = 4, COMING = 2;
 
-/** Solo los filtros que tienen algo para la forma actual (con «Ver las que no caben», todos); el elegido siempre queda. */
-function drawFilters() {
-  const { byOccasion, byStyle } = filters();
-  if (!byOccasion) occasion = ALL;
-  if (!byStyle) style = ALL;
-  const here = shelf().filter((t) => showAll || fitsIn(t, S.d.shape));
-  const keep = (all: string[], used: Set<string | undefined>, now: string) => all.filter((v) => used.has(v) || v === now);
-  const occs = keep(OCCASIONS, new Set(here.filter((t) => style === ALL || t.style === style).flatMap(occasionsOf)), occasion);
-  const styles = keep(STYLES, new Set(here.filter((t) => inOccasion(t)).map((t) => t.style)), style);
-  const row = $('[data-template-occasions]'), at = row.querySelector('.estilos')?.scrollLeft ?? 0;
-  row.replaceChildren(...(byOccasion && occs.length ? [chipRow({ label: 'Ocasión', values: occs, current: occasion, scope: 'plantillas', pick: (v) => { occasion = v; drawTemplates(); } })] : []));
-  row.querySelector('.estilos')?.scrollTo({ left: at });
-  // el estilo se busca menos: plegado, dice cuál está puesto
-  $('[data-template-style-box]').hidden = !byStyle;
-  $('[data-template-style-now]').textContent = style === ALL ? 'Estilo: todos' : `Estilo: ${style}`;
-  $('[data-template-styles]').replaceChildren(...(byStyle ? [chipRow({ label: 'Estilo', values: styles, current: style, scope: 'plantillas', pick: (v) => { style = v; drawTemplates(); } })] : []));
+/* ---------- lo que dice cada plantilla ---------- */
+
+// Armar cientos toma segundos: se hace de a pocas, en los ratos libres. Mientras tanto se busca por nombre y ocasión.
+const dichos = new Map<string, Dicho>();
+const pending = new Set<AnyTemplate>();
+let reading = 0;
+const read = (t: AnyTemplate) => {
+  if (!dichos.has(t.id)) dichos.set(t.id, dichoDe(fromTemplate(t, homeOf(t)).layers));
+  pending.delete(t);
+};
+const idle = (f: (left: () => number) => void) =>
+  'requestIdleCallback' in window ? requestIdleCallback((d) => f(() => d.timeRemaining()), { timeout: 400 }) : setTimeout(() => { const end = performance.now() + 8; f(() => end - performance.now()); }, 30);
+function readAll(list: AnyTemplate[]) {
+  for (const t of list) if (!dichos.has(t.id)) pending.add(t);
+  if (reading || !pending.size) return;
+  const step = (left: () => number) => {
+    do { const [t] = pending; if (!t) break; read(t); } while (left() > 4);
+    if (pending.size) { reading = idle(step) as number; return; }
+    reading = 0;
+    if (query || kind !== ALL) drawTemplates();
+  };
+  reading = idle(step) as number;
 }
 
 /** Dónde abrir una plantilla que no cabe aquí: su zona en esta misma talla, o la forma de medida más parecida. */
@@ -67,7 +73,7 @@ function bestSurface(t: AnyTemplate): SurfaceId {
   if (isAreaTemplate(t)) return areaIn(t.product, areaOf(S.d.shape)?.size.id, t.zone);
   const now = shapeOf(S.d.shape);
   const cost = (x: ShapeId) => Math.abs(SHAPES[x].face - now.face) + (SHAPES[x].family === now.family ? 0 : 100);
-  return [...fitsOf(t)].sort((a, b) => cost(a) - cost(b))[0];
+  return fitsOf(t).filter((x): x is ShapeId => isButton(x)).sort((a, b) => cost(a) - cost(b))[0];
 }
 
 /** Por qué no sale en la forma actual, en corto (marca) y en largo (aviso al abrirla en otra). */
@@ -82,40 +88,128 @@ function whyNot(t: AnyTemplate) {
 /** Cómo se llama lo que se está diseñando: «circular 58 mm», «polo, espalda». */
 function hereName() {
   const area = areaOf(S.d.shape), sh = shapeOf(S.d.shape);
-  return area ? `${area.product.label.toLowerCase()}, ${area.product.zones[area.zoneId].toLowerCase()}` : `${sh.label.toLowerCase()} ${sh.mm}`;
+  return area ? area.product.label.toLowerCase() : `${sh.label.toLowerCase()} ${sh.mm}`;
 }
 
-/** Resumen: cuántas caben y, si faltan, el interruptor para ver las demás. */
+/** Cuántas caben y, si faltan, el interruptor para ver las demás. */
 function drawHead(fitting: number, rest: number) {
   const head = $('[data-templates-fit]');
-  head.replaceChildren(Object.assign(document.createElement('span'), { textContent: `${fitting} para ${hereName()}.` }));
+  const text = pending.size && (query || kind !== ALL) ? 'Buscando también en los textos…' : `${fitting} para ${hereName()}.`;
+  head.replaceChildren(el('span', { textContent: text }));
   if (!rest) return;
-  const others = isButton(S.d.shape) ? 'otras medidas' : 'otras zonas';
-  const b = Object.assign(document.createElement('button'), { type: 'button', className: 'enlace', textContent: showAll ? `Ocultar las de ${others}` : `Ver ${rest} de ${others}` });
-  b.addEventListener('click', () => { showAll = !showAll; drawTemplates(); $<HTMLButtonElement>('[data-templates-fit] button').focus(); });
+  const b = el('button', { type: 'button', className: 'enlace', textContent: showAll ? 'Ocultar las de otras medidas' : `Ver ${rest} de otras medidas` });
+  b.addEventListener('click', () => { showAll = !showAll; drawTemplates(); $<HTMLButtonElement>('[data-templates-fit] button')?.focus(); });
   head.append(' ', b);
 }
 
+/** La medida abierta o, si es un sticker donde la letra de esta no se leería, la siguiente en que sí. */
+function legible(t: AnyTemplate): SurfaceId {
+  const now = S.d.shape;
+  if (!isSticker(now) || isAreaTemplate(t)) return now;
+  const best = stickerSize(t);
+  return best !== areaIn('sticker', 'm') && Math.max(...extent(shapeOf(best))) > Math.max(...extent(shapeOf(now))) ? best : now;
+}
+
 function templateCard(t: AnyTemplate) {
-  const fits = fitsIn(t, S.d.shape), at = fits ? S.d.shape : bestSurface(t);
+  const fits = fitsIn(t, S.d.shape), at = fits ? legible(t) : bestSurface(t);
   const why = fits ? null : whyNot(t), sh = shapeOf(at);
-  // en un producto todas las que caben son de la misma zona: no hace falta decirlo en cada una
-  const tag = why ? why.tag : isAreaTemplate(t) ? '' : fitsLabel(t);
+  // si cabe aquí no hay nada que avisar
+  const tag = why?.tag ?? '';
   return card({ shape: at, make: () => fromTemplate(t, at) }, t.name, () => {
     void useTemplate(fromTemplate(t, at));
+    if (fits && at !== S.d.shape) toast(`«${t.name}» se abrió en ${areaOf(at)!.size.label}, para que la letra se lea.`);
     if (why) toast(`«${t.name}» ${why.long}: se abrió en ${isAreaTemplate(t) ? sh.size.toLowerCase() : `${sh.label.toLowerCase()} ${sh.mm}`}.`);
   }, tag, !fits && isButton(at));
 }
 
-const gridOf = (cards: HTMLElement[]) => {
-  const grid = Object.assign(document.createElement('ul'), { className: 'tarjetas' });
+const gridOf = (cards: HTMLElement[], className = 'tarjetas') => {
+  const grid = el('ul', { className }, ...cards);
   grid.setAttribute('role', 'list');
-  grid.append(...cards);
   return grid;
 };
 
+/* ---------- moverse ---------- */
+
+/** Lo que se desliza: el panel en la computadora, la página en el teléfono. */
+const scroller = () => { const p = $('.panel'); return p.scrollHeight > p.clientHeight + 1 && getComputedStyle(p).overflowY !== 'visible' ? p : document.scrollingElement!; };
+/** Por dónde iba en cada nivel: volver deja donde estaba. */
+const trail: { spot: Spot; top: number; from: string }[] = [];
+function enter(to: Spot, from: string) {
+  const s = scroller();
+  trail.push({ spot, top: s.scrollTop, from });
+  spot = to;
+  drawTemplates();
+  const top = $('[data-panel="plantillas"]').getBoundingClientRect().top - (s === document.scrollingElement ? $('.riel').getBoundingClientRect().bottom : s.getBoundingClientRect().top);
+  if (top < 0) s.scrollTop += top;
+  $<HTMLButtonElement>('[data-template-back]')?.focus({ preventScroll: true });
+}
+function leave() {
+  const last = trail.pop();
+  spot = last?.spot ?? {};
+  drawTemplates();
+  if (!last) return;
+  scroller().scrollTop = last.top;
+  document.querySelector<HTMLElement>(`[data-ir="${CSS.escape(last.from)}"]`)?.focus({ preventScroll: true });
+}
+
+/** Una puerta a un estante: cómo se ve lo de adentro, su nombre y cuántas hay. */
+function door(name: string, list: AnyTemplate[], to: Spot, hint = '') {
+  const t = list.find((x) => fitsIn(x, S.d.shape)) ?? list[0], at = fitsIn(t, S.d.shape) ? S.d.shape : bestSurface(t);
+  const li = card({ shape: at, make: () => fromTemplate(t, at) }, name, () => enter(to, name));
+  li.classList.add('puerta');
+  const b = li.querySelector('button')!;
+  b.dataset.ir = name;
+  b.setAttribute('aria-label', `${name}, ${list.length} ${list.length === 1 ? 'plantilla' : 'plantillas'}${hint ? `, ${hint}` : ''}`);
+  b.append(el('small', { className: 'tarjeta-marca', textContent: hint ? `${list.length} · ${hint}` : String(list.length) }));
+  return li;
+}
+
+/** Una fiesta que se viene: unas cuantas a la vista y la puerta a las demás. */
+function coming(s: Shelf<AnyTemplate>) {
+  const all = el('button', { type: 'button', className: 'ver-todo', textContent: `Ver las ${s.list.length}` });
+  all.dataset.ir = s.name;
+  all.setAttribute('aria-label', `Ver las ${s.list.length} de ${s.name}`);
+  all.addEventListener('click', () => enter({ shelf: s.name }, s.name));
+  const head = el('div', { className: 'seccion-cabeza' }, el('h3', {}, s.name, ' ', el('span', { className: 'cuando', textContent: waitLabel(s.days!) })));
+  if (s.list.length > PEEK) head.append(all);
+  return el('section', { className: 'estante' }, head, gridOf(s.list.slice(0, PEEK).map(templateCard)));
+}
+
+function drawIndex(list: AnyTemplate[]) {
+  const out: HTMLElement[] = [], today = new Date();
+  for (const theme of themesOf(list, today)) {
+    const dated = theme.name === 'Fechas', open = dated ? theme.shelves.slice(0, COMING) : [];
+    out.push(...open.map(coming));
+    const rest = theme.shelves.slice(open.length);
+    if (rest.length) out.push(el('section', { className: 'estante' }, el('h3', { textContent: dated ? 'Más adelante' : theme.name }),
+      gridOf(rest.map((s) => door(s.name, s.list, { shelf: s.name }, dated ? waitLabel(s.days!) : '')), 'tarjetas puertas')));
+  }
+  const styles = [...new Set(list.map((t) => t.style))].filter((s) => s !== 'Lugares').sort((a, b) => a.localeCompare(b, 'es'));
+  if (styles.length > 1) out.push(el('section', { className: 'estante' }, el('h3', { textContent: 'Por estilo' }), el('div', { className: 'estilos' }, ...styles.map((s) => {
+    const b = el('button', { type: 'button', textContent: s });
+    b.dataset.ir = s;
+    b.addEventListener('click', () => enter({ style: s }, s));
+    return b;
+  }))));
+  return out;
+}
+
+/** Cada ciudad tiene una decena de piezas: primero se elige la ciudad. */
+function drawPlaces(list: AnyTemplate[]) {
+  const cities = Map.groupBy(list, (t) => placeOf(t) ?? OTHERS);
+  const loose = cities.get(OTHERS) ?? [];
+  cities.delete(OTHERS);
+  const doors = [...cities].sort(([a], [b]) => a.localeCompare(b, 'es')).map(([name, own]) => door(name, own, { shelf: PLACES, place: name }));
+  return [gridOf(doors, 'tarjetas puertas'), ...(loose.length ? [gridOf(loose.map(templateCard))] : [])];
+}
+
+/* ---------- dibujar ---------- */
+
+const inSpot = (t: AnyTemplate) => (!spot.shelf || shelvesOf(t).includes(spot.shelf)) && (!spot.place || placeOf(t) === spot.place) && (!spot.style || t.style === spot.style);
+const ofKind = (t: AnyTemplate) => kind === ALL || dichos.get(t.id)?.kind === kind;
+
 /** Lo que decide qué tarjetas hay: si no cambió (se guardó algo, se volvió al panel), no se rehacen. */
-const shelfNow = () => [S.d.shape, style, occasion, showAll, ...query].join('|');
+const shelfNow = () => [S.d.shape, spot.shelf, spot.place, spot.style, kind, showAll, query].join('|');
 let shown = '';
 /** Al día sin rehacer lo que ya está. */
 export function refreshTemplates() {
@@ -123,30 +217,63 @@ export function refreshTemplates() {
   else drawOwn();
 }
 
+function drawWhere() {
+  const name = spot.place ?? spot.shelf ?? spot.style, box = $('[data-template-where]');
+  box.hidden = !name || !!query;
+  if (!name) return;
+  const days = spot.shelf && !spot.place ? nextShelf(spot.shelf, new Date())?.days : undefined;
+  const back = el('button', { type: 'button', className: 'volver-a' });
+  back.dataset.templateBack = '';
+  back.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 4-6 6 6 6"/></svg>';
+  back.append(spot.place ? 'Todas las ciudades' : 'Todas las ocasiones');
+  back.addEventListener('click', leave);
+  box.replaceChildren(back, el('h3', {}, name, ...(days === undefined ? [] : [' ', el('span', { className: 'cuando', textContent: waitLabel(days) })])));
+}
+
 function drawTemplates() {
-  drawFilters();
-  const pool = shelf().filter((t) => inOccasion(t) && found(t));
-  const fitting = pool.filter((t) => fitsIn(t, S.d.shape)).length, rest = pool.length - fitting;
-  drawHead(fitting, rest);
-  const groups = $('[data-templates]');
-  groups.replaceChildren();
-  if (!filters().byStyle) {
-    const list = pool.filter((t) => showAll || fitsIn(t, S.d.shape));
-    if (list.length) groups.append(gridOf(list.map(templateCard)));
-  } else for (const st of style === ALL ? STYLES : [style]) {
-    const list = pool.filter((t) => t.style === st && (showAll || fitsIn(t, S.d.shape)));
-    if (!list.length) continue;
-    if (style === ALL) groups.append(Object.assign(document.createElement('h3'), { textContent: st }));
-    groups.append(gridOf(list.map(templateCard)));
-  }
-  if (!groups.childElementCount) groups.append(Object.assign(document.createElement('p'), { className: 'nota', textContent: rest ? `Nada así para ${hereName()}.` : 'Nada con esa búsqueda. Prueba con otra palabra o elige «Todas».' }));
+  const list = here();
+  readAll(list);
+  const base = query ? search(list, query, dichos) : list.filter(inSpot);
+  const pool = base.filter(ofKind), fits = pool.filter((t) => fitsIn(t, S.d.shape));
+  // de un producto se ven todas, con la zona abierta primero: la espalda de un polo también es un polo
+  const fitting = isButton(S.d.shape) ? fits : [...fits, ...pool.filter((t) => !fits.includes(t))], see = showAll ? pool : fitting;
+  drawWhere();
+  drawHead(fitting.length, pool.length - fitting.length);
+  $('[data-template-kinds]').replaceChildren(chipRow({
+    label: 'Qué trae', scope: 'plantillas', values: Object.values(KINDS), current: kind === ALL ? ALL : KINDS[kind],
+    pick: (v) => { kind = (Object.keys(KINDS) as Kind[]).find((k) => KINDS[k] === v) ?? ALL; drawTemplates(); },
+  }));
+  const groups = $('[data-templates]'), index = !query && !spot.shelf && !spot.style && see.length > FEW;
+  if (!see.length) groups.replaceChildren(el('p', { className: 'nota', textContent: pool.length ? `Nada así para ${hereName()}.` : pending.size ? 'Buscando…' : query ? 'Nada con esa búsqueda. Prueba con otra palabra: para quién es, qué se celebra o lo que dice.' : 'Nada aquí con ese filtro. Elige «Todas».' }));
+  else if (index) groups.replaceChildren(...drawIndex(see));
+  else if (!query && spot.shelf === PLACES && !spot.place) groups.replaceChildren(...drawPlaces(see));
+  else groups.replaceChildren(gridOf(see.map(templateCard)));
+  $('[data-own-box]').hidden = !!query || !!spot.shelf || !!spot.style;
   shown = shelfNow();
   drawOwn();
 }
 
+let typed = 0;
+$<HTMLInputElement>('[data-template-search]').addEventListener('input', (e) => {
+  query = (e.target as HTMLInputElement).value.trim();
+  clearTimeout(typed);
+  typed = window.setTimeout(drawTemplates, 120);
+});
+
+/** «Ver en grande»: el panel se ensancha sobre el lienzo para comparar muchas a la vez. */
+const wide = $<HTMLButtonElement>('[data-template-wide]');
+function setWide(on: boolean) {
+  $('.panel').classList.toggle('ancho', on);
+  wide.setAttribute('aria-pressed', String(on));
+  wide.querySelector('span')!.textContent = on ? 'Ver angosto' : 'Ver en grande';
+}
+wide.addEventListener('click', () => setWide(wide.getAttribute('aria-pressed') !== 'true'));
+
 /** Las guardadas con «Guardar como plantilla», también solo las del producto abierto. */
 function drawOwn() {
   const mine = templates().filter((t) => areaOf(t.shape)?.product === areaOf(S.d.shape)?.product);
+  // las propias van primero; sin ninguna, al final se cuenta cómo guardarlas
+  $('[data-own-box]').classList.toggle('primero', mine.length > 0);
   $('[data-own-empty]').hidden = mine.length > 0;
   $('[data-own-templates]').replaceChildren(...mine.map((t) => {
     const c = card(t, t.name, () => useTemplate(fromTemplate(t, t.shape)));
@@ -166,6 +293,7 @@ function drawOwn() {
 
 /** Una plantilla se abre como borrador: llega a «Mis diseños» recién con el primer cambio. */
 async function useTemplate(d: Design) {
+  setWide(false);
   await addDesign(d, true, true);
   await Promise.all(d.layers.map((l) => (l.type === 'image' ? ensurePhoto(l.photo) : null)));
   say(`«${d.name}» abierto. Se guarda en Mis diseños cuando le cambies algo.`);

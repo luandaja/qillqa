@@ -5,6 +5,7 @@ import { duplicateLayer, duplicatePicked, groupPicked, removeLayer, removePicked
 import { fit, render, view, zoomBy } from './stage';
 import './surface-menu';
 import './inspector';
+import './colores-grupo';
 import './cutout';
 import { openCredits, openPanel, saveAsTemplate, startPanels } from './panels';
 import { closePop, togglePop } from './controls';

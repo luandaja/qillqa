@@ -1,6 +1,8 @@
 // Acciones sobre capas que usan el lienzo, los paneles, el inspector y el teclado.
 import { print } from '../../lib/botones/config';
-import { assetOf, assetRef, isAssetRef, type Asset } from '../../lib/botones/assets';
+import { assetOf, assetRef, assetUrl, isAssetRef, type Asset } from '../../lib/botones/assets';
+import { layersOfRecurso, type Place } from '../../lib/botones/recurso-capas';
+import { alinear, centrarEn } from '../../lib/botones/alinear';
 import { CURVE_K, coverWidth, layerBox, newImage, uid, type ImageLayer, type Layer } from '../../lib/botones/model';
 import { moveLayer } from '../../lib/botones/group';
 import { faceBox, isButton } from '../../lib/productos/superficies';
@@ -122,11 +124,11 @@ export function ungroupPicked() {
   say('Grupo deshecho.');
 }
 
-/** ¿Las capas elegidas son exactamente un grupo entero? */
+/** ¿Las capas elegidas son exactamente un grupo entero? Lo oculto y lo que tiene candado no se elige al tocarlo: no cuenta. */
 export const pickedIsGroup = () => {
   const list = picked();
   const g = list[0]?.group;
-  return list.length > 1 && Boolean(g) && list.every((l) => l.group === g) && S.d.layers.filter((l) => l.group === g).length === list.length;
+  return list.length > 1 && Boolean(g) && list.every((l) => l.group === g) && S.d.layers.filter((l) => l.group === g && ((!l.hidden && !l.locked) || list.includes(l))).length === list.length;
 };
 
 /** Un paso dentro de su lista (máster o propias): pasa a la vecina de la misma lista o, si no hay, a la de al lado. */
@@ -213,9 +215,42 @@ export async function placePhoto(id: string, target?: Layer, opts: PlaceOpts = {
   say('Imagen agregada. Ajústala en el panel de la derecha.');
 }
 
+/* ---------- recursos: un dibujo de varias capas ---------- */
+
+const drawn = new Map<string, Promise<string>>();
+/** El SVG de un recurso, una sola vez; si falla (sin conexión), el próximo toque lo vuelve a pedir. */
+function svgOf(a: Asset) {
+  const had = drawn.get(a.file);
+  if (had) return had;
+  const p = fetch(assetUrl(a.file)).then((r) => { if (!r.ok) throw new Error(`${a.file}: ${r.status}`); return r.text(); });
+  drawn.set(a.file, p);
+  p.catch(() => drawn.delete(a.file));
+  return p;
+}
+
+/** Pone un recurso como grupo, en un solo paso de deshacer. `over`: la capa que reemplaza (su lugar en la pila, su giro y su alcance). */
+async function placeRecurso(a: Asset, place: Place, over?: ImageLayer) {
+  const d = S.d;
+  let list: Layer[] = [];
+  try { list = layersOfRecurso(await svgOf(a), place); } catch { /* se avisa abajo */ }
+  if (!list.length) return toast(`No se pudo traer «${a.label}». Revisa la conexión e inténtalo otra vez.`);
+  // mientras llegaba se abrió otro diseño, o se borró la capa que iba a cambiar
+  const i = over ? d.layers.indexOf(over) : d.layers.length;
+  if (S.d !== d || i < 0) return;
+  if (isLinked(crew()) && (!over || scopeOf(over) === 'master')) list.forEach((l) => setScope(l, 'master'));
+  d.layers.splice(i, over ? 1 : 0, ...list);
+  S.sel = null;
+  S.many = [];
+  commit();
+  tellAdded(...list);
+  selectMany(list.map((l) => l.id));
+  say(over ? `Ahora es ${a.label}.` : `${a.label} agregado.`);
+}
+
 /** Agrega un elemento de la biblioteca: lado largo ≈ 45 % de la cara, centrado (o donde se soltó). Un paso de deshacer. */
 export function addAsset(a: Asset, at: [number, number] = [0, 0]) {
   const long = Math.min(...faceBox(shape())) * 0.45;
+  if (a.pack === 'recursos') return void placeRecurso(a, { long, x: at[0], y: at[1] });
   const aspect = a.w / a.h;
   const l: ImageLayer = { ...newImage(assetRef(a), long, aspect), name: a.label, w: aspect >= 1 ? long : long * aspect, x: at[0], y: at[1] };
   void ensurePhoto(l.photo);
@@ -227,6 +262,7 @@ export function addAsset(a: Asset, at: [number, number] = [0, 0]) {
 export function swapAsset(l: ImageLayer, a: Asset) {
   const before = aspectOf(l);
   const long = before >= 1 ? l.w : l.w / before;
+  if (a.pack === 'recursos') return void placeRecurso(a, { long, x: l.x, y: l.y, rot: l.rot }, l);
   const aspect = a.w / a.h;
   l.photo = assetRef(a);
   l.w = aspect >= 1 ? long : long * aspect;
@@ -255,7 +291,7 @@ export const ACTIONS: Record<string, (l: Layer) => void> = {
     Object.assign(l, { x: l.mask.x ?? 0, y: l.mask.y ?? 0, rot: l.mask.shape === 'none' ? 0 : (l.mask.rot ?? 0), w: coverWidth(l.mask, a, shape().face) });
     commit();
   },
-  center: (l) => { Object.assign(l, { x: 0, y: 0 }); commit(); },
+  center: (l) => { centrarEn(l, { x: 0, y: 0 }); commit(); },
   duplicate: (l) => duplicateLayer(l.id),
   remove: (l) => removeLayer(l.id),
   front: (l) => reorder(l.id, 'top'),
@@ -265,6 +301,8 @@ export const ACTIONS: Record<string, (l: Layer) => void> = {
 
 function arcTo(l: Layer, where: 'top' | 'bottom') {
   if (l.type !== 'text') return;
+  // en curva va siempre centrado
+  alinear(l, undefined);
   delete l.corner;
   if (!isButton(S.d.shape)) {
     // en un producto no hay borde redondo que seguir: se curva donde está

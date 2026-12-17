@@ -1,9 +1,12 @@
 // Lienzo: zoom, paneo, seleccionar, mover con imán, escalar y girar con manijas.
 import { print } from '../../lib/botones/config';
 import { extent } from '../../lib/productos/superficies';
-import { paint, paintGuides, type Layer } from '../../lib/botones/model';
+import { paint, paintGuides, type Drawing, alignOf, type Layer, type ShapeLayer } from '../../lib/botones/model';
 import { isSticker, paintPiece, tracePiece } from '../../lib/botones/pieza';
 import { S, commit, emit, layer, on, picked, pickedIds, say, select, selectMany, shape, sources } from './state';
+import { alCentro, centrarEn, girarA } from '../../lib/botones/alinear';
+import { esLetra } from '../../lib/botones/vivos';
+import { unionOf } from '../../lib/proyectos/rotulo';
 import { boundsOf, groupIds, moveLayer, rotateLayer, scaleLayer } from '../../lib/botones/group';
 import { assetOf, isAssetRef } from '../../lib/botones/assets';
 import { addAsset, addFile, boxOf, isImage } from './ops';
@@ -128,7 +131,8 @@ const pickFor = (l: Layer) => {
 };
 
 function hitLayer(p: Pt): Layer | undefined {
-  const [px, py] = toMm(p);
+  const [px, py] = toMm(p), joint = unionOf(S.d.layers);
+  let near: Layer | undefined;
   for (const l of [...S.d.layers].reverse()) {
     if (l.hidden || l.locked) continue;
     const a = (-l.rot * Math.PI) / 180;
@@ -136,8 +140,45 @@ function hitLayer(p: Pt): Layer | undefined {
     const lx = dx * Math.cos(a) - dy * Math.sin(a);
     const ly = dx * Math.sin(a) + dy * Math.cos(a);
     const { w, h, cx = 0, cy = 0 } = boxOf(l);
-    if (Math.abs(lx - cx) <= w / 2 && Math.abs(ly - cy) <= h / 2) return l;
+    if (Math.abs(lx - cx) > w / 2 || Math.abs(ly - cy) > h / 2) continue;
+    // en un imán de rompecabezas, la unión se elige solo tocándola, y la trama tenue que cubre todo no se toca: debajo está el dibujo
+    const fixed = joint.includes(l);
+    if (fixed && l.opacity < 0.5) continue;
+    // un dibujo suele tener una caja enorme casi vacía: lo que se ve a través de él (un texto, una foto) se toca igual
+    if (l.type !== 'shape' || !l.drawing || drawnAt(l, l.drawing, px, py, SLACK)) return l;
+    if (!fixed) near ??= l;
   }
+  return near;
+}
+
+/** La capa de un grupo que de verdad pinta en ese punto: las de un dibujo comparten caja, así que se mira su trazo. */
+function partAt(p: Pt, group: string): Layer | undefined {
+  const [px, py] = toMm(p);
+  const here = [...S.d.layers].reverse().filter((l) => {
+    if (l.group !== group || l.hidden || l.locked) return false;
+    if (l.type !== 'shape' || !l.drawing) return hitLayer(p) === l;
+    return drawnAt(l, l.drawing, px, py);
+  });
+  // una sombra o una trama tenue encima de todo no es lo que se quiso tocar, si debajo hay algo
+  return here.find((l) => l.opacity >= 0.5) ?? here[0];
+}
+/** Una línea fina también se puede tocar: cuánto se le perdona al dedo o al mouse, en px. */
+const SLACK = 8;
+const paths = new WeakMap<Drawing, { d: string; path: Path2D }>();
+/** ¿El trazo de la capa pinta en ese punto (mm)? `slack`: px de más alrededor de lo pintado. */
+function drawnAt(l: ShapeLayer, dr: Drawing, px: number, py: number, slack = 0) {
+  const a = (-l.rot * Math.PI) / 180, dx = px - l.x, dy = py - l.y, [w, h] = dr.box;
+  const x = ((dx * Math.cos(a) - dy * Math.sin(a)) * w) / l.w, y = ((dx * Math.sin(a) + dy * Math.cos(a)) * h) / l.h;
+  let had = paths.get(dr);
+  if (had?.d !== dr.d) paths.set(dr, (had = { d: dr.d, path: new Path2D(dr.d) }));
+  const { path } = had, line = l.stroke + (2 * slack) / view.zoom;
+  ctx.save();
+  // el punto se compara con el trazo ya transformado: sin esto, en una pantalla de 2x la mitad de los toques caen afuera
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.lineWidth = (line * w) / l.w;
+  const on = Boolean(dr.fondo) || (l.filled && ctx.isPointInPath(path, x, y, dr.holes ? 'evenodd' : 'nonzero')) || (line > 0 && ctx.isPointInStroke(path, x, y));
+  ctx.restore();
+  return on;
 }
 
 /* ---------- dibujo ---------- */
@@ -187,7 +228,7 @@ function draw() {
   ctx.restore();
 
   // lo elegido se ve tenue donde se sale de la pieza: ahí se corta, y sin esto no se sabría qué se está moviendo
-  const loose = isSticker(S.d.shape), out = loose ? [] : picked().filter((l) => !l.hidden);
+  const loose = isSticker(S.d.shape), out = loose && !S.d.cut ? [] : picked().filter((l) => !l.hidden);
   if (out.length) {
     ctx.save();
     ctx.translate(view.ox, view.oy);
@@ -311,7 +352,10 @@ function outline(l: Layer, color: string, dash: number[]) {
 /* ---------- imán ---------- */
 
 const SNAP_PX = 7;
-function snapMove(l: Layer, x: number, y: number) {
+function snapMove(l: Layer, x0: number, y0: number) {
+  // se mide desde el centro de lo que se ve; en un texto alineado a un lado también cuenta su margen
+  const [ax, ay] = alCentro(l);
+  let x = x0 + ax, y = y0 + ay;
   const tol = SNAP_PX / view.zoom;
   const F = shape().face / 2, FY = F * (shape().tall ?? 1);
   const inner = F - print.safe, innerY = FY - print.safe;
@@ -320,24 +364,24 @@ function snapMove(l: Layer, x: number, y: number) {
   const hw = straight ? (l.rot % 180 === 0 ? w : h) / 2 : 0;
   const hh = straight ? (l.rot % 180 === 0 ? h : w) / 2 : 0;
   const others = S.d.layers.filter((o) => o !== l && !o.hidden);
-  const lines = [0, -F, F, -inner, inner, ...others.map((o) => o.x)];
-  const linesY = [0, -FY, FY, -innerY, innerY, ...others.map((o) => o.y)];
+  const lines = [0, -F, F, -inner, inner, ...others.flatMap((o) => { const [dx] = alCentro(o); return dx ? [o.x, o.x + dx] : [o.x]; })];
+  const linesY = [0, -FY, FY, -innerY, innerY, ...others.map((o) => o.y + alCentro(o)[1])];
   snapLines = {};
-  const best = (v: number, half: number, targets: number[]) => {
+  const best = (v: number, half: number, targets: number[], margin = 0) => {
     let pick: { v: number; line: number } | undefined;
     for (const t of targets) {
-      for (const off of straight && half ? [0, -half, half] : [0]) {
+      for (const off of straight && half ? (margin ? [-margin, 0, -half, half] : [0, -half, half]) : [0]) {
         const d = Math.abs(v + off - t);
         if (d < tol && (!pick || d < Math.abs(pick.v - v))) pick = { v: t - off, line: t };
       }
     }
     return pick;
   };
-  const bx = best(x, hw, lines);
-  const by = best(y, hh, linesY);
+  const bx = best(x, hw, lines, ax);
+  const by = best(y, hh, linesY, ay);
   if (bx) { x = bx.v; snapLines.x = bx.line; }
   if (by) { y = by.v; snapLines.y = by.line; }
-  return [x, y];
+  return [x - ax, y - ay];
 }
 
 /** Imán para una caja (varias capas): su centro o sus bordes contra el centro, la cara y la zona segura. */
@@ -365,8 +409,8 @@ function snapBox(cx: number, cy: number, hw: number, hh: number): Pt {
 
 type Drag =
   | { mode: 'move'; id: string; start: Pt; from: Pt }
-  | { mode: 'scale'; id: string; handle: Handle; start: Pt; base: Record<string, number> }
-  | { mode: 'rotate'; id: string; start: number; from: number }
+  | { mode: 'scale'; id: string; handle: Handle; start: Pt; base: Record<string, number>; pivot: Pt; /** Crece desde su centro, aunque el ancla esté a un lado. */ keep?: boolean }
+  | { mode: 'rotate'; id: string; start: number; from: number; at: Pt; /** Centro del giro, en pantalla. */ c: Pt }
   | { mode: 'pan'; start: Pt; from: Pt }
   // varias capas: se calcula siempre desde cómo estaban al empezar (`base`), sin acumular redondeos
   | { mode: 'gmove'; start: Pt; base: Layer[]; box: { cx: number; cy: number; hw: number; hh: number } }
@@ -425,12 +469,13 @@ canvas.addEventListener('pointerdown', (e) => {
       drag = { mode: 'marquee', keep: now };
       marquee = { a: p, b: p };
     } else if (l && h === 'rot') {
-      const [cx, cy] = toScreen([l.x, l.y]);
-      drag = { mode: 'rotate', id: l.id, start: Math.atan2(p[1] - cy, p[0] - cx), from: l.rot };
+      const [cx, cy] = toScreen(middle(l));
+      drag = { mode: 'rotate', id: l.id, start: Math.atan2(p[1] - cy, p[0] - cx), from: l.rot, at: [l.x, l.y], c: [cx, cy] };
     } else if (l && h) {
-      drag = { mode: 'scale', id: l.id, handle: h, start: p, base: sizeOf(l) };
+      drag = { mode: 'scale', id: l.id, handle: h, start: p, base: sizeOf(l), ...growFrom(l, h) };
     } else {
-      const hit = hitLayer(p);
+      // la parte de un grupo que ya está elegida sola se arrastra aunque otra la tape un poco
+      const inside = l?.group && l.type === 'shape' && l.drawing && drawnAt(l, l.drawing, ...toMm(p), SLACK), hit = inside ? l : hitLayer(p);
       if (hit && many?.includes(hit)) startGroup(p, undefined, many);
       // una capa de un grupo: se elige y se mueve el grupo entero (salvo que ya esté elegida sola, desde Capas)
       else if (hit && hit.id !== S.sel && pickFor(hit).length > 1) {
@@ -446,6 +491,12 @@ canvas.addEventListener('pointerdown', (e) => {
   canvas.setPointerCapture(e.pointerId);
 });
 
+const middle = (l: Layer): Pt => { const [dx, dy] = alCentro(l); return [l.x + dx, l.y + dy]; };
+/** De dónde crece: de su centro; un texto alineado, del margen si se jala del lado que está libre. */
+function growFrom(l: Layer, h: Handle): { pivot: Pt; keep?: boolean } {
+  const side = l.type === 'text' && alignOf(l);
+  return side && !h.includes(side === 'left' ? 'w' : 'e') ? { pivot: [l.x, l.y] } : { pivot: middle(l), keep: Boolean(side) };
+}
 const sizeOf = (l: Layer): Record<string, number> =>
   l.type === 'text' ? { size: l.size, outline: l.outline, ...(l.maxW ? { maxW: l.maxW } : {}) } : l.type === 'image' ? { w: l.w } : { w: l.w, h: l.h, stroke: l.stroke };
 
@@ -514,20 +565,22 @@ canvas.addEventListener('pointermove', (e) => {
     l.x = Math.round(x * 10) / 10;
     l.y = Math.round(y * 10) / 10;
   } else if (drag.mode === 'rotate') {
-    const [cx, cy] = toScreen([l.x, l.y]);
+    const [cx, cy] = drag.c;
     let deg = drag.from + ((Math.atan2(p[1] - cy, p[0] - cx) - drag.start) * 180) / Math.PI;
     deg = ((deg + 540) % 360) - 180;
     if (e.shiftKey) deg = Math.round(deg / 15) * 15;
     else for (const t of [-180, -90, 0, 90, 180]) if (Math.abs(deg - t) < 3) deg = t;
-    l.rot = Math.round(deg);
+    // siempre desde como estaba al empezar, sin acumular redondeos
+    Object.assign(l, { x: drag.at[0], y: drag.at[1], rot: drag.from });
+    girarA(l, Math.round(deg));
   } else if (drag.mode === 'scale') {
-    const c = toScreen([l.x, l.y]);
+    const c = toScreen(drag.pivot);
     const d0 = Math.hypot(drag.start[0] - c[0], drag.start[1] - c[1]) || 1;
     const d1 = Math.hypot(p[0] - c[0], p[1] - c[1]);
     const k = Math.max(0.05, d1 / d0);
     const b = drag.base;
     const r = (v: number) => Math.round(v * 10) / 10;
-    if (l.type === 'text') { l.size = Math.max(1.5, r(b.size * k)); l.outline = r(b.outline * k); if (b.maxW) l.maxW = r(b.maxW * k); }
+    if (l.type === 'text') { l.size = Math.max(1.5, r(b.size * k)); l.outline = r(b.outline * k); if (b.maxW) l.maxW = r(b.maxW * k); if (drag.keep) centrarEn(l, { x: drag.pivot[0], y: drag.pivot[1] }); }
     else if (l.type === 'image') l.w = Math.max(3, r(b.w * k));
     else if (drag.handle.length === 1) {
       // lados: estira en un solo eje (en coordenadas de la figura)
@@ -564,10 +617,26 @@ canvas.addEventListener('wheel', (e) => {
   else { view.ox -= e.deltaX; view.oy -= e.deltaY; if (view.fitted) { view.fitted = false; emit('view'); } render(); }
 }, { passive: false });
 
-canvas.addEventListener('dblclick', (e) => {
-  const l = hitLayer(local(e));
+let entered = 0;
+/** Doble toque: entra a lo que hay ahí (una parte de un dibujo, un texto para escribirlo, un hueco para su foto). */
+function enter(p: Pt, shift = false) {
+  entered = Date.now();
+  const l = hitLayer(p);
+  // una palabra que se dibuja sola se escribe, no se desarma
+  if (esLetra(l) && !shift) { if (!pickedIds().includes(l.id)) selectMany(pickFor(l)); document.querySelector<HTMLTextAreaElement>('[data-inspector] textarea')?.select(); return; }
+  // dentro de un grupo, elige justo la parte que se ve ahí
+  if (l?.group && !shift) { const part = partAt(p, l.group); if (part) { select(part.id); if (part.type !== 'text') return; } }
   if (l?.type === 'text') document.querySelector<HTMLTextAreaElement>('[data-inspector] textarea')?.select();
   if (l?.type === 'image' && !l.photo) document.querySelector<HTMLButtonElement>('[data-act="replace-photo"]')?.click();
+}
+canvas.addEventListener('dblclick', (e) => { if (Date.now() - entered > 600) enter(local(e), e.shiftKey); });
+// con el dedo no todos los navegadores avisan del doble toque: se cuenta aquí
+let tap = { at: 0, p: [0, 0] as Pt };
+canvas.addEventListener('pointerup', (e) => {
+  if (e.pointerType !== 'touch') return;
+  const p = local(e), twice = e.timeStamp - tap.at < 350 && Math.hypot(p[0] - tap.p[0], p[1] - tap.p[1]) < 24;
+  tap = { at: twice ? 0 : e.timeStamp, p };
+  if (twice) enter(p);
 });
 
 // soltar fotos: sobre un hueco (o una foto recortada) la pone ahí; si no, capa nueva donde se soltó, elegida para editarla

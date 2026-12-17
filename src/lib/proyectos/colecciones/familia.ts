@@ -58,11 +58,11 @@ export default [
   },
   {
     id: 'fam-set-papa-estrella', name: 'Papá, la estrella', occasion: 'Día del Padre', kind: 'set',
-    about: 'El disco de grandes éxitos, el polo de la gira y su retrato: papá tratado como la leyenda que es.',
+    about: 'El disco de grandes éxitos, el polo de la gira y su foto en primera plana: papá tratado como la leyenda que es.',
     pieces: [
       { template: 'fam-foto-polo-gira', label: 'Polo de la gira' },
       { template: 'fam-foto-papa-lp', label: 'Botón disco' },
-      { template: 'fam-foto-papa', label: 'Imán retrato', on: 'square' },
+      { template: 'fotos-papa-heroe-2', label: 'Imán: primera plana', on: 'square' },
     ],
   },
   {

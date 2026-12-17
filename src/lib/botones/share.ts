@@ -5,9 +5,12 @@ import { ASSETS, ASSET_PREFIX } from './assets';
 import { areaOf, isSurface } from '../productos/superficies';
 import { TECHS } from '../productos/catalogo';
 import { FRAMES, FRAME_GAPS, FRAME_WIDTH } from './frames';
+import { limpiarMuestra } from './muestras';
+import { CUTS } from './troquel';
+import { DATO, limpiarVivo } from './vivos';
 import {
   EDGE, FIGURES, FONTS, MASKS, MODES, PATTERNS, newFilter, newImage, newShape, newText, uid, upgrade,
-  type Design, type Drawing, type Layer,
+  type Cut, type Design, type Drawing, type Layer,
   type Surface,
 } from './model';
 
@@ -18,7 +21,8 @@ export const LINK_MAX = 8000;
 /** Alcanzan para `DESIGNS_MAX` piezas de las más dibujadas (los lugares del Perú pesan hasta 55 KB cada una). */
 const CODE_MAX = 800_000;
 const JSON_MAX = 2 * 1024 * 1024;
-const LAYERS_MAX = 60;
+/** Un recurso entra como una capa por color (hasta 35): tienen que caber varios en un mismo diseño. */
+const LAYERS_MAX = 400;
 const DESIGNS_MAX = 24;
 
 export type ShareProblem = 'broken' | 'newer' | 'empty';
@@ -120,6 +124,8 @@ type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const HEX = /^#[0-9a-fA-F]{6}$|^#[0-9a-fA-F]{3}$/;
 const color = (v: unknown, def: string) => (typeof v === 'string' && HEX.test(v) ? v : def);
+/** En un degradado, un color también puede ser transparente (la penumbra bajo una letra). */
+const fade = (v: unknown, def: string) => (typeof v === 'string' && /^#[0-9a-fA-F]{8}$/.test(v) ? v : color(v, def));
 /** Lo más grande que puede medir algo: la banda de una luneta pasa de 600. */
 const MAX_MM = 1000;
 const num = (v: unknown, def: number, min = -500, max = 500) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : def);
@@ -168,26 +174,30 @@ function cleanSurface(x: Obj): { surface?: Surface; grain?: number } {
 const PATH = /^[MmLlHhVvCcSsQqTtAaZz\d\s.,eE+-]{1,60000}$/;
 function cleanDrawing(v: unknown): { drawing?: Drawing } {
   if (!isObj(v) || typeof v.d !== 'string' || !PATH.test(v.d) || !Array.isArray(v.box)) return {};
-  return { drawing: { d: v.d, box: [num(v.box[0], 100, 0.1, 2000), num(v.box[1], 100, 0.1, 2000)], ...(v.holes === true ? { holes: true } : {}) } };
+  return { drawing: { d: v.d, box: [num(v.box[0], 100, 0.1, 4000), num(v.box[1], 100, 0.1, 4000)], ...(v.holes === true ? { holes: true } : {}), ...(typeof v.fondo === 'string' && HEX.test(v.fondo) ? { fondo: v.fondo } : {}) } };
 }
 
 function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
   if (!isObj(x)) return;
+  const vivo = x.vivo === undefined || typeof x.type !== 'string' ? undefined : limpiarVivo(x.vivo, x.type as Layer['type']);
   const base = {
     id: uid(), name: str(x.name, 'Capa', 80), x: num(x.x, 0), y: num(x.y, 0), rot: num(x.rot, 0, -360, 360),
     hidden: bool(x.hidden, false), opacity: num(x.opacity, 1, 0, 1),
     ...(typeof x.group === 'string' && /^[\w-]{1,40}$/.test(x.group) ? { group: x.group } : {}),
+    ...(vivo ? { vivo } : {}), ...(x.type === 'text' && typeof x.dato === 'string' && DATO.test(x.dato) ? { dato: x.dato } : {}),
   };
   if (x.type === 'text') {
     const t = newText();
     let font = str(x.font, t.font, 80);
     if (!(FAMILIES as readonly string[]).includes(font)) { notes.add(`La letra «${font}» no está disponible; usamos otra.`); font = t.font; }
     return {
-      ...t, ...base, text: str(x.text, '', 400), font, weight: num(x.weight, 400, 100, 900), size: num(x.size, 9, 0.5, 200),
+      ...t, ...base, text: str(x.text, '', 400), font, weight: num(x.weight, 400, 100, 900), size: num(x.size, 9, 0.5, 400),
       color: color(x.color, t.color), spacing: num(x.spacing, 0, -20, 50), curve: num(x.curve, 0, -5000, 5000),
       outline: num(x.outline, 0, 0, 20), outlineColor: color(x.outlineColor, t.outlineColor),
       shadow: num(x.shadow, 0, 0, 20), shadowColor: color(x.shadowColor, t.shadowColor),
       ...(x.corner !== undefined ? { corner: num(x.corner, 0, -100, 100) } : {}),
+      ...(x.align === 'left' || x.align === 'right' ? { align: x.align } : {}),
+      ...(x.gradient !== undefined ? { gradient: bool(x.gradient, false), ...(x.fill2 !== undefined ? { fill2: color(x.fill2, t.color) } : {}) } : {}),
       ...(x.maxW !== undefined ? { maxW: num(x.maxW, 100, 1, 1000) } : {}),
       ...(x.shadowX !== undefined ? { shadowX: num(x.shadowX, 0, -20, 20) } : {}),
       ...(x.shadowY !== undefined ? { shadowY: num(x.shadowY, 0, -20, 20) } : {}),
@@ -198,9 +208,9 @@ function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
     const s = newShape(oneOf(x.figure, FIGURES, 'circle'));
     return {
       ...s, ...base, w: num(x.w, s.w, 0.1, MAX_MM), h: num(x.h, s.h, 0.1, MAX_MM), filled: bool(x.filled, true),
-      fill: color(x.fill, s.fill), stroke: num(x.stroke, 0, 0, 50), strokeColor: color(x.strokeColor, s.strokeColor),
+      fill: (x.gradient === true ? fade : color)(x.fill, s.fill), stroke: num(x.stroke, 0, 0, 50), strokeColor: color(x.strokeColor, s.strokeColor),
       ...(x.dash !== undefined ? { dash: num(x.dash, 0, 0, 50) } : {}),
-      ...(x.gradient !== undefined ? { gradient: bool(x.gradient, false), fill2: color(x.fill2, s.fill) } : {}),
+      ...(x.gradient !== undefined ? { gradient: bool(x.gradient, false), fill2: fade(x.fill2, s.fill) } : {}),
       ...(x.points !== undefined ? { points: Math.round(num(x.points, 5, 3, 60)) } : {}),
       ...(x.inner !== undefined ? { inner: num(x.inner, 0.5, 0, 1) } : {}),
       ...cleanDrawing(x.drawing),
@@ -217,10 +227,10 @@ function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
     const m = isObj(x.mask) ? x.mask : {};
     const f = isObj(x.filter) ? x.filter : {};
     const def = newFilter();
-    const il = isObj(x.illo) ? x.illo : undefined;
+    const il = isObj(x.illo) ? x.illo : undefined, muestra = limpiarMuestra(x.muestra);
     const accent = cleanFill(il?.accent), body = cleanFill(il?.body);
     return {
-      ...i, ...base, w: num(x.w, 40, 0.5, MAX_MM), flip: bool(x.flip, false), ...(Array.isArray(x.part) ? { part: [num(x.part[0], 0), num(x.part[1], 0)] as [number, number] } : {}),
+      ...i, ...base, w: num(x.w, 40, 0.5, MAX_MM), flip: bool(x.flip, false), ...(muestra ? { muestra } : {}), ...(Array.isArray(x.part) ? { part: [num(x.part[0], 0), num(x.part[1], 0)] as [number, number] } : {}),
       mask: {
         shape: oneOf(m.shape, MASKS, 'none'), size: num(m.size, 40, 0.5, MAX_MM), stroke: num(m.stroke, 0, 0, 20), color: color(m.color, '#ffffff'),
         ...(m.x !== undefined ? { x: num(m.x, 0) } : {}), ...(m.y !== undefined ? { y: num(m.y, 0) } : {}), ...(m.h !== undefined ? { h: num(m.h, 40, 0.5, MAX_MM) } : {}), ...(m.rot !== undefined ? { rot: num(m.rot, 0, -360, 360) } : {}),
@@ -261,6 +271,7 @@ function cleanDesign(x: unknown, notes: Set<string>): Design | undefined {
     ...(Array.isArray(x.palette) && x.palette.length === 5 && x.palette.every((c) => typeof c === 'string' && HEX.test(c)) ? { palette: x.palette as string[] } : {}),
     ...(areaOf(shape) && x.base !== undefined ? { base: color(x.base, '#ffffff') } : {}),
     ...(areaOf(shape)?.product.contour && x.edge !== undefined ? { edge: num(x.edge, EDGE.def, 0, EDGE.max) } : {}),
+    ...(areaOf(shape)?.product.contour && typeof x.cut === 'string' && Object.hasOwn(CUTS, x.cut) ? { cut: x.cut as Cut } : {}),
     ...(areaOf(shape) && x.tech !== undefined ? { tech: oneOf(x.tech, TECHS, 'impreso') } : {}),
   });
 }

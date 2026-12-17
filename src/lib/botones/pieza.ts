@@ -3,7 +3,8 @@ import { silhouette } from '../corte/silueta';
 import type { Point } from '../corte/trazo';
 import { areaOf, faceBox, shapeOf, type SurfaceId } from '../productos/superficies';
 import { shapePath } from './config';
-import { edgeOf, groundOf, layerBox, paint, type Design, type Sources } from './model';
+import { edgeOf, groundOf, layerBox, paint, type Cut, type Design, type Sources } from './model';
+import { cutFace, cutLoop } from './troquel';
 
 export const isSticker = (id: SurfaceId) => Boolean(areaOf(id)?.product.contour);
 
@@ -16,13 +17,25 @@ const ROOM = 1.5;
 const DETAIL = { quick: { ppmm: 5, px: 240 }, live: { ppmm: 5, px: 440 }, fine: { ppmm: 14, px: 1700 } } as const;
 const made = new Map<string, Outline>(), KEEP = 120;
 
+const boxOf = (points: readonly Point[]) => points.reduce((b, [x, y]) => ({ x0: Math.min(b.x0, x), y0: Math.min(b.y0, y), x1: Math.max(b.x1, x), y1: Math.max(b.y1, y) }), { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity });
+const fixed = new Map<string, Outline>();
+/** El de un sticker de forma fija no mira el dibujo: se calcula una vez por forma, medida y borde. */
+function fixedOutline(cut: Cut, face: number, edge: number): Outline {
+  const key = `${cut}|${face}|${edge}`, hit = fixed.get(key);
+  if (hit) return hit;
+  const loop = cutLoop(cut, face, edge), out = { loops: [loop], box: boxOf(loop) };
+  fixed.set(key, out);
+  return out;
+}
+
 /** Cambia con lo que cambia el dibujo, también al llegar una fuente (otro ancho de letra) o una foto. */
 const keyOf = (d: Design, src: Sources, detail: string) => JSON.stringify([
   detail, d.shape, edgeOf(d), d.bg.kind,
-  d.layers.map((l) => (l.hidden ? 0 : [l, l.type === 'text' ? layerBox(l).w : l.type === 'image' && l.photo ? src.image(l)?.width ?? 0 : 0])),
+  d.layers.map((l) => (l.hidden ? 0 : [l, l.type === 'text' ? layerBox(l).w : l.type === 'image' ? (l.photo ? src.image(l) : src.muestra?.(l))?.width ?? 0 : 0])),
 ], (k, v) => (k === 'id' || k === 'name' || k === 'link' ? undefined : v));
 
 export function outlineOf(d: Design, src: Sources, detail: keyof typeof DETAIL = 'live'): Outline {
+  if (d.cut) return fixedOutline(d.cut, cutFace(d), edgeOf(d));
   const key = keyOf(d, src, detail), hit = made.get(key);
   if (hit) { made.delete(key); made.set(key, hit); return hit; }
   const sh = shapeOf(d.shape), edge = edgeOf(d), [fw, fh] = faceBox(sh);
@@ -36,7 +49,7 @@ export function outlineOf(d: Design, src: Sources, detail: keyof typeof DETAIL =
   const out: Outline = {
     loops,
     box: all.length
-      ? all.reduce((b, [x, y]) => ({ x0: Math.min(b.x0, x), y0: Math.min(b.y0, y), x1: Math.max(b.x1, x), y1: Math.max(b.y1, y) }), { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity })
+      ? boxOf(all)
       : { x0: -fw / 2, y0: -fh / 2, x1: fw / 2, y1: fh / 2 },
   };
   made.set(key, out);
@@ -62,6 +75,20 @@ export function tracePiece(ctx: CanvasRenderingContext2D, d: Design, src: Source
   ctx.restore();
 }
 
+/** Fondo y capas, sin lo de atrás. En un sticker de forma fija, solo lo que cae en su cara: lo que el botón dobla no asoma al borde. */
+export function paintArt(ctx: CanvasRenderingContext2D, d: Design, scale: number, src: Sources) {
+  if (!d.cut) return paint(ctx, d, scale, src);
+  const half = (shapeOf(d.shape).side * scale) / 2;
+  ctx.save();
+  ctx.translate(half, half);
+  ctx.beginPath();
+  traceLoops(ctx, fixedOutline(d.cut, cutFace(d), 0).loops, scale);
+  ctx.clip();
+  ctx.translate(-half, -half);
+  paint(ctx, d, scale, src);
+  ctx.restore();
+}
+
 /** La pieza con lo que tiene detrás: el fondo del botón, el color del producto o el borde del sticker. */
 export function paintPiece(ctx: CanvasRenderingContext2D, d: Design, scale: number, src: Sources, detail: keyof typeof DETAIL = 'live') {
   const { side } = shapeOf(d.shape);
@@ -77,7 +104,7 @@ export function paintPiece(ctx: CanvasRenderingContext2D, d: Design, scale: numb
     ctx.fillStyle = groundOf(d);
     ctx.fillRect(0, 0, side * scale, side * scale);
   }
-  paint(ctx, d, scale, src);
+  paintArt(ctx, d, scale, src);
 }
 
 /** El sticker ya cortado, con su borde y fondo transparente, a `k` px por mm. */

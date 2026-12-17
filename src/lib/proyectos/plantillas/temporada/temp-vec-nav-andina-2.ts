@@ -1,0 +1,42 @@
+import { boton, cada, text, type Layer, type Nodo, type Pt } from '../_taller/_b';
+import { OLEO as O, brocado, caja, cartela, cinta, curva, hilo, mancha, ovalo, petalo } from '../lugares/_brocado';
+// Niño Manuelito en su silleta, de unos tres años: cabezón, cachetón, con el pie cruzado, sacándose la espina. Oro plano encima, al final.
+const es = (p: Nodo[]): Pt[] => curva(p.map(([x, y, e]) => e ? [-x, y, 1] as Nodo : [-x, y] as Nodo)), dos = (p: Nodo[]): Pt[][] => [curva(p), es(p)];
+const fondo: Pt[] = caja(-30, -30, 60, 60), TUNICA = curva([[-4.4, -1.6, 1], [4.4, -1.6, 1], [7.4, 0.4], [9.2, 4.4], [11.4, 10.4, 1], [6, 12], [0, 11.6], [-6, 12], [-11.4, 10.4, 1], [-9.2, 4.4], [-7.4, 0.4]]);
+const MANGA_I = curva([[-4.8, -0.8], [-7.6, 0], [-11, 2.6], [-12.6, 5.4], [-11.6, 7.6, 1], [-7.4, 7.4, 1], [-7.2, 5.4], [-5, 3.4]]), MANGA_D = curva([[4.8, -0.8], [7.6, 0], [11.2, 2.6], [12.9, 6], [11, 8.8], [7.4, 10.2, 1], [4.8, 6.6, 1], [7, 5.2], [5.4, 3.2]]);
+// la cabeza se define derecha, con el centro en (0, 0), y se inclina hacia el pie
+const G = (-9 * Math.PI) / 180, H = (p: Pt[]): Pt[] => p.map(([x, y]): Pt => [x * Math.cos(G) - y * Math.sin(G) - 0.4, x * Math.sin(G) + y * Math.cos(G) - 8.3]);
+const CARA = curva([[-5.6, -5.4], [-6.7, -1.6], [-6.9, 1.6], [-6.8, 3.8], [-5.2, 6.1], [-2.4, 7.2], [0, 7.4], [2.4, 7.2], [5.2, 6.1], [6.8, 3.8], [6.9, 1.6], [6.7, -1.6], [5.6, -5.4], [0, -8]]);
+const RULOS: [number, number, number][] = [[-7.7, 3.4, 1.7], [-8.4, 0.5, 1.9], [-8, -2.6, 1.9], [-6.5, -5.3, 1.9], [-4.1, -7.2, 1.8], [-1.4, -7.9, 1.7], [7.7, 3.4, 1.7], [8.4, 0.5, 1.9], [8, -2.6, 1.9], [6.5, -5.3, 1.9], [4.1, -7.2, 1.8], [1.4, -7.9, 1.7]];
+const qantu = (x: number, y: number, g: number, k = 1): Pt[][] => { const a = (g * Math.PI) / 180, p = (u: number, v: number): Pt => [x + (u * Math.cos(a) - v * Math.sin(a)) * k, y + (u * Math.sin(a) + v * Math.cos(a)) * k]; return [[p(-0.45, 0), p(-0.75, -2.6), p(-1.6, -4.1), p(-0.7, -3.8), p(0, -4.5), p(0.7, -3.8), p(1.6, -4.1), p(0.75, -2.6), p(0.45, 0)]]; };
+const CORONA: [number, number, number][] = [[-5.6, -7.6, -46], [-3, -9.1, -22], [0, -9.7, 0], [3, -9.1, 22], [5.6, -7.6, 46]], hojita = (x: number, y: number, g: number) => petalo([x, y + 0.4], [x + Math.sin((g * Math.PI) / 180) * 3.2, y - Math.cos((g * Math.PI) / 180) * 3.2], 1);
+// planta del pie cruzado: talón abajo, dedos arriba, gordita
+const PIE = (p: Pt[]): Pt[] => p.map(([x, y]): Pt => { const a = (-24 * Math.PI) / 180; return [x * Math.cos(a) - y * Math.sin(a) - 2.6, x * Math.sin(a) + y * Math.cos(a) + 10.8]; });
+const PLANTA = curva([[0, 3.5], [-1.7, 2.6], [-1.9, 0.8], [-2.3, -1.2], [-1.8, -2.8], [0, -3.3], [1.8, -2.8], [2.2, -1.2], [1.7, 0.8], [1.6, 2.6]]), DEDOS: Pt[][] = [ovalo(1.55, -3.5, 0.95, 1.05), ovalo(0.25, -3.95, 0.72, 0.85), ovalo(-0.85, -3.8, 0.64, 0.76), ovalo(-1.75, -3.3, 0.58, 0.68), ovalo(-2.4, -2.5, 0.5, 0.6)];
+const PIEL = '#c98559', CLARA = '#d8966a', SOMBRA = '#a8633f';
+export default { id: 'temp-vec-nav-andina-2', name: 'Niño Manuelito', style: 'Vector', occasion: 'Navidad',
+  make: (s: any) => boton(s, O.granate, () => [
+    ...brocado('Fondo', fondo, { paso: 6, w: 0.22, color: '#b3672f', dy: 1, hueco: ovalo(0, -2.6, 21.4, 23.6) }),
+    ...mancha('Nicho', O.pardo, [ovalo(0, -2.6, 20.8, 23, 96)]), ...hilo('Nicho, filo de oro', O.oro, 0.7, [[...ovalo(0, -2.6, 20.8, 23, 96), [20.8, -2.6]]]), ...mancha('Nicho, perlas', O.luz, cada(48, (i) => ovalo(Math.cos(i * 0.1309) * 19.3, -2.6 + Math.sin(i * 0.1309) * 21.5, 0.4, 0.4, 8))),
+    // la silleta
+    ...mancha('Silleta', O.siena, [...dos([[-11.4, 17.4, 1], [-12.6, 17.4, 1], [-13.2, -4], [-12.6, -10.6], [-11.2, -10.8], [-11, -4]]), curva([[-12.4, -9, 1], [-6, -13], [0, -14], [6, -13], [12.4, -9, 1], [11.6, -6.6, 1], [0, -11], [-11.6, -6.6, 1]]), caja(-13.6, 9, 27.2, 2.6), caja(-12, 15, 24, 1.2)]), ...mancha('Silleta, respaldo', O.bermellon, [curva([[-11.2, -7], [0, -11.4], [11.2, -7], [11.4, 9, 1], [-11.4, 9, 1]])]), ...mancha('Silleta, perillas', O.oro, [ovalo(-12, -12, 1.35), ovalo(12, -12, 1.35)]),
+    // pierna que cuelga
+    ...mancha('Pierna que cuelga', SOMBRA, [cinta([[-4.2, 10], [-4.6, 13], [-4.4, 15.4]], (t) => 4.2 - t * 1), curva([[-6, 14.6], [-2.8, 14.6], [-2.4, 16.4], [-4, 17.4], [-6.8, 17.3], [-7.2, 16]])]),
+    ...mancha('Túnica', O.marfil, [TUNICA]), ...mancha('Túnica, pliegues', O.piedra, [petalo([-4.6, 1], [-7.4, 11], 1.3, 0.4, 0.7), petalo([0.8, 1], [0, 11], 1.1, 0, 0.7), petalo([4.8, 1], [7.6, 11], 1.3, -0.4, 0.7)]), ...brocado('Túnica', TUNICA, { paso: 4.6, w: 0.26, color: O.oro, dx: 1 }), ...mancha('Orla de la túnica', O.oro, [cinta([[-11.2, 10.1], [-6, 11.5], [0, 11.1], [6, 11.5], [11.2, 10.1]], () => 0.95)]),
+    // pierna cruzada: rodilla a la derecha y la planta a la vista
+    ...mancha('Pierna cruzada', PIEL, [cinta([[8.8, 11.9], [4.6, 13.7], [0.4, 13.4], [-1.8, 12.6]], (t) => 4.8 - t * 1.4), ovalo(8.9, 12, 2.8, 2.55, 24)]), ...mancha('Pie', PIEL, [PIE(PLANTA.map(([x, y]): Pt => [x * 1.14 + 0.2, y * 1.08])), ...DEDOS.map((d) => PIE(d))]), ...mancha('Planta', CLARA, [PIE(PLANTA.map(([x, y]): Pt => [x * 0.84, y * 0.86]))]),
+    ...hilo('Espina', O.pardo, 0.5, [[[-3, 11], [-6, 8.7]]]), ...mancha('Gota', O.bermellon, [petalo([-3, 10.8], [-2.5, 13], 1.1, 0, 0.7)]),
+    // las dos manos van al pie: una saca la espina y la otra sujeta el tobillo
+    ...mancha('Mangas', O.azul, [MANGA_I, MANGA_D]), ...brocado('Mangas', [MANGA_I, MANGA_D], { paso: 3.4, w: 0.2 }),
+    ...mancha('Manos', CLARA, [curva([[-11.2, 7.4], [-9.4, 6.6], [-7.4, 6.9], [-5.8, 7.9], [-5, 8.9], [-5.8, 9.6], [-6.8, 9.2], [-7, 10.2], [-8.4, 10.6], [-10.4, 10], [-11.4, 8.8]]), curva([[6.4, 7.2], [4.2, 7.4], [1.8, 8.6], [0.4, 10.4], [0.2, 12.2], [1, 12.8], [1.8, 12.2], [2.2, 13.2], [3.2, 13.4], [3.8, 12.6], [4.6, 13.2], [5.6, 12.6], [7, 10.4]])]), ...hilo('Dedos', SOMBRA, 0.28, [[[-6.9, 9.2], [-7.7, 8.4]], [[-7.1, 10.1], [-8.1, 9.4]], [[1.8, 12.2], [2.5, 10.6]], [[3.8, 12.6], [4.3, 11]]]),
+    ...mancha('Puños y cuello', O.luz, [cinta([[-12, 7.3], [-9.6, 7.7], [-7, 7.2]], () => 1.3), cinta([[4.6, 6.2], [5.8, 8.4], [7.6, 10.4]], () => 1.3), cinta([[-5.6, -2], [0, 0.8], [5.6, -2]], () => 1.9)]),
+    // cabeza
+    ...mancha('Rulos de atrás', '#2a1712', [H(ovalo(0, -1.4, 8.6, 8, 32))]), ...mancha('Orejas', PIEL, [H(ovalo(-6.9, 2.4, 1.1, 1.6)), H(ovalo(6.9, 2.4, 1.1, 1.6))]), ...mancha('Cara', '#d8966a', [H(CARA)]), ...mancha('Mejillas', O.rosa, [H(ovalo(-4.9, 4, 1.5, 1.15)), H(ovalo(4.1, 4, 1.6, 1.15))]),
+    ...mancha('Rulos', '#4a2a1c', RULOS.map(([x, y, r]) => H(ovalo(x, y, r)))), ...hilo('Rulos, vuelta', '#8a4f2a', 0.3, RULOS.map(([x, y, r]) => H(cada(9, (i): Pt => { const a = i * 0.62 + (x > 0 ? 3.1 : 0), q = r * (0.75 - i * 0.07); return [x + Math.cos(a) * q * (x > 0 ? -1 : 1), y + Math.sin(a) * q]; })))),
+    // mira hacia abajo, al pie: párpado caído y pupila pegada al borde de abajo
+    ...mancha('Ojos', '#fbf3e0', [-3.7, 2.9].map((x) => H(curva([[x - 1.35, 1.7], [x - 0.9, 0.9], [x, 0.65], [x + 0.9, 0.9], [x + 1.35, 1.7], [x + 1.05, 2.8], [x, 3.25], [x - 1.05, 2.8]])))), ...mancha('Pupilas', O.pardo, [-4, 2.6].map((x) => H(ovalo(x, 2.35, 1.02, 1, 18)))), ...mancha('Brillo', '#ffffff', [H(ovalo(-3.65, 2.05, 0.3)), H(ovalo(2.95, 2.05, 0.3))]),
+    ...mancha('Párpados', '#c98559', [-3.7, 2.9].map((x) => H(curva([[x - 1.5, 1.75], [x - 1.05, 0.75], [x, 0.4], [x + 1.05, 0.75], [x + 1.5, 1.75], [x + 0.8, 1.4], [x, 1.3], [x - 0.8, 1.4]])))), ...hilo('Pestañas', O.pardo, 0.3, [-3.7, 2.9].map((x) => H([[x - 1.4, 1.8], [x - 0.8, 1.45], [x, 1.34], [x + 0.8, 1.45], [x + 1.4, 1.8]]))), ...hilo('Cejas', '#5a3420', 0.42, [H([[-4.9, -0.75], [-3.9, -1.25], [-2.7, -1.5]]), H([[4.1, -0.75], [3.1, -1.25], [1.9, -1.5]])]),
+    ...hilo('Nariz', SOMBRA, 0.36, [H([[-1.1, 3.5], [-0.85, 3.95], [-0.4, 4.05], [0.05, 3.95], [0.3, 3.5]])]), ...mancha('Boca', '#b24a3a', [H(curva([[-1.2, 5.75], [-0.7, 5.25], [-0.4, 5.35], [-0.1, 5.25], [0.4, 5.75], [0, 5.95], [-0.4, 6.05], [-0.8, 5.95]]))]), ...mancha('Lágrima', O.luz, [H(petalo([4.1, 2.9], [4.6, 5], 0.75, 0, 0.7))]),
+    ...mancha('Corona, hojas', '#5f8a3a', CORONA.flatMap(([x, y, g]) => [H(hojita(x, y, g - 34)), H(hojita(x, y, g + 34))])), ...mancha('Corona de qantu', '#e23b2e', CORONA.flatMap(([x, y, g]) => qantu(x, y, g, 1.12).map(H))), ...mancha('Corona, cáliz', O.amarillo, CORONA.map(([x, y]) => H(ovalo(x, y, 0.85)))),
+    ...cartela(0, 20.8, 32, 5.2), text('NAVIDAD EN CUSCO', { name: 'Frase', font: 'DM Serif Display', size: 3.5, color: O.luz, y: 20.9, spacing: 0.1, maxW: 27.5 }),
+  ] as Layer[]) };

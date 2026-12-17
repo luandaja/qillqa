@@ -14,7 +14,7 @@ export default {
       drawing('M-43.46 0A43.47 5.98 0 1 0 43.47 0A43.47 5.98 0 1 0-43.46 0Z', [86.94, 12.14], { name: 'Chocolate', x: -6.53, y: -26.06, fill: '#6b4a32', group: 'taza' }),
       drawing(...VAPOR, { name: 'Vapor', w: 49.74, h: 47.81, x: -6.52, y: -64.1, filled: false, stroke: 5.98, strokeColor: '#6b4a32', group: 'taza' }),
       drawing(ESTRELLAS, [194.62, 80.06], { name: 'Estrellas', x: 2.8, y: 19.18, fill: '#c3242f' }),
-      text('Familia Quispe', { name: 'Familia', font: 'Pacifico', size: 30, color: '#c3242f', y: 108.24, maxW: 195 }),
+      text('Familia Jacobo', { name: 'Familia', font: 'Pacifico', size: 30, color: '#c3242f', y: 108.24, maxW: 195 }),
     ],
   }),
 } satisfies AreaTemplate;

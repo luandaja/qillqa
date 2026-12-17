@@ -28,7 +28,7 @@ export function flatten(d: Design): Design {
   for (const l of c.layers) {
     l.opacity = 1;
     if (l.type !== 'text') { delete l.surface; delete l.grain; }
-    if (l.type === 'shape') delete l.gradient;
+    if (l.type !== 'image') delete l.gradient;
     // la sombra queda nítida, también la de una sola medida (que siempre es difusa)
     if (l.type === 'text' && (l.shadow || l.shadowBlur)) Object.assign(l, { shadowX: l.shadowX ?? 0, shadowY: l.shadowY ?? l.shadow, shadowBlur: 0 });
   }

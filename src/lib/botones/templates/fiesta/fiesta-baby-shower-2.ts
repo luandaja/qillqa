@@ -1,0 +1,25 @@
+import { boton, cada, caja, curva, linea, n, ov, pincelada, pon, redonda, text, type Layer, type Nodo } from '../../../proyectos/plantillas/_taller/_b';
+// la ropa lavada antes de que llegue: de lo más chico a lo más grande, y al final la media que perdió a su par
+const C = { cielo: '#bfe1e4', crema: '#fdf4e0', cremaS: '#e8d6b4', mostaza: '#e3a62f', mostazaS: '#b97c17', agua: '#4fa896', aguaS: '#2f7c6d', teja: '#c9553a', palo: '#8b5a34', soga: '#f7ecd2' };
+// dos vueltas de cordel: arriba lo chico, abajo el body y la media; `F` dice en cuál cuelga cada prenda
+const soga = (x: number, f: number) => f ? 0.6 - 0.005 * (x + 2) * (x + 2) : -22 - 0.004 * (x - 4) * (x - 4), y = (x: number, f: number) => soga(x, f);
+const gancho = ([x, f]: number[]) => redonda(x - 0.62, y(x, f) - 2.4, 1.24, 4.6, 0.4);
+const en = (x: number, p: Nodo[]) => { const f = F(x), v = y(x, f); return curva(p.map(([a, b, e]): Nodo => e ? [a + x, b + v, 1] : [a + x, b + v])); };
+const X = [-13.6, -2.4, 11.2, -5.4, 14.4], F = (x: number) => x === X[3] || x === X[4] ? 1 : 0;
+const babero: Nodo[] = [[-3.6, -0.4, 1], [-2.4, -0.5, 1], [-1.9, 2.4], [0, 3.6], [1.9, 2.4], [2.4, -0.5, 1], [3.6, -0.4, 1], [4.2, 4], [3.6, 8.6], [0, 10.4], [-3.6, 8.6], [-4.2, 4]];
+const chullo: Nodo[] = [[-4.6, 3, 1], [-4.4, 7], [-3.2, 10.6], [0, 13.6], [3.2, 10.6], [4.4, 7], [4.6, 3, 1], [5, -0.3, 1], [2.4, -0.6, 1], [2, 1.8], [0, 2.6], [-2, 1.8], [-2.4, -0.6, 1], [-5, -0.3, 1]];
+const panta: Nodo[] = [[-5.2, -0.5, 1], [5.2, -0.5, 1], [5.8, 6], [6.6, 14.4], [6, 18.2, 1], [1.8, 18.6, 1], [1.2, 13], [0, 8.6, 1], [-1.2, 13], [-1.8, 18.6, 1], [-6, 18.2, 1], [-6.6, 14.4], [-5.8, 6]];
+const body: Nodo[] = [[-5.6, -0.4, 1], [-3, -0.5, 1], [-2, 2], [0, 2.8], [2, 2], [3, -0.5, 1], [5.6, -0.4, 1], [9.4, 2.2], [12, 6.4, 1], [8.4, 9, 1], [7.4, 7.6, 1], [7.8, 14], [8, 19.4, 1], [4.6, 22], [2.8, 25.4, 1], [-2.8, 25.4, 1], [-4.6, 22], [-8, 19.4, 1], [-7.8, 14], [-7.4, 7.6, 1], [-8.4, 9, 1], [-12, 6.4, 1], [-9.4, 2.2]];
+const media: Nodo[] = [[-1.7, -0.5, 1], [1.7, -0.5, 1], [1.9, 4], [1.6, 6.6], [-0.2, 8.6], [-2.6, 10.2], [-4.6, 9.4], [-4.4, 7.2], [-2.2, 5.6], [-1.6, 3]];
+
+export default { order: 5, id: 'fiesta-baby-shower-2', name: 'Ropita en el cordel', style: 'Ilustrado', occasion: 'Baby shower',
+  make: (s: any) => boton(s, C.cielo, () => { const som = (x: number, p: Nodo[]) => en(x, p.map(([a, b, e]): Nodo => e ? [a + 0.9, b + 1.1, 1] : [a + 0.9, b + 1.1]));
+    return [ pon('Sombras del papel', '#93c3c9', [som(X[0], babero), som(X[1], chullo), som(X[2], panta), som(X[3], body), som(X[4], media)]),
+      linea('Cordel', C.palo, 0.55, [0, 1].map((f) => `M-40 ${n(y(-40, f))}${cada(20, (i) => `L${n(-36 + i * 4)} ${n(y(-36 + i * 4, f))}`).join('')}`)),
+      pon('Babero', C.mostaza, en(X[0], babero)), linea('Babero, ribete', C.crema, 0.5, en(X[0], [[-3, 4.2], [-2.6, 7.8], [0, 9.2], [2.6, 7.8], [3, 4.2], [1.8, 4.2], [0, 5], [-1.8, 4.2]])),
+      pon('Chullo', C.crema, en(X[1], chullo)), pon('Chullo, franja', C.agua, en(X[1], [[-4.5, 5, 1], [0, 6], [4.5, 5, 1], [4.1, 8.2, 1], [0, 9.2], [-4.1, 8.2, 1]])), pon('Chullo, rombos', C.crema, cada(4, (i) => { const a = X[1] - 2.85 + i * 1.9, b = y(X[1], 0) + 7.1 + (i === 1 || i === 2 ? 0.4 : 0); return `M${n(a)} ${n(b - 1)}l0.8 1l-0.8 1l-0.8 -1Z`; })), pon('Chullo, pompón', C.mostaza, curva(cada(14, (i): Nodo => { const a = i * Math.PI / 7, q = i % 2 ? 1.75 : 1.35; return [X[1] + Math.cos(a) * q, y(X[1], 0) + 14.6 + Math.sin(a) * q]; }))),
+      pon('Pantalón', C.agua, en(X[2], panta)), pon('Pantalón, pretina y bastas', C.aguaS, [en(X[2], [[-5.2, -0.5, 1], [5.2, -0.5, 1], [5.4, 2, 1], [-5.4, 2, 1]]), en(X[2], [[-6.5, 15.8, 1], [-1.5, 16.2, 1], [-1.8, 18.6, 1], [-6, 18.2, 1]]), en(X[2], [[6.5, 15.8, 1], [1.5, 16.2, 1], [1.8, 18.6, 1], [6, 18.2, 1]])]), pon('Parche', C.mostaza, en(X[2], [[2.4, 10, 1], [5.4, 9.7, 1], [5.8, 13, 1], [2.7, 13.2, 1]])),
+      pon('Body', C.crema, en(X[3], body)), linea('Body, ribetes', C.teja, 0.7, [`M${n(X[3] - 2.9)} ${n(y(X[3], 1) - 0.3)}C${n(X[3] - 2)} ${n(y(X[3], 1) + 3.6)} ${n(X[3] + 2)} ${n(y(X[3], 1) + 3.6)} ${n(X[3] + 2.9)} ${n(y(X[3], 1) - 0.3)}`, `M${n(X[3] - 11.6)} ${n(y(X[3], 1) + 6.6)}l3.2 2.2M${n(X[3] + 11.6)} ${n(y(X[3], 1) + 6.6)}l-3.2 2.2`, `M${n(X[3] - 7.8)} ${n(y(X[3], 1) + 19.2)}Q${n(X[3] - 4)} ${n(y(X[3], 1) + 21)} ${n(X[3] - 2.7)} ${n(y(X[3], 1) + 25)}M${n(X[3] + 7.8)} ${n(y(X[3], 1) + 19.2)}Q${n(X[3] + 4)} ${n(y(X[3], 1) + 21)} ${n(X[3] + 2.7)} ${n(y(X[3], 1) + 25)}`]), pon('Broches', C.teja, [-1.6, 0, 1.6].map((a) => ov(X[3] + a, y(X[3], 1) + 24, 0.42))),
+      text('Amaru', { name: 'Nombre bordado', font: 'Pacifico', size: 5, color: C.teja, x: X[3], y: y(X[3], 1) + 12.4, rot: -5, maxW: 14 }),
+      pon('Media sola', C.mostaza, en(X[4], media)), pon('Media, rayas', C.crema, [en(X[4], [[-1.75, 1.2, 1], [1.8, 1.2, 1], [1.85, 2.3, 1], [-1.7, 2.3, 1]]), en(X[4], [[-1.65, 3.4, 1], [1.9, 3.4, 1], [1.88, 4.5, 1], [-1.7, 4.5, 1]])]),
+      pon('Ganchos', C.palo, [[X[0] - 3, 0], [X[0] + 3, 0], [X[1] - 3.7, 0], [X[1] + 3.7, 0], [X[2] - 4, 0], [X[2] + 4, 0], [X[3] - 4.4, 1], [X[3] + 4.4, 1], [X[4], 1]].map(gancho)), ] as Layer[]; }) };

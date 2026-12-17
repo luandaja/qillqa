@@ -1,10 +1,13 @@
 // Un botón: fondo + capas (imágenes, textos y formas). Todo en mm, con el origen en el centro de la pieza.
-import { print, shapePath, type ShapeId } from './config';
-import { areaOf, shapeOf, type SurfaceId } from '../productos/superficies';
+import { alCentro } from './alinear';
+import { FAMILY_REF, SHAPES, print, shapePath, type ShapeId } from './config';
+import { areaOf, faceBox, shapeOf, type SurfaceId } from '../productos/superficies';
 import type { TechId } from '../productos/catalogo';
 import { luma, mix } from './color';
 import { filterPixels } from './filters';
 import { FRAMES, frameWindow, paintFrame, type Frame } from './frames';
+import { esRecorte, muestraDe } from './muestras';
+import type { Vivo } from './vivos/tipos';
 
 export {
   FRAMES, FRAME_GAPS, FRAME_GAP, FRAME_WIDTH, FRAME_FIXED, FRAME_DENS, FRAME_GAP_SIZE, newFrame, frameWindow, frameWidth, frameInk, paintFrame,
@@ -72,7 +75,11 @@ export interface Mask { shape: MaskId; size: number; stroke: number; color: stri
 /** `group`: las capas con el mismo valor se eligen, mueven y escalan juntas. */
 interface Base { id: string; x: number; y: number; rot: number; hidden: boolean; name: string; opacity: number; locked?: boolean; group?: string;
   /** En un proyecto: la misma capa en sus otras piezas. Con `own`, cada pieza tiene la suya; sin él, es del máster (`proyectos/maestro`). */
-  link?: string; own?: boolean }
+  link?: string; own?: boolean;
+  /** Sale de un dato (una ruta, un QR) y se pone al día sola (`vivos/`). Lo que se ve sigue siendo su `drawing` o su `text`. */
+  vivo?: Vivo;
+  /** En un texto: cómo lo llaman los datos vivos que lo usan (`{nombre}`). */
+  dato?: string }
 /**
  * Foto o elemento de la biblioteca. `photo` = id de la foto guardada, `asset:<file>` para un asset de /botones/assets
  * o '' para un hueco. `tint` tiñe todo el dibujo de un color (solo assets de una tinta, `recolor`).
@@ -85,6 +92,8 @@ export interface ImageLayer extends Base {
   illo?: Illo;
   /** Una foto partida entre dos piezas: dónde queda el centro de esta pieza, en mm, dentro del conjunto. Las partes se mueven juntas. */
   part?: [x: number, y: number];
+  /** Con qué foto de muestra se ve mientras está vacío: `pareja@500,380,560,350` (`muestras.ts`). Con la foto puesta no se usa. */
+  muestra?: string;
 }
 
 /** Relleno de una parte de una ilustración: nada, liso, degradado, tejido o una foto. Usa los campos de Background. */
@@ -116,7 +125,12 @@ export interface TextLayer extends Base {
   corner?: number;
   /** Ancho máximo en mm: si el texto no cabe, la letra se achica sola (un nombre largo no se sale del área). */
   maxW?: number;
+  /** Los renglones se alinean a ese lado y `x` es ese borde: al escribir más, el margen no se mueve. Sin él, centrado. Con `curve` no aplica. */
+  align?: Align;
+  /** Letra en degradado vertical, como el de las figuras: de `color` (arriba) a `fill2` (abajo). En curva, cada letra lo lleva derecho. */
+  gradient?: boolean; fill2?: string;
 }
+export type Align = 'left' | 'right';
 export const FIGURES = {
   circle: 'Círculo', rect: 'Rectángulo', rounded: 'Redondeado', rombo: 'Rombo', star: 'Estrella',
   heart: 'Corazón', chakana: 'Chakana', arch: 'Arco', sol: 'Inti', ola: 'Ola',
@@ -157,8 +171,8 @@ export interface ShapeLayer extends Base {
   /** Dibujo propio en vez de la figura. */
   drawing?: Drawing;
 }
-/** Trazo SVG con su caja, centrada en el origen; se estira al `w × h` de la capa. `holes`: lo de adentro queda calado. */
-export interface Drawing { d: string; box: [w: number, h: number]; holes?: boolean }
+/** Trazo SVG con su caja, centrada en el origen; se estira al `w × h` de la capa. `holes`: lo de adentro queda calado; `fondo`: un color detrás, en toda la caja. */
+export interface Drawing { d: string; box: [w: number, h: number]; holes?: boolean; fondo?: string }
 export type Layer = ImageLayer | TextLayer | ShapeLayer;
 export type LayerType = Layer['type'];
 
@@ -184,6 +198,8 @@ export interface ButtonSelf {
   made: Record<string, string>;
 }
 
+/** Las formas que puede tener un sticker: las de los botones. */
+export type Cut = keyof typeof FAMILY_REF;
 export interface Design {
   id: string; name: string; shape: SurfaceId; qty: number; bg: Background; layers: Layer[]; updated: number; template?: boolean;
   /** Marco decorativo encima de las capas (opcional). */
@@ -194,6 +210,8 @@ export interface Design {
   base?: string;
   /** Borde alrededor del dibujo en un sticker, en mm. */
   edge?: number;
+  /** Sticker de forma fija: el fondo llena la forma y el borde va alrededor. Sin él, el corte sigue al dibujo. */
+  cut?: Cut;
   /** Con qué se hace, si no es la técnica de siempre del producto. */
   tech?: TechId;
   /** Con qué se arma un botón. Si no está, lo dice su nombre. */
@@ -273,6 +291,8 @@ export function upgrade(d: Design) {
   });
   // marco: opcional; uno de un catálogo viejo que ya no existe se quita
   if (d.frame && !(d.frame.id in FRAMES)) delete d.frame;
+  // forma fija: solo en stickers, y de las que hay
+  if (d.cut && !(areaOf(d.shape)?.product.contour && Object.hasOwn(FAMILY_REF, d.cut))) delete d.cut;
   return d;
 }
 
@@ -1009,6 +1029,7 @@ function drawingPath(l: ShapeLayer, { d, box }: Drawing) {
 
 function paintDrawing(ctx: CanvasRenderingContext2D, l: ShapeLayer, dr: Drawing, photoOf?: PhotoOf) {
   const p = drawingPath(l, dr), rule = dr.holes ? 'evenodd' : 'nonzero';
+  if (dr.fondo) { ctx.fillStyle = dr.fondo; ctx.fillRect(-l.w / 2, -l.h / 2, l.w, l.h); }
   if (l.filled && !l.gradient && !l.surface && !l.grain) {
     // liso: directo. Recortar un rectángulo da lo mismo, pero cada recorte cuesta varias veces más
     ctx.fillStyle = l.fill;
@@ -1072,44 +1093,136 @@ function coverPhoto(ctx: CanvasRenderingContext2D, p: Pic | undefined, x: number
   ctx.drawImage(p, x + (w - p.width * k) / 2, y + (h - p.height * k) / 2, p.width * k, p.height * k);
 }
 
-/** Hueco para una foto en las plantillas: gris con un aviso. */
-function paintPlaceholder(ctx: CanvasRenderingContext2D, l: ImageLayer) {
-  const g = ctx.createLinearGradient(0, -l.w / 2, 0, l.w / 2), [top, bottom] = placeholderTones(l.filter);
+/* ---------- hueco para una foto ---------- */
+
+/** Mientras no llega su muestra, y en la hoja que se imprime: gris parejo, con las tintas que tendrá la foto. */
+function paintSlot(ctx: CanvasRenderingContext2D, f: Filter, w: number) {
+  const g = ctx.createLinearGradient(0, -w / 2, 0, w / 2), [top, bottom] = slotTones(f);
   g.addColorStop(0, top);
   g.addColorStop(1, bottom);
   ctx.fillStyle = g;
-  ctx.fillRect(-l.w / 2, -l.w / 2, l.w, l.w);
+  ctx.fillRect(-w / 2, -w / 2, w, w);
 }
-/** El hueco se ve con las tintas que tendrá la foto: así la plantilla ya se entiende vacía. */
-const placeholderTones = (f: Filter): [string, string] =>
+const slotTones = (f: Filter): [string, string] =>
   f.mode === 'duo' || f.mode === 'tri' ? [mix(f.light, f.dark, 0.15), mix(f.light, f.dark, 0.75)] : f.mode === 'sepia' || f.mode === 'vintage' ? ['#b9a88f', '#6d5c4a'] : ['#b4b5b0', '#6f716d'];
 
-/** «Tu foto aquí» en lo que se ve del hueco (ya recortado); si no entra, una cámara. */
-function labelPlaceholder(ctx: CanvasRenderingContext2D, l: ImageLayer, face: number) {
-  const cut = l.mask.shape !== 'none', full = cut ? l.mask.size : l.w, tall = cut ? (l.mask.h ?? full) : l.w;
-  // lo que queda a la vista del hueco en un eje: [centro, largo]
-  const seen = (c: number, len: number): [number, number] => { const from = Math.max(c - len / 2, -face / 2), to = Math.min(c + len / 2, face / 2); return [(from + to) / 2, Math.max(1, to - from)]; };
-  const [x, w] = seen((cut ? l.mask.x : l.x) ?? 0, full), [y, h] = seen((cut ? l.mask.y : l.y) ?? 0, tall), small = Math.min(w, h);
+/**
+ * Las mismas imágenes para lo que sale del editor (hoja, PDF, PNG): un hueco sin foto va en gris y con su marca, nunca con la
+ * muestra. Una muestra sin fondo deja su silueta: el sticker se corta como se vio.
+ */
+export const enHoja = (src: Sources): Sources => ({
+  ...src,
+  muestra: (l) => {
+    const p = esRecorte(muestraDe(l).n) ? src.muestra?.(l) : undefined;
+    if (!p) return;
+    const c = Object.assign(document.createElement('canvas'), { width: p.width, height: p.height }), x = c.getContext('2d')!;
+    x.drawImage(p, 0, 0);
+    x.globalCompositeOperation = 'source-in';
+    x.translate(p.width / 2, p.height / 2);
+    paintSlot(x, l.filter, p.width);
+    return c;
+  },
+});
+
+/** Lo que se ve del hueco: dentro de su recorte, de la cara y de la ventana del marco. Centro, medidas y si un punto cae dentro. */
+function seenSlot(l: ImageLayer, d: Design) {
+  const cut = l.mask.shape !== 'none', sh = shapeOf(d.shape), win = d.frame && sh.family !== 'area' ? frameWindow(d.shape, d.frame) : undefined, [fw, fh] = win ? [win.w, win.h] : faceBox(sh);
+  const axis = (c: number, len: number, fc: number, face: number) => { const from = Math.max(c - len / 2, fc - face / 2), to = Math.min(c + len / 2, fc + face / 2); return [(from + to) / 2, Math.max(1, to - from)] as const; };
+  const [x, w] = axis((cut ? l.mask.x : l.x) ?? 0, cut ? l.mask.size : l.w, win?.x ?? 0, fw), [y, h] = axis((cut ? l.mask.y : l.y) ?? 0, cut ? (l.mask.h ?? l.mask.size) : l.w, win?.y ?? 0, fh);
+  const probe = scratch(), hit = (px: number, py: number, path: () => void) => { probe.beginPath(); path(); return probe.isPointInPath(px, py); };
+  const inside = (px: number, py: number) =>
+    (!cut || hit(px, py, () => clipPath(probe, l.mask)))
+    && (win ? (win.round ? Math.hypot(px - win.x, py - win.y) <= win.w / 2 : Math.abs(px - win.x) <= win.w / 2 && Math.abs(py - win.y) <= win.h / 2) : hit(px, py, () => shapePath(probe, sh, sh.face, 0, 0, 1)));
+  return { x, y, w, h, rot: (cut ? l.mask.rot : l.rot) ?? 0, inside };
+}
+
+/** Las cajas de lo que va encima de la foto (letras y figuras chicas): la marca les deja el sitio. Lo que cubre casi todo, como un marco o un degradado, no cuenta. */
+function sobreSlot(l: ImageLayer, d: Design, seen: { w: number; h: number }) {
+  return d.layers.slice(d.layers.indexOf(l) + 1).flatMap((x) => {
+    if (x.hidden || x.type === 'image') return [];
+    const { w, h, cx = 0, cy = 0 } = layerBox(x), a = (x.rot * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+    const bw = Math.abs(w * c) + Math.abs(h * s), bh = Math.abs(w * s) + Math.abs(h * c);
+    return bw > seen.w * 0.8 && bh > seen.h * 0.8 ? [] : [{ x: x.x + cx * c - cy * s, y: x.y + cx * s + cy * c, w: bw, h: bh }];
+  });
+}
+
+const MARCA = 'tu foto aquí';
+/** Letra más chica que se lee, en px de pantalla. */
+const LEE = 8;
+/** El visor con su etiqueta «tu foto aquí», donde la muestra lo pide y siempre a la vista; en miniatura, si no se lee, una cámara. */
+function paintMarca(ctx: CanvasRenderingContext2D, l: ImageLayer, d: Design) {
+  const seen = seenSlot(l, d), own = muestraDe(l).marca, u = l.w / 1000, m = ctx.getTransform();
+  const turn = ((own ? l.rot : seen.rot) * Math.PI) / 180, cos = Math.cos(turn), sin = Math.sin(turn), at = (x: number, y: number, a: number, b: number): [number, number] => [x + a * cos - b * sin, y + a * sin + b * cos];
+  const want = own
+    ? { c: at(l.x, l.y, (own[0] - 500) * u * (l.flip ? -1 : 1), (own[1] - 500) * u), w: own[2] * u, h: own[3] * u }
+    : { c: [seen.x, seen.y] as [number, number], w: seen.w * 0.62, h: Math.min(seen.h * 0.62, seen.w * 0.42) };
+  const fits = ([x, y]: [number, number], w: number, h: number) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].every(([a, b]) => seen.inside(...at(x, y, (a * w) / 2, (b * h) / 2)));
+  let { c, w, h } = want;
+  // si la foto se corrió o se achicó el hueco, la marca entra a lo que se ve: primero se encoge un poco, después se acerca al centro
+  for (let i = 0; i <= 20 && !fits(c, w, h); i++) {
+    const k = i / 20, s = 1 - 0.55 * k;
+    c = [want.c[0] + (seen.x - want.c[0]) * k, want.c[1] + (seen.y - want.c[1]) * k];
+    w = Math.min(want.w, seen.w) * s; h = Math.min(want.h, seen.h) * s;
+  }
+  const px = Math.hypot(m.a, m.b), min = (LEE * (globalThis.devicePixelRatio || 1)) / px, font = (f: number) => `700 ${f}px "Bricolage Grotesque Variable"`;
+  let f = Math.min(w * 0.1, h * 0.3);
+  // medida a tamaño grande: las letras chicas se redondean
+  const probe = scratch();
+  probe.font = font(100); probe.letterSpacing = '0px';
+  const wide = probe.measureText(MARCA).width / 100, pill = (z: number): [number, number] => [(1.15 + 0.38 + wide + 1.24) * z, 1.95 * z];
+  if (f < min && min <= f * 2.2 && fits(c, ...pill(min))) f = min;
+  const busy = sobreSlot(l, d, seen), free = ([x, y]: [number, number], a: number, b: number) => {
+    const bw = Math.abs(a * cos) + Math.abs(b * sin), bh = Math.abs(a * sin) + Math.abs(b * cos);
+    return busy.every((o) => Math.abs(o.x - x) >= (o.w + bw) / 2 || Math.abs(o.y - y) >= (o.h + bh) / 2);
+  };
+  if (!free(c, ...pill(f))) {
+    // al sitio libre más cercano; si no hay, se queda donde estaba
+    let best = Infinity, spot = c;
+    for (let i = -10; i <= 10; i++) for (let j = -10; j <= 10; j++) {
+      const q: [number, number] = [seen.x + (i * seen.w) / 22, seen.y + (j * seen.h) / 22], far = Math.hypot(q[0] - c[0], q[1] - c[1]);
+      if (far < best && free(q, ...pill(f)) && fits(q, ...pill(f))) { best = far; spot = q; }
+    }
+    c = spot;
+  }
+  // el visor no cruza letras: se achica hasta librarlas y, si no puede, va solo la etiqueta
+  for (let i = 0; i < 6 && !(free(c, w, h) && fits(c, w, h)); i++) { w *= 0.88; h *= 0.88; }
+  if (busy.length && !free(c, w, h)) w = 0;
   ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate((((cut ? l.mask.rot : l.rot) ?? 0) * Math.PI) / 180);
-  ctx.fillStyle = 'rgb(255 255 255 / 0.75)';
-  ctx.font = `700 ${Math.max(3, small * 0.065)}px "Bricolage Grotesque Variable"`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  if (ctx.measureText(PLACEHOLDER).width <= w * 0.86) ctx.fillText(PLACEHOLDER, 0, 0);
-  else {
-    const k = small * 0.34; // ancho de la cámara
+  // solo sobre lo ya pintado: en un sticker, la marca no agranda la silueta
+  ctx.globalCompositeOperation = 'source-atop';
+  ctx.globalAlpha = 1;
+  ctx.translate(...c);
+  ctx.rotate(turn);
+  const reads = f >= min * 0.95, [W, H] = pill(f), a = w / 2, b = h / 2, q = Math.min(w, h) * 0.2;
+  if (w > W * 1.02 && h > H * 1.1) {
+    Object.assign(ctx, { strokeStyle: '#ffffff', lineWidth: Math.max(w * 0.017, 1 / px), lineCap: 'round', lineJoin: 'round', shadowColor: 'rgba(20,16,18,.45)', shadowBlur: w * 0.02 * px });
     ctx.beginPath();
-    ctx.roundRect(-k / 2, -k * 0.3, k, k * 0.68, k * 0.12);
-    ctx.rect(-k * 0.18, -k * 0.42, k * 0.36, k * 0.12);
-    ctx.moveTo(k * 0.2, k * 0.04);
-    ctx.arc(0, k * 0.04, k * 0.2, 0, Math.PI * 2);
-    ctx.fill('evenodd');
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) { ctx.moveTo(sx * a, sy * (b - q)); ctx.lineTo(sx * a, sy * b); ctx.lineTo(sx * (a - q), sy * b); }
+    ctx.stroke();
+    ctx.shadowColor = 'transparent';
+  }
+  const camera = (k: number, ink: string, paper: string) => {
+    ctx.fillStyle = ink;
+    ctx.beginPath(); ctx.roundRect(-k / 2, -k * 0.3, k, k * 0.7, k * 0.13); ctx.roundRect(-k * 0.2, -k * 0.44, k * 0.4, k * 0.2, k * 0.06); ctx.fill();
+    ctx.fillStyle = paper;
+    ctx.beginPath(); ctx.arc(0, k * 0.05, k * 0.2, 0, Math.PI * 2); ctx.fill();
+  };
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  if (reads) {
+    ctx.roundRect(-W / 2, -H / 2, W, H, H / 2); ctx.fill();
+    Object.assign(ctx, { fillStyle: '#24211f', font: font(f), textAlign: 'left', textBaseline: 'middle' });
+    ctx.letterSpacing = '0px';
+    ctx.fillText(MARCA, -W / 2 + (0.62 + 1.15 + 0.38) * f, f * 0.02);
+    ctx.translate(-W / 2 + (0.62 + 0.575) * f, 0);
+    camera(f * 1.15, '#24211f', '#ffffff');
+  } else {
+    const r = Math.min(Math.max(f * 1.5, min * 1.35), Math.min(seen.w, seen.h) * 0.42);
+    ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    camera(r * 1.15, '#24211f', '#ffffff');
   }
   ctx.restore();
 }
-const PLACEHOLDER = 'Tu foto aquí';
 
 /* ---------- texto ---------- */
 
@@ -1156,6 +1269,9 @@ function arcPlaces(l: TextLayer, line: string, yo: number) {
   });
 }
 
+/** El lado al que se alinea; nada si va centrado o en curva. Un valor que no se conoce es centrado. */
+export const alignOf = (l: Pick<TextLayer, 'align' | 'curve'>): Align | undefined => (!l.curve && (l.align === 'left' || l.align === 'right') ? l.align : undefined);
+
 /** La capa con la letra ya achicada a su `maxW` (la misma si cabe o si no tiene tope). */
 export function fitted(l: TextLayer): TextLayer {
   if (!l.maxW) return l;
@@ -1168,16 +1284,35 @@ export function fitted(l: TextLayer): TextLayer {
   };
 }
 
+/** De dónde a dónde va el degradado de un texto: de lo más alto de la primera línea a lo más bajo de la última (mm, desde su centro). */
+function inkSpan(l: TextLayer, lines: string[], h: number): [top: number, bottom: number] {
+  const ctx = scratch(), was = ctx.textBaseline;
+  // a 1000, como `advances`: con la letra chica el navegador redondea
+  ctx.font = fontOf(l, 1000);
+  ctx.letterSpacing = '0px';
+  ctx.textBaseline = 'middle';
+  let top = Infinity, bottom = -Infinity;
+  lines.forEach((t, i) => {
+    if (!t.trim()) return;
+    const m = ctx.measureText(t), y = -h / 2 + (i + 0.5) * l.size * LINE;
+    top = Math.min(top, y - (m.actualBoundingBoxAscent * l.size) / 1000);
+    bottom = Math.max(bottom, y + (m.actualBoundingBoxDescent * l.size) / 1000);
+  });
+  ctx.textBaseline = was;
+  return bottom > top ? [top, bottom] : [-h / 2, h / 2];
+}
+
 function paintText(ctx: CanvasRenderingContext2D, raw: TextLayer) {
   const l = fitted(raw);
   const { lines, h } = textLines(ctx, l);
-  ctx.textAlign = 'center';
+  const side = alignOf(l);
+  ctx.textAlign = side ?? 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
   // cada línea es una lista de letras con su lugar; recta = una sola pieza
   const pieces = lines.flatMap((t, i) => {
     const y = -h / 2 + (i + 0.5) * l.size * LINE;
-    return l.curve ? arcPlaces(l, t, y) : [{ ch: t, x: 0, y, rot: 0 }];
+    return l.curve ? arcPlaces(l, t, y).map((p) => ({ ...p, yo: y })) : [{ ch: t, x: side === 'right' ? l.spacing : 0, y, rot: 0, yo: y }]; // el espaciado también va tras la última letra
   });
   if (l.curve) ctx.letterSpacing = '0px';
   const each = (fn: (p: (typeof pieces)[number]) => void) =>
@@ -1215,7 +1350,15 @@ function paintText(ctx: CanvasRenderingContext2D, raw: TextLayer) {
     each((p) => ctx.strokeText(p.ch, 0, 0));
   }
   ctx.fillStyle = l.color;
-  each((p) => ctx.fillText(p.ch, 0, 0));
+  if (!l.gradient) return each((p) => ctx.fillText(p.ch, 0, 0));
+  const [top, bottom] = inkSpan(l, lines, h), end = l.fill2 ?? mix(l.color, '#000000', 0.4);
+  each((p) => {
+    const g = ctx.createLinearGradient(0, top - p.yo, 0, bottom - p.yo);
+    g.addColorStop(0, l.color);
+    g.addColorStop(1, end);
+    ctx.fillStyle = g;
+    ctx.fillText(p.ch, 0, 0);
+  });
 }
 
 /* ---------- caja de cada capa (para tocarla y moverla) ---------- */
@@ -1229,6 +1372,8 @@ export function layerBox(raw: Layer, aspect = 1): { w: number; h: number; cx?: n
   const big = { ...l, size: l.size * 10, spacing: l.spacing * 10 };
   const m = textLines(ctx, big);
   const pad = l.outline * 2;
+  const side = alignOf(l);
+  if (side) return { w: m.w / 10 + pad, h: m.h / 10 + pad, cx: side === 'left' ? m.w / 20 : l.spacing - m.w / 20, cy: 0 };
   if (!l.curve) return { w: m.w / 10 + pad, h: m.h / 10 + pad };
   // curvado: la caja justa de las letras, con su centro corrido (cx, cy)
   const half = l.size * 0.6;
@@ -1249,10 +1394,10 @@ export function layerBox(raw: Layer, aspect = 1): { w: number; h: number; cx?: n
 
 /** Con marco: ¿la capa es un texto cuyo ancla cae sobre la banda (fuera de la ventana)? Esos se pintan encima del marco. */
 export function onFrame(d: Design) {
-  const v = frameWindow(d.shape, d.frame);
+  const v = frameWindow(d.cut ?? d.shape, d.frame), k = d.cut ? shapeOf(d.shape).face / SHAPES[d.cut].face : 1;
   return (l: Layer) => {
     if (l.type !== 'text') return false;
-    const dx = l.x - v.x, dy = l.y - v.y;
+    const [ax, ay] = alCentro(l), dx = (l.x + ax) / k - v.x, dy = (l.y + ay) / k - v.y;
     return v.round ? Math.hypot(dx, dy) > v.w / 2 : Math.abs(dx) > v.w / 2 || Math.abs(dy) > v.h / 2;
   };
 }
@@ -1260,6 +1405,8 @@ export function onFrame(d: Design) {
 /** De dónde salen las imágenes: devuelve la imagen lista (teñida y filtrada) o nada si aún no está. */
 export interface Sources {
   image: (l: ImageLayer) => (CanvasImageSource & { width: number; height: number }) | undefined;
+  /** En un hueco sin foto: su muestra, con el filtro de la capa (`muestras.ts`). Sin ella, gris. */
+  muestra?: (l: ImageLayer) => Pic | undefined;
   /** Fotos guardadas, para rellenar figuras (undefined si aún no cargan). */
   photo?: PhotoOf;
 }
@@ -1276,7 +1423,7 @@ export function paint(ctx: CanvasRenderingContext2D, d: Design, scale: number, s
     ctx.save();
     ctx.globalAlpha = l.opacity ?? 1;
     if (l.type === 'image') {
-      const img = l.photo ? src.image(l) : undefined;
+      const img = l.photo ? src.image(l) : src.muestra?.(l);
       if (l.photo && !img) { ctx.restore(); return; }
       ctx.translate(side / 2, side / 2);
       if (l.mask.shape !== 'none') { clipPath(ctx, l.mask); ctx.save(); ctx.clip(); }
@@ -1288,9 +1435,9 @@ export function paint(ctx: CanvasRenderingContext2D, d: Design, scale: number, s
         const h = (l.w * img.height) / img.width;
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(img, -l.w / 2, -h / 2, l.w, h);
-      } else paintPlaceholder(ctx, l);
+      } else paintSlot(ctx, l.filter, l.w);
       ctx.restore();
-      if (!img) labelPlaceholder(ctx, l, shapeOf(d.shape).face);
+      if (!l.photo) paintMarca(ctx, l, d);
       if (l.mask.shape !== 'none') {
         ctx.restore();
         if (l.mask.stroke) {
@@ -1308,7 +1455,15 @@ export function paint(ctx: CanvasRenderingContext2D, d: Design, scale: number, s
     ctx.restore();
   };
   for (const l of d.layers) if (!l.hidden && !over(l)) one(l);
-  paintFrame(ctx, d.frame, d.shape);
+  if (d.cut && d.frame) {
+    // el marco es del botón de esa forma, a la escala del sticker
+    const of = SHAPES[d.cut], k = shapeOf(d.shape).face / of.face, at = (side - of.side * k) / 2;
+    ctx.save();
+    ctx.translate(at, at);
+    ctx.scale(k, k);
+    paintFrame(ctx, d.frame, d.cut);
+    ctx.restore();
+  } else paintFrame(ctx, d.frame, d.shape);
   for (const l of d.layers) if (!l.hidden && over(l)) one(l);
   if (d.bg.grain) paintGrain(ctx, side, d.bg.grain);
   ctx.restore();

@@ -10,11 +10,12 @@ export type { Pt };
 
 const BOX: [number, number] = [64, 66];
 /** Colores propios de un bioma: no cambian con el tono de la pieza. */
-export const VERDE = '#5d8f4c', MONTE = '#35663f', SELVA = '#1f4a33', AGUA = '#62a9ae', OXIDO = '#d4582e', ROSA = '#ea8d92', ROJA = '#b4483b', LAGUNA = '#5b9c86', PIEDRA = '#d0b68f', PAJA = '#e6c273', FIERRO = '#7d9297', LUZ = '#8fb365';
+export const VERDE = '#5d8f4c', MONTE = '#35663f', SELVA = '#1f4a33', AGUA = '#62a9ae', OXIDO = '#d4582e', ROSA = '#ea8d92', ROJA = '#b4483b', LAGUNA = '#5b9c86', PIEDRA = '#d0b68f', PAJA = '#e6c273', FIERRO = '#7d9297', LUZ = '#8fb365', BRUMA = '#8fa98a', BARRO = '#b07a45', MADERA = '#5a3218', PIEL = '#7a4526';
 /** Los que se quedan como son al cambiar de tono: lo verde es verde y el agua, agua. */
-export const PROPIOS: readonly string[] = [VERDE, MONTE, SELVA, AGUA, OXIDO, ROSA, ROJA, LAGUNA, PIEDRA, PAJA, FIERRO, LUZ];
+export const PROPIOS: readonly string[] = [VERDE, MONTE, SELVA, AGUA, OXIDO, ROSA, ROJA, LAGUNA, PIEDRA, PAJA, FIERRO, LUZ, BRUMA, BARRO, MADERA, PIEL];
 export const capa = (name: string, fill: string, d: string | readonly (readonly Pt[])[], o: Partial<ShapeLayer> = {}): Layer =>
   drawing(typeof d === 'string' ? d : d.map(poly).join(''), BOX, { name, fill, ...o });
+/** Azar con semilla. Lo que se use dentro de `make` se crea ahí: suelto en el archivo sigue de largo y la segunda vez sale otro dibujo. */
 export const azar = (s: number) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 const disco = (x: number, y: number, r: number) => `M${n(x - r)} ${n(y)}a${n(r)} ${n(r)} 0 1 1 ${n(2 * r)} 0a${n(r)} ${n(r)} 0 1 1 ${n(-2 * r)} 0Z`;
 /** Curva suave y cerrada que pasa por los puntos. */

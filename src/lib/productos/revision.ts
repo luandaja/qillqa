@@ -6,20 +6,21 @@ import { colorsOf } from '../botones/recolor';
 import { flatten } from '../corte/tintas';
 import { TECHS, type Tech } from './catalogo';
 import { areaOf, extent, shapeOf } from './superficies';
+import { avisosDe } from '../botones/vivos';
 
 /** `stop`: así no se puede cortar; `warn`: se puede, pero saldrá mal. `layer`: la capa que hay que tocar. */
 export interface Issue { level: 'stop' | 'warn'; text: string; layer?: string }
 
 /** Alto de mayúscula y trazo más fino, como parte del cuerpo de la letra (medidos en las fuentes del editor). */
 const SMALL_CAPS = new Set([...SCRIPT_FONTS, 'Instrument Serif']);
-const capOf = (l: TextLayer) => l.size * (SMALL_CAPS.has(l.font) ? 0.55 : 0.7);
+export const capOf = (l: TextLayer) => l.size * (SMALL_CAPS.has(l.font) ? 0.55 : 0.7);
 
 const mm = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
 const visible = (d: Design) => d.layers.filter((l) => !l.hidden && l.opacity > 0);
 
 /** ¿Es un asset de una tinta (se puede teñir) o el dibujo de varios colores de una foto o un emoji? */
 const isFlatImage = (l: Layer) => l.type !== 'image' || (isAssetRef(l.photo) && Boolean(l.tint || assetOf(l.photo)?.recolor));
-const hasTexture = (l: Layer) => (l.type !== 'text' && Boolean(l.surface || l.grain)) || (l.type === 'shape' && Boolean(l.filled && l.gradient)) || l.opacity < 1;
+const hasTexture = (l: Layer) => (l.type !== 'text' && Boolean(l.surface || l.grain)) || (l.type === 'shape' ? Boolean(l.filled && l.gradient) : l.type === 'text' && Boolean(l.gradient)) || l.opacity < 1;
 const softShadow = (l: Layer) => l.type === 'text' && Boolean(l.shadowBlur || (l.shadow && l.shadowX === undefined && l.shadowY === undefined && l.shadowBlur === undefined));
 
 /** `measure` = proporción ancho/alto de una imagen y caja real del texto las sabe quien pinta. */
@@ -27,7 +28,7 @@ export function review(d: Design, fit: (l: TextLayer) => TextLayer, aspect: (l: 
   if (!areaOf(d.shape)) return [];
   const t = TECHS[techOf(d)], layers = visible(d), against = areaOf(d.shape)!.product.contour ? 'borde' : 'producto';
   if (!layers.some((l) => l.type !== 'text' || l.text.trim())) return [{ level: 'stop', text: 'No hay nada que cortar: agrega un texto o un dibujo.' }];
-  return [...(t.flat ? flatIssues(d, layers, t) : photoIssues(layers)), ...sizeIssues(layers, t, fit), ...edgeIssues(d, layers, aspect), ...contrastIssues(d, against)];
+  return [...(t.flat ? flatIssues(d, layers, t) : photoIssues(layers)), ...sizeIssues(layers, t, fit), ...edgeIssues(d, layers, aspect), ...contrastIssues(d, layers, against, aspect), ...layers.flatMap((l) => avisosDe(d, l).map(({ text }): Issue => ({ level: 'warn', layer: l.id, text })))];
 }
 
 function flatIssues(d: Design, layers: Layer[], t: Tech): Issue[] {
@@ -75,6 +76,8 @@ function thinnest(l: Layer): number {
 }
 
 function edgeIssues(d: Design, layers: Layer[], aspect: (l: Layer) => number): Issue[] {
+  // en un sticker de forma fija el fondo y el dibujo se pasan a propósito: la forma los corta
+  if (d.cut) return [];
   const [W, H] = extent(shapeOf(d.shape));
   const out = layers.filter((l) => {
     const { w, h, cx = 0, cy = 0 } = layerBox(l, aspect(l)), a = (l.rot * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
@@ -86,14 +89,29 @@ function edgeIssues(d: Design, layers: Layer[], aspect: (l: Layer) => number): I
 }
 
 /** Cada tinta contra el color del producto, salvo las que van encima de otra más grande. */
-function contrastIssues(d: Design, against: string): Issue[] {
+function contrastIssues(d: Design, layers: Layer[], against: string, aspect: (l: Layer) => number): Issue[] {
   const ground = groundOf(d);
   if (d.bg.kind !== 'none' || !isHex(ground)) return [];
   const inks = inksOf(d);
-  const lost = inks.filter((c) => contrast(c, norm(ground)) < 1.6);
+  const gone = (c: string) => contrast(c, norm(ground)) < 1.6, lost = inks.filter(gone);
   // en un sticker es normal repetir el color del borde dentro del dibujo
   if (!lost.length || (against === 'borde' && lost.length < inks.length)) return [];
+  // impreso, una letra del color de la tela sobre una mancha de otro es una letra calada: se lee
+  if (!TECHS[techOf(d)].flat && lost.length < inks.length && layers.every((l, i) => !mainInks(l).some(gone) || layers.slice(0, i).some((b) => !mainInks(b).every(gone) && covers(b, l, aspect)))) return [];
   return lost.length === inks.length
     ? [{ level: 'stop', text: `El diseño es casi del mismo color que el ${against}: no se va a ver.` }]
     : [{ level: 'warn', text: `Un color es casi igual al del ${against}: se nota solo si va encima de otro.` }];
+}
+/** El color de lo que se lee en una capa; una foto o un dibujo de varios colores no se juzga. */
+const mainInks = (l: Layer): string[] =>
+  (l.type === 'text' ? [l.color] : l.type === 'shape' ? [...(l.filled ? [l.fill] : []), ...(l.stroke ? [l.strokeColor] : [])] : l.tint ? [l.tint] : []).filter(isHex).map(norm);
+/** ¿`l` queda casi toda dentro de la caja de `under`? */
+function covers(under: Layer, l: Layer, aspect: (l: Layer) => number): boolean {
+  const box = (x: Layer) => {
+    const { w, h, cx = 0, cy = 0 } = layerBox(x, aspect(x)), a = (x.rot * Math.PI) / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+    const px = x.x + cx * Math.cos(a) - cy * Math.sin(a), py = x.y + cx * Math.sin(a) + cy * Math.cos(a), bw = (w * c + h * s) / 2, bh = (w * s + h * c) / 2;
+    return { x0: px - bw, x1: px + bw, y0: py - bh, y1: py + bh };
+  };
+  const a = box(under), b = box(l), w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+  return w > 0 && h > 0 && w * h > 0.8 * (b.x1 - b.x0) * (b.y1 - b.y0);
 }

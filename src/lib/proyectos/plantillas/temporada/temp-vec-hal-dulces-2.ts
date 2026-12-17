@@ -1,0 +1,29 @@
+import { ligero } from '../lugares/_retablo';
+import { arco, azar, boton, cada, curva, gota, hoja, linea, lleva, n, ov, pincelada, pon, poly, text, type Layer, type Nodo, type Pt } from '../_taller/_b';
+// lacayote tallado, con su vela, puesto sobre la barda de adobe
+const CX = 0, CY = -5.6, W = 19.4, H = 15.6;
+let r = azar(31);
+const CASCO: Nodo[] = [[-1.5, -15.4], [4, -15.9], [11.6, -13.4], [17.4, -7.4], [19.4, 0.4], [17.6, 8.4], [11.4, 14], [3, 15.6], [-5, 15.5], [-12.8, 13.2], [-18.2, 7], [-19.3, -1], [-16.6, -8.8], [-10.6, -13.8]].map(([x, y]): Nodo => [CX + x, CY + y]);
+const gajo = (a: number, dx = 0): Nodo => [CX + Math.sin(a) * W + dx, CY] as Nodo;
+const meridiano = (u: number, w: number) => pincelada(cada(9, (i): [number, number, number] => { const t = -1.28 + (i * 2.56) / 8; return [CX + Math.sin(u) * W * 0.97 * Math.cos(t) ** 0.62, CY + Math.sin(t) * H * 0.97, w * (0.25 + 0.75 * Math.cos(t))]; }));
+// cara torcida: un ojo más grande que el otro y la boca que se le fue para un lado
+const OJO_I: Nodo[] = [[-12.4, -4.8, 1], [-7.6, -9.4, 1], [-4, -2.6, 1], [-8, -1.8]], OJO_D: Nodo[] = [[4.4, -3.4, 1], [7.4, -7.6, 1], [11.6, -4.6, 1], [9.4, -1.6], [6.4, -1.6]], NARIZ: Nodo[] = [[-1.6, 1.6, 1], [0.4, -1.9, 1], [2.2, 1.4, 1]], BOCA: Nodo[] = [[-13.2, 2.4, 1], [-9.6, 5.2], [-5.4, 5.8, 1], [-5, 3.2, 1], [-1.8, 3.6, 1], [-1.8, 6.2, 1], [3.8, 5.6, 1], [4, 8.4, 1], [7.2, 7.6, 1], [7, 4.6, 1], [11, 2.2], [14.2, -0.8, 1], [13.6, 5.2], [9, 10.2], [2, 12], [-5.4, 11], [-10.8, 7.6]];
+const C: Nodo[][] = [OJO_I, OJO_D, NARIZ, BOCA], en = (p: Nodo[], dx = 0, dy = 0) => curva(p.map(([x, y, e]): Nodo => e ? [CX + x + dx, CY + y + dy, 1] : [CX + x + dx, CY + y + dy]));
+const lejos = (x: number, y: number) => C.every((f) => f.every(([a, b], i) => { const [c, d] = f[(i + 1) % f.length], t = Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2))); return Math.hypot(a + (c - a) * t - x, b + (d - b) * t - y) > 1.9; }) && Math.hypot(x - 1, y - 8) > 5);
+const salpica = () => { const pintas: string[] = []; for (let j = 0; j < 15; j++) { const u = -1.36 + (j * 2.72) / 14; for (let t = -1.15; t < 1.2; t += r(0.12, 0.22)) { const x = Math.sin(u) * W * 0.95 * Math.cos(t) ** 0.62 + r(-0.5, 0.5), y = Math.sin(t) * H * 0.95, k = r(0.35, 0.95), c = Math.max(0.35, Math.cos(u)); if (lejos(x, y)) pintas.push(ligero(curva(lleva([[-0.2 * c, -1.1], [0.8 * c, -0.2], [0.2 * c, 1.1], [-0.7 * c, 0.2]], CX + x, CY + y, k, r(-30, 30))))); } } return pintas; };
+const hilada = (y: number, off: number, h: number) => cada(8, (i) => { const x = -46 + off + i * 13; return curva([[x + 0.6, y + 0.5], [x + 6, y + r(0, 0.4)], [x + 12, y + 0.5], [x + 12.3, y + h / 2], [x + 12, y + h - 0.5], [x + 6, y + h - r(0, 0.4)], [x + 0.6, y + h - 0.4], [x + 0.2, y + h / 2]]); });
+export default { order: 40, id: 'temp-vec-hal-dulces-2', name: 'Lacayote en la barda', style: 'Ilustrado', occasion: 'Halloween y Canción Criolla',
+  // el azar arranca de nuevo cada vez: las pintas primero, después el adobe y la paja
+  make: (s: any) => { r = azar(31); const pintas = salpica(); return boton(s, '#171a33', () => [
+    pon('Cerro de noche', '#222a4a', curva([[-40, 6, 1], [-30, -5], [-18, -1], [-4, -9], [12, -4], [25, -11], [40, -4, 1], [40, 20, 1], [-40, 20, 1]])),
+    pon('Barro de la barda', '#4a2a1e', 'M-40 8.6C-24 7.6 -8 9 6 8.2S28 8.8 40 8V40H-40Z'), pon('Adobes', '#7a4a2e', [...hilada(9.4, 0, 6.4), ...hilada(16.8, -6.4, 6.4), ...hilada(24.2, 0, 6.4)]),
+    pon('Luz en el adobe', '#d07a2e', [curva([[-13, 9.6], [0, 9], [14, 9.5], [12, 13], [4, 15.2], [-6, 15], [-12, 12.6]])]), pon('Luz fuerte en el adobe', '#f0a53e', curva([[-6, 10], [2, 9.6], [8.6, 10.2], [5, 12.4], [0, 13], [-4.4, 12.2]])), pon('Sombra de abajo', '#1a0d0c', 'M-40 17.6C-20 15.4 -10 19 2 17.4S26 16 40 17.4V40H-40Z', { opacity: 0.62 } as any), pon('Paja del adobe', '#a5713f', cada(14, (i) => { const x = r(-28, 28), y = r(9.6, 15.6), a = r(-0.6, 0.6); return hoja([x - 1.1, y - a], [x + 1.1, y + a], 0.34); })),
+    pon('Sombra del lacayote', '#24130f', curva([[-15, 9.2], [-6, 8.4], [8, 8.4], [15.4, 9], [10, 10.6], [0, 11], [-11, 10.6]])),
+    pon('Lacayote', '#3f7a3c', curva(CASCO)), pon('Lacayote, gajos', '#2c5d33', [-1.05, -0.62, -0.2, 0.22, 0.64, 1.07].map((u) => meridiano(u, 1.5))), pon('Lacayote, lado en sombra', '#1c432c', curva([[CX + 6, CY - 15.4], [CX + 14, CY - 11.4], [CX + 19.2, CY - 2], [CX + 17.6, CY + 8.4], [CX + 11.4, CY + 14], [CX + 2, CY + 15.5], [CX + 10.6, CY + 9], [CX + 14, CY - 1], [CX + 11.6, CY - 10]]), { opacity: 0.53 }),
+    pon('Pintita, primera mitad', '#e9efc9', pintas.filter((_, i) => i % 2)), pon('Pintita, segunda mitad', '#e9efc9', pintas.filter((_, i) => i % 2 === 0)),
+    pon('Rabito', '#8a6a3a', curva([[-2.2, CY - 14.6, 1], [-1.5, CY - 17.4], [-3.4, CY - 20, 1], [-0.2, CY - 20.6, 1], [1.4, CY - 17.8], [3, CY - 14.8, 1], [0.4, CY - 13.8]])), pon('Rabito, estrías', '#5e4524', [pincelada([[-0.8, CY - 14.6, 0.5], [0, CY - 18, 0.4], [-1.3, CY - 20, 0.3]]), pincelada([[1.3, CY - 14.6, 0.4], [0.8, CY - 17.4, 0.3], [0.2, CY - 19, 0.1]])]),
+    pon('Pulpa del corte', '#f6e3a0', C.map((c) => en(c, 0, 0)), { stroke: 1.5, strokeColor: '#f6e3a0' }), pon('Luz de adentro', '#f08a1e', C.map((c) => en(c, 0.35, -0.3))),
+    pon('Luz de la vela', '#ffc53d', [curva([[-8.6, CY + 8], [-4, CY + 6.6], [1, CY + 6.8], [5.6, CY + 8.9], [4, CY + 10.6], [0, CY + 11.2], [-5, CY + 10.4]]), en([[-9, -3.6], [-7.6, -6], [-5.8, -3.2], [-7.6, -2.6]]), en([[6.4, -3], [7.6, -5], [9.4, -3.6], [8, -2.4]])]),
+    pon('Vela', '#fff6d8', `M-0.9 ${n(CY + 11.5)}V${n(CY + 8.6)}H1.1V${n(CY + 11.5)}Z`), pon('Llama', '#ffffff', gota([0.1, CY + 4.9], [0.1, CY + 8], 1.7)),
+    arco('a pedir dulces', 24.4, 'abajo', { name: 'Frase', font: 'DM Serif Display', size: 6.2, color: '#f9d488', spacing: 0.2, maxW: 40 }),
+  ] as Layer[]); } };

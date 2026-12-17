@@ -6,16 +6,18 @@ import { FIGURES, FRAMES, type FrameId, PATTERNS, PATTERNS_C, newDesign, newShap
 import { framesFit } from '../../lib/botones/frames';
 import { ALL, card, chipRow } from './cards';
 import { refreshTemplates } from './templates-panel';
-import { S, addDesign, bitmaps, buttons, commit, ensurePhoto, esc, forgetPhoto, importPhoto, layer, on, open, photoLibrary, pickedIds, removeWithUndo, say, select, selectMany, shape } from './state';
+import { S, addDesign, bitmaps, buttons, commit, emit, ensurePhoto, esc, forgetPhoto, importPhoto, layer, on, open, photoLibrary, pickedIds, removeWithUndo, say, select, selectMany, shape } from './state';
 import { scopeOf } from '../../lib/proyectos/maestro';
 import { here, inProject } from './master';
 import { ACTIONS, addAsset, addLayer, isAsset, nameOf, placePhoto, step, swapAsset, toggle } from './ops';
 import { ASSETS, PACKS, assetUrl, type Asset, type AssetPack } from '../../lib/botones/assets';
+import { RECURSO_CATEGORIES, RECURSOS } from '../../lib/botones/recursos';
 import { backThumb, figureThumb, thumb } from './thumbs';
 import { combos, inkFrom } from '../../lib/botones/armonia';
 import { frameIn } from '../../lib/botones/recolor';
 import { accent, ink, palette, pinPalette } from './paleta';
 import { drawPalettes } from './paletas';
+import { agregarQR, agregarRuta } from './vivos';
 
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
 
@@ -117,8 +119,8 @@ export async function saveAsTemplate() {
 /* ---------- elementos (biblioteca de assets) ---------- */
 
 // Formas (figuras del motor) + los assets libres de /botones/assets, por secciones. Buscar mira nombre y etiquetas.
-const SECTIONS: { id: AssetPack | 'formas'; title: string }[] = [
-  { id: 'formas', title: 'Formas' }, { id: 'emoji', title: 'Emoji' }, { id: 'iconos', title: 'Stickers' },
+const SECTIONS: { id: AssetPack | 'formas' | 'vivos'; title: string }[] = [
+  { id: 'formas', title: 'Formas' }, { id: 'vivos', title: 'Se dibujan con tus datos' }, { id: 'recursos', title: 'Recursos' }, { id: 'emoji', title: 'Emoji' }, { id: 'iconos', title: 'Stickers' },
   { id: 'dibujos', title: 'Ilustraciones' }, { id: 'doodles', title: 'Personas (doodles)' }, { id: 'banderas', title: 'Banderas' },
 ];
 /** Ocasiones: chip → etiquetas que la cuentan. Solo salen las que tienen algún asset. */
@@ -127,13 +129,20 @@ const ASSET_OCCASIONS = ([
   ['Día del Cusco', ['día del cusco', 'inti raymi']], ['Fiestas Patrias', ['fiestas patrias']], ['Halloween', ['halloween']],
   ['Memes/caras', ['meme', 'caras']], ['Día de la Madre', ['día de la madre']], ['Día del Padre', ['día del padre']],
   ['Graduación', ['graduación']], ['Carnaval', ['carnaval']], ['Baby shower', ['baby shower']], ['Mascotas', ['mascotas']],
-  ['Deportes', ['deportes']], ['Viajes', ['viajes']], ['Música', ['música']],
+  ['Deportes', ['deportes']], ['Boda', ['boda']], ['Viajes', ['viajes']], ['Música', ['música']],
 ] as [string, string[]][]).filter(([, tags]) => ASSETS.some((a) => a.tags.some((t) => tags.includes(t))));
 
 const HAY = new Map(ASSETS.map((a) => [a, plain([a.label, a.id.replace(/-/g, ' '), ...a.tags, PACKS[a.pack].label].join(' '))]));
-const PREVIEW = { formas: 6, assets: 10 };
+const PREVIEW = { formas: 6, assets: 10, recursos: 12 };
 let assetQuery = '';
 let assetOccasion = ALL;
+/** Categoría elegida en «Recursos». */
+let resourceKind: string = ALL;
+/** Los recursos sin nada elegido: uno de cada categoría por vuelta, para que la primera vista enseñe de todo. */
+const MIXED: Asset[] = (() => {
+  const piles = RECURSO_CATEGORIES.map((c) => RECURSOS.filter((r) => r.category === c));
+  return Array.from({ length: Math.max(...piles.map((p) => p.length)) }, (_, i) => piles.flatMap((p) => p[i] ?? [])).flat();
+})();
 const expanded = new Set<string>();
 /** Capa cuyo elemento se está cambiando («Cambiar elemento» del inspector). */
 let replacing: string | null = null;
@@ -160,16 +169,35 @@ function figureButton([label, fig, extra]: FigItem) {
   return b;
 }
 
+/** Lo que se dibuja solo con un dato: se escribe el origen y el destino, o lo que dice el código. */
+const DRAWN: [label: string, words: string, art: string, add: () => void][] = [
+  ['Ruta', 'ruta carretera mapa camino distancia kilometros km altura viaje', '<circle cx="9" cy="38" r="3.5" fill="currentColor"/><circle cx="39" cy="9" r="3.5" fill="currentColor"/><path d="M9 38c8 0 2-10 10-12s6 6 12 3-3-9 1-13 7-1 7-7"/>', agregarRuta],
+  ['Código QR', 'codigo qr enlace escanear mensaje', '<path d="M8 8h11v11H8zM29 8h11v11H29zM8 29h11v11H8z"/><path fill="currentColor" stroke="none" d="M12 12h3v3h-3zM33 12h3v3h-3zM12 33h3v3h-3zM27 27h5v5h-5zM35 27h6v4h-6zM27 36h4v5h-4zM34 34h7v7h-7z"/>', () => agregarQR()],
+];
+function drawnButton([label, , art, add]: (typeof DRAWN)[number]) {
+  const b = Object.assign(document.createElement('button'), { type: 'button', className: 'figura', title: label });
+  b.innerHTML = `<svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${art}</svg><span>${label}</span>`;
+  b.setAttribute('aria-label', `Agregar ${label}`);
+  b.addEventListener('click', add);
+  return b;
+}
+
 const assetSrc = (a: Asset) => assetUrl(a.file);
+/** La miniatura se pide al acercarse: `loading="lazy"` adelanta tanto que «Ver todo» las bajaba casi todas de golpe. */
+const soon = new IntersectionObserver((list) => {
+  for (const { isIntersecting, target } of list) if (isIntersecting) { soon.unobserve(target); (target as HTMLImageElement).src = (target as HTMLImageElement).dataset.src!; }
+}, { rootMargin: '200px', scrollMargin: '200px' } as IntersectionObserverInit);
 
 function assetButton(a: Asset) {
-  const b = Object.assign(document.createElement('button'), { type: 'button', className: 'asset', title: `${a.label} · ${PACKS[a.pack].credit}`, draggable: true });
+  const b = Object.assign(document.createElement('button'), { type: 'button', className: 'asset', title: a.pack === 'recursos' ? a.label : `${a.label} · ${PACKS[a.pack].credit}`, draggable: true });
   b.setAttribute('aria-label', `${replacing ? 'Cambiar a' : 'Agregar'} ${a.label}`);
-  const img = Object.assign(document.createElement('img'), { src: assetSrc(a), alt: '', loading: 'lazy', decoding: 'async', width: 40, height: 40, draggable: false });
+  const img = Object.assign(document.createElement('img'), { alt: '', decoding: 'async', width: 40, height: 40, draggable: false });
+  img.dataset.src = assetSrc(a);
+  soon.observe(img);
   b.append(img);
   b.addEventListener('click', () => {
     const l = replacing ? S.d.layers.find((x) => x.id === replacing) : undefined;
-    if (l && isAsset(l)) { swapAsset(l, a); stopReplace(); select(l.id); return; }
+    if (l && isAsset(l)) { swapAsset(l, a); stopReplace(); if (a.pack !== 'recursos') select(l.id); return; }
     stopReplace();
     addAsset(a);
   });
@@ -210,11 +238,14 @@ function drawAssetSections() {
   for (const sec of SECTIONS) {
     // con una ocasión elegida las formas no aplican; al buscar, se buscan por nombre
     const figs = sec.id === 'formas' ? (occ || replacing ? [] : FIG_ITEMS.filter(([label]) => words.every((w) => plain(label).includes(w)))) : [];
-    const assets = sec.id === 'formas' ? [] : ASSETS.filter((a) => a.pack === sec.id && matches(a, words, occ));
-    const n = figs.length + assets.length;
+    const drawn = sec.id === 'vivos' && !occ && !replacing ? DRAWN.filter(([label, hay]) => words.every((w) => plain(`${label} ${hay}`).includes(w))) : [];
+    const own = sec.id === 'recursos', kind = own && !filtering ? resourceKind : ALL;
+    const pool: Asset[] = !own ? ASSETS.filter((a) => a.pack === sec.id) : kind === ALL ? MIXED : RECURSOS.filter((r) => r.category === kind);
+    const assets = sec.id === 'formas' || sec.id === 'vivos' ? [] : pool.filter((a) => matches(a, words, occ));
+    const n = figs.length + drawn.length + assets.length;
     if (!n) continue;
     total += n;
-    const limit = sec.id === 'formas' ? PREVIEW.formas : PREVIEW.assets;
+    const limit = sec.id === 'formas' ? PREVIEW.formas : own ? PREVIEW.recursos : PREVIEW.assets;
     const open = filtering || expanded.has(sec.id) || n <= limit;
     const wrap = Object.assign(document.createElement('section'), { className: 'elementos-seccion' });
     const head = Object.assign(document.createElement('div'), { className: 'seccion-cabeza' });
@@ -231,15 +262,23 @@ function drawAssetSections() {
       head.append(more);
     }
     wrap.dataset.sec = sec.id;
-    const grid = Object.assign(document.createElement('div'), { className: sec.id === 'formas' ? 'figuras' : 'assets' });
+    const grid = Object.assign(document.createElement('div'), { className: sec.id === 'formas' || sec.id === 'vivos' ? 'figuras' : own ? 'assets recursos' : 'assets' });
     grid.setAttribute('role', 'group');
     grid.setAttribute('aria-label', sec.title);
     if (figs.length) grid.append(...(open ? figs : figs.slice(0, limit)).map(figureButton));
+    if (drawn.length) grid.append(...drawn.map(drawnButton));
     if (assets.length) grid.append(...(open ? assets : assets.slice(0, limit)).map(assetButton));
-    wrap.append(head, grid);
+    wrap.append(head);
+    // al buscar o elegir ocasión se mira en todas las categorías
+    if (own && !filtering) {
+      const kinds = Object.assign(document.createElement('div'), { className: 'filtros desliza' });
+      kinds.append(chipRow({ label: 'Tipo', values: [...RECURSO_CATEGORIES], current: resourceKind, scope: 'recursos', pick: (v) => { resourceKind = v; drawAssetSections(); } }));
+      wrap.append(kinds);
+    }
+    wrap.append(grid);
     box.append(wrap);
   }
-  if (!total) box.append(Object.assign(document.createElement('p'), { className: 'nota', textContent: 'Nada con ese nombre. Prueba con otra palabra (corazón, fiesta, perro…).' }));
+  if (!total) box.append(Object.assign(document.createElement('p'), { className: 'nota', textContent: 'Nada con ese nombre. Prueba con otra palabra (corazón, llama, fiesta…).' }));
 }
 
 /** «Cambiar elemento»: abre la biblioteca y el próximo toque reemplaza al elegido. */
@@ -450,9 +489,41 @@ function layerRow(l: Layer) {
       </span>
     </li>`;
 }
+/** Un dibujo de muchas partes ocupa un renglón; se abre para elegir una sola. Lo que no se ve seguido en la pila va aparte. */
+const FOLD = 3;
+const unfolded = new Set<string>();
+function layerRows(list: Layer[]) {
+  const out: string[] = [];
+  for (let i = 0; i < list.length;) {
+    const { group } = list[i];
+    let j = i + 1;
+    while (group && list[j]?.group === group) j++;
+    const run = list.slice(i, j);
+    i = j;
+    if (run.length < FOLD) { out.push(...run.map(layerRow)); continue; }
+    const key = `${group}:${run.at(-1)!.id}`, open = unfolded.has(key) || run.some((l) => l.id === S.sel), off = run.every((l) => l.hidden);
+    const name = run.every((l) => l.type === 'shape') ? 'Dibujo' : 'Grupo', all = S.many.length > 0 && run.every((l) => l.hidden || l.locked || S.many.includes(l.id));
+    out.push(`<li class="capa capa-junta${off ? ' oculta' : ''}" aria-current="${all}" data-run="${key}">
+      <button type="button" class="capa-nombre" data-act="run"><span class="capa-tipo" aria-hidden="true">${KIND_ICON.shape}</span><span class="capa-etiqueta">${name}, ${run.length} partes</span><span class="capa-grupo" style="--g:${groupHue(group!)}"></span></button>
+      <span class="capa-botones">
+        <button type="button" data-act="run-hide" aria-pressed="${off}" aria-label="${off ? 'Mostrar' : 'Ocultar'} las ${run.length} partes">${off ? ICON.off : ICON.eye}</button>
+        <button type="button" class="capa-abrir" data-act="run-fold" aria-expanded="${open}" aria-label="${open ? 'Cerrar' : 'Ver'} las partes">${ICON.down}</button>
+      </span>
+    </li>`, ...(open ? run.map(layerRow) : []));
+  }
+  return out.join('');
+}
+/** Las capas de un renglón juntado: las del grupo que están seguidas hasta la de más abajo. */
+function runOf(key: string) {
+  const [group, last] = key.split(':'), list = S.d.layers, at = list.findIndex((l) => l.id === last);
+  let end = at;
+  // en un proyecto, entre una y otra puede haber una capa de la otra lista
+  while (list[end + 1] && (list[end + 1].group === group || scopeOf(list[end + 1]) !== scopeOf(list[at]))) end++;
+  return list.slice(Math.max(at, 0), end + 1).filter((l) => l.group === group && scopeOf(l) === scopeOf(list[at]));
+}
 const BACKGROUND = icon('<rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="m2.5 9 6.5-6.5M6 13.5l7.5-7.5"/>');
 function drawLayers() {
-  const top = [...S.d.layers].reverse(), rows = (list: Layer[]) => list.map(layerRow).join('');
+  const top = [...S.d.layers].reverse(), rows = layerRows;
   const head = (title: string, about: string) => `<li class="capas-titulo"><b>${esc(title)}</b><span>${about}</span></li>`;
   const ground = `<li class="capa capa-fondo" aria-current="${S.sel === null && !S.many.length}"><button type="button" class="capa-nombre" data-act="background"><span class="capa-tipo" aria-hidden="true">${BACKGROUND}</span>Fondo</button></li>`;
   const own = top.filter((l) => scopeOf(l) === 'own'), common = top.filter((l) => scopeOf(l) === 'master');
@@ -467,6 +538,19 @@ $('[data-layers]').addEventListener('click', (e) => {
   if (!btn) return;
   const act = btn.dataset.act!;
   if (act === 'background') return select(null);
+  const key = btn.closest<HTMLElement>('[data-run]')?.dataset.run;
+  if (key) {
+    const run = runOf(key);
+    if (act === 'run') return selectMany(run.filter((l) => !l.hidden && !l.locked).map((l) => l.id));
+    if (act === 'run-hide') { const off = !run.every((l) => l.hidden); run.forEach((l) => (l.hidden = off)); commit(); emit('select'); }
+    if (act === 'run-fold') {
+      const open = btn.getAttribute('aria-expanded') === 'true';
+      if (open) { unfolded.delete(key); if (run.some((l) => l.id === S.sel)) select(null); } else unfolded.add(key);
+      drawLayers();
+    }
+    document.querySelector<HTMLButtonElement>(`[data-layers] [data-run="${key}"] [data-act="${act}"]`)?.focus();
+    return;
+  }
   const id = btn.closest<HTMLElement>('[data-id]')!.dataset.id!;
   // Mayús/⌘ + clic: suma o quita la capa de la selección
   if (act === 'select' && (e.shiftKey || e.metaKey || e.ctrlKey)) {

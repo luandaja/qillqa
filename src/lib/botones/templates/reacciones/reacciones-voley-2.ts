@@ -1,0 +1,17 @@
+import { boton, caja, curva, lleva, linea, n, pincelada, pon, text, type Nodo } from '../../../proyectos/plantillas/_taller/_b';
+const A = '#1d3f95', C = '#c07d4c', S = '#9c5d33', N = '#0f2560', M = '#fbeed3';
+// bloqueo a dos manos, del otro lado de la red; cada dedo con su largo y su nudillo
+type D = [number, number, number][];
+const DEDOS: D[] = [[[-5.6, -4.6, 4], [-9.2, -10.6, 3.6], [-11.6, -15.4, 3.1], [-12.8, -18.4, 2.6]], [[-2.2, -6.4, 4.2], [-3.9, -13.6, 3.9], [-4.9, -19.6, 3.4], [-5.2, -23.4, 2.8]], [[1.6, -6.6, 4.3], [1.9, -14.2, 4], [2.1, -20.8, 3.5], [2.2, -25, 2.9]], [[5, -5, 4.2], [7.2, -11.6, 3.9], [8.7, -17.4, 3.4], [9.4, -21.4, 2.8]], [[5.4, 2.6, 4.8], [10.6, -0.6, 4.1], [14.2, -4.6, 3.6], [15.6, -8, 2.9]]];
+const mano = (x: number, y: number, g: number, sx: 1 | -1, k = 0.82) => { const t = (p: D) => pincelada(p.map(([u, v, w]) => { const [a, b] = lleva([[u, v]], x, y, k, g, sx)[0]; return [a, b, w * k] as const; })), q = (p: Nodo[]) => curva(lleva(p, x, y, k, g, sx)), br = (u0: number, u1: number, w0: number, w1: number) => { const [A0, A1, B0, B1] = lleva([[u0, 4], [u0 + 1.1, 11.5], [u1, 5], [u1 - 0.2, 11.5]], x, y, k, g, sx), m = (A1[0] + B1[0]) / 2 - sx * 0.4; return `M${n(A0[0])} ${n(A0[1])}L${n(A1[0])} ${n(A1[1])}C${n(A1[0])} 12 ${n(m - sx * w0)} 18 ${n(m - sx * (w0 + 0.9))} 40L${n(m + sx * w1)} 40C${n(m + sx * (w1 - 0.6))} 18 ${n(B1[0])} 12 ${n(B1[0])} ${n(B1[1])}L${n(B0[0])} ${n(B0[1])}Z`; }, l = (p: Nodo[]) => curva(lleva(p, x, y, k, g, sx), true);
+  return { piel: [...DEDOS.map(t), q([[-7.4, -4], [-4, -7.6], [1.6, -8], [6.4, -6.2], [8, -1], [7.4, 4.4], [5, 9.4], [5, 12, 1], [-6, 12, 1], [-6.4, 8], [-7.8, 2]])], brazo: br(-7, 6.2, 5.4, 6.2), brazoS: br(-7, -2.4, 5.4, -2.2), sombra: [q([[-6.2, 1], [-4.4, 4.4], [-2.4, 9.4], [-2.6, 12, 1], [-6, 12, 1], [-6.3, 8], [-7.4, 3]])],
+    rayas: [l([[4.6, -0.4], [1.8, 1.6], [0.6, 5.4], [1.2, 9.6]]), l([[-6.2, -1.6], [-2, -2.6], [2.6, -2], [6, -3.6]]), l([[-6.2, 1.4], [-2.6, 0.6], [0.4, 1.4]]), ...DEDOS.flatMap((d) => [1, 2].map((i) => { const [a, b, w] = d[i], [c, e] = d[i + 1], z = Math.hypot(c - a, e - b), ux = -(e - b) / z, uy = (c - a) / z; return l([[a - ux * w * 0.3, b - uy * w * 0.3], [a + ux * w * 0.3, b + uy * w * 0.3]]); }))] }; };
+const I = mano(-12.6, -4.4, -7, 1), R = mano(13, -6.2, 8, -1);
+const malla = [...Array.from({ length: 13 }, (_, i) => { const x = -33 + i * 5.5; return `M${n(x)} 9C${n(x + 0.5)} 18 ${n(x - 0.4)} 28 ${n(x + 0.2)} 40`; }), ...Array.from({ length: 5 }, (_, i) => { const y = 14.6 + i * 5.4; return `M-40 ${n(y - 0.6)}C-14 ${n(y + 1)} 12 ${n(y + 1)} 40 ${n(y - 0.6)}`; })];
+export default { order: 12, id: 'reacciones-voley-2', name: 'Bloqueo', style: 'Varsity', occasion: 'Deportes',
+  make: (s: any) => boton(s, A, () => [
+    pon('Antebrazo izquierdo', C, I.brazo), pon('Antebrazo derecho', C, R.brazo), pon('Antebrazo izquierdo, sombra', S, I.brazoS), pon('Antebrazo derecho, sombra', S, R.brazoS), pon('Manos', C, [...I.piel, ...R.piel]), pon('Manos, sombra', S, [...I.sombra, ...R.sombra]), linea('Manos, líneas', '#7f4523', 0.55, [...I.rayas, ...R.rayas]),
+    linea('Malla, sombra', N, 1.5, malla), linea('Malla', M, 0.75, malla),
+    pon('Cinta de la red', '#fbeed3', curva([[-40, 2.2, 1], [0, 4, 1], [40, 2.2, 1], [40, 10.4, 1], [0, 12.2, 1], [-40, 10.4, 1]])), linea('Cinta, costura', A, 0.35, ['M-40 3.4C-14 4.6 14 4.6 40 3.4', 'M-40 9.2C-14 10.6 14 10.6 40 9.2'], { dash: 1.2 }),
+    text('LAS DE SIEMPRE', { name: 'Equipo', font: 'Bebas Neue', size: 6.2, spacing: 0.7, color: A, y: 7.9, maxW: 46 }),
+  ]) };

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -98 200 196">
+<path data-capa="Cuero" fill="#7a3f1e" fill-rule="evenodd" d="M-100-.5a93.6 93.6 0 1 1 194.9 0 93.6 93.6 0 1 1-194.9 0zm27.4 0a67.2 67.2 0 1 1 140.1 0 67.2 67.2 0 1 1-140.1 0z"/>
+<path data-capa="Cuero, luz" fill="#95542b" fill-rule="evenodd" d="M-100-.5a93.6 93.6 0 1 1 194.9 0 93.6 93.6 0 1 1-194.9 0zm4.3 0a89.4 89.4 0 1 1 186.3 0 89.4 89.4 0 1 1-186.3 0z"/>
+<path data-capa="Cuero, sombra" fill="#54280f" fill-rule="evenodd" d="M-76.9-.5a71.4 71.4 0 1 1 148.7 0 71.4 71.4 0 1 1-148.7 0zm4.3 0a67.2 67.2 0 1 1 140.1 0 67.2 67.2 0 1 1-140.1 0zm142.7 31.8l23.8-1.7a2.5 2.5-4 0 1 2.7 2.3l.3 5.1a2.5 2.5-4 0 1-2.3 2.7l-23.8 1.6a2.5 2.5-4 0 1-2.7-2.3l-.4-5a2.5 2.5-4 0 1 2.4-2.7z"/>
+<path data-capa="Ojales" fill="#2c1408" d="M33.5-74.8a3.3 3.3 0 1 1 6.9 0 3.3 3.3 0 1 1-6.9 0zm16.8 11.7a3.3 3.3 0 1 1 6.9 0 3.3 3.3 0 1 1-6.9 0zm13.5 15.5a3.3 3.3 0 1 1 6.8 0 3.3 3.3 0 1 1-6.8 0zm0 94.1a3.3 3.3 0 1 1 6.8 0 3.3 3.3 0 1 1-6.8 0z"/>
+<path data-capa="Punta del collar" fill="#95542b" d="M67.1-42.3c0 0 6.1-6.3 9.3-6.5 3.3-.2 10.2 5.1 10.2 5.1l3.9 35.9-22.3 1.6-1.1-36.1z"/>
+<path data-capa="Hebilla" fill="#e0ac3c" fill-rule="evenodd" d="M67.3-14.1l23-1.6a7.2 7.2-4 0 1 7.7 6.7l1.4 20.1a7.2 7.2-4 0 1-6.7 7.7l-23 1.6a7.2 7.2-4 0 1-7.7-6.7l-1.4-20.1a7.2 7.2-4 0 1 6.7-7.7zm3 6.6l18-1.2a2.9 2.9-4 0 1 3.1 2.7l1 15.1a2.9 2.9-4 0 1-2.7 3.1l-18 1.2a2.9 2.9-4 0 1-3-2.7l-1.1-15.1a2.9 2.9-4 0 1 2.7-3.1z"/>
+<path data-capa="Hebilla, canto" fill="none" stroke="#8d6216" stroke-width="1.08" stroke-linecap="round" stroke-linejoin="round" d="M67.3-14.1l23-1.6a7.2 7.2-4 0 1 7.7 6.7l1.4 20.1a7.2 7.2-4 0 1-6.7 7.7l-23 1.6a7.2 7.2-4 0 1-7.7-6.7l-1.4-20.1a7.2 7.2-4 0 1 6.7-7.7z"/>
+<path data-capa="Clavillo" fill="#f2cd6c" d="M76.5-16.2c.1-6.4 1.3-3 2-3.1 .7 0 1.4-3.6 2.4 2.8 .9 6.3 3.2 35.2 3.2 35.2l-5.8 .4c0 0-1.8-28.9-1.8-35.3z"/>
+<path data-capa="Clavillo, canto" fill="none" stroke="#8d6216" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" d="M76.5-16.2c.1-6.4 1.3-3 2-3.1 .7 0 1.4-3.6 2.4 2.8 .9 6.3 3.2 35.2 3.2 35.2l-5.8 .4c0 0-1.8-28.9-1.8-35.3z"/>
+<path data-capa="Argolla" fill="none" stroke="#8d6216" stroke-width="5.41" stroke-linecap="round" stroke-linejoin="round" d="M-10.8 59.4a8 8 0 1 1 16.6 0 8 8 0 1 1-16.6 0z"/>
+<path data-capa="Argolla, luz" fill="none" stroke="#f2cd6c" stroke-width="2.89" stroke-linecap="round" stroke-linejoin="round" d="M-10.8 59.4a8 8 0 1 1 16.6 0 8 8 0 1 1-16.6 0z"/>
+<path data-capa="Chapita" fill="#e0ac3c" d="M-23.8 76.7a20.4 20.4 0 1 1 42.6 0 20.4 20.4 0 1 1-42.6 0z"/>
+<path data-capa="Chapita, canto" fill="none" stroke="#8d6216" stroke-width="1.26" stroke-linecap="round" stroke-linejoin="round" d="M-21.3 76.7a18 18 0 1 1 37.5 0 18 18 0 1 1-37.5 0z"/>
+</svg>

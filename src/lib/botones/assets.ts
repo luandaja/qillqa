@@ -4,8 +4,9 @@
 // doodles con acento rosa).
 
 import { DIBUJOS } from './illustrations';
+import { RECURSOS } from './recursos';
 
-export type AssetPack = 'emoji' | 'banderas' | 'iconos' | 'doodles' | 'dibujos';
+export type AssetPack = 'emoji' | 'banderas' | 'iconos' | 'doodles' | 'dibujos' | 'recursos';
 
 export interface Asset {
   id: string;
@@ -65,10 +66,18 @@ export const PACKS: Record<AssetPack, AssetPackInfo> = {
     url: 'https://qillqa.luandaja.dev/',
     illo: true,
   },
+  // entran como un grupo de capas, no como imagen (`recurso-capas.ts`)
+  recursos: {
+    label: 'Recursos qillqa',
+    license: 'Propias (qillqa)',
+    credit: 'Dibujos de las plantillas de qillqa, libres para tus diseños',
+    url: 'https://qillqa.luandaja.dev/',
+  },
 };
 
 export const ASSETS: Asset[] = [
   ...DIBUJOS,
+  ...RECURSOS,
   // emoji
   { id: 'feliz', pack: 'emoji', label: 'Cara feliz', tags: ['caras', 'reacción', 'alegría', 'amistad', 'emoji'], file: 'emoji/feliz.svg', w: 32, h: 32, recolor: false },
   { id: 'risa', pack: 'emoji', label: 'Risa con lágrimas', tags: ['caras', 'reacción', 'meme', 'risa', 'emoji'], file: 'emoji/risa.svg', w: 32, h: 32, recolor: false },

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SHAPES, type ShapeId } from '../src/lib/botones/config';
 import type { Template } from '../src/lib/botones/templates/kit';
-import { build as made, fitsOf, fromTemplate, isAreaTemplate, legible, ownFor } from '../src/lib/botones/templates/engine';
+import { build as made, buttonsOf, fromTemplate, isAreaTemplate, legible, ownFor } from '../src/lib/botones/templates/engine';
 import { loadTemplates } from '../tools/load-templates';
 import { decodeDesigns, encodeDesigns, shareable } from '../src/lib/botones/share';
 import { uid, type Design } from '../src/lib/botones/model';
@@ -20,7 +20,7 @@ test('hay plantillas y sus ids no se repiten', () => {
 });
 
 test('cada plantilla se arma en las formas donde dice funcionar, con capas válidas', () => {
-  for (const t of all) for (const shape of fitsOf(t)) {
+  for (const t of all) for (const shape of buttonsOf(t)) {
     const d = build(t, shape);
     assert.ok(d.layers.length > 0, `${t.id} sin capas`);
     for (const l of d.layers) {
@@ -32,7 +32,7 @@ test('cada plantilla se arma en las formas donde dice funcionar, con capas váli
 
 // Lo que la validación de «compartir» descarta o corrige delata un campo que falta en su lista blanca.
 test('cada plantilla se comparte y vuelve idéntica', async () => {
-  const list = all.flatMap((t) => fitsOf(t).map((s) => build(t, s)));
+  const list = all.flatMap((t) => buttonsOf(t).map((s) => build(t, s)));
   for (let i = 0; i < list.length; i += 20) {
     const chunk = list.slice(i, i + 20);
     const { designs } = await decodeDesigns(await encodeDesigns(chunk));
@@ -52,7 +52,7 @@ test('cambiar de medida una plantilla sin tocar da su diseño propio para esa me
 test('medidas: las adaptables se escalan desde 58, y cada exclusiva solo sale donde dice', () => {
   const k = SHAPES.round25.face / SHAPES.round.face;
   for (const t of all) {
-    const f = fitsOf(t);
+    const f = buttonsOf(t);
     if (t.fits) assert.deepEqual([...f].sort(), [...new Set([...t.fits, ...Object.keys(t.variants ?? {})])].sort(), t.id);
     else {
       assert.ok(f.includes('square') && f.includes('round') && !f.includes('heart'), `${t.id}: ${f}`);
@@ -66,6 +66,6 @@ test('medidas: las adaptables se escalan desde 58, y cada exclusiva solo sale do
     }
   }
   const of = (st: string) => all.filter((t) => t.style === st);
-  assert.ok(of('Corazón').length >= 6 && of('Corazón').every((t) => fitsOf(t).join() === 'heart'));
-  assert.ok(of('Mini').length >= 6 && of('Mini').every((t) => fitsOf(t).join() === 'round37,round25'));
+  assert.ok(of('Corazón').length >= 6 && of('Corazón').every((t) => buttonsOf(t).join() === 'heart'));
+  assert.ok(of('Mini').length >= 6 && of('Mini').every((t) => buttonsOf(t).join() === 'round37,round25'));
 });

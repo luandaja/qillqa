@@ -237,6 +237,22 @@ test('los imanes de un lugar encajan como rompecabezas: misma unión en todos, y
   }
 });
 
+test('la unión va en su propio grupo: mover el dibujo no desarma el rompecabezas', async () => {
+  for (const p of [...CUADROS, ...TITULOS]) {
+    const list = openProject(p, find), foto = list.find((_, i) => p.pieces[i].template.endsWith('-foto')) ?? fromTemplate(find(`lug-${p.pieces[0].template.split('-')[1]}-foto`)!, 'square');
+    const common = new Set(foto.layers.filter((l) => l.type === 'shape' && !l.name.startsWith('Marco')).map((l) => l.name));
+    for (const d of list) {
+      const joint = new Set(d.layers.filter((l) => common.has(l.name)).map((l) => l.group));
+      assert.ok(joint.size === 1 && !joint.has(undefined), `${d.name}: la unión está en ${joint.size} grupos`);
+      const art = d.layers.filter((l) => l.group && !joint.has(l.group));
+      assert.ok(art.length, `${d.name}: no hay dibujo suelto`);
+      assert.deepEqual(d.layers.filter((l) => l.type === 'shape' && !l.group).map((l) => l.name), [], d.name);
+      for (const l of art) { l.x += 4; l.y -= 3; }
+    }
+    if (!p.titulo) assert.deepEqual(await encaje(list, foto), [], p.name);
+  }
+});
+
 test('una foto partida en dos imanes es una sola: ponerla, moverla o agrandarla en una mitad la cambia en la otra', () => {
   const image = (d: Design) => d.layers.find((l) => l.type === 'image') as ImageLayer;
   const check = (a: Design, b: Design, mates: Design[]) => {
@@ -304,7 +320,7 @@ test('cada ciudad va también en redondo: seis botones sueltos, con la misma let
     const tone = (d: Design) => [(one(d, 'Aro') as ShapeLayer).fill, (one(d, 'Qué es') as TextLayer).color, (one(d, 'Qué es') as TextLayer).size];
     for (const d of rest) assert.deepEqual(tone(d), tone(a), `${p.name}: ${d.name}`);
     for (const d of list) {
-      const names = d.layers.map((l) => l.name), kb = JSON.stringify(d).length / 1024;
+      const names = d.layers.map((l) => l.name), kb = JSON.stringify({ ...d, layers: d.layers.map((l) => ({ ...l, group: undefined })) }).length / 1024; // lo que pesa el dibujo, sin la marca de grupo que lleva cada parte
       assert.ok(d.layers.length <= 60 && kb < 48, `${d.name}: ${d.layers.length} capas, ${kb.toFixed(1)} KB`);
       assert.equal(new Set(names).size, names.length, `${d.name}: capas con el mismo nombre`);
       assert.ok(!d.layers.some((l) => l.hidden || / de unión/.test(l.name)), `${d.name}: aquí nada se une`);

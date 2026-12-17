@@ -4,6 +4,8 @@
 import { isSurface } from '../productos/superficies';
 import { unzip, zipBytes, type ZipFile } from '../print/zip';
 import { ASSET_PREFIX } from './assets';
+import { pareceMuestra } from './muestras';
+import { conocido, limpiarVivo } from './vivos';
 import { FIGURES, MASKS, MODES, PATTERNS, newDesign, newImage, newShape, newText, uid, upgrade, type Design, type Layer } from './model';
 
 export const COPY_VERSION = 1;
@@ -74,7 +76,7 @@ export function packCopy({ designs, photos, library, settings }: Copy, made = Da
 /* ---------- leer ---------- */
 
 /** Textos que escribe la persona: pueden llevar cualquier letra (en pantalla siempre van escapados). */
-const WRITTEN = new Set(['name', 'text', 'extra', 'have']);
+const WRITTEN = new Set(['name', 'text', 'extra', 'have', 'forma', 'dice', 'rotulo']);
 const ID = /^[\w-]{1,64}$/;
 /** Copia un dato de afuera sin nada que se pueda colar en la página: los textos que no escribe la persona van sin signos de HTML. */
 function clean(v: unknown, key = '', depth = 0): unknown {
@@ -95,7 +97,12 @@ const known = <T extends string>(v: T, list: readonly T[] | Partial<Record<T, un
 
 function layerFrom(x: unknown): Layer | undefined {
   if (!isObj(x)) return;
-  if (x.type === 'text') return filled(newText(), x);
+  if (x.type === 'text') {
+    const l = filled(newText(), x);
+    if (l.gradient !== undefined && typeof l.gradient !== 'boolean') delete l.gradient;
+    if (l.fill2 !== undefined && !/^#[0-9a-f]{6}$/i.test(String(l.fill2))) delete l.fill2;
+    return l;
+  }
   if (x.type === 'shape') { const l = filled(newShape('circle'), x); return { ...l, figure: known(l.figure, FIGURES, 'circle') }; }
   if (x.type !== 'image') return;
   const base = newImage('', 40, 1), l = filled(base, x);
@@ -103,6 +110,7 @@ function layerFrom(x: unknown): Layer | undefined {
   l.mask = filled(base.mask, l.mask);
   l.filter.mode = known(l.filter.mode, MODES, 'color');
   l.mask.shape = known(l.mask.shape, MASKS, 'none');
+  if (l.muestra !== undefined && !pareceMuestra(l.muestra)) delete l.muestra;
   return l;
 }
 function designFrom(raw: unknown, notes: Set<string>): Design | undefined {
@@ -111,6 +119,8 @@ function designFrom(raw: unknown, notes: Set<string>): Design | undefined {
   const shape = isSurface(x.shape) ? x.shape : 'square', base = newDesign(shape);
   if (shape !== x.shape) notes.add('Viene de un producto que esta versión no conoce: se abrió como botón.');
   const layers = x.layers.map(layerFrom).filter((l): l is Layer => Boolean(l));
+  // un dato vivo de una versión más nueva se conserva tal cual; uno conocido pero dañado se quita y queda su dibujo
+  for (const l of layers) if (l.vivo !== undefined && conocido(l.vivo)) { const v = limpiarVivo(l.vivo, l.type); if (v) l.vivo = v; else delete l.vivo; }
   if (layers.length < x.layers.length) notes.add('Alguna capa es de una versión más nueva del editor y no se pudo abrir.');
   const d = filled({ id: uid(), name: base.name, qty: 1, updated: Date.now(), bg: base.bg }, x) as Design;
   Object.assign(d, { shape, layers, bg: filled(base.bg, d.bg) });

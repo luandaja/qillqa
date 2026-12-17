@@ -6,7 +6,7 @@ import { flat } from '../../lib/mockups/producto';
 import { pngWithDpi } from '../../lib/print/png';
 import { slug } from '../../lib/texto';
 import { extent, isButton, shapeOf } from '../../lib/productos/superficies';
-import { S, downloadBlob, ensureFonts, ensurePhotos, sources, toBlob } from './state';
+import { S, downloadBlob, ensureFonts, ensurePhotos, paperSources as sources, toBlob } from './state';
 
 export const ready = async (list: Design[]) => { await ensurePhotos(list); await ensureFonts(list); await document.fonts.ready; };
 

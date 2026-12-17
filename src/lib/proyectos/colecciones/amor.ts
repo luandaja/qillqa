@@ -72,7 +72,7 @@ export default [
     about: 'Gorras para la luna de miel: recién casada y recién casado.',
     pieces: [
       { template: 'amor-boda-gorro-recien', label: 'Ella' },
-      { template: 'amor-boda-gorro-recien', label: 'Él', texts: { Palabra: 'casado' } },
+      { template: 'amor-boda-gorro-recien', label: 'Él', texts: { 'Frase 2': 'casado' } },
     ],
   },
   {

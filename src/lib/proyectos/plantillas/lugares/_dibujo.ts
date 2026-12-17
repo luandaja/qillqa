@@ -8,7 +8,8 @@ export { n, poly, type Pt };
 export const capa = (name: string, fill: string, ...d: string[]): Layer => drawing(d.join(''), [56, 56], { name, fill });
 export const trazo = (name: string, color: string, w: number, ...d: string[]): Layer => drawing(d.join(''), [56, 56], { name, filled: false, stroke: w, strokeColor: color } as Partial<ShapeLayer>);
 
-/** Azar con semilla: el mismo dibujo sale igual siempre. */
+/** Azar con semilla: el mismo dibujo sale igual siempre, si arranca de nuevo en cada armado. Lo que se use dentro de `make` se crea o se reinicia ahí (`let r = azar(8)` … `make: (s) => (r = azar(8), boton(…))`):
+ *  suelto en el archivo sigue de largo y la segunda vez sale otro dibujo. Lo cuida `tests/plantillas-personalizables.test.ts`. */
 export const azar = (semilla: number) => { let s = semilla; return (a = 0, b = 1) => { s = (s * 16807) % 2147483647; return a + ((b - a) * s) / 2147483647; }; };
 
 /** Un punto del contorno; con `1` al final es una esquina, sin él la curva pasa de largo. */

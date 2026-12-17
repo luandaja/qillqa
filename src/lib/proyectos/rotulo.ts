@@ -8,6 +8,11 @@ export const NOMBRE = 'Nombre de la ciudad', FRANJA = 'Franja sin nombre', TITUL
 const isName = (l: Layer) => l.name.startsWith(NOMBRE), isBand = (l: Layer) => l.name.startsWith(FRANJA);
 export const isRotulo = (l: Layer) => isName(l) || isBand(l);
 
+const DE_UNION = /de unión/, FIJO = /de unión|zócalo|^Cantonera|^(Sombra entre hilos|Brillo de la lana)$/i;
+/** Lo que hace encajar una pieza con las otras: los motivos de unión, el zócalo, la franja, el nombre, la trama que los cubre y la cantonera
+ *  del rótulo. Se queda en su sitio cuando se mueve el dibujo. Nada si la pieza no es de un rompecabezas. */
+export const unionOf = (layers: readonly Layer[]): Layer[] => (layers.some((l) => DE_UNION.test(l.name)) ? layers.filter((l) => isRotulo(l) || FIJO.test(l.name)) : []);
+
 const nameOf = (d: Design) => d.layers.find(isName);
 /** ¿La foto tapa el nombre? Pasa en la mitad de arriba de una foto vertical. */
 const covered = (d: Design) => d.layers.some((l) => l.type === 'image' && l.part && l.part[1] < 0);

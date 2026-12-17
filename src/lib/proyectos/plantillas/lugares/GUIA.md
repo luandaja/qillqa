@@ -34,7 +34,7 @@ El dibujo queda por encima de y = 12 y no choca con los medios motivos. Los cuat
 
 ### Pasar una ciudad al rompecabezas
 
-1. En su ayudante: `union()`, `conFoto(p: Pieza): Made` y `titulo(): Made`. Los nombres de capa empiezan así: el motivo lateral y el de arriba y abajo llevan «… de unión»; la franja de abajo, `Zócalo…` (una de ellas, `Zócalo`, es el relleno); el nombre, `NOMBRE`; la otra franja, `FRANJA`; el marco, `Marco…`; las letras grandes, `TITULO`.
+1. En su ayudante: `union()`, `conFoto(p: Pieza): Made` y `titulo(): Made`. Los nombres de capa empiezan así: el motivo lateral y el de arriba y abajo llevan «… de unión»; la franja de abajo, `Zócalo…` (una de ellas, `Zócalo`, es el relleno); el nombre, `NOMBRE`; la otra franja, `FRANJA`; el marco, `Marco…`; las letras grandes, `TITULO`. De esos nombres sale el grupo de la unión (`unionOf`, en `rotulo.ts`), que se queda en su sitio cuando se mueve el dibujo.
 2. `pnpm -s tsx tools/lugar.ts <ciudad> --crear _ayudante` escribe los seis archivos de la foto y el título.
 3. En los cuatro dibujos: fuera la faja y el nombre viejos, `...union()` antes de `...pie(...)`, y el dibujo acomodado encima de y = 12.
 4. `pnpm -s tsx tools/lugar.ts <ciudad> a,b,c,d --out carpeta` revisa y pinta tres hojas: los dibujos en grande, el cuadro con el nombre en todas y el cuadro con el título. Se miran las tres.

@@ -12,7 +12,7 @@ import { byDate, dayLabel, leftLabel, longLabel, nextOf } from '../../lib/proyec
 
 const KIND = { pareja: 'Pareja', familia: 'Grupo', set: 'Set', serie: 'Colección' };
 const kindOf = (t: AnyTemplate) => (isAreaTemplate(t) ? t.product : 'boton');
-const whereOf = (t: AnyTemplate) => (isAreaTemplate(t) ? `${PRODUCTS[t.product].label}, ${fitsLabel(t).toLowerCase()}` : 'Botón o imán');
+const whereOf = (t: AnyTemplate) => (isAreaTemplate(t) ? `${PRODUCTS[t.product].label}, ${fitsLabel(t).toLowerCase()}` : 'Botón, imán o sticker');
 const makesOf = (p: Project) => [...new Set(p.pieces.map((x) => kindOf(templateById(x.template)!)))];
 /** «Grupo de 4 polos»; si trae de todo, «Set de 4 piezas». */
 function sizeOf(p: Project) {
@@ -109,7 +109,7 @@ const company = [['familia', 'Grupos'], ['pareja', 'Parejas'], ['set', 'Sets'], 
           {templates.length > 0 && (
             <ul class="sueltas" role="list">
               {templates.map((t) => (
-                <li data-item="plantilla" data-makes={kindOf(t)}>
+                <li data-item="plantilla" data-makes={isAreaTemplate(t) ? t.product : 'boton sticker'}>
                   <a href={base(`botones/?plantilla=${t.id}`)}>
                     <span class="suelta-arte" data-template={t.id} aria-hidden="true"></span>
                     <b>{t.name}</b><small>{whereOf(t)}</small>

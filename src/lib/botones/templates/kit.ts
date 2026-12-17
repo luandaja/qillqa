@@ -10,6 +10,8 @@ import {
   type Background, type FigureId, type Frame, type FrameId, type ImageLayer, type Layer, type ShapeLayer, type TextLayer,
 } from '../model';
 
+export { letra, qr, ruta } from '../vivos/plantilla';
+
 /** Lo que arma una plantilla: fondo, capas y marco, en mm de la forma que recibe. */
 export type Made = { bg: Background; layers: Layer[]; frame?: Frame };
 export type Maker = (shape: ShapeId) => Made;
