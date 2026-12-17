@@ -21,6 +21,7 @@ import type { ShapeLayer } from '../src/lib/botones/model';
 
 const SOURCES = join(root, '.render/rehechas'), OUT = join(root, 'public/botones/assets/recursos'), REGISTRY = join(root, 'src/lib/botones/recursos.ts');
 const LONG = 200, MAX_BYTES = 35_000;
+const PUBLISHED = ['src/lib/botones/templates', 'src/lib/proyectos/plantillas'].map((d) => join(root, d));
 
 interface Part { name: string; segs: Seg[]; fill?: string; holes: boolean; stroke: number; ink?: string; dash: number; opacity: number }
 
@@ -46,8 +47,9 @@ const alpha = (c: string) => (c.length === 9 ? parseInt(c.slice(7), 16) / 255 : 
 const hex = (c: string) => { const h = c.toLowerCase(); return h.length === 4 ? `#${[...h.slice(1)].map((x) => x + x).join('')}` : h.slice(0, 7); };
 
 async function partsOf(r: Receta): Promise<Part[]> {
-  const file = join(SOURCES, `${r.de}.ts`);
-  if (!existsSync(file)) throw new Error(`${r.id}: no está ${file} (los borradores no van en git)`);
+  // primero el borrador; si no hay, la plantilla publicada (`src/lib/…/<carpeta>/<id>.ts`)
+  const file = [SOURCES, ...PUBLISHED.flatMap((d) => readdirSync(d).map((f) => join(d, f)))].map((d) => join(d, `${r.de}.ts`)).find(existsSync);
+  if (!file) throw new Error(`${r.id}: no está ${r.de}.ts ni en ${SOURCES} ni entre las plantillas`);
   const t = (await import(pathToFileURL(file).href)).default;
   const at = r.forma ?? (t.product ? surfaces.areaIn(t.product, undefined, t.zone) : ['round', 'square', 'heart', 'round25'].find((z) => fitsOf(t).includes(z as never)));
   const layers = fromTemplate(t, at).layers.filter((l): l is ShapeLayer => l.type === 'shape' && Boolean(l.drawing));

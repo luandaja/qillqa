@@ -69,10 +69,10 @@ export default [
   },
   {
     id: 'san-pareja-panes', name: 'Wawa y caballo', occasion: 'Todos los Santos', kind: 'pareja',
-    about: 'Los dos panes del primero de noviembre: cada quien se pide el suyo.',
+    about: 'Los dos panes del primero de noviembre, la wawa y el caballo, cada uno con el nombre de quien se lo pide.',
     pieces: [
-      { template: 'san-boton-wawa', label: 'La wawa' },
-      { template: 'san-boton-wawa', label: 'El caballo', texts: { Pan: 'EL CABALLO' }, colors: { '#f0b93a': '#e9b9c4' } },
+      { template: 'san-boton-wawa-2', label: 'La wawa' },
+      { template: 'san-boton-caballo', label: 'El caballo' },
     ],
   },
 ] satisfies Project[];

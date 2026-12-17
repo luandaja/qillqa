@@ -282,7 +282,8 @@ function fill(p: SerieProject) {
   molds.hidden = kinds.length < 2;
   molds.classList.toggle('largo', kinds.length > 9);
   const heading = (text: string) => Object.assign(document.createElement('p'), { textContent: text });
-  molds.querySelector('div')!.replaceChildren(...(own.length ? [heading('Lugares del Perú'), ...own.filter((m) => !m.special).map((m) => moldCard(m)), heading('Puntos especiales'), ...own.filter((m) => m.special).map((m) => moldCard(m)), heading('Para cualquier otro lugar')] : []), ...plainOnes.map((m) => moldCard(m)));
+  const group = (title: string, list: typeof own) => (list.length ? [heading(title), ...list.map((m) => moldCard(m))] : []);
+  molds.querySelector('div')!.replaceChildren(...(own.length ? [...group('Lugares del Perú', own.filter((m) => !m.special && !m.abroad)), ...group('Puntos especiales', own.filter((m) => m.special)), ...group('Otros países', own.filter((m) => m.abroad)), heading('Para cualquier otro lugar')] : []), ...plainOnes.map((m) => moldCard(m)));
   moldOf(fallback).checked = true;
 
   places.replaceChildren(...known.map((k) => Object.assign(document.createElement('option'), { value: k.name })));

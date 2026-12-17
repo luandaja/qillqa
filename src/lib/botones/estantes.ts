@@ -14,6 +14,8 @@ const SHELVES: Record<string, string[]> = {
 };
 export const OTHERS = 'Frases y adornos';
 export const PLACES = 'Lugares del Perú';
+/** Las ciudades de afuera (Madrid, París…) se dibujan igual que las del Perú, pero viven en «Viajes». */
+export const ABROAD = 'Viajes';
 const shelf = (o: string) => SHELVES[o] ?? [o];
 /** Su estante y, si tiene ocasiones secundarias (`also`), también esos. */
 export const shelvesOf = (t: Ficha): string[] => (t.occasion ? [...new Set([...shelf(t.occasion), ...(t.also ?? []).flatMap(shelf)])] : [OTHERS]);
@@ -45,7 +47,7 @@ export function themesOf<T extends Ficha>(list: readonly T[], today: Date): Them
 }
 
 /** «Cusco, el puma» → «Cusco»: los lugares se eligen primero y después su dibujo. */
-export const placeOf = (t: Ficha) => (t.occasion === PLACES && t.name.includes(',') ? t.name.slice(0, t.name.indexOf(',')) : undefined);
+export const placeOf = (t: Ficha) => ((t.occasion === PLACES || (t.occasion === ABROAD && t.style === 'Lugares')) && t.name.includes(',') ? t.name.slice(0, t.name.indexOf(',')) : undefined);
 
 /** Lo que hay que poner para dejarla propia. */
 export const KINDS = { foto: 'Con tu foto', texto: 'Con texto', dibujo: 'Solo dibujo' } as const;
