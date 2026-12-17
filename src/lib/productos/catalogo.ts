@@ -167,7 +167,7 @@ export const PRODUCTS: Record<ProductId, Product> = {
     colors: [['#9ec7c0', 'Menta'], ['#e8a3b5', 'Rosado'], ['#f3efe6', 'Crema'], ['#2a2c30', 'Negro'], ['#3d5a80', 'Azul'], ['#b9a5cf', 'Lila'], ['#c9ccd1', 'Acero']],
   },
   auto: {
-    id: 'auto', label: 'Auto', plural: 'Autos', worn: 'En el auto', sizeAlone: true, fresh: 'Nuevo vinil de auto', sizeLabel: 'Modelo', techs: ['exterior'],
+    id: 'auto', label: 'Auto', plural: 'Autos', worn: 'En el auto', sizeAlone: true, defaultSize: 'coolray', fresh: 'Nuevo vinil de auto', sizeLabel: 'Modelo', techs: ['exterior'],
     measure: { label: 'Ancho de la luneta', how: 'Por abajo, de borde a borde del vidrio, sin la franja negra.', room: 1 },
     zones: { banda: 'Luneta', esquina: 'Esquina derecha', baja: 'Esquina izquierda', maletera: 'Maletera', parachoques: 'Parachoques', lado: 'Parachoques, a un lado' },
     sizes: [
@@ -178,6 +178,12 @@ export const PRODUCTS: Record<ProductId, Product> = {
       car('azkarra', 'Geely Azkarra', 'auto-suv', 1831, [1100, 375], [600, 110], 160, [300, 90]),
       car('okavango', 'Geely Okavango', 'auto-suv', 1900, [1140, 390], [620, 110], 160, [320, 100]),
       car('emgrand', 'Geely Emgrand', 'auto-sedan', 1820, [1150, 535], [600, 90], 140, [300, 90]),
+      // las lunetas son estimadas por el ancho y la forma de atrás: la guía pide medirlas
+      // Bronco de 4 puertas: su luneta es más alta, pero el alto solo ubica la banda y la esquina, y la escena es la de la SUV:
+      // con la proporción de la escena caen en el vidrio. La llanta de repuesto va en la puerta, no en la luneta
+      car('bronco', 'Ford Bronco', 'auto-suv', 1928, [1020, 350], [560, 100], 150, [280, 80]),
+      car('cx3', 'Mazda CX-3', 'auto-suv', 1765, [1000, 340], [540, 95], 140, [280, 85]),
+      car('rav4', 'Toyota RAV4', 'auto-suv', 1855, [1120, 390], [600, 110], 160, [300, 90]),
     ],
     colorLabel: 'Color del auto',
     colors: [['#e9eaec', 'Blanco'], ['#a9adb3', 'Plata'], ['#25282d', 'Negro'], ['#8f1d27', 'Rojo'], ['#27446f', 'Azul'], ['#5d6167', 'Gris']],
