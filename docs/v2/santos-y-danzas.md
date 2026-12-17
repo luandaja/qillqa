@@ -753,3 +753,14 @@ Las 19, en el orden de la RVM 084-2018.
 10. **Panaderos y Maqt'a:** gorro y mandil blancos con pala de horno; bufón de chullo con látigo de lana y pantalón negro corto.
 11. **Ch'unchachas y Danzaq:** corona de amazona con pechera de la Virgen; corona alta bordada con plumero.
 12. **Negrillo, Misti Qanchi y Pawqartampu:** sin documentación visual fiable. Hay que investigar en campo o en el Plan de Salvaguardia antes de dibujarlas.
+
+## En pausa (17 dic 2026)
+
+El proyecto queda en standby: ninguna ejecución pasó la revisión de la usuaria. Lo que se probó, para no repetirlo:
+
+- **Primera vuelta** (88b901d): 15 santos y 15 danzas dibujados en vector, con recursos. Se leen como «monigotes».
+- **Segunda vuelta** (00badc3): tres pilotos rehechos (Belén, Qhapaq Qolla, Qhapaq Ch’unchu) con más detalle de talla, brocateado, malla y tejido. «No me gusta del todo».
+- **POC de estilos** (471e511, `plantillas/poc-estilos/`): pixel art a 0,625 mm, papel recortado con calados y flat de motion graphics, con el Ch’unchu y el Qolla. Gusta la abstracción, no la ejecución; ninguno pasa.
+- Quedó redactado un prompt para que otro modelo genere una tabla de personajes (5 × 3) a partir de la investigación de Paucartambo. Si se retoma, quizá convenga partir de imágenes así y no dibujar a mano en código.
+
+Antes de mergear algo de esta rama: quitar `plantillas/poc-estilos/`, porque se ve en la app con el estilo «POC».
