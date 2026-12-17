@@ -172,6 +172,35 @@ chorros que caen ≈ 1,22 m, canal de 0,9 a 0,4 m de ancho; MDPI *Water* 2022 y 
 ![Teléfono](plumon/telefono.png)
 ![Sacsayhuamán](plumon/sacsayhuaman.png)
 
+## Lo que se vende como «blueprint» (revisión, dic. 2026)
+
+Las primeras siete láminas no convencieron: parecen una hoja de especificación de CAD, no un cuadro. Se revisó qué se
+vende en Etsy ([blueprint art](https://www.etsy.com/market/blueprint_art),
+[patent prints](https://www.etsy.com/market/patent_prints)) y cómo eran los planos de verdad
+([Blueprint](https://en.wikipedia.org/wiki/Blueprint), [Commons](https://commons.wikimedia.org/wiki/Category:Blueprints)).
+
+- **El plano real era una copia aburrida.** La cianotipia (Herschel, 1842) copiaba por contacto un original en tinta
+  sobre tela; hasta los años 50, cuando entró el diazo. Lo que la gente cuelga no es eso: es un género decorativo que
+  toma el azul y las líneas blancas.
+- **Lo que más se vende:**
+  - Patentes antiguas: bombilla (miles de reseñas), bicicleta, aeroplano de 1903, motores, barcos; en sepia, negro o
+    azul.
+  - Tres vistas de un vehículo (planta, lado, frente) con pocas cotas: aviones de línea, autos clásicos, F1.
+  - Lámina de despiece con paneles numerados: reloj mecánico, motor V8.
+  - Cohete con sus etapas y el módulo al lado.
+- **Cómo se ven:**
+  - Un solo protagonista grande con silueta reconocible y mucho detalle adentro; el resto, aire.
+  - Título grande arriba con subtítulo chico, no un cajetín.
+  - Nombres de las piezas con líneas guía («hélice», «timón»), más que medidas.
+  - Azul marino profundo, cuadrícula muy tenue, marco simple de una o dos líneas, sin zonas ni marcas de centrado.
+  - Las patentes llevan «Fig. 1», números de referencia, el número de patente, la fecha y el nombre del inventor
+    arriba. Eso se presta para personalizar: «Inventor: Piero · 17 dic. 2026».
+- **Lo que no va:**
+  - Muchos de los más vistos ya están hechos con IA (escalera de caracol, avión de guerra en sepia); se notan por el
+    detalle que no cierra.
+  - Los de marca (autos, aviones, naves de películas, logos de agencias): aquí solo modelos genéricos.
+  - Despieces con engranajes chicos: con el plumón blanco de 1,0 mm no se leen en A5.
+
 ## Cómo probarlo en Design Space
 
 Archivos en `docs/v2/plumon/`:
