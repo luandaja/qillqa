@@ -7,7 +7,7 @@ export default {
   make: () => ({
     layers: [
       photo(46, { y: -5 }),
-      text('KIRA', { name: 'Nombre', font: 'Titan One', size: 15, color: '#f3d23b', outline: 1.1, outlineColor: '#161616', y: 19, maxW: 54 }),
+      text('NIKKI', { name: 'Nombre', font: 'Titan One', size: 15, color: '#f3d23b', outline: 1.1, outlineColor: '#161616', y: 19, maxW: 54 }),
     ],
   }),
 } satisfies AreaTemplate;

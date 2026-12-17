@@ -1,7 +1,6 @@
 ---
 import { designList, isPrivate } from '../lib/designs';
 import Base from '../layouts/Base.astro';
-import { VERSION } from '../lib/version';
 import { MATERIALS, base, mm, type MaterialId } from '../lib/materials';
 
 // lo más nuevo primero
@@ -80,12 +79,6 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
 
   <div class="aviso-portada" popover="manual" data-toast><span data-toast-text></span><button type="button" data-toast-undo>Deshacer</button></div>
 
-  <footer class="pie">
-    <p>Cortados en una Cricut Maker 5.</p>
-    <a href="https://github.com/luandaja/qillqa">GitHub</a>
-    <span class="mono version" title="Versión publicada">v{VERSION}</span>
-    <span class="mono">© {new Date().getFullYear()} luandaja</span>
-  </footer>
 </Base>
 
 <script>
@@ -494,11 +487,6 @@ const fecha = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short',
   .fila-resumen { display: block; font-weight: 400; color: var(--muted); max-width: 52ch; margin-top: var(--s1); }
   td.mono { font-size: 0.88rem; white-space: nowrap; }
 
-  .pie {
-    display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s3) var(--s6);
-    padding: var(--s6) clamp(1rem, 4vw, 3rem) var(--s7);
-    border-top: 1px solid var(--line); color: var(--muted); font-size: 0.95rem;
-  }
 
   @media (max-width: 720px) {
     /* los dos botones de diseñar comparten fila; «Proyectos» sube junto a la marca, como enlace */

@@ -14,5 +14,5 @@ export default { order: 3, id: 'fotos-hijo-4-patas-2', name: 'Hijo de 4 patas (c
       pon('Pasador', '#54280f', redonda(-4, 7.4, 8, 2.8, 0.7)),
     ], -4, 22.9, 1.2).map((l) => l),
     linea('Argolla', '#8d6216', 1.5, ov(0, 16.6, 2.3)), linea('Argolla, luz', '#f2cd6c', 0.8, ov(0, 16.6, 2.3)),
-    pon('Chapita', '#e0ac3c', ov(0, 21.4, 5.9)), linea('Chapita, canto', '#8d6216', 0.35, ov(0, 21.4, 5.2)), text('Kira', { name: 'Nombre', font: 'DM Serif Display', size: 4.6, color: '#3d240a', y: 21.5, maxW: 8.8 }),
+    pon('Chapita', '#e0ac3c', ov(0, 21.4, 5.9)), linea('Chapita, canto', '#8d6216', 0.35, ov(0, 21.4, 5.2)), text('Moyo', { name: 'Nombre', font: 'DM Serif Display', size: 4.6, color: '#3d240a', y: 21.5, maxW: 8.8 }),
   ] as Layer[]) };

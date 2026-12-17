@@ -7,7 +7,7 @@ export default {
   product: 'tomatodo', zone: 'nombre', base: '#e8a3b5',
   make: () => ({
     layers: [
-      text('Luna', { name: 'Nombre', font: 'Pacifico', size: 18.6, color: '#1f2b4d', x: -18.75, maxW: 50 }),
+      text('Aghata', { name: 'Nombre', font: 'Pacifico', size: 18.6, color: '#1f2b4d', x: -18.75, maxW: 50 }),
       drawing(...HUELLAS, { name: 'Huellas', x: 21.76, y: -0.58, fill: '#f8f8f6' }),
     ],
   }),

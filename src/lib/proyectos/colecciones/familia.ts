@@ -50,10 +50,10 @@ export default [
   },
   {
     id: 'fam-pareja-humano', name: 'Mi humano y yo', occasion: 'Mascotas', kind: 'pareja',
-    about: 'El dueño lleva «papá de Toby» y Toby lleva su propia cara de llavero en la correa o de parche en la pañoleta.',
+    about: 'El dueño lleva «papá de Bruno» y Bruno lleva su propia cara de llavero en la correa o de parche en la pañoleta.',
     pieces: [
-      { template: 'fam-boton-papade', label: 'Para el dueño', texts: { Nombre: 'Toby' } },
-      { template: 'fam-boton-perro', label: 'Llavero o parche de Toby', on: 'round37' },
+      { template: 'fam-boton-papade', label: 'Para el dueño', texts: { Nombre: 'Bruno' } },
+      { template: 'fam-boton-perro', label: 'Llavero o parche de Bruno', on: 'round37' },
     ],
   },
   {

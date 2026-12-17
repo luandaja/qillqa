@@ -4,14 +4,17 @@ import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/700.css';
 import '../styles/global.css';
 import { base } from '../lib/materials';
+import Pie from '../components/Pie.astro';
 
 interface Props {
   title: string;
   description: string;
   /** El id de lo primero que se ve: la transición entre páginas lo espera. */
   primero?: string;
+  /** El pie con la versión. El editor ocupa toda la pantalla: la muestra en su barra. */
+  pie?: boolean;
 }
-const { title, description, primero = 'contenido' } = Astro.props;
+const { title, description, primero = 'contenido', pie = true } = Astro.props;
 const full = title === 'qillqa' ? 'qillqa · diseños para cortar' : `${title} · qillqa`;
 ---
 
@@ -33,6 +36,7 @@ const full = title === 'qillqa' ? 'qillqa · diseños para cortar' : `${title} �
   <body>
     <a class="skip" href="#contenido">Saltar al contenido</a>
     <slot />
+    {pie && <Pie />}
     <div class="nueva" popover="manual" role="status" data-nueva>
       <span>Hay una versión nueva de qillqa.</span>
       <button type="button" data-nueva-si>Actualizar</button>

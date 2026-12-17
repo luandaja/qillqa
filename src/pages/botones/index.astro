@@ -33,11 +33,12 @@ const MESAS = [['#25594b', 'Verde'], ['#f4f4f1', 'Blanco'], ['#8d9490', 'Gris'],
 const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg>`;
 ---
 
-<Base title="Editor" description="Editor de botones, imanes, polos, gorros, tomatodos y vinil para auto: plantillas, capas, fotos sin fondo, hojas A4 y corte Cricut.">
+<Base pie={false} title="Editor" description="Editor de botones, imanes, polos, gorros, tomatodos y vinil para auto: plantillas, capas, fotos sin fondo, hojas A4 y corte Cricut.">
   <Fonts />
   <div class="editor">
     <header class="arriba">
       <a href={base()} class="volver" aria-label="Volver a qillqa"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>qillqa</a>
+      <span class="mono version-arriba" title="Versión de qillqa">v{VERSION}</span>
       <button class="boton chico nuevo" type="button" data-new aria-label="Nuevo" title="Empezar un diseño nuevo en blanco (el actual queda en Mis diseños)"><Fragment set:html={ic('<path d="M10 4v12M4 10h12"/>')} /><span>Nuevo</span></button>
       <button class="boton chico oscuro mis-botones" type="button" data-tab="botones" aria-pressed="false" aria-label="Mis diseños" title="Mis diseños"><Fragment set:html={MIS_DISENOS} /><span>Mis diseños</span></button>
       <span class="separa" aria-hidden="true"></span>
@@ -834,6 +835,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   .recentrar:hover { background: #fff; }
   .recentrar:focus-visible { outline: 2px solid var(--cantuta-soft); outline-offset: 2px; }
   .recentrar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .version-arriba { font-size: 0.7rem; color: var(--chrome-muted); white-space: nowrap; margin-left: -4px; }
   .pie-lienzo { position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 12px; pointer-events: none; }
   .mesa-boton {
     all: unset; pointer-events: auto; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px 6px 7px; border-radius: 999px;
