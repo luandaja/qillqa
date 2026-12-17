@@ -17,7 +17,8 @@ function store(list: OwnSize[]) {
   setOwnSizes(list);
 }
 
-const NAME_HINT: Record<ProductId, string> = { polo: 'Mi talla', gorro: 'Gorra del equipo', tomatodo: 'Tomatodo de la oficina', auto: 'Mi Yaris', sticker: 'Para la laptop' };
+/** Un producto nuevo sin ejemplo propio usa «Mi medida». */
+const NAME_HINT: Partial<Record<ProductId, string>> = { polo: 'Mi talla', gorro: 'Gorra del equipo', tomatodo: 'Tomatodo de la oficina', auto: 'Mi Yaris', sticker: 'Para la laptop' };
 // el mm con su décima: 94,5 mm → «9,45»
 const cm = (mm: number) => String(Math.round(mm * 10) / 100).replace('.', ',');
 const mmOf = (s: string) => { const n = parseNum(s); return Number.isFinite(n) ? round1(n * 10) : NaN; };
@@ -86,7 +87,7 @@ function draw(box: HTMLElement, name: string) {
     </fieldset>
     <ul class="medida-avisos" data-m-avisos aria-live="polite"></ul>
     <label class="medida-campo"><span>Nombre, para guardarla</span>
-      <input data-m-name maxlength="40" autocomplete="off" placeholder="${NAME_HINT[m.product]}" value="${esc(name)}" />
+      <input data-m-name maxlength="40" autocomplete="off" placeholder="${NAME_HINT[m.product] ?? 'Mi medida'}" value="${esc(name)}" />
     </label>
     <div class="medida-acciones">
       <button type="button" class="boton chico secundario" data-m-use>Usar sin guardar</button>
