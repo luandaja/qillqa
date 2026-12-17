@@ -3,6 +3,7 @@
 import { shapeOf } from '../../lib/productos/superficies';
 import { assetFile, assetOf, assetUrl, isAssetRef, isIlloAsset } from '../../lib/botones/assets';
 import { applyFilter, composeIllo, fillOf, filterKey, illoParts, newDesign, plainFilter, surfaceFill, surfaced, tinted, uid, upgrade, type IlloParts, type Design, type ImageLayer, type Layer } from '../../lib/botones/model';
+import { mainColors, tidyCut } from '../../lib/corte/imagen';
 import * as store from '../../lib/botones/store';
 import { isLinked, linkPieces, spread } from '../../lib/proyectos/maestro';
 import { projectById } from '../../lib/proyectos';
@@ -441,7 +442,8 @@ const setLibrary = (ids: string[]) => { localStorage.setItem(LIB_KEY, JSON.strin
 /** Suma a «Fotos» las que falten. */
 export const addToLibrary = (ids: string[]) => { const now = photoLibrary(); setLibrary([...now, ...ids.filter((id) => !now.includes(id))]); };
 
-export async function importPhoto(file: File): Promise<string | undefined> {
+/** La imagen de un archivo en un lienzo, ya achicada; nada si no es una imagen que se pueda abrir. */
+async function readImage(file: File) {
   if (!file.type.startsWith('image/')) return;
   let bmp: ImageBitmap;
   try { bmp = await createImageBitmap(file); } catch { return; }
@@ -450,9 +452,28 @@ export async function importPhoto(file: File): Promise<string | undefined> {
   const c = Object.assign(document.createElement('canvas'), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) });
   c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
   bmp.close();
+  return c;
+}
+
+export async function importPhoto(file: File): Promise<string | undefined> {
+  const c = await readImage(file);
+  if (!c) return;
   const id = await savePhoto(c, !/jpe?g/.test(file.type));
   setLibrary([id, ...photoLibrary()]);
   return id;
+}
+
+/** Una imagen para hacerla sticker: sin el aire de alrededor, para que el dibujo llene la medida. `solid`: no tenía fondo transparente. */
+export async function importCut(file: File): Promise<{ photo: string; aspect: number; solid: boolean; colors: string[] } | 'empty' | undefined> {
+  const c = await readImage(file);
+  if (!c) return;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!, img = ctx.getImageData(0, 0, c.width, c.height), cut = tidyCut(img.data, c.width, c.height);
+  if (!cut) return 'empty';
+  const [x, y, w, h] = cut.box, out = Object.assign(document.createElement('canvas'), { width: w, height: h });
+  out.getContext('2d')!.putImageData(img, -x, -y);
+  const photo = await savePhoto(out, !cut.solid);
+  setLibrary([photo, ...photoLibrary()]);
+  return { photo, aspect: w / h, solid: cut.solid, colors: mainColors(img.data) };
 }
 
 export function forgetPhoto(id: string) {

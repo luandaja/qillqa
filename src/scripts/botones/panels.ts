@@ -2,17 +2,18 @@
 import { openShare } from './share-ui';
 import { plain } from '../../lib/texto';
 import { faceBox, isButton, shapeOf, surfaceClass } from '../../lib/productos/superficies';
-import { FIGURES, FRAMES, type FrameId, PATTERNS, PATTERNS_C, newDesign, newShape, newText, uid, type Background, type Design, type FigureId, type Layer, type PatternId, type TextLayer } from '../../lib/botones/model';
+import { FIGURES, FRAMES, type FrameId, PATTERNS, PATTERNS_C, newDesign, newShape, newText, stickerOf, uid, type Background, type Design, type FigureId, type Layer, type PatternId, type TextLayer } from '../../lib/botones/model';
+import { isSticker } from '../../lib/botones/pieza';
 import { framesFit } from '../../lib/botones/frames';
 import { ALL, card, chipRow } from './cards';
 import { refreshTemplates } from './templates-panel';
-import { S, addDesign, bitmaps, buttons, commit, ensurePhoto, esc, forgetPhoto, importPhoto, layer, on, open, photoLibrary, pickedIds, removeWithUndo, say, select, selectMany, shape } from './state';
+import { S, addDesign, bitmaps, buttons, commit, ensurePhoto, esc, forgetPhoto, importCut, importPhoto, layer, on, open, photoLibrary, pickedIds, removeWithUndo, say, select, selectMany, shape, toast } from './state';
 import { scopeOf } from '../../lib/proyectos/maestro';
 import { here, inProject } from './master';
 import { ACTIONS, addAsset, addLayer, isAsset, nameOf, placePhoto, step, swapAsset, toggle } from './ops';
 import { ASSETS, PACKS, assetUrl, type Asset, type AssetPack } from '../../lib/botones/assets';
 import { backThumb, figureThumb, thumb } from './thumbs';
-import { combos, inkFrom } from '../../lib/botones/armonia';
+import { build, combos, inkFrom } from '../../lib/botones/armonia';
 import { frameIn } from '../../lib/botones/recolor';
 import { accent, ink, palette, pinPalette } from './paleta';
 import { drawPalettes } from './paletas';
@@ -310,6 +311,30 @@ drop.addEventListener('drop', async (e) => {
   e.stopPropagation();
   drop.classList.remove('encima');
   for (const f of e.dataTransfer?.files ?? []) await importPhoto(f);
+});
+
+/* un sticker hecho de una imagen: queda listo, con el borde a la mano para cambiarle color y ancho */
+const stickerFile = $<HTMLInputElement>('[data-sticker-file]');
+stickerFile.addEventListener('change', async () => {
+  const file = stickerFile.files?.[0];
+  stickerFile.value = '';
+  if (!file) return;
+  say('Creando el sticker…');
+  const cut = await importCut(file).catch(() => undefined);
+  if (!cut) return toast('No pude abrir esa imagen. Prueba con un PNG, JPG o WebP.');
+  if (cut === 'empty') return toast('Esa imagen está vacía: todo es transparente.');
+  const name = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 60);
+  const made = stickerOf(cut.photo, cut.aspect, name, isSticker(S.d.shape) ? S.d.shape : undefined);
+  // los colores que se ofrecen para el borde salen de la imagen
+  if (cut.colors.length) made.palette = build(cut.colors, true).colors;
+  await addDesign(made);
+  if (narrow.matches) show(null);
+  reveal('Corte');
+  if (!cut.solid) return say('Sticker creado. Elige el color y el ancho del borde en «Corte».');
+  toast('Esa imagen tiene fondo: el borde sale como rectángulo.', () => {
+    select(S.d.layers[0].id);
+    document.dispatchEvent(new CustomEvent('qillqa:cutout'));
+  }, 'Quitar fondo');
 });
 
 function drawPhotos() {
