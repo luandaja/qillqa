@@ -2,7 +2,7 @@
 // (`/botones/#c=<código>`) o se copia y pega. Sin servidor: el código ES el diseño.
 // Las fotos de la persona nunca salen: quedan como hueco. Lo recibido es input externo y se valida por lista blanca.
 import { ASSETS, ASSET_PREFIX } from './assets';
-import { areaOf, isSurface } from '../productos/superficies';
+import { areaOf, nearestSurface } from '../productos/superficies';
 import { TECHS } from '../productos/catalogo';
 import { FRAMES, FRAME_GAPS, FRAME_WIDTH } from './frames';
 import { limpiarMuestra } from './muestras';
@@ -263,8 +263,9 @@ function cleanDesign(x: unknown, notes: Set<string>): Design | undefined {
   const layers = x.layers.slice(0, LAYERS_MAX).map((l) => cleanLayer(l, notes)).filter((l): l is Layer => Boolean(l));
   if (layers.some((l) => l.type === 'image' && !l.photo)) notes.add('Los huecos de foto llegan vacíos: toca uno para poner tu foto.');
   const frame = cleanFrame(x.frame);
-  const shape = isSurface(x.shape) ? x.shape : 'square';
-  if (shape !== x.shape && x.shape !== undefined) notes.add('Viene de un producto que esta versión no conoce: se abrió como botón.');
+  const near = nearestSurface(x.shape), shape = near ?? 'square';
+  if (!near && x.shape !== undefined) notes.add('Viene de un producto que esta versión no conoce: se abrió como botón.');
+  else if (near && shape !== x.shape) notes.add('Una medida ya no existe: se abrió en la más cercana.');
   return upgrade({
     id: uid(), name: str(x.name, 'Botón compartido', 80) || 'Botón compartido', shape,
     qty: 1, bg: cleanBg(x.bg), layers, updated: Date.now(), ...(frame ? { frame } : {}),
