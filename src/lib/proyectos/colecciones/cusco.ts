@@ -1,4 +1,40 @@
 import type { Project } from '../proyecto';
+import type { Serie } from '../serie';
+import { FONDOS as DAMASCOS, PREGUNTA as SANTO } from '../plantillas/cusco/_corpus';
+import { FONDOS as TERCIOPELOS, PREGUNTA as DANZA } from '../plantillas/cusco/_paucartambo';
+
+// Las quince imágenes que bajan a la Catedral en Corpus, en el orden en que entran; las vírgenes, aparte.
+const SANTOS = [
+  ['san-antonio-abad', 'San Antonio Abad'], ['san-jeronimo', 'San Jerónimo'], ['san-cristobal', 'San Cristóbal'], ['san-sebastian', 'San Sebastián'],
+  ['santa-barbara', 'Santa Bárbara'], ['santa-ana', 'Santa Ana'], ['santiago', 'Santiago Apóstol'], ['san-blas', 'San Blas'], ['san-pedro', 'San Pedro'],
+  ['san-jose', 'San José'], ['natividad', 'Virgen Natividad'], ['remedios', 'Virgen de los Remedios'], ['purificada', 'Virgen Purificada'],
+  ['belen', 'Virgen de Belén'], ['linda', 'La Linda'],
+] as const;
+// Las comparsas de la Mamacha Carmen que tienen dibujo; las demás van con tu foto.
+const DANZAS = [
+  ['qhapaq-chuncho', 'Qhapaq Ch’unchu'], ['qhapaq-qolla', 'Qhapaq Qolla'], ['qhapaq-negro', 'Qhapaq Negro'], ['saqra', 'Saqra'], ['contradanza', 'Contradanza'],
+  ['qoyacha', 'Qoyacha'], ['majeno', 'Majeño'], ['kachampa', 'K’achampa'], ['awqa-chileno', 'Awqa chileno'], ['chukchu', 'Chukchu'], ['waka-waka', 'Waka Waka'],
+  ['wayra', 'Wayra'], ['panaderos', 'Panaderos'], ['maqta', 'Maqt’a'], ['chunchachas', 'Ch’unchachas'],
+] as const;
+/** Cada dibujo es una pieza con su nombre y sus colores ya puestos; la de foto es la única que se escribe y se pinta. */
+const dibujo = (pre: string, special?: (id: string) => boolean) => ([id, label]: readonly [string, string]) => {
+  const template = `${pre}-${id}`;
+  return { template, label, place: [{ template }], ...(special?.(id) ? { special: true } : {}) };
+};
+const SANTOS_SERIE: Serie = {
+  add: 'Otro santo', tones: DAMASCOS.map(([a, b]) => [a, b]),
+  ask: [{ layer: SANTO.imagen, label: '¿Qué imagen?', hint: 'San Martín de Porres' }, { layer: SANTO.sale, label: '¿De dónde sale?', hint: 'Parroquia de tu barrio' }],
+  molds: [...SANTOS.map(dibujo('cor-santo', (id) => ['natividad', 'remedios', 'purificada', 'belen', 'linda'].includes(id))), { template: 'cor-santo-foto', label: 'Con tu foto' }],
+  heads: { own: 'Santos y santas', special: 'Vírgenes', plain: 'Otra imagen, con tu foto' },
+};
+const DANZAS_SERIE: Serie = {
+  add: 'Otra danza', tones: TERCIOPELOS.map(([a, b]) => [a, b]),
+  ask: [{ layer: DANZA.danza, label: '¿Qué danza?', hint: 'Negrillo' }, { layer: DANZA.que, label: '¿Qué personaje?', hint: 'Caporal de la comparsa' }],
+  molds: [...DANZAS.map(dibujo('vir-danza')), { template: 'vir-danza-foto', label: 'Con tu foto' }],
+  heads: { own: 'Danzas de Paucartambo', special: 'Personajes', plain: 'Otra comparsa, con tu foto' },
+};
+const santo = (id: string) => { const [, label] = SANTOS.find(([x]) => x === id)!; return { template: `cor-santo-${id}`, label }; };
+const danza = (id: string) => { const [, label] = DANZAS.find(([x]) => x === id)!; return { template: `vir-danza-${id}`, label }; };
 
 // Fiestas del Cusco: cada cuadrilla, comparsa o familia comparte el máster y cambia el nombre o el cargo.
 export default [
@@ -66,6 +102,18 @@ export default [
       { template: 'vir-polo-danza', label: 'Ximena', texts: { Nombre: 'Ximena' } },
       { template: 'vir-polo-danza', label: 'El caporal', on: 'polo:xl:espalda', texts: { Nombre: 'el caporal' } },
     ],
+  },
+  {
+    id: 'cor-col-santos', name: 'Los santos del Corpus', occasion: 'Corpus Christi', kind: 'serie',
+    about: 'Las quince imágenes que bajan a la Catedral, cada una en su anda con lo que la distingue y su parroquia en una esquina. Suma la de tu barrio; las que no están dibujadas van con tu foto.',
+    pieces: ['san-blas', 'santiago', 'belen', 'linda'].map(santo),
+    serie: SANTOS_SERIE,
+  },
+  {
+    id: 'vir-col-danzas', name: 'Las danzas de Paucartambo', occasion: 'Virgen del Carmen', kind: 'serie',
+    about: 'Una pieza por comparsa de la Mamacha Carmen, con su máscara, su tocado y lo que lleva en la mano. Suma la tuya; las que no están dibujadas van con tu foto.',
+    pieces: ['qhapaq-chuncho', 'qhapaq-qolla', 'saqra', 'contradanza'].map(danza),
+    serie: DANZAS_SERIE,
   },
   {
     id: 'san-pareja-panes', name: 'Wawa y caballo', occasion: 'Todos los Santos', kind: 'pareja',

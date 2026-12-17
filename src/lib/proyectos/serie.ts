@@ -28,7 +28,10 @@ export interface Serie {
   count?: string;
   /** Las piezas continúan de borde a borde: se muestran pegadas. */
   flush?: boolean;
+  /** Títulos de la lista de modelos: los dibujos propios, los especiales y los demás. Por defecto, los de lugares. */
+  heads?: { own: string; special: string; plain: string };
 }
+export const HEADS: NonNullable<Serie['heads']> = { own: 'Lugares del Perú', special: 'Puntos especiales', plain: 'Para cualquier otro lugar' };
 export type SerieProject = Project & { serie: Serie };
 export const isSerie = (p: Project | undefined): p is SerieProject => Boolean(p?.serie);
 /** Cuántas piezas lleva una colección como mucho. */

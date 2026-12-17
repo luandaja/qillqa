@@ -4,7 +4,7 @@ import { areaOf, shapeOf, surfaceClass } from '../../lib/productos/superficies';
 import { hasScene } from '../../lib/mockups/producto';
 import type { Design } from '../../lib/botones/model';
 import { plain } from '../../lib/texto';
-import { SERIE_MAX, turnPiece, viasDe, viasOf, hasPair, isPair, isSerie, nextPiece, paceOf, pairPieces, pairsOf, placeOf, projectById, serieLabel, templateById, type SerieProject } from '../../lib/proyectos';
+import { HEADS, SERIE_MAX, turnPiece, viasDe, viasOf, hasPair, isPair, isSerie, nextPiece, paceOf, pairPieces, pairsOf, placeOf, projectById, serieLabel, templateById, type SerieProject } from '../../lib/proyectos';
 import { another, pieceLabel } from '../../lib/proyectos/maestro';
 import { canName, hasName, isTitle, middle, onlyOne, putName, samePlace } from '../../lib/proyectos/rotulo';
 import { RECTA, VIAS, plano, recorrido, siguiente, trazo, viaOf, type Via } from '../../lib/proyectos/vias';
@@ -282,7 +282,8 @@ function fill(p: SerieProject) {
   molds.hidden = kinds.length < 2;
   molds.classList.toggle('largo', kinds.length > 9);
   const heading = (text: string) => Object.assign(document.createElement('p'), { textContent: text });
-  molds.querySelector('div')!.replaceChildren(...(own.length ? [heading('Lugares del Perú'), ...own.filter((m) => !m.special).map((m) => moldCard(m)), heading('Puntos especiales'), ...own.filter((m) => m.special).map((m) => moldCard(m)), heading('Para cualquier otro lugar')] : []), ...plainOnes.map((m) => moldCard(m)));
+  const heads = p.serie.heads ?? HEADS, specials = own.filter((m) => m.special);
+  molds.querySelector('div')!.replaceChildren(...(own.length ? [heading(heads.own), ...own.filter((m) => !m.special).map((m) => moldCard(m)), ...(specials.length ? [heading(heads.special), ...specials.map((m) => moldCard(m))] : []), heading(heads.plain)] : []), ...plainOnes.map((m) => moldCard(m)));
   moldOf(fallback).checked = true;
 
   places.replaceChildren(...known.map((k) => Object.assign(document.createElement('option'), { value: k.name })));
