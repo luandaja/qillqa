@@ -23,6 +23,11 @@ const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document)
 // «grupos» ya es del inspector (sus secciones abiertas): estos son los grupos de piezas
 /** Las capas renderizadas de las superficies (generadores/mockups/escenas/superficie-*.html). */
 const MOCKUPS = `${import.meta.env.BASE_URL.replace(/\/?$/, '/')}mockups/`;
+const CAPAS: Partial<Record<FondoId, string[]>> = {
+  cuadro: ['marco', 'tela-sombra', 'tela-brillo'],
+  refri: ['puerta-sombra', 'puerta-brillo', 'junta', 'tirador'],
+  mochila: ['tinte', 'sombra', 'brillo', 'fijo', 'tela-sombra'],
+};
 const KEY = 'qillqa:botones:juntos', NOW = 'qillqa:botones:juntos-abierto', VIEW = 'qillqa:botones:vista';
 
 const stage = $('[data-stage]'), host = $('[data-group]'), board = $('[data-group-board]'), ground = $('[data-group-ground]'), guides = $('[data-group-guides]');
@@ -207,8 +212,9 @@ function draw() {
   if (surface) {
     const c = colorDe(g)!;
     ground.dataset.kind = g.fondo.kind;
-    if (g.fondo.kind === 'cuadro' && !ground.style.getPropertyValue('--marco-img')) {
-      for (const capa of ['marco', 'tela-sombra', 'tela-brillo']) ground.style.setProperty(`--${capa}-img`, `url("${MOCKUPS}superficie-cuadro/${capa}.webp")`);
+    if (ground.dataset.capas !== g.fondo.kind) {
+      ground.dataset.capas = g.fondo.kind;
+      for (const capa of CAPAS[g.fondo.kind] ?? []) ground.style.setProperty(`--img-${capa}`, `url("${MOCKUPS}superficie-${g.fondo.kind}/${capa}.webp")`);
     }
     Object.assign(ground.style, { left: `${ox + surface.x * scale}px`, top: `${oy + surface.y * scale}px`, width: `${surface.w * scale}px`, height: `${surface.h * scale}px` });
     ground.style.setProperty('--c', c);
