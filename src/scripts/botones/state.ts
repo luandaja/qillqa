@@ -463,17 +463,39 @@ export async function importPhoto(file: File): Promise<string | undefined> {
   return id;
 }
 
-/** Una imagen para hacerla sticker: sin el aire de alrededor, para que el dibujo llene la medida. `solid`: no tenía fondo transparente. */
-export async function importCut(file: File): Promise<{ photo: string; aspect: number; solid: boolean; colors: string[] } | 'empty' | undefined> {
-  const c = await readImage(file);
-  if (!c) return;
-  const ctx = c.getContext('2d', { willReadFrequently: true })!, img = ctx.getImageData(0, 0, c.width, c.height), cut = tidyCut(img.data, c.width, c.height);
+/** Una foto lista para cortarse por su silueta. `solid`: no tenía nada transparente. `box`: qué parte de la original es (0–1). */
+export interface CutPhoto { photo: string; aspect: number; solid: boolean; colors: string[]; box: [x: number, y: number, w: number, h: number] }
+
+/** La guarda sin velo, sin polvo y sin el aire de alrededor. `same`: su id, si ya estaba guardada y no hay nada que quitarle. */
+export async function saveCut(c: HTMLCanvasElement, same?: string): Promise<CutPhoto | 'empty'> {
+  const { width: W, height: H } = c, img = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, W, H), cut = tidyCut(img.data, W, H);
   if (!cut) return 'empty';
   const [x, y, w, h] = cut.box, out = Object.assign(document.createElement('canvas'), { width: w, height: h });
   out.getContext('2d')!.putImageData(img, -x, -y);
-  const photo = await savePhoto(out, !cut.solid);
-  setLibrary([photo, ...photoLibrary()]);
-  return { photo, aspect: w / h, solid: cut.solid, colors: mainColors(img.data) };
+  const photo = cut.solid && same ? same : await savePhoto(out, !cut.solid);
+  return { photo, aspect: w / h, solid: cut.solid, colors: mainColors(img.data), box: [x / W, y / H, w / W, h / H] };
+}
+
+/** Un archivo para hacerlo sticker: queda en «Fotos», ya sin aire. */
+export async function importCut(file: File): Promise<CutPhoto | 'empty' | undefined> {
+  const c = await readImage(file), cut = c && (await saveCut(c));
+  if (cut && cut !== 'empty') setLibrary([cut.photo, ...photoLibrary()]);
+  return cut;
+}
+
+const cuts = new Map<string, Promise<CutPhoto | 'empty'>>();
+/** Lo mismo con una foto de «Fotos», que se queda como estaba. Una vez por foto: tocarla de nuevo no guarda otra copia. */
+export function cutOf(id: string) {
+  const raw = bitmaps.get(id);
+  if (!raw) return Promise.resolve(undefined);
+  if (!cuts.has(id)) {
+    const c = Object.assign(document.createElement('canvas'), { width: raw.width, height: raw.height });
+    c.getContext('2d')!.drawImage(raw, 0, 0);
+    const job = saveCut(c, id);
+    cuts.set(id, job);
+    job.catch(() => cuts.delete(id));
+  }
+  return cuts.get(id)!;
 }
 
 export function forgetPhoto(id: string) {

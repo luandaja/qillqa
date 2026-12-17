@@ -226,11 +226,15 @@ export function newDesign(shape: SurfaceId = 'square'): Design {
   };
 }
 
+/** Lo que puede ocupar el dibujo para que, con su borde, el sticker llegue a la medida. */
+export function stickerRoom(shape: SurfaceId) {
+  const [w, h] = faceBox(shapeOf(shape));
+  return { w: w - 2 * EDGE.def, h: h - 2 * EDGE.def };
+}
 /** Un sticker con solo esa imagen: con su borde, el lado largo llega a la medida elegida. */
 export function stickerOf(photo: string, aspect: number, name = '', shape: SurfaceId = areaIn('sticker')): Design {
-  const d = newDesign(shape), [w, h] = faceBox(shapeOf(shape)), room = 2 * EDGE.def;
-  const l = { ...newImage(photo, 1, 1), w: Math.round(Math.min(w - room, (h - room) * aspect) * 10) / 10 };
-  return { ...d, name: name || d.name, layers: [l] };
+  const d = newDesign(shape), { w, h } = stickerRoom(shape);
+  return { ...d, name: name || d.name, layers: [{ ...newImage(photo, 1, 1), w: Math.round(Math.min(w, h * aspect) * 10) / 10 }] };
 }
 
 /** Tinta que se lee sobre `ground`. */
