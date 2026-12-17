@@ -4,7 +4,7 @@ import { extent, isButton, shapeOf, surfaceClass } from '../../lib/productos/sup
 import { onProduct, type Crop } from '../../lib/mockups/producto';
 import { applyFilter, figurePath, figureSize, newDesign, type Background, type Design, type Filter, type FigureId } from '../../lib/botones/model';
 import { cutSize, isSticker, paintPiece, stickerCanvas } from '../../lib/botones/pieza';
-import { S, bitmaps, ensureFonts, ensurePhotos, hooks, saved, sources, toBlob } from './state';
+import { S, bitmaps, ensureFonts, ensurePhotos, hooks, saved, sources, sourcesAt, toBlob } from './state';
 import * as store from '../../lib/botones/store';
 
 const dpr = () => window.devicePixelRatio || 1;
@@ -16,7 +16,11 @@ export function thumb(d: Design, px: number) {
 
 /** El diseño recortado a su forma, mostrando `span` mm; `px` = lado largo. Una zona de producto conserva su proporción. */
 function picture(d: Design, px: number, span: number) {
-  if (isSticker(d.shape)) { const detail = px <= 240 ? 'quick' : 'live'; return stickerCanvas(d, px / Math.max(...cutSize(d, sources, detail)), sources, detail); }
+  if (isSticker(d.shape)) {
+    // el contorno queda más grande que la pieza: con `side` la foto sale, si acaso, algo más nítida de lo necesario
+    const detail = px <= 240 ? 'quick' : 'live', src = sourcesAt(px / shapeOf(d.shape).side);
+    return stickerCanvas(d, px / Math.max(...cutSize(d, src, detail)), src, detail);
+  }
   const sh = shapeOf(d.shape), area = !isButton(d.shape), [w, h] = area ? extent(sh) : [span, span], k = px / Math.max(w, h);
   const c = Object.assign(document.createElement('canvas'), { width: Math.round(w * k), height: Math.round(h * k) });
   const ctx = c.getContext('2d')!;
@@ -24,7 +28,7 @@ function picture(d: Design, px: number, span: number) {
   shapePath(ctx, sh, area ? sh.face : span, c.width / 2, c.height / 2, k);
   ctx.clip();
   ctx.translate(((w - sh.side) / 2) * k, ((h - sh.side) / 2) * k);
-  paintPiece(ctx, d, k, sources);
+  paintPiece(ctx, d, k, sourcesAt(k));
   return c;
 }
 

@@ -3,7 +3,7 @@ import { print } from '../../lib/botones/config';
 import { extent } from '../../lib/productos/superficies';
 import { paint, paintGuides, type Drawing, alignOf, type Layer, type ShapeLayer } from '../../lib/botones/model';
 import { isSticker, paintPiece, tracePiece } from '../../lib/botones/pieza';
-import { S, commit, emit, layer, on, picked, pickedIds, say, select, selectMany, shape, sources } from './state';
+import { S, commit, emit, layer, on, picked, pickedIds, say, select, selectMany, shape, sourcesAt } from './state';
 import { alCentro, centrarEn, girarA } from '../../lib/botones/alinear';
 import { esLetra } from '../../lib/botones/vivos';
 import { unionOf } from '../../lib/proyectos/rotulo';
@@ -216,6 +216,8 @@ function draw() {
   ctx.scale(dpr, dpr);
 
   const z = view.zoom, detail = drag && drag.mode !== 'pan' && drag.mode !== 'marquee' ? 'quick' : 'live';
+  // la foto con filtro, al tamaño en que se ve: filtrar los 2000 px enteros a cada cambio de paleta o de ajuste trababa
+  const sources = sourcesAt(z * dpr);
   const piece = () => {
     ctx.beginPath();
     tracePiece(ctx, S.d, sources, view.ox + (side * z) / 2, view.oy + (side * z) / 2, z, detail);
