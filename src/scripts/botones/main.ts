@@ -20,6 +20,7 @@ import { openNext } from './pieces';
 import { isSticker } from '../../lib/botones/pieza';
 import { isButton } from '../../lib/productos/superficies';
 import './mesa';
+import './grupo';
 import { backfillThumbs } from './thumbs';
 import { saveEverything } from './backup';
 import { openReceive, receiveFromHash, shareCurrent } from './share-ui';

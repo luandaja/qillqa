@@ -4,6 +4,7 @@
 import { isSurface } from '../productos/superficies';
 import { unzip, zipBytes, type ZipFile } from '../print/zip';
 import { ASSET_PREFIX } from './assets';
+import { escribirGrupos, leerGrupos } from './grupos';
 import { pareceMuestra } from './muestras';
 import { conocido, limpiarVivo } from './vivos';
 import { FIGURES, MASKS, MODES, PATTERNS, newDesign, newImage, newShape, newText, uid, upgrade, type Design, type Layer } from './model';
@@ -43,8 +44,10 @@ export function photosOf(v: unknown, found = new Set<string>()): Set<string> {
 
 const PREFIX = 'qillqa:';
 /** Cosas de la pantalla de esta computadora: no viajan. */
-const HERE = new Set(['abierto', 'fotos', 'panel', 'base', 'grupos', 'proporcion', 'mesa', 'fonts-recent', 'copia'].map((k) => `${PREFIX}botones:${k}`));
+const HERE = new Set(['abierto', 'fotos', 'panel', 'base', 'grupos', 'proporcion', 'mesa', 'fonts-recent', 'copia', 'juntos-abierto', 'vista'].map((k) => `${PREFIX}botones:${k}`));
 const PALETTES = `${PREFIX}botones:paletas`;
+/** Los grupos de piezas (`grupos.ts`): como las paletas, se suman los que falten. */
+export const GROUPS = `${PREFIX}botones:juntos`;
 export const settingsFrom = (store: Pick<Storage, 'length' | 'key' | 'getItem'>) =>
   Object.fromEntries(Array.from({ length: store.length }, (_, i) => store.key(i)!).filter((k) => k.startsWith(PREFIX) && !HERE.has(k)).map((k) => [k, store.getItem(k)!]));
 /** Pone lo que aquí falta; lo que ya estaba manda. Las paletas propias se suman. */
@@ -56,6 +59,11 @@ export function settingsInto(store: Pick<Storage, 'getItem' | 'setItem'>, settin
       try {
         const mine = JSON.parse(now) as { id: string }[], more = (JSON.parse(v) as { id: string }[]).filter((p) => !mine.some((m) => m.id === p.id));
         if (more.length) store.setItem(k, JSON.stringify([...mine, ...more]));
+      } catch { /* una lista dañada no se toca */ }
+    } else if (k === GROUPS) {
+      try {
+        const mine = leerGrupos(JSON.parse(now)), more = leerGrupos(JSON.parse(v)).filter((g) => !mine.some((m) => m.id === g.id));
+        if (more.length) store.setItem(k, escribirGrupos([...mine, ...more]));
       } catch { /* una lista dañada no se toca */ }
     }
   }

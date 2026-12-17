@@ -1,0 +1,23 @@
+---
+// El grupo sobre el tapete: las piezas a escala real, la superficie donde van y cómo se ordenan. Lo mueve scripts/botones/grupo.ts.
+import { DISPOSICIONES, FONDOS, FONDO_IDS } from '../../lib/botones/grupos';
+---
+
+<section class="grupo-vista tapete" aria-label="Grupo: las piezas juntas" data-group hidden>
+  <div class="grupo-fondo" data-group-ground hidden></div>
+  <div class="grupo-mesa" role="list" aria-label="Piezas del grupo" data-group-board></div>
+  <div class="grupo-vacio" data-group-empty hidden>
+    <p><b>Un grupo vacío.</b> Agrega piezas de «Mis diseños» o fotos para ver cómo quedan juntas.</p>
+  </div>
+  <div class="grupo-pie" data-group-foot>
+    <fieldset class="vistas" data-group-layout>
+      <legend class="visually-hidden">Orden</legend>
+      {Object.entries(DISPOSICIONES).map(([id, d]) => <label><input type="radio" name="grupo-orden" value={id} />{d.label}</label>)}
+    </fieldset>
+    <fieldset class="vistas" data-group-grounds>
+      <legend class="visually-hidden">Sobre</legend>
+      {FONDO_IDS.map((id) => <label><input type="radio" name="grupo-fondo" value={id} />{FONDOS[id]?.label ?? 'Tapete'}</label>)}
+    </fieldset>
+    <div class="grupo-tonos" role="group" aria-label="Color de la superficie" data-group-tones hidden></div>
+  </div>
+</section>

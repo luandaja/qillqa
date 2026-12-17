@@ -1,0 +1,133 @@
+/* Vista de grupo del editor: piezas a escala sobre el tapete (o una refri, una laptop, una mochila). */
+
+/* en el grupo no se ve nada de la pieza abierta */
+.escenario.en-grupo > canvas { visibility: hidden; }
+.escenario.en-grupo :is([data-pieces], [data-views], .mini-producto, .puesto-grande, .recentrar, .leyenda) { display: none !important; }
+
+.grupo-vista { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
+.grupo-vista[hidden] { display: none; }
+
+/* arriba: «Pieza | Grupo» y el grupo */
+.grupo-barra { display: flex; align-items: center; gap: 4px; padding: 3px; border-radius: 10px; background: var(--chrome); color: var(--chrome-ink); }
+.grupo-barra[hidden] { display: none; }
+.grupo-barra button { all: unset; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; border-radius: 7px; font-size: 0.84rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.grupo-barra button[hidden] { display: none; }
+.grupo-barra button:hover, .grupo-barra button[aria-expanded='true'] { background: var(--chrome-2); }
+.grupo-barra button:focus-visible { outline: 2px solid var(--cantuta-soft); outline-offset: 1px; }
+.grupo-barra svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.grupo-cual span { max-width: 18ch; overflow: hidden; text-overflow: ellipsis; }
+
+/* la superficie, a escala (--mm: px por mm) */
+.grupo-fondo { position: absolute; pointer-events: none; background: var(--c); box-shadow: 0 2px 3px rgb(0 0 0 / 0.18), 0 calc(var(--mm) * 8) calc(var(--mm) * 24) calc(var(--mm) * -6) rgb(0 0 0 / 0.5); }
+.grupo-fondo[hidden] { display: none; }
+.grupo-fondo::before, .grupo-fondo::after { content: ''; position: absolute; }
+/* refri: la puerta con su brillo de lado y el tirador */
+.grupo-fondo[data-kind='refri'] {
+  border-radius: calc(var(--mm) * 12);
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.22), transparent 28%, transparent 70%, rgb(0 0 0 / 0.08)), var(--c);
+}
+.grupo-fondo[data-kind='refri']::before { left: 0; right: 0; top: 22%; height: max(1px, calc(var(--mm) * 1.2)); background: var(--hilo); }
+.grupo-fondo[data-kind='refri']::after {
+  right: calc(var(--mm) * 24); top: 30%; width: calc(var(--mm) * 12); height: 38%; border-radius: calc(var(--mm) * 6);
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.16), rgb(255 255 255 / 0.28) 40%, rgb(0 0 0 / 0.1)), var(--c);
+  box-shadow: 0 calc(var(--mm) * 2) calc(var(--mm) * 4) rgb(0 0 0 / 0.28);
+}
+/* laptop: la tapa, con un reflejo suave y la bisagra abajo */
+.grupo-fondo[data-kind='laptop'] {
+  border-radius: calc(var(--mm) * 10) calc(var(--mm) * 10) calc(var(--mm) * 4) calc(var(--mm) * 4);
+  background: linear-gradient(155deg, rgb(255 255 255 / 0.2), transparent 45%, rgb(0 0 0 / 0.1)), var(--c);
+}
+.grupo-fondo[data-kind='laptop']::after { left: 8%; right: 8%; bottom: 0; height: calc(var(--mm) * 5); border-radius: calc(var(--mm) * 2) calc(var(--mm) * 2) 0 0; background: rgb(0 0 0 / 0.22); }
+/* mochila: el frente de tela, la costura alrededor y el bolsillo con su cierre */
+.grupo-fondo[data-kind='mochila'] {
+  border-radius: 44% 44% 12% 12% / 24% 24% 7% 7%;
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.05) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, rgb(255 255 255 / 0.08), transparent 40%, rgb(0 0 0 / 0.12)), var(--c);
+}
+.grupo-fondo[data-kind='mochila']::before { inset: calc(var(--mm) * 9); border-radius: inherit; border: max(1px, calc(var(--mm) * 0.8)) dashed var(--hilo); }
+.grupo-fondo[data-kind='mochila']::after {
+  left: 11%; right: 11%; bottom: 7%; height: 36%; border-radius: 22% 22% 10% 10% / 30% 30% 12% 12%;
+  border-top: max(2px, calc(var(--mm) * 2.4)) solid var(--hilo); background: rgb(0 0 0 / 0.07);
+}
+
+/* las piezas */
+.grupo-mesa { position: absolute; inset: 0; }
+.grupo-pieza { position: absolute; touch-action: none; cursor: grab; transition: left 220ms cubic-bezier(0.2, 0, 0, 1), top 220ms cubic-bezier(0.2, 0, 0, 1); }
+.grupo-pieza.arrastrando { transition: none; cursor: grabbing; z-index: 999 !important; }
+.escenario .grupo-pieza.arrastrando .grupo-cara canvas { filter: drop-shadow(0 calc(var(--mm) * 3) calc(var(--mm) * 5) rgb(0 0 0 / 0.5)); }
+@media (prefers-reduced-motion: reduce) { .grupo-pieza { transition: none; } }
+.grupo-cara { all: unset; display: block; width: 100%; height: 100%; cursor: inherit; border-radius: 6px; }
+.escenario .grupo-cara canvas { position: static; display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.22)) drop-shadow(0 calc(var(--mm) * 1.5) calc(var(--mm) * 2.5) rgb(0 0 0 / 0.32)); pointer-events: none; }
+.grupo-cara canvas.foto { border-radius: 1px; }
+/* lo elegido con el teclado: un contorno parejo alrededor */
+.grupo-cara:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; box-shadow: 0 0 0 5px var(--ink); }
+
+.grupo-acciones { position: absolute; top: -12px; right: -12px; display: flex; gap: 3px; opacity: 0; transition: opacity 120ms ease-out; }
+.grupo-pieza:hover .grupo-acciones, .grupo-pieza:focus-within .grupo-acciones { opacity: 1; }
+/* con el dedo no hay «pasar por encima»: se ven en la pieza elegida, que lleva un contorno parejo */
+@media (pointer: coarse) {
+  .grupo-acciones { pointer-events: none; }
+  .grupo-pieza.elegida .grupo-acciones { opacity: 1; pointer-events: auto; }
+  .grupo-pieza.elegida .grupo-cara { outline: 2px solid var(--paper); outline-offset: 3px; box-shadow: 0 0 0 5px var(--ink); }
+}
+.grupo-acciones button, .grupo-lado { all: unset; display: grid; place-items: center; height: 26px; min-width: 26px; border-radius: 13px; background: var(--chrome); color: var(--chrome-ink); cursor: pointer; box-shadow: 0 2px 6px rgb(0 0 0 / 0.3); }
+.grupo-acciones button:hover { background: var(--chrome-2); }
+.grupo-acciones button:focus-visible, .grupo-lado:focus-within { outline: 2px solid var(--cantuta-soft); outline-offset: 1px; opacity: 1; }
+.grupo-acciones svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.grupo-lado { padding: 0 4px; }
+.grupo-lado select { all: unset; padding: 0 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+
+.grupo-vacio { position: absolute; inset: 0; display: grid; place-items: center; padding: 80px 24px; pointer-events: none; }
+.grupo-vacio[hidden] { display: none; }
+.grupo-vacio p { max-width: 30ch; padding: 14px 16px; border-radius: 12px; background: var(--chrome); color: var(--chrome-ink); font-size: 0.9rem; line-height: 1.45; text-align: center; }
+
+/* abajo: el orden y la superficie */
+.grupo-pie { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; pointer-events: none; }
+.grupo-pie > * { pointer-events: auto; }
+.grupo-tonos { display: flex; gap: 6px; padding: 6px 8px; border-radius: 10px; background: var(--chrome); }
+.grupo-tonos[hidden] { display: none; }
+.grupo-tonos .muestra { width: 22px; height: 22px; }
+.grupo-tonos .muestra[aria-pressed='true'] { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18), 0 0 0 2px var(--chrome), 0 0 0 3.5px var(--chrome-ink); }
+.grupo-tonos .muestra:focus-visible { outline: 2px solid var(--cantuta-soft); outline-offset: 3px; }
+
+/* menús */
+.grupo-menu form, .grupo-agregar form { display: grid; gap: 12px; }
+.grupo-renombrar { display: grid; gap: 4px; }
+.grupo-renombrar input { min-height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: inherit; font: inherit; font-weight: 500; }
+.grupo-lista, .grupo-elegir { min-width: 0; margin: 0; padding: 0; border: 0; }
+.grupo-lista legend, .grupo-elegir legend { margin-bottom: 6px; padding: 0; font-size: 0.88rem; font-weight: 620; }
+.grupo-lista > div { display: grid; gap: 2px; max-height: 220px; overflow-y: auto; }
+.personas .grupo-lista label { position: relative; display: flex; align-items: baseline; gap: 8px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+.grupo-lista label:hover { background: var(--paper-2); }
+.grupo-lista label:has(:checked) { background: var(--ink); color: var(--paper); }
+.grupo-lista label:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: -2px; }
+.grupo-lista input, .grupo-elegir input { position: absolute; opacity: 0; pointer-events: none; }
+.grupo-lista span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.grupo-lista small { font-size: 0.75rem; font-weight: 500; opacity: 0.7; }
+.grupo-elegir > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; max-height: 260px; overflow-y: auto; overscroll-behavior: contain; padding: 3px; }
+.grupo-elegir.fotos > div { grid-template-columns: repeat(4, minmax(0, 1fr)); max-height: 160px; }
+.personas .grupo-elegir label { position: relative; display: grid; justify-items: center; gap: 4px; padding: 6px 4px; border-radius: 10px; font-size: 0.76rem; font-weight: 560; line-height: 1.2; text-align: center; cursor: pointer; }
+.grupo-elegir label:hover { background: var(--paper-2); }
+/* lo elegido: contorno parejo */
+.grupo-elegir label:has(:checked) { background: var(--paper-2); box-shadow: inset 0 0 0 2px var(--ink); }
+.grupo-elegir label:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 1px; }
+.grupo-miniatura { display: grid; place-items: center; width: 64px; height: 64px; }
+.grupo-elegir.fotos .grupo-miniatura { width: 56px; height: 56px; }
+.escenario .grupo-miniatura canvas { max-width: 100%; max-height: 100%; width: auto; height: auto; position: static; }
+.grupo-texto { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 100%; }
+.grupo-agregar .acciones, .grupo-menu .acciones { display: flex; flex-wrap: wrap; gap: 6px; }
+.grupo-agregar .con-foto label { font-size: 0.82rem; }
+
+.grupo-copia { display: grid; gap: 2px; }
+.grupo-copia button { all: unset; display: grid; gap: 2px; padding: 9px 10px; border-radius: 8px; cursor: pointer; }
+.grupo-copia button:hover, .grupo-copia button:focus-visible { background: var(--paper-2); }
+.grupo-copia button:focus-visible { outline: 2px solid var(--cantuta); outline-offset: -2px; }
+.grupo-copia b { font-size: 0.88rem; font-weight: 650; }
+.grupo-copia small { font-size: 0.76rem; color: var(--muted); line-height: 1.3; }
+
+@media (max-width: 640px) {
+  .grupo-pie { left: 6px; right: 6px; bottom: 6px; gap: 4px; }
+  .grupo-pie .vistas label { padding: 6px 8px; font-size: 0.78rem; }
+}
