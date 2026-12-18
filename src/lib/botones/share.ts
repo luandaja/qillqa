@@ -1,6 +1,7 @@
 // Compartir: uno o varios diseños comprimidos en un código de texto (deflate + base64url) que viaja en un enlace
 // (`/botones/#c=<código>`) o se copia y pega. Sin servidor: el código ES el diseño.
 // Las fotos de la persona nunca salen: quedan como hueco. Lo recibido es input externo y se valida por lista blanca.
+import { TRABAJO_MAX, trabajo } from './carga';
 import { ASSETS, ASSET_PREFIX } from './assets';
 import { opcionesDe, type CartaOpts } from '../cartas/armado';
 import { areaOf, nearestSurface } from '../productos/superficies';
@@ -28,7 +29,7 @@ const JSON_MAX = 2 * 1024 * 1024;
 const LAYERS_MAX = 400;
 const DESIGNS_MAX = 24;
 
-export type ShareProblem = 'broken' | 'newer' | 'empty';
+export type ShareProblem = 'broken' | 'newer' | 'empty' | 'heavy';
 export class ShareError extends Error {
   constructor(public problem: ShareProblem) { super(problem); }
 }
@@ -71,11 +72,14 @@ export function shareable(d: Design) {
     delete (l as Partial<Layer>).id;
     delete l.locked; delete l.link; delete l.own;
     if (l.type !== 'text' && l.surface?.kind === 'photo') delete l.surface;
+    // al cambiar una foto por un tejido queda su id
+    if (l.type !== 'text' && l.surface) delete l.surface.photo;
     if (l.type !== 'image') continue;
     if (!l.photo.startsWith(ASSET_PREFIX)) l.photo = '';
     for (const part of ['accent', 'body'] as const) {
       const f = l.illo?.[part];
-      if (f?.kind === 'photo') { delete f.photo; f.kind = part === 'body' ? 'none' : 'solid'; }
+      if (f?.kind === 'photo') f.kind = part === 'body' ? 'none' : 'solid';
+      delete f?.photo;
     }
   }
   return c;
@@ -118,6 +122,7 @@ export async function decodeDesigns(input: string): Promise<Received> {
   const notes = new Set<string>();
   const designs = data.d.slice(0, DESIGNS_MAX).map((x) => cleanDesign(x, notes)).filter((d): d is Design => Boolean(d));
   if (!designs.length) throw new ShareError('broken');
+  if (designs.reduce((n, d) => n + trabajo(d), 0) > TRABAJO_MAX) throw new ShareError('heavy');
   return { designs, notes: [...notes] };
 }
 
@@ -132,6 +137,9 @@ const fade = (v: unknown, def: string) => (typeof v === 'string' && /^#[0-9a-fA-
 /** Lo más grande que puede medir algo: la banda de una luneta pasa de 600. */
 const MAX_MM = 1000;
 const num = (v: unknown, def: number, min = -500, max = 500) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : def);
+/** Una raya más corta que esto no se ve, y miles de ellas traban la página. */
+const RAYA_MIN = 0.2;
+const raya = (v: unknown) => { const n = num(v, 0, 0, 50); return n < RAYA_MIN ? 0 : n; };
 const bool = (v: unknown, def: boolean) => (typeof v === 'boolean' ? v : def);
 const str = (v: unknown, def: string, max = 300) => (typeof v === 'string' ? v.slice(0, max) : def);
 const oneOf = <T extends string>(v: unknown, keys: readonly T[] | Record<T, unknown>, def: T): T => {
@@ -141,7 +149,7 @@ const oneOf = <T extends string>(v: unknown, keys: readonly T[] | Record<T, unkn
 const ASSET_FILES = new Set(ASSETS.map((a) => a.file));
 const FAMILIES = [...FONTS.map((f) => f.family), ...LETRAS_PLUMON.map((f) => f.family)];
 
-function cleanBg(b: unknown) {
+export function cleanBg(b: unknown) {
   const o = isObj(b) ? b : {};
   return {
     kind: oneOf(o.kind, ['none', 'solid', 'gradient', 'pattern'] as const, 'solid'),
@@ -180,7 +188,7 @@ function cleanDrawing(v: unknown): { drawing?: Drawing } {
   return { drawing: { d: v.d, box: [num(v.box[0], 100, 0.1, 4000), num(v.box[1], 100, 0.1, 4000)], ...(v.holes === true ? { holes: true } : {}), ...(typeof v.fondo === 'string' && HEX.test(v.fondo) ? { fondo: v.fondo } : {}) } };
 }
 
-function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
+export function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
   if (!isObj(x)) return;
   const vivo = x.vivo === undefined || typeof x.type !== 'string' ? undefined : limpiarVivo(x.vivo, x.type as Layer['type']);
   const base = {
@@ -213,7 +221,7 @@ function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
     return {
       ...s, ...base, w: num(x.w, s.w, 0.1, MAX_MM), h: num(x.h, s.h, 0.1, MAX_MM), filled: bool(x.filled, true),
       fill: (x.gradient === true ? fade : color)(x.fill, s.fill), stroke: num(x.stroke, 0, 0, 50), strokeColor: color(x.strokeColor, s.strokeColor),
-      ...(x.dash !== undefined ? { dash: num(x.dash, 0, 0, 50) } : {}),
+      ...(x.dash !== undefined ? { dash: raya(x.dash) } : {}),
       ...(x.gradient !== undefined ? { gradient: bool(x.gradient, false), fill2: fade(x.fill2, s.fill) } : {}),
       ...(x.points !== undefined ? { points: Math.round(num(x.points, 5, 3, 60)) } : {}),
       ...(x.inner !== undefined ? { inner: num(x.inner, 0.5, 0, 1) } : {}),
@@ -252,8 +260,8 @@ function cleanLayer(x: unknown, notes: Set<string>): Layer | undefined {
   notes.add('Alguna capa es de una versión más nueva del editor y no se pudo abrir. Recarga la página para actualizarla.');
 }
 
-function cleanFrame(f: unknown) {
-  if (!isObj(f) || typeof f.id !== 'string' || !(f.id in FRAMES)) return undefined;
+export function cleanFrame(f: unknown) {
+  if (!isObj(f) || typeof f.id !== 'string' || !Object.hasOwn(FRAMES, f.id)) return undefined;
   const out: Obj = { id: f.id, width: num(f.width, 5, FRAME_WIDTH.min, FRAME_WIDTH.max), a: color(f.a, '#1D3557'), b: color(f.b, '#F4EDE1') };
   for (const k of ['c', 'd', 'lineColor'] as const) if (f[k] !== undefined) out[k] = color(f[k], '#ffffff');
   if (f.gap !== undefined) out.gap = oneOf(f.gap, FRAME_GAPS, 'none');

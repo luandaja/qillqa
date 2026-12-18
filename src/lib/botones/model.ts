@@ -312,7 +312,7 @@ export function upgrade(d: Design) {
     if (l.type === 'text') l.curve ??= 0;
   });
   // marco: opcional; uno de un catálogo viejo que ya no existe se quita
-  if (d.frame && !(d.frame.id in FRAMES)) delete d.frame;
+  if (d.frame && !Object.hasOwn(FRAMES, d.frame.id)) delete d.frame;
   // forma fija: solo en stickers, y de las que hay
   if (d.cut && !(areaOf(d.shape)?.product.contour && Object.hasOwn(FAMILY_REF, d.cut))) delete d.cut;
   return d;
@@ -1622,6 +1622,12 @@ export function composeIllo(parts: IlloParts, il: Illo, mm: number, photoOf: Pho
   return out;
 }
 
+/** ¿Ese color es de la línea? */
+export const illoDark = (c: string) => {
+  const x = c.trim().toLowerCase();
+  if (x === 'black') return true;
+  return /^#([0-9a-f]{3}|[0-9a-f]{6})$/.test(x) && luma(x) < 70;
+};
 /**
  * Separa una ilustración SVG (línea oscura + acento) en máscaras. El cuerpo es lo que no se alcanza desde el borde
  * sin cruzar la línea (con la línea engrosada `close` px para tapar rendijas, y luego devuelto a su tamaño).
@@ -1632,18 +1638,13 @@ export async function illoParts(svg: string, W: number, H: number): Promise<Illo
   root.setAttribute('width', String(W));
   root.setAttribute('height', String(H));
   root.setAttribute('preserveAspectRatio', 'none');
-  const dark = (c: string) => {
-    const x = c.trim().toLowerCase();
-    if (x === 'black') return true;
-    return /^#([0-9a-f]{3}|[0-9a-f]{6})$/.test(x) && luma(x) < 70;
-  };
   const variant = (keepDark: boolean) => {
     const clone = root.cloneNode(true) as Element;
     clone.querySelectorAll('[fill],[stroke]').forEach((el) => {
       for (const attr of ['fill', 'stroke']) {
         const v = el.getAttribute(attr);
         if (!v || v === 'none') continue;
-        el.setAttribute(attr, dark(v) === keepDark ? '#000' : 'none');
+        el.setAttribute(attr, illoDark(v) === keepDark ? '#000' : 'none');
       }
     });
     return new XMLSerializer().serializeToString(clone);
@@ -1658,6 +1659,11 @@ export async function illoParts(svg: string, W: number, H: number): Promise<Illo
     return c;
   };
   const [line, accent] = await Promise.all([raster(variant(true)), raster(variant(false))]);
+  return illoFrom(line, accent);
+}
+/** Las tres máscaras a partir de la línea y el acento ya pintados. */
+export function illoFrom(line: HTMLCanvasElement, accent: HTMLCanvasElement): IlloParts {
+  const { width: W, height: H } = line;
   // cuerpo: relleno desde el borde sobre la línea + acento (engrosados), lo que no se alcanza es adentro
   const n = W * H;
   const la = line.getContext('2d')!.getImageData(0, 0, W, H).data;

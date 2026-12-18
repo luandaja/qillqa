@@ -4,7 +4,7 @@ import type { Design } from '../../lib/botones/model';
 import {
   LINK_MAX, ShareError, decodeDesigns, encodeDesigns, hasPhotos, shareable, shareLink, shareText, type ShareProblem,
 } from '../../lib/botones/share';
-import { S, addDesign, ensureFonts, ensurePhotos, esc, open, removeDesigns, saved, say, toast } from './state';
+import { S, addDesign, ensurePictures, esc, open, removeDesigns, saved, say, toast } from './state';
 import { faceThumb } from './thumbs';
 import { applyCopy, openCopy, saveFile, type Opened } from './backup';
 
@@ -13,6 +13,7 @@ const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector
 const PROBLEM: Record<ShareProblem, string> = {
   broken: 'Este código está incompleto o dañado. Pide que te lo copien otra vez, completo.',
   newer: 'Este diseño se hizo con una versión más nueva del editor. Recarga la página e inténtalo otra vez.',
+  heavy: 'Este diseño tiene tantos tejidos, sombras o códigos QR que trabaría el navegador. Pide una versión más simple.',
   empty: 'Pega primero el enlace o el código.',
 };
 const PREVIEW_MAX = 8;
@@ -21,7 +22,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /** Miniaturas (solo la cara) de unos diseños, con su nombre. */
 async function preview(ul: HTMLElement, list: Design[]) {
   ul.replaceChildren();
-  await Promise.all([ensureFonts(list), ensurePhotos(list)]).catch(() => {});
+  await ensurePictures(list).catch(() => {});
   for (const d of list.slice(0, PREVIEW_MAX)) {
     const li = document.createElement('li');
     li.className = surfaceClass(d.shape);

@@ -1,0 +1,6 @@
+# Solo Cloudflare Pages lee este archivo; GitHub Pages lo ignora. Nadie puede meter el sitio en un marco para que se toque sin querer.
+/*
+  Content-Security-Policy: frame-ancestors 'none'; script-src-attr 'none'; base-uri 'none'; object-src 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

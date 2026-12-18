@@ -4,7 +4,7 @@ import { extent, isButton, shapeOf, surfaceClass } from '../../lib/productos/sup
 import { onProduct, type Crop } from '../../lib/mockups/producto';
 import { applyFilter, figurePath, figureSize, newDesign, type Background, type Design, type Filter, type FigureId } from '../../lib/botones/model';
 import { cutSize, isSticker, paintPiece, stickerCanvas } from '../../lib/botones/pieza';
-import { S, bitmaps, ensureFonts, ensurePhotos, hooks, saved, sources, sourcesAt, toBlob } from './state';
+import { S, bitmaps, ensureFonts, ensurePhotos, ensurePictures, hooks, saved, sources, sourcesAt, toBlob } from './state';
 import * as store from '../../lib/botones/store';
 
 const dpr = () => window.devicePixelRatio || 1;
@@ -53,7 +53,7 @@ export function productThumb(d: Design, px: number, wanted = () => true, crop: C
     // siempre una copia: un lienzo no puede estar en dos tarjetas a la vez
     if (hit) return copy(hit);
     if (!wanted()) throw new Error('miniatura que ya no hace falta');
-    await Promise.all([ensurePhotos([d]), ensureFonts([d])]);
+    await ensurePictures([d]);
     const c = await onProduct(d, Math.round(px * dpr()), sources, crop);
     made.set(key, copy(c));
     if (made.size > KEEP) made.delete(made.keys().next().value!);
@@ -75,7 +75,7 @@ export const faceThumb = (d: Design, px = 240) => picture(d, px, shapeOf(d.shape
 
 const saveThumb = async (d: Design) => {
   if (d.template || d.draft) return;
-  await Promise.all([ensurePhotos([d]), ensureFonts([d])]);
+  await ensurePictures([d]);
   await store.putThumb(d.id, await toBlob(faceThumb(d), 'image/png')).catch(() => {});
 };
 hooks.saved = (d) => void saveThumb(d);

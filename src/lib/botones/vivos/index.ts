@@ -38,7 +38,7 @@ export function textoVivo(d: Pieza, v: VivoDato): string | undefined {
   const values = valoresDe(d, v.de);
   if (!values) return;
   let gap = false;
-  const said = v.forma.replace(LLAVE, (_w, k: string) => { if (values[k] === undefined) gap = true; return values[k] ?? ''; });
+  const said = v.forma.replace(LLAVE, (_w, k: string) => { const dice = Object.hasOwn(values, k) ? values[k] : undefined; if (dice === undefined) gap = true; return dice ?? ''; });
   return gap ? undefined : v.mayus ? said.toLocaleUpperCase('es') : said;
 }
 
@@ -58,11 +58,14 @@ export function refrescar<T extends Pieza>(d: T): T {
   for (const l of d.layers) {
     const t = tipoDe(l);
     if (!t || l.type !== 'shape') continue;
-    t.ajustar?.(l);
-    const now = t.firma(l, l.vivo!, minimo, dicho);
-    if (l.drawing && l.vivo!.dice === now) continue;
-    t.dibujar(l, l.vivo!, minimo, dicho);
-    l.vivo!.dice = now;
+    // un dato raro (de un enlace o de una versión anterior) deja el dibujo que había: no puede impedir que el diseño, o el editor, abra
+    try {
+      t.ajustar?.(l);
+      const now = t.firma(l, l.vivo!, minimo, dicho);
+      if (l.drawing && l.vivo!.dice === now) continue;
+      t.dibujar(l, l.vivo!, minimo, dicho);
+      l.vivo!.dice = now;
+    } catch (e) { console.error(`No se pudo dibujar «${l.name}».`, e); }
   }
   return d;
 }

@@ -22,6 +22,8 @@ const full = title === 'qillqa' ? 'qillqa · diseños para cortar' : `${title} �
 <html lang="es">
   <head>
     <meta charset="utf-8" />
+    <!-- los diseños compartidos traen nombres y textos ajenos: si alguno se colara como HTML, sus eventos (`onerror=…`) no corren -->
+    <meta http-equiv="Content-Security-Policy" content="script-src-attr 'none'; object-src 'none'; base-uri 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{full}</title>
     <meta name="description" content={description} />

@@ -47,5 +47,7 @@ function calculadaDe(x: Record<string, unknown> | undefined, { num, str, obj }: 
   };
   const de = place(x?.de), a = place(x?.a), km = num(x?.km, 0, 50_000), altura = num(x?.altura, -500, 9000), planta = list(x?.planta, 800, -10, 1010), perfil = list(x?.perfil, 400, -500, 9000);
   if (!de || !a || km === undefined || !planta || planta.length < 4 || planta.length % 2) return;
+  // un camino tiene al menos dos puntos distintos
+  if (!planta.some((v, i) => v !== planta[i % 2])) return;
   return { de, a, km, planta, ...(altura !== undefined ? { altura } : {}), ...(perfil && perfil.length > 1 ? { perfil } : {}) };
 }
