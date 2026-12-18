@@ -7,6 +7,7 @@ import { byDate, dayLabel, leftLabel, longLabel, nextOf, soonLabel } from '../..
 import { SOON } from '../../lib/proyectos/secciones';
 import { homeOf, openPiece, openProject, projectById, templateById, viaDe, viasDe } from '../../lib/proyectos';
 import { RECTA, plano } from '../../lib/proyectos/vias';
+import { palabras } from '../../lib/proyectos/ajustes';
 import { plain } from '../../lib/texto';
 import { ensureFonts, ensurePhotos, rasterAssets } from '../botones/state';
 import { faceThumb, productThumb } from '../botones/thumbs';
@@ -97,9 +98,12 @@ const items = $$('[data-item]');
 let index: Map<HTMLElement, string> | undefined;
 const indexed = () => (index ??= new Map(items.map((li) => {
   const art = $('[data-project], [data-template]', li), shelf = li.closest<HTMLElement>('[data-shelf]')!.dataset.shelf;
-  const ids = art.dataset.template ? [art.dataset.template] : projectById(art.dataset.project!)!.pieces.map((p) => p.template);
+  const pieces = art.dataset.project ? projectById(art.dataset.project)!.pieces : [], ids = art.dataset.template ? [art.dataset.template] : pieces.map((p) => p.template);
   const written = [...new Set(ids)].flatMap((id) => { const t = templateById(id)!; return fromTemplate(t, homeOf(t)).layers.map((l) => (l.type === 'text' ? l.text : l.vivo?.tipo === 'letra' && l.vivo.primera ? l.vivo.text : '')); });
-  return [li, plain([li.textContent, shelf, li.dataset.makes, ...written].join(' '))];
+  // los lugares y nombres que el proyecto le pone a cada pieza, y lo que se puede elegir en una plantilla que se configura
+  const own = pieces.flatMap((p) => [p.label ?? '', ...Object.values(p.texts ?? {})]);
+  const choices = [...new Set(ids)].flatMap((id) => { const t = templateById(id)!; return !isAreaTemplate(t) && t.ajustes ? [palabras(t.ajustes)] : []; });
+  return [li, plain([li.textContent, shelf, li.dataset.makes, ...written, ...own, ...choices].join(' '))];
 })));
 
 const fits = (li: HTMLElement, what: string) => !what || li.dataset.set === what || li.dataset.makes!.split(' ').includes(what);

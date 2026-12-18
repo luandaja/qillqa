@@ -15,6 +15,9 @@ import Row from '../../components/proyectos/Ocasion.astro';
 const KIND = { pareja: 'Pareja', familia: 'Grupo', set: 'Set', serie: 'Colección' };
 const kindOf = (t: AnyTemplate) => (isAreaTemplate(t) ? t.product : 'boton');
 const whereOf = (t: AnyTemplate) => (isAreaTemplate(t) ? `${PRODUCTS[t.product].label}, ${fitsLabel(t).toLowerCase()}` : 'Botón, imán o sticker');
+/** Una sola que hace de muchas: va primero en su ocasión y dice qué se le elige. */
+const configures = (t: AnyTemplate) => !isAreaTemplate(t) && Boolean(t.ajustes);
+const choicesOf = (t: AnyTemplate) => (!isAreaTemplate(t) && t.ajustes ? `Eliges ${new Intl.ListFormat('es').format([...new Set(t.ajustes.lista.map((a) => a.grupo.toLowerCase()))])}` : '');
 const makesOf = (p: Project) => [...new Set(p.pieces.map((x) => kindOf(templateById(x.template)!)))];
 /** «Grupo de 4 polos»; si trae de todo, «Set de 4 piezas». */
 function sizeOf(p: Project) {
@@ -26,7 +29,7 @@ function sizeOf(p: Project) {
 const versionsOf = (p: Project) => PROJECTS.filter((v) => v.version?.de === p.id);
 const today = new Date();
 // el orden y los días se ajustan al abrir la página (scripts/proyectos/galeria): lo publicado puede tener semanas
-const shelves = byDate(SHELVES, (s) => s.occasion, today).map((s) => ({ ...s, projects: s.projects.filter((p) => !p.version), id: slug(s.occasion), next: nextOf(s.occasion, today) }));
+const shelves = byDate(SHELVES, (s) => s.occasion, today).map((s) => ({ ...s, projects: s.projects.filter((p) => !p.version), templates: [...s.templates].sort((a, b) => Number(configures(b)) - Number(configures(a))), id: slug(s.occasion), next: nextOf(s.occasion, today) }));
 const [first] = shelves;
 const dated = shelves.filter((s) => s.next), undated = shelves.filter((s) => !s.next);
 const products = [['', 'Todo'], ['boton', 'Botones'], ...Object.values(PRODUCTS).map((p) => [p.id, p.plural])];
@@ -123,7 +126,7 @@ const company = [['familia', 'Grupos'], ['pareja', 'Parejas'], ['set', 'Sets'], 
                 <li data-item="plantilla" data-guest={isGuest(t, occasion) ? '' : undefined} data-makes={isAreaTemplate(t) ? t.product : 'boton sticker'}>
                   <a href={base(`botones/?plantilla=${t.id}`)}>
                     <span class="suelta-arte" data-template={t.id} aria-hidden="true"></span>
-                    <b>{t.name}</b><small>{whereOf(t)}</small>
+                    <b>{t.name}</b><small>{whereOf(t)}</small>{configures(t) && <small>{choicesOf(t)}</small>}
                   </a>
                 </li>
               ))}
