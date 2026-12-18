@@ -623,6 +623,7 @@ function numBox(f: Num, id: string, extra = '', aria = true) {
   return `<span class="num-caja"><input id="${id}" class="num mono" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-k="${f.k}" data-num${label} ${extra} />${unit}</span>`;
 }
 
+/** Los rótulos se escapan siempre: el de un texto es el nombre de su capa, y ese puede venir en un enlace compartido. */
 function fieldHtml(f: Field, gi: number | 'h', fi: number): string {
   const id = `f${++fid}`;
   const ref = `data-g="${gi}" data-f="${fi}"`;
@@ -630,21 +631,21 @@ function fieldHtml(f: Field, gi: number | 'h', fi: number): string {
     case 'actions': {
       const icons = f.items.every((x) => x[2]);
       return `<div class="acciones${icons ? ' iconos' : ''}" ${ref}>${f.items.map(([act, label, icon]) => icon
-        ? `<button type="button" class="icono" data-act="${act}" aria-label="${label}" title="${label}">${icon}</button>`
-        : `<button type="button" class="boton chico ${f.main ? 'subir' : 'secundario'}" data-act="${act}">${label}</button>`).join('')}</div>`;
+        ? `<button type="button" class="icono" data-act="${act}" aria-label="${esc(label)}" title="${esc(label)}">${icon}</button>`
+        : `<button type="button" class="boton chico ${f.main ? 'subir' : 'secundario'}" data-act="${act}">${esc(label)}</button>`).join('')}</div>`;
     }
     case 'range':
-      return `<div class="campo rango" ${ref}><label for="${id}">${f.label}</label><input id="${id}" type="range" min="${minOf(f)}" step="${f.step}" data-k="${f.k}" />${numBox(f, `${id}n`)}</div>`;
+      return `<div class="campo rango" ${ref}><label for="${id}">${esc(f.label)}</label><input id="${id}" type="range" min="${minOf(f)}" step="${f.step}" data-k="${f.k}" />${numBox(f, `${id}n`)}</div>`;
     case 'num':
-      return `<div class="par" ${ref}><label class="num-campo" for="${id}"><span>${f.label}</span>${numBox(f, id, '', false)}</label>${f.btn ? `<button type="button" class="boton chico secundario" data-act="${f.btn[0]}" aria-label="${f.btn[2]}">${f.btn[1]}</button>` : ''}</div>`;
+      return `<div class="par" ${ref}><label class="num-campo" for="${id}"><span>${esc(f.label)}</span>${numBox(f, id, '', false)}</label>${f.btn ? `<button type="button" class="boton chico secundario" data-act="${f.btn[0]}" aria-label="${f.btn[2]}">${f.btn[1]}</button>` : ''}</div>`;
     case 'pair': {
-      const half = (n: Num, s: 'a' | 'b') => `<label class="num-campo" for="${id}${s}"><span>${n.label}</span>${numBox(n, `${id}${s}`, `data-s="${s}"`, false)}</label>`;
+      const half = (n: Num, s: 'a' | 'b') => `<label class="num-campo" for="${id}${s}"><span>${esc(n.label)}</span>${numBox(n, `${id}${s}`, `data-s="${s}"`, false)}</label>`;
       const lock = f.lock ? `<button type="button" class="cadena" data-lock aria-pressed="false" aria-label="Mantener proporción" title="Mantener proporción">${svg('<path d="M8.5 11.5 11.5 8.5M7 9.5 5.5 11a2.5 2.5 0 0 0 3.5 3.5L10.5 13M13 10.5 14.5 9A2.5 2.5 0 0 0 11 5.5L9.5 7"/>')}</button>` : '';
       return `<div class="par${f.lock ? ' con-cadena' : ''}" ${ref}>${half(f.a, 'a')}${lock}${half(f.b, 'b')}</div>`;
     }
     case 'color':
       return `<div class="campo color" ${ref}>
-        <div class="color-cabeza"><span id="${id}l">${f.label}</span><span class="mono hex" data-hex></span></div>
+        <div class="color-cabeza"><span id="${id}l">${esc(f.label)}</span><span class="mono hex" data-hex></span></div>
         <div class="muestras" role="group" aria-labelledby="${id}l">
           <div class="muestras-fila"><span class="muestras-grupo" role="group" aria-label="Tu paleta" data-pal></span>
             <label class="muestra mas" title="Otro color"><input type="color" data-k="${f.k}" aria-label="Otro color para ${esc(f.label)}" />${svg('<path d="M10 5v10M5 10h10"/>')}</label>
@@ -655,26 +656,26 @@ function fieldHtml(f: Field, gi: number | 'h', fi: number): string {
         <p class="color-choca" data-clash hidden></p></div>`;
     case 'choice': {
       const cols = f.cols ? ` style="--cols:${f.cols}"` : '';
-      return `<fieldset class="eleccion ${f.look}" ${ref}><legend class="${f.hideLabel ? 'visually-hidden' : ''}">${f.label}</legend>
+      return `<fieldset class="eleccion ${f.look}" ${ref}><legend class="${f.hideLabel ? 'visually-hidden' : ''}">${esc(f.label)}</legend>
         <div class="eleccion-opciones" role="radiogroup" aria-label="${esc(f.label)}"${cols}>${f.options.map(([v, t]) =>
           `<label title="${esc(t)}"><input type="radio" name="${id}" value="${v}" data-k="${f.k}" />${f.art ? `<span class="arte" data-art="${v}"></span>` : ''}<span class="${f.look === 'icons' ? 'visually-hidden' : 'eti'}">${esc(t)}</span></label>`).join('')}</div></fieldset>`;
     }
     case 'propio':
       return `<div class="vivo" ${ref}>${f.html()}</div>`;
     case 'info':
-      return `<p class="info" ${ref}><span>${f.label}</span><strong data-info></strong></p>`;
+      return `<p class="info" ${ref}><span>${esc(f.label)}</span><strong data-info></strong></p>`;
     case 'toggle':
-      return `<label class="check" ${ref}><input id="${id}" type="checkbox" data-k="${f.k}" /> ${f.label}</label>`;
+      return `<label class="check" ${ref}><input id="${id}" type="checkbox" data-k="${f.k}" /> ${esc(f.label)}</label>`;
     case 'textarea':
-      return `<div class="campo" ${ref}><label for="${id}">${f.label}</label><textarea id="${id}" rows="${f.max ? 1 : 2}"${f.max ? ` maxlength="${f.max}"` : ''} data-k="${f.k}"></textarea></div>`;
+      return `<div class="campo" ${ref}><label for="${id}">${esc(f.label)}</label><textarea id="${id}" rows="${f.max ? 1 : 2}"${f.max ? ` maxlength="${f.max}"` : ''} data-k="${f.k}"></textarea></div>`;
     case 'font':
-      return `<div class="campo fuente" ${ref}><span id="${id}l">${f.label}</span>
+      return `<div class="campo fuente" ${ref}><span id="${id}l">${esc(f.label)}</span>
         <div class="fuente-fila">
           <button type="button" class="selector fuente-boton" data-fontpick aria-haspopup="listbox" aria-expanded="false" aria-labelledby="${id}l ${id}"><span id="${id}" class="selector-nombre" data-fontname></span>${chevron}</button>
           <div class="peso" role="radiogroup" aria-label="Grosor" data-weights></div>
         </div></div>`;
     case 'figure':
-      return `<div class="campo" ${ref}><span id="${id}l">${f.label}</span>
+      return `<div class="campo" ${ref}><span id="${id}l">${esc(f.label)}</span>
         <button type="button" class="selector figura-boton" data-figpick aria-haspopup="dialog" aria-expanded="false" aria-labelledby="${id}l ${id}"><span class="figura-arte" data-figart></span><span id="${id}" class="selector-nombre" data-figname></span>${chevron}</button>
         <div class="pop figuras-pop" role="dialog" aria-label="Elegir figura" data-figpop hidden><div class="figuras-rejilla" role="radiogroup" aria-label="Figuras" data-figgrid></div></div></div>`;
   }
