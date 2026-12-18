@@ -9,6 +9,7 @@ import { linkPieces } from './maestro';
 import { isTitle, putName } from './rotulo';
 import { isPair, isSerie, linkSerie, placeOf, toneOf, type Serie } from './serie';
 import type { Occasion } from './ocasiones';
+import { completos, type Valores } from './ajustes';
 import { RECTA, type Via } from './vias';
 
 export interface Piece {
@@ -26,6 +27,8 @@ export interface Piece {
   tone?: number;
   /** En una ruta, por dónde va la carretera, si no es de lado a lado. */
   via?: Via;
+  /** En una plantilla que se configura, lo que cambia de lo de siempre. */
+  ajustes?: Valores;
   /** Colores que cambian (hex → hex), para que las piezas combinen. */
   colors?: Record<string, string>;
   qty?: number;
@@ -42,6 +45,8 @@ export interface Project {
   pieces: Piece[];
   /** Cada pieza es un dibujo distinto: mover o borrar algo en una no toca a las demás, aunque se llame igual. */
   loose?: boolean;
+  /** Cada pieza va por su cuenta: ninguna comparte capas con otra, y cada una lleva su foto. */
+  sueltas?: boolean;
   /** Se arma como un cuadro de tantas columnas, en el orden de las piezas. */
   cuadro?: number;
   /** El nombre de la ciudad va solo en la pieza del título. */
@@ -62,7 +67,7 @@ export function openProject(p: Project, find: (id: string) => AnyTemplate | unde
   const pieces = p.pieces.flatMap((piece, i) => {
     const t = find(piece.template);
     if (!t) return [];
-    const d: Design = { ...openPiece(t, piece), project: { id, name: p.name, at: i, from: p.id, ...(piece.via && piece.via !== RECTA ? { via: piece.via } : {}) } };
+    const d: Design = { ...openPiece(t, piece), project: { id, name: p.name, at: i, from: p.id, ...(piece.via && piece.via !== RECTA && !('ajustes' in t && t.ajustes) ? { via: piece.via } : {}) } };
     if (!tones) return [d];
     const from = toneOf(d, tones), tone = piece.tone ?? from;
     // el dibujo de un lugar trae sus propios colores
@@ -73,14 +78,20 @@ export function openProject(p: Project, find: (id: string) => AnyTemplate | unde
     return [d];
   });
   if (p.titulo) putName(pieces, pieces.find(isTitle));
+  if (p.sueltas) return pieces;
   return isSerie(p) ? linkSerie(pieces, p.serie) : linkPieces(pieces, p.kind, p.loose);
 }
 
-/** La misma plantilla con la carretera por otro lado. */
-const along = (t: AnyTemplate, via?: Via): AnyTemplate => { const make = via && 'vias' in t ? t.vias?.[via] : undefined; return make ? { ...t, make } as AnyTemplate : t; };
+/** La misma plantilla con la carretera por otro lado o con otras opciones. */
+const along = (t: AnyTemplate, via?: Via, v?: Valores): AnyTemplate => {
+  if ('ajustes' in t && t.ajustes) { const { ajustes } = t, todo = completos(ajustes, v); return { ...t, make: () => ajustes.make(todo, via ?? RECTA) }; }
+  const make = via && 'vias' in t ? t.vias?.[via] : undefined;
+  return make ? { ...t, make } as AnyTemplate : t;
+};
 
-export function openPiece(t: AnyTemplate, { on, base, texts = {}, colors = {}, label, qty = 1, via }: Omit<Piece, 'template'>): Design {
-  const d = fromTemplate(along(t, via), on ?? homeOf(t));
+export function openPiece(t: AnyTemplate, { on, base, texts = {}, colors = {}, label, qty = 1, via, ajustes }: Omit<Piece, 'template'>): Design {
+  const d = fromTemplate(along(t, via, ajustes), on ?? homeOf(t));
+  if (d.ajustes && 'ajustes' in t && t.ajustes) d.ajustes = { de: t.id, ...(via && via !== RECTA ? { via } : {}), v: completos(t.ajustes, ajustes) };
   for (const e of escritos(d)) if (texts[e.rotulo] !== undefined) ponEscrito(d, e.capa, texts[e.rotulo]);
   for (const l of d.layers) if (l.type === 'text' && l.hidden && texts[l.name] !== undefined) l.text = texts[l.name];
   refrescar(d);

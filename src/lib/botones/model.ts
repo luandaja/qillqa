@@ -229,6 +229,8 @@ export interface Design {
   button?: ButtonSelf;
   /** Piezas de un mismo proyecto (set, pareja): se abren juntas. */
   project?: { id: string; name: string; /** Orden en el proyecto. */ at: number; /** El proyecto de fábrica de donde salió. */ from?: string; /** En una colección: la plantilla y el tono de esta pieza. */ mold?: string; tone?: number; /** En una ruta, por dónde va la carretera (`Via`). */ via?: string };
+  /** Salió de una plantilla que se configura: cuál, con qué opciones y, en una ruta, por dónde va el camino. */
+  ajustes?: { de: string; via?: string; v: Record<string, string> };
   /** Recién abierto y sin cambios: vive solo en memoria hasta el primer cambio. */
   draft?: boolean;
 }

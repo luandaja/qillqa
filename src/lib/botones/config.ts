@@ -143,7 +143,7 @@ export function heartAround(face: number, d: number, rays = 360): [number, numbe
   around.set(key, out);
   return out;
 }
-function inHeart(poly: [number, number][], x: number, y: number) {
+export function inHeart(poly: readonly (readonly [number, number])[], x: number, y: number) {
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const [xi, yi] = poly[i], [xj, yj] = poly[j];

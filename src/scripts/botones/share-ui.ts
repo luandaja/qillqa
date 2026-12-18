@@ -1,9 +1,11 @@
-// Compartir y recibir botones: el diálogo que arma el enlace/código y el que lo abre (desde `#c=` o pegado).
+// Compartir y recibir botones: el diálogo que arma el enlace/código y el que lo abre (desde `#c=`, `#d=` o pegado).
 import { surfaceClass } from '../../lib/productos/superficies';
 import type { Design } from '../../lib/botones/model';
 import {
   LINK_MAX, ShareError, decodeDesigns, encodeDesigns, hasPhotos, shareable, shareLink, shareText, type ShareProblem,
 } from '../../lib/botones/share';
+import { esPedido } from '../../lib/agente/pedido-forma';
+import type { Fallas } from '../../lib/agente/fallas';
 import { S, addDesign, ensurePictures, esc, open, removeDesigns, saved, say, toast } from './state';
 import { faceThumb } from './thumbs';
 import { applyCopy, openCopy, saveFile, type Opened } from './backup';
@@ -122,9 +124,17 @@ function pasteMode() {
   showError(null);
 }
 
+/** Un código comprimido (`#c=`) o un pedido escrito a mano o por una IA (`#d=` y JSON). */
+async function decode(text: string) {
+  const pedido = esPedido(text);
+  if (!pedido) return decodeDesigns(text);
+  const [{ leerPedido }, { armar }, { taller }] = await Promise.all([import('../../lib/agente/pedido'), import('../../lib/agente/abrir'), import('./agente-taller')]);
+  return { designs: await armar(leerPedido(text), taller), notes: [] as string[] };
+}
+
 async function read(text: string) {
   try {
-    const { designs, notes } = await decodeDesigns(text);
+    const { designs, notes } = await decode(text);
     incoming = designs;
     showError(null);
     $('[data-receive-title]').textContent = designs.length === 1 ? 'Te compartieron un diseño' : `Te compartieron ${designs.length} diseños`;
@@ -139,7 +149,9 @@ async function read(text: string) {
     go.focus();
   } catch (e) {
     pasteMode();
-    showError(e instanceof ShareError ? e.problem : 'broken');
+    const dicho = e instanceof Error && 'lista' in e ? (e as Fallas).lista[0] : undefined;
+    if (dicho) showError(null, `${dicho.problema}${dicho.opciones ? ` Puede ser: ${dicho.opciones.slice(0, 300)}.` : ''}`);
+    else showError(e instanceof ShareError ? e.problem : 'broken');
     $('[data-receive-paste]').hidden = false;
     input.focus();
   }
@@ -174,10 +186,10 @@ async function keepFile(got: Opened) {
   try { await applyCopy(got, how); receiveDialog.close(); } catch { showError(null, 'No hay espacio en este navegador para guardar la copia.'); } finally { go.disabled = false; }
 }
 
-/** Abre el diálogo de recibir: con un enlace/código ya puesto (desde `#c=`), o vacío para pegar. */
+/** Abre el diálogo de recibir: con un enlace/código ya puesto (desde `#c=` o `#d=`), o vacío para pegar. */
 export function openReceive(text = '') {
   pasteMode();
-  input.value = text.startsWith('#c=') ? '' : text;
+  input.value = /^#[cd]=/.test(text) ? '' : text;
   receiveDialog.showModal();
   if (text) void read(text);
   else input.focus();
@@ -204,9 +216,9 @@ $('[data-receive-cancel]').addEventListener('click', () => receiveDialog.close()
 input.addEventListener('paste', () => setTimeout(() => void read(input.value)));
 input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void read(input.value); } });
 
-/** Un enlace `#c=…` al cargar o al pegarlo en la misma pestaña. El código sale de la barra de direcciones. */
+/** Un enlace `#c=…` o `#d=…` al cargar o al pegarlo en la misma pestaña. El código sale de la barra de direcciones. */
 export function receiveFromHash() {
-  if (!location.hash.startsWith('#c=')) return;
+  if (!/^#[cd]=/.test(location.hash)) return;
   const hash = location.hash;
   window.history.replaceState(null, '', location.pathname + location.search);
   openReceive(hash);

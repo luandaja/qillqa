@@ -13,15 +13,18 @@ import { fromTemplate } from '../src/lib/botones/templates/engine';
 import { homeOf, openPiece, openProject, type Project } from '../src/lib/proyectos/proyecto';
 import { loadRemembered } from '../tools/load-templates';
 import { encaje } from '../tools/encaje';
-import { VIAS, plano, recorrido, siguiente, type Lado, type Via } from '../src/lib/proyectos/vias';
+import { VIAS, plano, recorrido, siguiente, viaOf, type Lado, type Via } from '../src/lib/proyectos/vias';
 import { VIA } from '../src/lib/proyectos/plantillas/_coleccion';
-import { PROPIOS } from '../src/lib/proyectos/plantillas/coleccion/_biomas';
+import { CRUCE } from '../src/lib/proyectos/plantillas/coleccion/_pista';
+import { PROPIOS as DE_BIOMAS } from '../src/lib/proyectos/plantillas/coleccion/_biomas';
+import { PROPIOS_FLORA } from '../src/lib/proyectos/plantillas/coleccion/_flora';
 
 const all = await loadRemembered();
 const find = (id: string) => all.find((t) => t.id === id);
 const projects = (series as Project[]).filter(isSerie);
 const get = (id: string) => projects.find((p) => p.id === id) as SerieProject;
 const start = (p: Project) => openProject(p, find).slice(0, 1);
+const PROPIOS = [...DE_BIOMAS, ...PROPIOS_FLORA];
 const text = (d: Design, name: string) => (d.layers.find((l) => l.name === name) as TextLayer | undefined)?.text;
 
 test('cada colección tiene moldes que existen, preguntas que alguno responde y tonos completos', () => {
@@ -45,7 +48,8 @@ test('agregar diez seguidas: números corridos, tonos que se turnan y nada que f
       list.push(nextPiece(list, p, find, mold, Object.fromEntries(p.serie.ask.map((a) => [a.layer, a.hint]))));
     }
     const tones = list.map((d) => d.project!.tone!);
-    tones.slice(1).forEach((t, i) => assert.notEqual(t, tones[i], `${p.id}: dos tonos iguales seguidos`));
+    // un cuadro lleva un solo tono: ahí todas son iguales
+    if (p.serie.tones.length > 1) tones.slice(1).forEach((t, i) => assert.notEqual(t, tones[i], `${p.id}: dos tonos iguales seguidos`));
     assert.equal(new Set(tones.slice(0, p.serie.tones.length)).size, p.serie.tones.length, p.id);
     assert.equal(new Set(list.map((d) => d.id)).size, list.length);
     assert.equal(new Set(list.map((d) => d.project!.id)).size, 1);
@@ -93,13 +97,15 @@ test('los imanes que siguen de borde a borde llegan a los lados a la misma altur
   }
 });
 
-const RUTAS = get('col-rutas').serie.molds.map((m) => m.template);
+/** Dos familias que no se mezclan: la de tramos dibujados y la de paradas y fotos, que cruza más cerca del borde. */
+const RUTAS = ([['col-rutas', VIA], ['col-ruta-fotos', { x: CRUCE, y: CRUCE, ancho: 7 }]] as const).flatMap(([p, via]) => get(p).serie.molds.map((m) => [m.template, via] as const));
 test('la carretera cruza el borde en el mismo sitio en todos los imanes y en cada recorrido, y no toca los demás lados', () => {
-  for (const id of RUTAS) {
+  assert.equal(new Set(RUTAS.map(([id]) => id)).size, RUTAS.length, 'un molde en las dos familias no calzaría con una');
+  for (const [id, pista] of RUTAS) {
     const vias = viasOf(find(id));
     assert.ok(vias.includes('izq-der') && vias.includes('arr-aba'), `${id}: al menos derecho, en los dos sentidos`);
     for (const via of vias) {
-      const d = openPiece(find(id)!, { via }), { ancho } = VIA, road = d.layers.find((x) => x.name === 'Asfalto') as ShapeLayer;
+      const d = openPiece(find(id)!, { via }), { ancho } = pista, road = d.layers.find((x) => x.name === 'Asfalto' || x.name === 'Camino') as ShapeLayer;
       const pts = [...road.drawing!.d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
       // lo que hay justo en cada borde, medido a lo largo de él
       const on: Record<Lado, number[]> = { izq: [], der: [], arr: [], aba: [] };
@@ -108,7 +114,7 @@ test('la carretera cruza el borde en el mismo sitio en todos los imanes y en cad
         if (Math.abs(y + 25) < 0.4) on.arr.push(x); if (Math.abs(y - 25) < 0.4) on.aba.push(x);
       }
       for (const lado of ['izq', 'der', 'arr', 'aba'] as const) {
-        const here = (VIAS[via].lados as readonly Lado[]).includes(lado), c = lado === 'izq' || lado === 'der' ? VIA.y : VIA.x;
+        const here = (VIAS[via].lados as readonly Lado[]).includes(lado), c = lado === 'izq' || lado === 'der' ? pista.y : pista.x;
         if (!here) { assert.deepEqual(on[lado], [], `${id}, ${via}: toca ${lado}`); continue; }
         assert.ok(on[lado].length >= 2 && on[lado].every((v) => Math.abs(Math.abs(v - c) - ancho / 2) < 0.12), `${id}, ${via}, ${lado}: ${on[lado]}`);
       }
@@ -116,6 +122,18 @@ test('la carretera cruza el borde en el mismo sitio en todos los imanes y en cad
       assert.equal(new Set(d.layers.map((l) => l.name)).size, d.layers.length, `${id}, ${via}: capas con el mismo nombre`);
       assert.deepEqual(review(d, fitted, () => 1), [], `${id}, ${via}`);
     }
+  }
+});
+
+test('tu ruta con paradas: el camino no se corta y deja libre la foto en todos los recorridos, anchos y materiales', () => {
+  const p = get('col-ruta-fotos'), list = openProject(p, find), t = find('col-ruta-viaje')!;
+  assert.ok(recorrido(viasDe(list)).every((x, i) => !i || x.sigue), 'el camino no se corta');
+  assert.ok(list.filter((d) => d.layers.some((l) => l.type === 'image')).length >= list.length / 2, 'la mitad lleva foto');
+  for (const camino of ['asfalto', 'trocha', 'tren', 'piedra']) for (const ancho of ['media', 'ancha', 'delgada']) for (const via of viasOf(t)) {
+    const road = openPiece(t, { via, ajustes: { lleva: 'foto', camino, ancho } }).layers.find((x) => x.name === 'Camino') as ShapeLayer;
+    // un cuadro de unos 35 mm, desde la esquina de arriba a la izquierda, sin camino encima; el ancho come un poco más
+    const libre = ancho === 'ancha' ? 9 : 10.5;
+    for (const m of road.drawing!.d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)) assert.ok(Number(m[1]) > libre || Number(m[2]) > libre, `${camino}, ${ancho}, ${via}: ${m[0]}`);
   }
 });
 

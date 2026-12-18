@@ -41,6 +41,27 @@ export function recorrido(vias: readonly Via[]): Puesto[] {
   });
   return puestos;
 }
+/** Un recorrido que llena un cuadro de `columnas`: va, baja, vuelve, baja. Las piezas quedan en el orden de la carretera. */
+export function serpentina(n: number, columnas: number): Via[] {
+  return Array.from({ length: n }, (_, i) => {
+    const fila = Math.floor(i / columnas), en = i % columnas, [atras, adelante]: [Lado, Lado] = fila % 2 ? ['der', 'izq'] : ['izq', 'der'];
+    const entra = columnas === 1 || (en === 0 && fila > 0) ? 'arr' : atras, sale = columnas === 1 || (en === columnas - 1 && i < n - 1) ? 'aba' : adelante;
+    return (Object.keys(VIAS) as Via[]).find((v) => (VIAS[v].lados as readonly Lado[]).includes(entra) && (VIAS[v].lados as readonly Lado[]).includes(sale))!;
+  });
+}
+/** La carretera da la vuelta al cuadro y se cierra: por dónde va en cada casilla, en el orden en que se lee. Las de adentro no la llevan. */
+export function vuelta(columnas: number, filas: number): (Via | undefined)[] {
+  return Array.from({ length: columnas * filas }, (_, i) => {
+    const x = i % columnas, y = Math.floor(i / columnas), izq = !x, der = x === columnas - 1, arr = !y, aba = y === filas - 1;
+    if (arr || aba) return izq ? (arr ? 'aba-der' : 'arr-der') : der ? (arr ? 'izq-aba' : 'izq-arr') : 'izq-der';
+    return izq || der ? 'arr-aba' : undefined;
+  });
+}
+/** Si estas piezas, en orden, son una vuelta completa con algo adentro, de cuántas columnas es. */
+export function columnasDeVuelta(vias: readonly (Via | undefined)[]): number | undefined {
+  for (let c = 3; c * 3 <= vias.length; c++) if (vias.length % c === 0 && vuelta(c, vias.length / c).every((v, i) => v === vias[i])) return c;
+  return undefined;
+}
 /** La que sigue derecho desde donde quedó la ruta. */
 export function siguiente(vias: readonly Via[]): Via {
   const entra = vias.length ? FRENTE[recorrido(vias).at(-1)!.sale] : 'izq';

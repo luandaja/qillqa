@@ -26,7 +26,7 @@ function mixed(list: AnyTemplate[]): AnyTemplate[] {
   return Array.from({ length: Math.max(...kinds.map((k) => k.length)) }, (_, i) => kinds.flatMap((k) => k[i] ?? [])).flat();
 }
 
-/** Los dibujos de un set de lugar ya se ven uno por uno en el set: no se repiten sueltos. */
+/** Los dibujos de un set de lugar ya se ven uno por uno en el set: no se repiten sueltos; tampoco los que son una opción de otra plantilla. */
 const inSet = new Set(PROJECTS.filter((p) => p.loose).flatMap((p) => p.pieces.map((x) => x.template)));
 
 /** ¿Está en este estante solo de visita (`also`)? Entonces la búsqueda y «Ver todo» no la repiten. */
@@ -38,9 +38,11 @@ export const SHELVES: Shelf[] = [...OCCASIONS, EVERYDAY as typeof EVERYDAY]
     occasion,
     // primero las suyas y después las que vienen de otra ocasión (`also`)
     projects: [...PROJECTS.filter((p) => p.occasion === occasion), ...PROJECTS.filter((p) => p.occasion !== occasion && p.also?.includes(occasion as Occasion))],
-    templates: mixed(TEMPLATES.filter((t) => (occasionOf(t) === occasion || (occasionOf(t) !== occasion && t.also?.includes(occasion as Occasion))) && !inSet.has(t.id))),
+    templates: mixed(TEMPLATES.filter((t) => (occasionOf(t) === occasion || (occasionOf(t) !== occasion && t.also?.includes(occasion as Occasion))) && !inSet.has(t.id) && !('dentro' in t && t.dentro))),
   }))
   .filter((s) => s.projects.length + s.templates.length > 0);
 
 export * from './proyecto';
 export * from './serie';
+export * from './ajustes';
+export * from './configurar';

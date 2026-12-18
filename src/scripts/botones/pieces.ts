@@ -5,11 +5,14 @@ import { areaOf, shapeOf, surfaceClass } from '../../lib/productos/superficies';
 import { hasScene } from '../../lib/mockups/producto';
 import type { Design } from '../../lib/botones/model';
 import { plain } from '../../lib/texto';
-import { SERIE_MAX, turnPiece, viasDe, viasOf, hasPair, isPair, isSerie, nextPiece, paceOf, pairPieces, pairsOf, placeOf, projectById, serieLabel, templateById, type SerieProject } from '../../lib/proyectos';
+import { SERIE_MAX, completos, turnPiece, viaDe, viasDe, viasOf, hasPair, isPair, isSerie, nextPiece, paceOf, pairPieces, pairsOf, placeOf, projectById, serieLabel, templateById, type Ajuste, type Ajustes, type SerieProject, type Valores } from '../../lib/proyectos';
 import { another, pieceLabel } from '../../lib/proyectos/maestro';
 import { canName, hasName, isTitle, middle, onlyOne, putName, samePlace } from '../../lib/proyectos/rotulo';
-import { RECTA, VIAS, plano, recorrido, siguiente, trazo, viaOf, type Via } from '../../lib/proyectos/vias';
-import { S, addPieces, commit, emit, select, ensureFonts, ensurePhotos, esc, loadFonts, mates, on, open, removeWithUndo, say } from './state';
+import { RECTA, VIAS, plano, recorrido, siguiente, type Via } from '../../lib/proyectos/vias';
+import { controles, mostrar, pintarControles, tocado } from './ajustes-ui';
+import { paint } from './caras';
+import { ways } from './recorridos';
+import { S, addPieces, commit, emit, select, ensureFonts, ensurePhotos, esc, mates, on, open, removeWithUndo, say } from './state';
 import { faceThumb, productThumb, thumb } from './thumbs';
 
 const strip = document.querySelector<HTMLElement>('[data-pieces]')!;
@@ -145,14 +148,6 @@ titles.querySelector('form')!.addEventListener('submit', (e) => e.preventDefault
 const routeBoard = route.querySelector<HTMLElement>('[data-route-board] div')!, routeWays = route.querySelector<HTMLElement>('[data-route-ways]')!;
 /** ¿Es una colección de tramos que se juntan? Lo dicen sus plantillas. */
 const isRoute = (p: SerieProject) => p.serie.molds.some((m) => viasOf(templateById(m.template)).length);
-/** Las seis direcciones. Las que el dibujo no admite (un puente no dobla) quedan apagadas. */
-function ways(box: HTMLElement, name: string, can: readonly Via[], on: Via) {
-  box.querySelector('div')!.replaceChildren(...(Object.keys(VIAS) as Via[]).map((via) => {
-    const l = document.createElement('label'), d = trazo(via);
-    l.innerHTML = `<input type="radio" name="${name}" value="${via}"${via === on ? ' checked' : ''}${can.includes(via) ? '' : ' disabled'} /><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/><path d="${d}"/></svg>${esc(VIAS[via].label)}`;
-    return l;
-  }));
-}
 /** Avisa si un tramo no sigue del anterior, y por qué faltan direcciones. */
 function waysNote(box: HTMLElement, can: readonly Via[], joins: boolean) {
   box.querySelector('[data-ways-note]')!.textContent = [joins ? '' : 'No calza con el tramo anterior: empieza otra fila.', can.length < Object.keys(VIAS).length ? 'Un puente no dobla: solo va derecho.' : ''].filter(Boolean).join(' ');
@@ -172,7 +167,7 @@ function fillRoute() {
   cells[at]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   void Promise.all([ensurePhotos(list), ensureFonts(list)]).then(() => { if (route.open) list.forEach((d, i) => cells[i].isConnected && cells[i].querySelector('canvas')!.replaceWith(faceThumb(d, 184))); });
   routeWays.querySelector('legend')!.textContent = `Por dónde va ${labelOf(S.d)}`;
-  ways(routeWays, 'recorrido-via', can, viaOf(S.d.project?.via));
+  ways(routeWays, 'recorrido-via', can, viaDe(S.d));
   waysNote(routeWays, can, !at || casillas[at].sigue);
 }
 route.addEventListener('change', (e) => {
@@ -227,7 +222,7 @@ drop.addEventListener('click', () => {
 const form = next.querySelector('form')!;
 const part = (name: string) => next.querySelector<HTMLElement>(`[data-next-${name}]`)!;
 const first = part('first'), molds = part('molds'), art = part('art'), fields = part('fields'), pairs = part('pair'), note = part('note'), road = part('ways'), places = part('places');
-const dropOne = part('drop'), addPhoto = part('photo');
+const dropOne = part('drop'), addPhoto = part('photo'), config = part('config');
 const inputs = () => [...next.querySelectorAll<HTMLInputElement>('.siguiente-campos input')];
 const written = () => Object.fromEntries(inputs().map((i) => [i.name, i.value]));
 const moldOf = (template: string) => molds.querySelector<HTMLInputElement>(`input[value="${template}"]`)!;
@@ -254,6 +249,17 @@ let fallback = '';
 let auto: Record<string, string> = {};
 /** El dibujo se eligió a mano: escribir otro nombre no lo cambia. */
 let picked = false;
+
+/** Lo elegido para la pieza nueva, si la plantilla se configura. El camino y el estilo no se preguntan: siguen como en las demás. */
+let nueva: Valores = {};
+const ajustesDe = (p: SerieProject): Ajustes | undefined => { const t = templateById(p.serie.molds[0].template); return t && 'ajustes' in t ? t.ajustes : undefined; };
+const preguntados = (a: Ajustes): Ajuste[] => a.lista.filter((x) => !x.todas);
+/** Los textos que se piden dependen de lo que lleva: una foto sola no tiene nombre. */
+function conNombre() {
+  const va = !('lleva' in nueva) || nueva.lleva.endsWith('nombre');
+  first.hidden = fields.hidden = !va;
+  for (const i of inputs()) i.disabled = !va;
+}
 
 const field = (a: SerieProject['serie']['ask'][number], required: boolean) => {
   const l = document.createElement('label');
@@ -294,6 +300,9 @@ function fill(p: SerieProject) {
   addPhoto.hidden = !pairsOf(p.serie, here.project?.mold).length || isPair(here, p.serie) || hasPair(list, here, p.serie) || !(placeOf(p.serie, here.project?.mold) || here.layers.some((l) => l.name === ask[0].layer));
   dropOne.textContent = `Quitar ${name}`;
   dropOne.hidden = list.length < 2;
+  const a = ajustesDe(p);
+  config.hidden = !a;
+  if (a) { const { paisaje, letrero } = completos(a, here.ajustes?.v); nueva = { ...completos(a), paisaje, letrero }; controles(config, preguntados(a), nueva, 'nueva'); } else nueva = {};
   drawings(p);
   preview(p, true);
 }
@@ -328,6 +337,7 @@ function drawings(p: SerieProject) {
   roads();
   art.hidden = !place || place.place!.length < 2;
   fields.hidden = Boolean(place);
+  if (!config.hidden) conNombre();
   const box = art.querySelector('div')!;
   if (!place || art.hidden || box.dataset.of === place.template) return;
   box.dataset.of = place.template;
@@ -338,51 +348,12 @@ function drawings(p: SerieProject) {
   paint(box, place.place!.map((x) => ({ id: x.template, make: () => nextPiece(list, p, templateById, x.template) })));
 }
 
-/*
- * Las miniaturas de los modelos: armar cada pieza y dibujarla cuesta, y una colección trae decenas (39 en el Perú). Se
- * piden todas, pero se pintan de a pocas por cuadro, en el orden en que se ven, para que la ficha abra al instante. Por
- * casilla manda el último pedido (escribir otro nombre deja atrás el anterior); al llegar sus letras y fotos, se repinta.
- */
-const pending = new Map<Element, () => Design>();
-const shownIn = new WeakMap<Element, Design>();
-let pumping = false;
-function put(el: Element, d: Design) {
-  const pic = thumb(d, 88);
-  pic.className = surfaceClass(d.shape);
-  el.replaceChildren(pic);
-  shownIn.set(el, d);
-}
-function pump() {
-  pumping = false;
-  const end = performance.now() + 8, done: [Element, Design][] = [];
-  for (const [el, make] of pending) {
-    pending.delete(el);
-    if (!el.isConnected || !next.open) continue;
-    const d = make();
-    put(el, d);
-    done.push([el, d]);
-    if (performance.now() > end) break;
-  }
-  if (done.length) {
-    const list = done.map(([, d]) => d);
-    void Promise.all([ensurePhotos(list), loadFonts(list)]).then(([, more]) => {
-      for (const [el, d] of done) if (el.isConnected && shownIn.get(el) === d && !pending.has(el) && (more || d.layers.some((l) => l.type === 'image'))) put(el, d);
-    });
-  }
-  if (pending.size) { pumping = true; requestAnimationFrame(pump); }
-}
-function paint(box: HTMLElement, list: { id: string; make: () => Design }[]) {
-  for (const { id, make } of list) {
-    const el = box.querySelector(`[data-mold="${CSS.escape(id)}"]`);
-    if (el) pending.set(el, make);
-  }
-  if (!pumping) pump();
-}
 /** Cada modelo como va a quedar, con lo que se va escribiendo o el ejemplo. Los lugares no cambian: se dibujan una vez. */
 function preview(p: SerieProject, all = false) {
-  const list = mates(S.d), now = written(), how = way();
+  const list = mates(S.d), now = written(), how = way(), a = ajustesDe(p);
   const shownAs = Object.fromEntries(p.serie.ask.map((a) => [a.layer, now[a.layer] || a.hint]));
-  paint(molds, p.serie.molds.filter((m) => all || !m.place).map((m) => ({ id: m.template, make: () => nextPiece(list, p, templateById, m.template, shownAs, how) })));
+  if (a) pintarControles(config, preguntados(a), (cambio) => nextPiece(list, p, templateById, p.serie.molds[0].template, shownAs, how, { ...nueva, ...cambio }));
+  else paint(molds, p.serie.molds.filter((m) => all || !m.place).map((m) => ({ id: m.template, make: () => nextPiece(list, p, templateById, m.template, shownAs, how) })));
   const pace = paceOf(now.Distancia ?? '', now.Tiempo ?? '');
   note.textContent = !('Tiempo' in now) ? '' : pace ? `Ritmo: ${pace} por kilómetro.` : now.Tiempo && now.Distancia ? 'Escribe el tiempo como 1:58:40 o 52:10 para calcular el ritmo.' : 'Con distancia y tiempo, el ritmo sale calculado.';
   note.hidden = !note.textContent;
@@ -403,7 +374,8 @@ function tell(k: Known | undefined) {
 let wait = 0;
 form.addEventListener('input', (e) => {
   const p = serieOf(S.d), el = e.target as HTMLInputElement, lead = inputs()[0];
-  if (el.name === 'molde') {
+  if (el.name.startsWith('nueva-')) { Object.assign(nueva, tocado(el, 'nueva')); const a = p && ajustesDe(p); if (a) mostrar(config, preguntados(a), nueva); }
+  else if (el.name === 'molde') {
     const k = known.find((x) => x.mold === el.value);
     picked = true;
     if (k && (!lead.value || lead.value === auto[lead.name])) lead.value = auto[lead.name] = k.name;
@@ -429,7 +401,7 @@ form.addEventListener('submit', (e) => {
   const p = serieOf(S.d), list = mates(S.d), asked = pairs.querySelector<HTMLInputElement>('input:checked')?.value;
   const pair = p && asked ? pairsOf(p.serie, chosen()).find((x) => x.template === asked) : undefined;
   if (!p || full(list, pair ? (pair.plus ? 3 : 2) : 1)) return;
-  const d = nextPiece(list, p, templateById, chosen(), written(), way());
+  const d = nextPiece(list, p, templateById, chosen(), written(), way(), config.hidden ? undefined : nueva);
   addPieces(pair ? [d, ...pairPieces([...list, d], p, templateById, pair, d)] : [d]);
 });
 addPhoto.addEventListener('click', () => {

@@ -1,6 +1,7 @@
 // Herramientas para escribir plantillas. Todo en mm, origen en el centro de la pieza.
 // F = cara visible (50 cuadrado / 58 círculo), side = corte (60 / 69). Lo que pase de la cara se dobla hacia atrás.
 import { SHAPES, print, type ShapeId } from '../config';
+import type { Ajustes } from '../../proyectos/ajustes';
 import type { Via } from '../../proyectos/vias';
 import type { ProductId, TechId } from '../../productos/catalogo';
 import type { Occasion } from '../../proyectos/ocasiones';
@@ -32,6 +33,10 @@ export interface Template {
   variants?: Partial<Record<ShapeId, Maker>>;
   /** En un imán de ruta, los otros recorridos de la carretera; `make` es el de lado a lado. */
   vias?: Partial<Record<Via, Maker>>;
+  /** Una sola plantilla con opciones (paisaje, clima, camino…): `make` es la de siempre. Lo elegido queda en `Design.ajustes`. */
+  ajustes?: Ajustes;
+  /** Ya es una opción de otra plantilla (su `id`): no sale suelta en el catálogo, pero sigue en su colección y en lo guardado. */
+  dentro?: string;
   name: string;
   /** Para agrupar en el panel: andino, retro, tipográfico, foto, gráfico, divertido, minimal… */
   style: string;

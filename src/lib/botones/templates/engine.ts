@@ -9,6 +9,7 @@ import { AREA_IDS, areaIn, areaOf, fitScale, isButton, shapeOf, type SurfaceId }
 import { PRODUCTS, TECHS } from '../../productos/catalogo';
 import { capOf } from '../../productos/revision';
 import { refrescar } from '../vivos';
+import { completos } from '../../proyectos/ajustes';
 import { unionOf } from '../../proyectos/rotulo';
 
 /** Letra más chica que se sigue leyendo en el botón armado, en mm (alto del cuerpo). */
@@ -140,7 +141,7 @@ export function fromTemplate(t: AnyTemplate | Design, shape: SurfaceId, cut?: Cu
   const made = !('make' in t) ? copyOf(t) : isAreaTemplate(t) ? { ...build(t, shape), shape, base: t.base, ...(t.tech ? { tech: t.tech } : {}), ...(PRODUCTS[t.product].contour ? { edge: edgeFor(t, shape) } : {}) } : fromButton(t, shape, cut);
   made.layers.forEach((l) => (l.id = uid()));
   if ('make' in t) groupDrawing(made.layers);
-  return { id: uid(), name: t.name, qty: 1, updated: Date.now(), ...made };
+  return { id: uid(), name: t.name, qty: 1, updated: Date.now(), ...made, ...('ajustes' in t && t.ajustes ? { ajustes: 'make' in t ? { de: t.id, v: completos(t.ajustes) } : structuredClone(t.ajustes) } : {}) };
 }
 const edgeInks = new Map<Template, Map<Cut, string>>();
 /** El color del borde con que sale; se mira una vez por forma. */

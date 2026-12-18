@@ -70,6 +70,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
           <hr role="separator" />
           <button type="button" role="menuitem" tabindex="-1" data-more-act="png">Descargar PNG (300 dpi)</button>
           <hr role="separator" />
+          <button type="button" role="menuitemcheckbox" aria-checked="true" tabindex="-1" data-more-act="agentes" data-agentes hidden>Dejar que una IA lo edite</button>
           <button type="button" role="menuitem" tabindex="-1" data-more-act="keys">Atajos de teclado <kbd>?</kbd></button>
           <button type="button" role="menuitem" tabindex="-1" data-more-act="credits">Créditos de elementos</button>
           <p class="menu-version mono" role="none">qillqa v{VERSION} · © {new Date().getFullYear()} luandaja<span data-sin-conexion hidden><br />Funciona sin conexión</span></p>
@@ -273,6 +274,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         <details class="grupo proyecto-parte siguiente" data-next>
           <summary data-next-title>Agregar</summary>
           <form class="grupo-cuerpo">
+            <div class="configura" data-next-config hidden></div>
             <div class="siguiente-campos" data-next-first></div>
             <datalist id="lugares-sugeridos" data-next-places></datalist>
             <fieldset class="moldes" data-next-molds><legend>Dibujo</legend><div></div></fieldset>
@@ -311,6 +313,16 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
           </form>
         </details>
       </section>
+      <details class="grupo proyecto-parte configurador" data-config hidden open>
+        <summary><span data-config-titulo>Viaje: paisaje, clima y camino</span></summary>
+        <form class="grupo-cuerpo">
+          <fieldset class="con-foto cuatro" data-config-parts><legend class="visually-hidden">Qué quieres cambiar</legend><div></div></fieldset>
+          <div class="configura" data-config-body></div>
+          <fieldset class="moldes vias" data-config-ways hidden><legend>Recorrido</legend><div></div></fieldset>
+          <p class="nota" data-config-note hidden></p>
+          <div class="acciones"><button class="boton chico secundario" type="button" data-config-same hidden></button></div>
+        </form>
+      </details>
       <h2 id="insp-t" class="visually-hidden" data-inspector-title>Botón</h2>
       <div class="insp-cabeza" data-inspector-head></div>
       <div class="alcance" data-scope hidden>
@@ -462,7 +474,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
     </form>
     <div class="compartir-cuerpo">
       <label class="campo" data-receive-paste>
-        <span>Pega el enlace o el código que te pasaron</span>
+        <span>Pega el enlace o el código que te pasaron, o el JSON que te dio una IA</span>
         <textarea rows="4" spellcheck="false" autocomplete="off" data-receive-input></textarea>
       </label>
       <label class="boton chico secundario abrir-archivo" data-receive-pick>Elegir un archivo .qillqa…<input type="file" class="visually-hidden" data-receive-file /></label>
@@ -583,9 +595,11 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
   }
   .menu { display: grid; padding: 4px; }
   .menu-version { margin: 4px 0 0; padding: 8px 10px 4px; border-top: 1px solid var(--paper-2); font-size: 0.75rem; color: var(--muted); }
-  .menu [role='menuitem'] { all: unset; display: flex; align-items: center; cursor: pointer; padding: 9px 10px; border-radius: 8px; font-size: 0.88rem; font-weight: 560; }
-  .menu [role='menuitem']:hover, .menu [role='menuitem']:focus { background: var(--paper-2); }
-  .menu [role='menuitem']:focus-visible { outline: 2px solid var(--cantuta); outline-offset: -2px; }
+  .menu :is([role='menuitem'], [role='menuitemcheckbox']:not([hidden])) { all: unset; display: flex; align-items: center; cursor: pointer; padding: 9px 10px; border-radius: 8px; font-size: 0.88rem; font-weight: 560; }
+  .menu [role^='menuitem']:hover, .menu [role^='menuitem']:focus { background: var(--paper-2); }
+  .menu [role^='menuitem'][aria-checked]::after { content: ''; margin-left: auto; width: 1em; text-align: center; }
+  .menu [role^='menuitem'][aria-checked='true']::after { content: '✓' / ''; }
+  .menu [role^='menuitem']:focus-visible { outline: 2px solid var(--cantuta); outline-offset: -2px; }
 
 
   /* forma y medida: botón con popover; cada opción dibujada a escala */

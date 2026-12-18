@@ -1,7 +1,8 @@
 import { TONOS } from '../plantillas/_coleccion';
 import { LUGARES } from './lugares';
 import type { Piece, Project } from '../proyecto';
-import type { Via } from '../vias';
+import { borde } from '../borde';
+import { serpentina, vuelta, type Via } from '../vias';
 
 const VIAJE = [
   { layer: 'Lugar', label: '¿A dónde fuiste?', hint: 'CHACHAPOYAS' },
@@ -24,6 +25,48 @@ const paradas = (ids: readonly string[]): Piece[] => ids.flatMap((id, i): Piece[
 const viaje = (molde: string, label: string, tone: number) => ({ template: `col-viaje-${molde}`, label, tone });
 const tramo = (n: number, molde: string, label: string, tone: number, fecha: string, via?: Via) => ({ template: `col-ruta-${molde}`, label, tone, texts: { Número: `N.º ${n}`, Fecha: fecha }, ...(via ? { via } : {}) });
 const sello = (molde: string, label: string, tone: number) => ({ template: `col-sello-${molde}`, label, tone });
+
+/** Un viaje de muestra: en cada lugar, una parada con su nombre y al lado la foto. El camino dobla solo cada cuatro. */
+const CON_PARADAS: readonly (readonly [paisaje: string, clima: string, lugar?: string, km?: string, altura?: string])[] = [
+  ['costa', 'neblina', 'LIMA', '0 km', '150 m'], ['cactus', 'sol'], ['andenes', 'sol', 'CANTA', '105 km', '2850 m'], ['andenes', 'nublado'], ['laguna', 'nevada'], ['puna', 'despejado'],
+  ['valle', 'despejado', 'TARMA', '350 km', '3050 m'], ['valle', 'arcoiris'], ['nubes', 'lluvia', 'OXAPAMPA', '498 km', '1814 m'], ['nubes', 'lluvia'], ['selva', 'sol', 'PRUSIA', '574 km', '800 m'], ['selva', 'despejado'],
+];
+const recorridoDeParadas = serpentina(CON_PARADAS.length, 4);
+
+/** Lo que va alrededor del letrero, dando la vuelta: casi todo fotos, y entre ellas un dato. */
+const ALREDEDOR: readonly (readonly [paisaje: string, clima: string, dato?: readonly [string, string]])[] = [
+  ['cactus', 'sol'], ['andenes', 'despejado'], ['andenes', 'nublado'], ['valle', 'sol', ['3 DÍAS', 'de camino']], ['valle', 'arcoiris'], ['quenual', 'despejado', ['9 °C', 'al amanecer']], ['laguna', 'despejado'],
+  ['puna', 'nublado'], ['puna', 'sol'], ['laguna', 'nevada'], ['quenual', 'nublado'], ['andenes', 'sol'],
+];
+const DATOS = [['2850 m', 'de altura'], ['105 km', 'desde Lima']] as const;
+/** El letrero verde con el nombre del lugar al medio, y el camino que lo rodea con tus fotos. */
+const conLetrero = (columnas: number, filas: number): Pick<Project, 'pieces' | 'cuadro'> => {
+  // el orden en que se da la vuelta no es el de lectura: así los paisajes vecinos se parecen
+  const orden = (i: number) => { const x = i % columnas, y = Math.floor(i / columnas); return !y ? x : x === columnas - 1 ? columnas - 1 + y : y === filas - 1 ? 2 * (columnas - 1) + filas - 1 - x : 2 * (columnas + filas - 2) - y; };
+  const medio = (columnas * filas - 1) / 2;
+  let van = 0;
+  return { cuadro: columnas, pieces: vuelta(columnas, filas).map((via, i): Piece => {
+    if (i === medio) return { template: 'col-letrero', on: 'square', label: 'El letrero' };
+    if (!via) { const [Dato, que] = DATOS[van++ % DATOS.length]; return { template: 'col-letrero-dato', on: 'square', label: 'Un dato', texts: { Dato, 'Qué es': que } }; }
+    const [paisaje, clima, dato] = ALREDEDOR[orden(i) % ALREDEDOR.length];
+    return { template: 'col-ruta-viaje', via, ajustes: { lleva: dato ? 'dato' : 'foto', paisaje, clima }, label: dato ? 'Un dato' : 'Tu foto', ...(dato ? { texts: { Dato: dato[0], 'Qué es': dato[1] } } : {}) };
+  }) };
+};
+
+/** Solo fotos, y un marco que da la vuelta a todas. */
+const conMarco = (columnas: number, filas: number): Pick<Project, 'pieces' | 'cuadro'> => ({ cuadro: columnas, pieces: borde(columnas, filas).map((lugar): Piece => ({ template: 'col-marco-foto', ajustes: { lugar }, label: 'Tu foto' })) });
+
+/** Fotos limpias con el marco por fuera; al medio el letrero, y la carretera que lo rodea. Entre las fotos, un par de datos. */
+const conMarcoYLetrero = (columnas: number, filas: number): Pick<Project, 'pieces' | 'cuadro'> => {
+  const medio = (columnas * filas - 1) / 2, dichos: Record<number, readonly [string, string]> = { [medio + 1 + (columnas - 3) / 2]: ['3 DÍAS', 'de camino'], [medio + columnas * ((filas - 1) / 2)]: ['9 °C', 'al amanecer'] };
+  let van = 0;
+  return { cuadro: columnas, pieces: borde(columnas, filas).map((lugar, i): Piece => {
+    if (i === medio) return { template: 'col-letrero', on: 'square', label: 'El letrero' };
+    if (lugar === 'medio') { const [Dato, que] = DATOS[van++ % DATOS.length]; return { template: 'col-letrero-dato', on: 'square', label: 'Un dato', texts: { Dato, 'Qué es': que } }; }
+    const dicho = dichos[i];
+    return { template: 'col-marco-foto', ajustes: { color: 'verde', camino: 'asfalto', lugar, lleva: dicho ? 'dato' : 'foto' }, label: dicho ? 'Un dato' : 'Tu foto', ...(dicho ? { texts: { Dato: dicho[0], 'Qué es': dicho[1] } } : {}) };
+  }) };
+};
 
 // Colecciones que crecen. Comparten tonos y letra (`_coleccion`): se pueden juntar en la misma refri o laptop.
 export default [
@@ -84,6 +127,44 @@ export default [
       ],
     },
   },
+  {
+    id: 'col-ruta-fotos', name: 'Tu ruta con paradas', occasion: 'Viajes', kind: 'serie',
+    about: 'El camino pasa por todos los imanes: en unos va el nombre de cada lugar y en los demás, tus fotos. En cada uno eliges el paisaje, entre quince del Perú y catorce especiales (un volcán, las líneas de Nazca, cinco puentes), y el clima; el camino y el estilo van iguales en todos.',
+    pieces: CON_PARADAS.map(([paisaje, clima, lugar, km, altura], i): Piece => ({
+      template: 'col-ruta-viaje', via: recorridoDeParadas[i], ajustes: { lleva: lugar ? 'nombre' : 'foto', paisaje, clima },
+      ...(lugar ? { label: lugar[0] + lugar.slice(1).toLocaleLowerCase('es'), texts: { Lugar: lugar, Distancia: km!, Altura: altura! } } : { label: 'Tu foto' }),
+    })),
+    // un solo tono: la carretera tiene que ser la misma en todas
+    serie: {
+      add: 'Otra parada', flush: true, whole: true, tones: [TONOS[0]],
+      ask: [{ layer: 'Lugar', label: '¿Qué lugar es?', hint: 'CANTA' }, { layer: 'Distancia', label: '¿A cuántos kilómetros?', hint: '105 km' }, { layer: 'Altura', label: '¿A qué altura?', hint: '2850 m' }],
+      molds: [{ template: 'col-ruta-viaje', label: 'Viaje' }],
+    },
+  },
+  {
+    id: 'col-letrero-fotos', name: 'El letrero y tus fotos', occasion: 'Viajes', kind: 'set', sueltas: true, ...conLetrero(3, 3),
+    about: 'Al medio, el letrero verde con el nombre del lugar. Alrededor, el camino da la vuelta por tus fotos y por un par de datos del viaje. En cada pieza eliges si va foto o dato, el paisaje y el clima.',
+  },
+  ...([[5, 3, 'echado'], [3, 5, 'parado']] as const).map(([c, f, como]): Project => ({
+    id: `col-letrero-fotos-${c}x${f}`, name: `El letrero y tus fotos, ${c} × ${f}`, occasion: 'Viajes', kind: 'set', sueltas: true, ...conLetrero(c, f), version: { de: 'col-letrero-fotos', enlace: `${c} × ${f}` },
+    about: `El mismo cuadro, ${como}: quince piezas, con el letrero al medio, dos datos a sus lados y el camino alrededor.`,
+  })),
+  {
+    id: 'col-marco-fotos', name: 'Tus fotos en un solo marco', occasion: 'Viajes', kind: 'set', sueltas: true, ...conMarco(3, 3),
+    about: 'Cada pieza lleva una foto tuya, y un solo marco da la vuelta al juego entero, solo por el borde de afuera. Eliges el marco, su color y su ancho, y cambia en todas.',
+  },
+  ...([[2, 2, 'Cuatro'], [3, 2, 'Seis'], [4, 3, 'Doce']] as const).map(([c, f, son]): Project => ({
+    id: `col-marco-fotos-${c}x${f}`, name: `Tus fotos en un solo marco, ${c} × ${f}`, occasion: 'Viajes', kind: 'set', sueltas: true, ...conMarco(c, f), version: { de: 'col-marco-fotos', enlace: `${c} × ${f}` },
+    about: `${son} fotos tuyas con un solo marco que les da la vuelta.`,
+  })),
+  {
+    id: 'col-marco-letrero', name: 'El letrero, la carretera y tus fotos', occasion: 'Viajes', kind: 'set', sueltas: true, ...conMarcoYLetrero(3, 3),
+    about: 'Solo fotos, sin paisajes: un marco por fuera, la carretera que rodea el letrero con el nombre del lugar y un par de datos del viaje. El marco, su color y el tipo de camino cambian en todas.',
+  },
+  ...([[5, 3, 'echado'], [3, 5, 'parado']] as const).map(([c, f, como]): Project => ({
+    id: `col-marco-letrero-${c}x${f}`, name: `El letrero, la carretera y tus fotos, ${c} × ${f}`, occasion: 'Viajes', kind: 'set', sueltas: true, ...conMarcoYLetrero(c, f), version: { de: 'col-marco-letrero', enlace: `${c} × ${f}` },
+    about: `El mismo cuadro, ${como}: quince piezas, con el letrero al medio y un dato a cada lado.`,
+  })),
   {
     id: 'col-sellos', name: 'Sellos para la laptop', occasion: 'Viajes', kind: 'serie',
     about: 'Un sticker de una tinta por lugar, cada uno con su silueta. Van bien en la laptop, la maleta o el tomatodo.',

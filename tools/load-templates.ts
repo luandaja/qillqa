@@ -6,9 +6,9 @@ import type { AnyTemplate } from '../src/lib/botones/templates/kit';
 
 const TEMPLATE_DIRS = ['../src/lib/botones/templates', '../src/lib/proyectos/plantillas'].map((d) => join(import.meta.dirname, d));
 
-/** Todas, o solo las de los archivos o carpetas pedidos. */
-export async function loadTemplates(only: string[] = []): Promise<AnyTemplate[]> {
-  return (await Promise.all(TEMPLATE_DIRS.map((d) => loadFrom(d, only)))).flat();
+/** Todas, o solo las de los archivos o carpetas pedidos. Sin `privadas`, las mismas que salen en el sitio. */
+export async function loadTemplates(only: string[] = [], { privadas = true } = {}): Promise<AnyTemplate[]> {
+  return (await Promise.all(TEMPLATE_DIRS.map((d) => loadFrom(d, only, privadas)))).flat();
 }
 
 /** `make` da siempre lo mismo para la misma medida (lo cuida plantillas-personalizables.test.ts): se arma una vez y se entrega una copia. */
@@ -25,9 +25,9 @@ export async function loadRemembered(only: string[] = []): Promise<AnyTemplate[]
     return remembered.get(t)!;
   });
 }
-async function loadFrom(dir: string, only: string[]): Promise<AnyTemplate[]> {
+async function loadFrom(dir: string, only: string[], privadas: boolean): Promise<AnyTemplate[]> {
   const folders = readdirSync(dir).filter((f) => statSync(join(dir, f)).isDirectory()).sort();
-  const files = folders.flatMap((f) => readdirSync(join(dir, f)).filter((x) => x.endsWith('.ts') && !x.startsWith('_')).map((x) => join(dir, f, x)));
+  const files = folders.flatMap((f) => readdirSync(join(dir, f)).filter((x) => x.endsWith('.ts') && !x.startsWith('_') && (privadas || !x.startsWith('privada-'))).map((x) => join(dir, f, x)));
   const picked = only.length ? files.filter((p) => only.some((o) => p.includes(o))) : files;
   const all = await Promise.all(picked.map(async (p) => ({ p, folder: p.split('/').at(-2)!, t: ((await import(pathToFileURL(p).href)) as { default: AnyTemplate }).default })));
   return all.sort((a, b) => a.folder.localeCompare(b.folder) || (a.t.order ?? 0) - (b.t.order ?? 0) || a.p.localeCompare(b.p)).map((x) => x.t);

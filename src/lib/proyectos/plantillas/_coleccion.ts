@@ -54,7 +54,7 @@ export const horizonte = (paisaje: Layer[], t: { lugar: string; dato: string; fe
 
 /** La altura en que la carretera cruza los lados, dónde cruza arriba y abajo, y su ancho. */
 export const VIA = { y: 9, x: 12, ancho: 10 };
-const paralela = (pts: readonly Pt[], d: number): Pt[] => pts.map(([x, y], i) => {
+export const paralela = (pts: readonly Pt[], d: number): Pt[] => pts.map(([x, y], i) => {
   const [ax, ay] = pts[Math.max(0, i - 1)], [bx, by] = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(bx - ax, by - ay) || 1;
   return [x - ((by - ay) / l) * d, y + ((bx - ax) / l) * d];
 });

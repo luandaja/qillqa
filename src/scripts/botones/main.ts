@@ -14,6 +14,7 @@ import { openMake } from './make';
 import { downloadPng } from './downloads';
 import './preview';
 import './pieces';
+import './viaje';
 import './materials';
 import { arrival, forgetArrival, wantsNext } from './arrive';
 import { openNext } from './pieces';
@@ -24,6 +25,7 @@ import './grupo';
 import { backfillThumbs } from './thumbs';
 import { saveEverything } from './backup';
 import { openReceive, receiveFromHash, shareCurrent } from './share-ui';
+import { cambiarAgentes, ofrecerAgentes } from './agente';
 
 const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 
@@ -67,7 +69,7 @@ document.querySelectorAll('[data-open-keys]').forEach((b) => b.addEventListener(
 
 const more = $<HTMLButtonElement>('[data-more]');
 const moreMenu = $('[data-more-menu]');
-const items = () => [...moreMenu.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].filter((b) => b.offsetParent);
+const items = () => [...moreMenu.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]')].filter((b) => b.offsetParent);
 more.addEventListener('click', () => {
   togglePop({ trigger: more, panel: moreMenu, width: 250 });
   if (!moreMenu.hidden) items()[0].focus();
@@ -88,7 +90,7 @@ moreMenu.addEventListener('keydown', (e) => {
   else if (e.key === 'End') { e.preventDefault(); list[list.length - 1].focus(); }
   else if (e.key === 'Tab') closePop('outside');
 });
-const MORE: Record<string, () => unknown> = { template: saveAsTemplate, share: shareCurrent, receive: () => openReceive(), backup: saveEverything, png: downloadPng, keys: openKeys, credits: openCredits };
+const MORE: Record<string, () => unknown> = { template: saveAsTemplate, share: shareCurrent, receive: () => openReceive(), backup: saveEverything, png: downloadPng, agentes: cambiarAgentes, keys: openKeys, credits: openCredits };
 moreMenu.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-more-act]');
   if (!b) return;
@@ -155,6 +157,7 @@ void boot(() => newDesign(), came).then((again) => {
   if (adding) openNext();
   say('Listo.');
   receiveFromHash();
+  void ofrecerAgentes();
   // miniaturas para la portada de los botones guardados antes de que existieran
   setTimeout(() => void backfillThumbs(), 1500);
 });

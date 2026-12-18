@@ -3,7 +3,7 @@ import { shape } from '../../../botones/templates/kit';
 import { cerca, claro, curva, lejos, tierra } from '../_coleccion';
 import { apacheta } from './_abra';
 import { capa, ichu, lomas, pie, puesto, type Pt } from './_biomas';
-import { imanDeRuta } from './_paisaje';
+import { imanDeRuta, type Paisaje } from './_paisaje';
 
 // el abra: dos paredes de roca que llenan el imán y, entre ellas, la carretera. Una sola pista, la del imán: de lado a
 // lado sube al paso y baja; en los demás recorridos se mete por el medio de las paredes. El origen es el paso, al pie.
@@ -39,37 +39,34 @@ function pared(p: Pared, x: number, y: number, k: number, suelta = true): Layer[
 }
 const pasto = (...p: readonly (readonly [number, number, number])[]) => capa('Ichu', cerca, p.flatMap(([x, y, k], i) => ichu(x, y, k, 5 + i * 4, 15)));
 
-export default imanDeRuta({
-  order: 9, id: 'col-ruta-abra', name: 'abra',
-  datos: { km: '4316 m', tramo: 'Abra Málaga', fecha: 'jul 2026', numero: 'N.º 3' },
-  paisaje: {
-    km: { y: -14.2, size: 6.8, maxW: 21 },
-    trazos: {
-      'izq-der': curva([-25, 9], [[-17, 9], [-11, 2.6], [0, 2.6]], [[11, 2.6], [17, 9], [25, 9]]),
-      'izq-aba': curva([-25, 9], [[-18, 9], [-13, 3.6], [-4, 3.6]], [[7, 3.6], [12, 11], [12, 25]]),
-      'arr-aba': curva([12, -25], [[12, -18], [12, -15], [10, -9.6]], [[8.4, -5.4], [5.6, -3], [5.6, 2]], [[5.6, 8.4], [12, 12], [12, 25]]),
-    },
-    fondo: () => [
-      capa('Nevado', claro, [[[-12, 0], [-7.4, -4.4], [-5.6, -5], [-3, -8], [-1.8, -8.2], [0.6, -10.2], [2.4, -8.4], [3.4, -8.2], [5.8, -5.2], [7.4, -4.6], [12, 0]]]),
-      capa('Sombra del nevado', lejos, [[[0.6, -10.2], [2.4, -8.4], [3.4, -8.2], [5.8, -5.2], [7.4, -4.6], [12, 0], [4, 0], [4.6, -3], [2.6, -4.4], [2.8, -6.2], [1, -7.2]], [[-3, -8], [-1.8, -8.2], [-2.8, -5.6], [-4.4, -4], [-4, -2], [-6, 0], [-8.6, 0], [-5.8, -3]]], { opacity: 0.42 }),
-      ...pared(IZQ, 0, -1, 1, false), ...pared(DER, 0, -1, 1, false),
-      shape('rect', 64, { name: 'Campo', h: 34, y: 16, fill: lejos }),
-      capa('Lomo del abra', lejos, 'M-32 -1H-25C-17 -1 -10 -3.4 0 -3.4C10 -3.4 17 -1 25 -1H32V8H-32Z'),
-      pasto([-21.8, 3, 2.8], [21.8, 3, 2.8]),
-    ],
-    frente: () => [
-      capa('Talud', cerca, 'M-22 17.6C-15 15 -9 10.4 0 10.2C9 10.4 15 15 22 17.6Z', { opacity: 0.45 }),
-      ...apacheta(0, 17, 0.92), pasto([-20.8, 18, 4], [-9.4, 17.6, 3], [8.8, 17.6, 3.4], [20.8, 18, 4]),
-    ],
-    esquina: () => [...apacheta(-13, 17.2, 0.62), pasto([-21, 18, 4], [-7.6, 17.8, 3], [21.4, 18, 3.6])],
-    campo: () => [capa('Loma', cerca, 'M-32 9C-26 5.6 -18 5.2 -11 8.4C-5 11.2 0 14.4 6 18H-32Z', { opacity: 0.45 }), ...apacheta(-12.4, 15.8, 0.95), pasto([-21, 12, 3.4], [-20.8, 18, 4], [-3.6, 15, 3.4], [21.4, 18, 3.6])],
-    plano: {
-      relieve: () => lomas(), adornos: [],
-      en: {
-        'arr-aba': [() => [...pared(DER, 6.6, 9, 0.98), ...pared(IZQ, 1.6, 14, 1.28), ...apacheta(21, 15.6, 0.5)]],
-        'izq-arr': [() => [...pared(IZQ, 3, 4.4, 0.86), ...pared(DER, -1.4, 16.4, 1.12), ...apacheta(1.4, 16.6, 0.55)]],
-        'arr-der': [() => [...pared(DER, 8, 1.6, 0.86), ...pared(IZQ, 5, 15, 1.2), ...apacheta(6, 16.4, 0.62)]],
-      },
+export const paisaje: Paisaje = {
+  km: { y: -14.2, size: 6.8, maxW: 21 },
+  trazos: {
+    'izq-der': curva([-25, 9], [[-17, 9], [-11, 2.6], [0, 2.6]], [[11, 2.6], [17, 9], [25, 9]]),
+    'izq-aba': curva([-25, 9], [[-18, 9], [-13, 3.6], [-4, 3.6]], [[7, 3.6], [12, 11], [12, 25]]),
+    'arr-aba': curva([12, -25], [[12, -18], [12, -15], [10, -9.6]], [[8.4, -5.4], [5.6, -3], [5.6, 2]], [[5.6, 8.4], [12, 12], [12, 25]]),
+  },
+  fondo: () => [
+    capa('Nevado', claro, [[[-12, 0], [-7.4, -4.4], [-5.6, -5], [-3, -8], [-1.8, -8.2], [0.6, -10.2], [2.4, -8.4], [3.4, -8.2], [5.8, -5.2], [7.4, -4.6], [12, 0]]]),
+    capa('Sombra del nevado', lejos, [[[0.6, -10.2], [2.4, -8.4], [3.4, -8.2], [5.8, -5.2], [7.4, -4.6], [12, 0], [4, 0], [4.6, -3], [2.6, -4.4], [2.8, -6.2], [1, -7.2]], [[-3, -8], [-1.8, -8.2], [-2.8, -5.6], [-4.4, -4], [-4, -2], [-6, 0], [-8.6, 0], [-5.8, -3]]], { opacity: 0.42 }),
+    ...pared(IZQ, 0, -1, 1, false), ...pared(DER, 0, -1, 1, false),
+    shape('rect', 64, { name: 'Campo', h: 34, y: 16, fill: lejos }),
+    capa('Lomo del abra', lejos, 'M-32 -1H-25C-17 -1 -10 -3.4 0 -3.4C10 -3.4 17 -1 25 -1H32V8H-32Z'),
+    pasto([-21.8, 3, 2.8], [21.8, 3, 2.8]),
+  ],
+  frente: () => [
+    capa('Talud', cerca, 'M-22 17.6C-15 15 -9 10.4 0 10.2C9 10.4 15 15 22 17.6Z', { opacity: 0.45 }),
+    ...apacheta(0, 17, 0.92), pasto([-20.8, 18, 4], [-9.4, 17.6, 3], [8.8, 17.6, 3.4], [20.8, 18, 4]),
+  ],
+  esquina: () => [...apacheta(-13, 17.2, 0.62), pasto([-21, 18, 4], [-7.6, 17.8, 3], [21.4, 18, 3.6])],
+  campo: () => [capa('Loma', cerca, 'M-32 9C-26 5.6 -18 5.2 -11 8.4C-5 11.2 0 14.4 6 18H-32Z', { opacity: 0.45 }), ...apacheta(-12.4, 15.8, 0.95), pasto([-21, 12, 3.4], [-20.8, 18, 4], [-3.6, 15, 3.4], [21.4, 18, 3.6])],
+  plano: {
+    relieve: () => lomas(), adornos: [],
+    en: {
+      'arr-aba': [() => [...pared(DER, 6.6, 9, 0.98), ...pared(IZQ, 1.6, 14, 1.28), ...apacheta(21, 15.6, 0.5)]],
+      'izq-arr': [() => [...pared(IZQ, 3, 4.4, 0.86), ...pared(DER, -1.4, 16.4, 1.12), ...apacheta(1.4, 16.6, 0.55)]],
+      'arr-der': [() => [...pared(DER, 8, 1.6, 0.86), ...pared(IZQ, 5, 15, 1.2), ...apacheta(6, 16.4, 0.62)]],
     },
   },
-});
+};
+export default imanDeRuta({ order: 9, id: 'col-ruta-abra', name: 'abra', datos: { km: '4316 m', tramo: 'Abra Málaga', fecha: 'jul 2026', numero: 'N.º 3' }, paisaje });

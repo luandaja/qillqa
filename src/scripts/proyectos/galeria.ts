@@ -5,8 +5,10 @@ import { hasScene, type Crop } from '../../lib/mockups/producto';
 import { surfaceClass } from '../../lib/productos/superficies';
 import { byDate, dayLabel, leftLabel, longLabel, nextOf, soonLabel } from '../../lib/proyectos/fechas';
 import { SOON } from '../../lib/proyectos/secciones';
-import { homeOf, openPiece, openProject, projectById, templateById, viasDe } from '../../lib/proyectos';
-import { plano } from '../../lib/proyectos/vias';
+import { homeOf, openPiece, openProject, projectById, templateById, viaDe, viasDe } from '../../lib/proyectos';
+import { armado } from '../../lib/proyectos/armado';
+import { RECTA, plano } from '../../lib/proyectos/vias';
+import { palabras } from '../../lib/proyectos/ajustes';
 import { plain } from '../../lib/texto';
 import { ensureFonts, ensurePhotos, rasterAssets } from '../botones/state';
 import { faceThumb, productThumb } from '../botones/thumbs';
@@ -51,13 +53,13 @@ async function picture(d: Design, px: number, crop?: Crop): Promise<HTMLCanvasEl
 }
 /** Las primeras cuatro; las de un cuadro, todas, que así se ve armado, y de una ruta, ocho: la ida y la vuelta. */
 const piecesOf = (id: string) => { const p = projectById(id)!, all = openProject(p, templateById); return p.cuadro ? all : all.slice(0, isBent(all) ? 8 : 4); };
-const isBent = (list: Design[]) => list.some((d) => d.project?.via);
+const isBent = (list: Design[]) => list.some((d) => viaDe(d) !== RECTA);
 /** Una ruta que dobla se arma en su sitio, no en fila. */
 function lay(box: HTMLElement, list: Design[], cells: HTMLElement[]) {
   const bent = isBent(list);
   box.toggleAttribute('data-ruta', bent);
   if (!bent) return;
-  const { casillas, columnas } = plano(viasDe(list));
+  const { casillas, columnas } = armado(list) ?? plano(viasDe(list));
   box.style.setProperty('--n', String(columnas));
   cells.forEach((c, i) => { c.style.gridArea = `${casillas[i].y + 1} / ${casillas[i].x + 1}`; });
 }
@@ -97,9 +99,12 @@ const items = $$('[data-item]');
 let index: Map<HTMLElement, string> | undefined;
 const indexed = () => (index ??= new Map(items.map((li) => {
   const art = $('[data-project], [data-template]', li), shelf = li.closest<HTMLElement>('[data-shelf]')!.dataset.shelf;
-  const ids = art.dataset.template ? [art.dataset.template] : projectById(art.dataset.project!)!.pieces.map((p) => p.template);
+  const pieces = art.dataset.project ? projectById(art.dataset.project)!.pieces : [], ids = art.dataset.template ? [art.dataset.template] : pieces.map((p) => p.template);
   const written = [...new Set(ids)].flatMap((id) => { const t = templateById(id)!; return fromTemplate(t, homeOf(t)).layers.map((l) => (l.type === 'text' ? l.text : l.vivo?.tipo === 'letra' && l.vivo.primera ? l.vivo.text : '')); });
-  return [li, plain([li.textContent, shelf, li.dataset.makes, ...written].join(' '))];
+  // los lugares y nombres que el proyecto le pone a cada pieza, y lo que se puede elegir en una plantilla que se configura
+  const own = pieces.flatMap((p) => [p.label ?? '', ...Object.values(p.texts ?? {})]);
+  const choices = [...new Set(ids)].flatMap((id) => { const t = templateById(id)!; return !isAreaTemplate(t) && t.ajustes ? [palabras(t.ajustes)] : []; });
+  return [li, plain([li.textContent, shelf, li.dataset.makes, ...written, ...own, ...choices].join(' '))];
 })));
 
 const fits = (li: HTMLElement, what: string) => !what || li.dataset.set === what || li.dataset.makes!.split(' ').includes(what);
@@ -155,7 +160,9 @@ function setStage(shelf: HTMLElement, shown: HTMLElement[]): HTMLElement[] {
     if (turn !== painting) return; // ya se eligió otra ocasión
     pieces.dataset.n = String(all.length);
     pieces.toggleAttribute('data-flush', Boolean(star && $('[data-flush]', star)));
-    pieces.toggleAttribute('data-cuadro', Boolean(star && $('[data-cuadro]', star)));
+    const cuadro = star?.querySelector<HTMLElement>('[data-cuadro]')?.dataset.cuadro;
+    pieces.toggleAttribute('data-cuadro', Boolean(cuadro));
+    if (cuadro) pieces.style.setProperty('--n', cuadro);
     pieces.replaceChildren(...all.map(({ c, href, name }, i) => {
       const a = Object.assign(document.createElement('a'), { href });
       a.style.setProperty('--i', String(i));

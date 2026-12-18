@@ -67,9 +67,6 @@ export async function applyCopy({ copy, plan }: Opened, how: Clash) {
   // primero las fotos: si no entran, los diseños no quedan a medias
   for (const [id, p] of copy.photos) if (!have.has(id)) await store.putPhoto(id, blobOf(p));
   if (copy.library.length) addToLibrary(copy.library);
-  settingsInto(localStorage, copy.settings);
-  reloadPalettes();
-  reloadGroups();
   if (drop.length) {
     // sin abrir otra cosa entremedio: la abierta vuelve con el mismo id
     const ids = new Set(drop.map((d) => d.id));
@@ -78,6 +75,10 @@ export async function applyCopy({ copy, plan }: Opened, how: Clash) {
   }
   const was = S.d;
   for (const d of add) await addDesign(d, false);
+  // los ajustes van al final: un grupo suelta las piezas que no encuentra, y sus diseños entran de a uno
+  settingsInto(localStorage, copy.settings);
+  reloadPalettes();
+  reloadGroups();
   if (add.length) open(add.find((d) => d.id === was.id)?.id ?? add.find((d) => !d.template)?.id ?? was.id);
   emit('library');
   if (!add.length) { toast('Ya tenías todo lo de este archivo.'); return; }
