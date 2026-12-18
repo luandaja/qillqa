@@ -14,6 +14,7 @@ import { isSerie, nextPiece, type SerieProject } from '../src/lib/proyectos/seri
 import { viasOf } from '../src/lib/proyectos/serie';
 import { VIAS } from '../src/lib/proyectos/vias';
 import series from '../src/lib/proyectos/colecciones/series';
+import '../tools/engine-node';
 import { loadTemplates } from '../tools/load-templates';
 
 const all = await loadTemplates(), find = (id: string) => all.find((t) => t.id === id), t = find('col-ruta-viaje') as ConAjustes;
@@ -117,6 +118,27 @@ test('lo elegido viaja en un enlace y en la copia; lo que no existe toma lo de s
   assert.deepEqual(completos(t.ajustes, { clima: 'granizada', toString: 'x' }), completos(t.ajustes));
   otro.shape = 'round'; assert.equal(configurable(otro, find), undefined, 'en otra medida ya no se configura');
   assert.equal(configurable(fromTemplate(find('col-ruta-recta')!, 'square'), find), undefined);
+});
+
+test('el letrero verde va pieza por pieza, en todos los recorridos, y también solo', () => {
+  const letrero = lista.find((a) => a.id === 'letrero')!;
+  assert.deepEqual([Boolean(letrero.todas), letrero.si!({ lleva: 'nombre' }), letrero.si!({ lleva: 'foto' })], [false, true, false]);
+  for (const id of ['senal', 'flecha']) for (const lleva of ids('lleva').filter((x) => x !== 'foto')) for (const ancho of ids('ancho')) for (const via of viasOf(t)) {
+    const d = abre({ letrero: id, lleva, ancho }, via), que = [id, lleva, ancho, via].join(', '), verde = capa<ShapeLayer>(d, 'Tablero')!;
+    assert.ok(verde && capa<ShapeLayer>(d, 'Filo del tablero'), que);
+    const xs = verde.drawing ? [...verde.drawing.d.matchAll(/[ML](-?[\d.]+)/g)].map((m) => Number(m[1])) : [verde.x - verde.w / 2, verde.x + verde.w / 2];
+    assert.ok(Math.min(...xs) > -24.5 && Math.max(...xs) < 24.5, `${que}: entra en la cara (${xs})`);
+  }
+  const p = series.find((x) => x.id === 'col-ruta-fotos') as SerieProject, list = openProject(p, find); list.forEach((d) => configurar(d, t, { letrero: 'senal' }));
+  assert.equal(nextPiece(list, p, find, t.id, { Lugar: 'Pozuzo' }).ajustes!.v.letrero, 'grande', 'se elige en la que se agrega');
+  for (const [id, formas] of [['col-letrero', ['square', 'round']], ['col-letrero-stk', [undefined]]] as const) for (const on of formas) {
+    const d = openPiece(find(id)!, on ? { on } : {});
+    assert.deepEqual(['Lugar', 'Distancia', 'Altura'].map((n) => capa(d, n)?.text), ['CANTA', '105 km', '2850 m'], id);
+    assert.ok(!d.layers.some((l) => /Asfalto|Pista|Parada/.test(l.name)), id);
+    assert.deepEqual(review(d, fitted, () => 1), [], `${id}, ${on}`);
+  }
+  for (const q of ['letrero', 'letrero de ciudad']) assert.ok(search(all, q).some((x) => x.id === 'col-letrero'), q);
+  assert.deepEqual(pedidos(t.ajustes, 'letrero verde en la puna'), { letrero: 'senal', paisaje: 'puna' });
 });
 
 test('se encuentra por sus opciones y sale con la que se buscó', () => {

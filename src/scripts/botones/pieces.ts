@@ -302,7 +302,7 @@ function fill(p: SerieProject) {
   dropOne.hidden = list.length < 2;
   const a = ajustesDe(p);
   config.hidden = !a;
-  if (a) { nueva = { ...completos(a), paisaje: here.ajustes?.v.paisaje ?? completos(a).paisaje }; controles(config, preguntados(a), nueva, 'nueva'); } else nueva = {};
+  if (a) { const { paisaje, letrero } = completos(a, here.ajustes?.v); nueva = { ...completos(a), paisaje, letrero }; controles(config, preguntados(a), nueva, 'nueva'); } else nueva = {};
   drawings(p);
   preview(p, true);
 }

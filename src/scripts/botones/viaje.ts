@@ -1,5 +1,5 @@
 // Panel de una plantilla que se configura: paisaje, clima, camino, recorrido y estilo de la pieza abierta. Lo que tiene que ser igual en
-// toda la ruta (el camino y el estilo) cambia en todas sus piezas a la vez, en un solo paso de deshacer.
+// toda la ruta (el camino y los colores) cambia en todas sus piezas a la vez, en un solo paso de deshacer.
 import { configurable, configurar, deTodas, templateById, valoresDe, viaDe, viasOf, type Valores } from '../../lib/proyectos';
 import type { Via } from '../../lib/proyectos/vias';
 import { controles, pintarControles, tocado } from './ajustes-ui';
@@ -8,7 +8,9 @@ import { S, commit, emit, mates, on, say, select } from './state';
 
 const panel = document.querySelector<HTMLDetailsElement>('[data-config]')!, parts = panel.querySelector<HTMLElement>('[data-config-parts] div')!;
 const body = panel.querySelector<HTMLElement>('[data-config-body]')!, road = panel.querySelector<HTMLElement>('[data-config-ways]')!, note = panel.querySelector<HTMLElement>('[data-config-note]')!, same = panel.querySelector<HTMLButtonElement>('[data-config-same]')!;
-const CAMINO = 'Camino', CLIMA = 'Clima';
+const CAMINO = 'Camino';
+/** Lo que va pieza por pieza, pero se puede pasar a las demás con un botón. */
+const IGUALAR: Record<string, { que: string; ids: string[] } | undefined> = { Paisaje: { que: 'Este letrero', ids: ['letrero'] }, Clima: { que: 'Este clima', ids: ['clima', 'hora'] } };
 let part = '', made = '';
 
 /** Las demás piezas de la misma ruta. */
@@ -32,8 +34,9 @@ function draw() {
   if (!road.hidden) ways(road, 'config-via', viasOf(t), viaDe(S.d));
   note.textContent = hay && suyos.every((a) => a.todas) ? `Cambia en las ${hay + 1} piezas, para que calcen.${part === CAMINO ? ' El recorrido, solo en esta.' : ''}` : '';
   note.hidden = !note.textContent;
-  same.hidden = !hay || part !== CLIMA;
-  same.textContent = `Este clima en las ${hay + 1} piezas`;
+  const pasa = IGUALAR[part];
+  same.hidden = !pasa || otras().every((d) => { const suyo = valoresDe(d, t); return pasa.ids.every((id) => suyo[id] === v[id]); });
+  if (pasa) same.textContent = `${pasa.que} en las ${hay + 1} piezas`;
   if (en && !en.isConnected) panel.querySelector<HTMLInputElement>(`input[name="${CSS.escape(en.name)}"][value="${CSS.escape(en.value)}"]`)?.focus({ preventScroll: true });
 }
 function cambiar(cambios: Valores, via?: Via, enTodas = deTodas(configurable(S.d, templateById)!, cambios)) {
@@ -42,6 +45,7 @@ function cambiar(cambios: Valores, via?: Via, enTodas = deTodas(configurable(S.d
   select(null);
   commit();
   emit('open');
+  made = ''; // pudo cambiar solo en las demás
   draw();
   if (van) say(`Cambió en ${van + 1} piezas.`);
 }
@@ -52,8 +56,8 @@ panel.addEventListener('change', (e) => {
 });
 panel.querySelector('form')!.addEventListener('submit', (e) => e.preventDefault());
 same.addEventListener('click', () => {
-  const v = valoresDe(S.d, configurable(S.d, templateById)!), { clima, hora } = v;
-  cambiar({}, undefined, { clima, hora });
+  const v = valoresDe(S.d, configurable(S.d, templateById)!);
+  cambiar({}, undefined, Object.fromEntries((IGUALAR[part]?.ids ?? []).map((id) => [id, v[id]])));
 });
 let timer = 0;
 on(['open', 'library', 'photos', 'change'], () => { clearTimeout(timer); timer = window.setTimeout(draw, 120); });

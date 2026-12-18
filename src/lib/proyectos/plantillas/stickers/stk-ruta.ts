@@ -3,7 +3,7 @@ import { senal } from './_formas';
 
 export default {
   order: 7,
-  id: 'stk-ruta', name: 'Señal de ruta a Cusco', style: 'Gráfico', occasion: 'Día del Cusco',
+  id: 'stk-ruta', name: 'Señal de ruta a Cusco', style: 'Gráfico', occasion: 'Día del Cusco', also: ['Viajes'],
   product: 'sticker', zone: 'contorno', base: '#ffffff', edge: 1.5,
   make: () => ({
     layers: [
