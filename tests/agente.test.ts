@@ -14,6 +14,8 @@ import { JUEGOS, PREGUNTAS, TEMAS } from '../src/lib/agente/opciones';
 import { lugares } from '../src/lib/agente/juego';
 import { caja, leerGrupos } from '../src/lib/botones/grupos';
 import { GROUPS, readCopy } from '../src/lib/botones/respaldo';
+import { armado } from '../src/lib/proyectos/armado';
+import { viaDe } from '../src/lib/proyectos/configurar';
 import { viasDe } from '../src/lib/proyectos/serie';
 import { recorrido, serpentina } from '../src/lib/proyectos/vias';
 import { enlacePedido, leerPedido } from '../src/lib/agente/pedido';
@@ -320,6 +322,30 @@ test('un juego se abre de una vez: un proyecto, con la carretera que llena el cu
   const llano = () => JSON.parse(JSON.stringify(m.piezas()[1].layers)), antes = llano();
   bien(await cambiar(m, { hacer: 'editar', capa: 'Lugar', cambios: { text: 'Tarma' } }));
   assert.deepEqual(llano(), antes);
+});
+
+test('con el letrero al medio, el camino lo rodea solo, en 3 × 3 y en un rectángulo', async () => {
+  const foto = { plantilla: 'col-ruta-viaje', ajustes: { lleva: 'foto', punto: 'no' } }, letrero = { plantilla: 'col-letrero', medida: 'square', textos: { Lugar: 'TARMA' } }, dato = { plantilla: 'col-letrero-dato', medida: 'square' };
+  for (const [columnas, adentro, mide] of [[3, [letrero], [150, 150]], [5, [dato, letrero, dato], [250, 150]], [4, [letrero, dato], [200, 150]]] as const) {
+    const m = mesa(), fila = (n: number) => Array(n).fill(foto);
+    bien(await usar(m, 'abrir', { nombre: 'Tarma', columnas, piezas: [...fila(columnas + 1), ...adentro, ...fila(columnas + 1)] }));
+    const list = m.piezas(), b = caja(lugares(list, columnas));
+    assert.deepEqual([list[0], list[1], list.at(-1)!].map(viaDe), ['aba-der', 'izq-der', 'izq-arr']);
+    assert.deepEqual([b.w, b.h], mide, 'pegadas, para que el camino no se corte');
+    assert.equal(armado(list)!.columnas, columnas);
+  }
+});
+
+test('sin kilómetros, la altura queda al centro y sin punto suelto; lo que falta dice qué va', async () => {
+  const m = mesa();
+  bien(await usar(m, 'abrir', { plantilla: 'col-ruta-viaje', ajustes: { lleva: 'nombre', letrero: 'senal' }, textos: { Lugar: 'TARMA', Distancia: '', Altura: '3050 m' } }));
+  const capas = m.abierta()!.layers, lugar = capas.find((l) => l.name === 'Lugar')!, alto = capas.find((l) => l.name === 'Altura')!;
+  assert.equal(capas.find((l) => l.name === 'Punto')!.hidden, true);
+  assert.ok(alto.type === 'text' && !alto.align && Math.abs(alto.x - lugar.x) < 0.6, 'bajo el nombre');
+  for (const [h, campo, va] of [['opciones', 'tema', /viaje/], ['buscar', 'que', /plantillas/], ['cambiar', 'version', /leer/]] as const) {
+    const r = await usar(m, h, {});
+    assert.ok(!r.ok && r.errores[0].campo === campo && va.test(r.errores[0].opciones ?? ''), h);
+  }
 });
 
 test('un juego mal pedido dice en qué pieza y no abre nada', async () => {

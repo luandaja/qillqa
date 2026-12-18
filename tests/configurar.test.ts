@@ -9,7 +9,8 @@ import { fromTemplate } from '../src/lib/botones/templates/engine';
 import { review } from '../src/lib/productos/revision';
 import { completos, limpiarAjustes, pedidos } from '../src/lib/proyectos/ajustes';
 import { configurable, configurar, viaDe, type ConAjustes } from '../src/lib/proyectos/configurar';
-import { openPiece, openProject } from '../src/lib/proyectos/proyecto';
+import { armado, esRuta } from '../src/lib/proyectos/armado';
+import { openPiece, openProject, type Project } from '../src/lib/proyectos/proyecto';
 import { isSerie, nextPiece, type SerieProject } from '../src/lib/proyectos/serie';
 import { viasOf } from '../src/lib/proyectos/serie';
 import { VIAS } from '../src/lib/proyectos/vias';
@@ -139,6 +140,27 @@ test('el letrero verde va pieza por pieza, en todos los recorridos, y también s
   }
   for (const q of ['letrero', 'letrero de ciudad']) assert.ok(search(all, q).some((x) => x.id === 'col-letrero'), q);
   assert.deepEqual(pedidos(t.ajustes, 'letrero verde en la puna'), { letrero: 'senal', paisaje: 'puna' });
+});
+
+test('el punto de la parada se puede quitar, y vale para toda la ruta', () => {
+  const punto = lista.find((a) => a.id === 'punto')!;
+  assert.deepEqual([punto.todas, punto.opciones[0].id], [true, 'si'], 'lo guardado sigue con su punto');
+  for (const via of viasOf(t)) for (const lleva of ['nombre', 'foto-nombre']) assert.deepEqual(['si', 'no'].map((x) => Boolean(capa(abre({ punto: x, lleva }, via), 'Parada'))), [true, false], `${via}, ${lleva}`);
+});
+
+test('el letrero al centro: el camino da la vuelta entera, calza en cada borde y cada pieza lleva su foto', () => {
+  for (const [id, c, f] of [['col-letrero-fotos', 3, 3], ['col-letrero-fotos-5x3', 5, 3], ['col-letrero-fotos-3x5', 3, 5]] as const) {
+    const p = (series as Project[]).find((x) => x.id === id)!, list = openProject(p, find), a = armado(list)!;
+    assert.deepEqual([list.length, p.cuadro, a.columnas], [c * f, c, c], id);
+    assert.deepEqual(a.casillas, list.map((_, i) => ({ x: i % c, y: Math.floor(i / c) })), id);
+    assert.equal(capa(list[(c * f - 1) / 2], 'Lugar')?.text, 'CANTA', 'el letrero va justo al medio');
+    const en = (x: number, y: number) => (x >= 0 && x < c && y >= 0 && y < f && esRuta(list[y * c + x]) ? (VIAS[viaDe(list[y * c + x])].lados as readonly string[]) : []);
+    for (let y = 0; y < f; y++) for (let x = 0; x < c; x++) for (const [lado, frente, dx, dy] of [['der', 'izq', 1, 0], ['aba', 'arr', 0, 1], ['izq', 'der', -1, 0], ['arr', 'aba', 0, -1]] as const)
+      if (en(x, y).includes(lado)) assert.ok(en(x + dx, y + dy).includes(frente), `${id}: se corta en ${x}, ${y}, ${lado}`);
+    const fotos = list.filter((d) => d.layers.some((l) => l.type === 'image'));
+    assert.ok(fotos.length > list.length / 2, id); assert.ok(list.every((d) => d.layers.every((l) => !l.link)), 'nada se comparte');
+    for (const d of list) assert.deepEqual(review({ ...d, layers: d.layers.filter((l) => l.type !== 'image') }, fitted, () => 1), [], `${id}: ${d.name}`);
+  }
 });
 
 test('se encuentra por sus opciones y sale con la que se buscó', () => {

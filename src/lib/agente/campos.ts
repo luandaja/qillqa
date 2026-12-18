@@ -38,7 +38,7 @@ function distintos(quiere: Obj, quedo: unknown, camino = ''): Falla[] {
     if (esObj(v)) return esObj(dio) ? distintos(v, dio, `${campo}.`) : [{ campo, problema: `«${campo}» no se puede poner así en esta capa.`, ...(LISTAS[`${campo}.kind`] ? { opciones: `kind: ${LISTAS[`${campo}.kind`].join(', ')}` } : {}) }];
     if (igual(v, dio)) return [];
     const lista = LISTAS[campo];
-    if (lista) return [{ campo, problema: `«${campo}» no puede ser ${corto(v)}.`, opciones: parecidas(v, lista) }];
+    if (lista) return [{ campo, problema: `«${campo}» no puede ser ${corto(v)}.`, opciones: parecidas(v, lista) + (campo === 'align' ? '; al centro, null' : '') }];
     if (typeof v === 'number' && typeof dio === 'number') return [{ campo, problema: `«${campo}» no puede ser ${v}.`, opciones: `lo más cerca que se puede es ${dio}` }];
     if (typeof dio === 'string' && dio.startsWith('#')) return [{ campo, problema: `«${campo}» tiene que ser un color como #b3124c; llegó ${corto(v)}.` }];
     return [{ campo, problema: `«${campo}» no acepta ${corto(v)}${dio === undefined ? ' en esta capa' : ''}.`, ...(dio !== undefined ? { opciones: `un valor como ${corto(dio)}` } : {}) }];

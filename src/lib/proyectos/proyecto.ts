@@ -45,6 +45,8 @@ export interface Project {
   pieces: Piece[];
   /** Cada pieza es un dibujo distinto: mover o borrar algo en una no toca a las demás, aunque se llame igual. */
   loose?: boolean;
+  /** Cada pieza va por su cuenta: ninguna comparte capas con otra, y cada una lleva su foto. */
+  sueltas?: boolean;
   /** Se arma como un cuadro de tantas columnas, en el orden de las piezas. */
   cuadro?: number;
   /** El nombre de la ciudad va solo en la pieza del título. */
@@ -76,6 +78,7 @@ export function openProject(p: Project, find: (id: string) => AnyTemplate | unde
     return [d];
   });
   if (p.titulo) putName(pieces, pieces.find(isTitle));
+  if (p.sueltas) return pieces;
   return isSerie(p) ? linkSerie(pieces, p.serie) : linkPieces(pieces, p.kind, p.loose);
 }
 

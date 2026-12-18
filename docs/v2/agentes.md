@@ -51,10 +51,14 @@ ningún sitio para fotos. Ahora la guía, el servidor MCP y `abrir` piden lo mis
 `opciones.ts`): dónde va a quedar, cuántas piezas y en qué forma, si hay fotos propias y qué tiene que decir.
 
 Si no hay dibujo de un lugar, nunca se usa el de otro. Para rutas hay una sola plantilla, `col-ruta-viaje`, que se configura en
-cada pieza con `ajustes`: qué lleva (el nombre, una foto, las dos cosas o el título o el tramo), paisaje, túnel, clima, hora, camino, ancho, estilo y
-letrero. Las opciones salen en el tema `viaje`. La operación `configurar` las cambia después sin perder textos ni fotos; el camino y
+cada pieza con `ajustes`: qué lleva (el nombre, una foto, las dos cosas o el título el tramo o un dato), letrero, paisaje, túnel, clima, hora, camino, ancho, punto y
+estilo. Las opciones salen en el tema `viaje`. La operación `configurar` las cambia después sin perder textos ni fotos; el camino y
 el estilo cambian en todo el juego. Los quince paisajes, los catorce especiales y sus fuentes están en [biomas.md](biomas.md). Con `columnas`, el camino pasa
 por todas sin cortarse, sean cuantas sean.
+
+Si las piezas de adentro no llevan camino (`col-letrero` al centro, `col-letrero-dato` a los lados), la carretera las rodea y se cierra:
+`vuelta` en `vias.ts`. Desde 3 × 3. `armado.ts` dice dónde va cada pieza, y lo usan la vista de grupo, la galería y el agente. Los proyectos
+`col-letrero-fotos`, `-5x3` y `-3x5` ya vienen armados así; con `sueltas`, cada pieza lleva su propia foto.
 
 Reglas que no se rompen:
 

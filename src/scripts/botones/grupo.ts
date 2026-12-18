@@ -11,6 +11,7 @@ import { newDesign, uid, type Design } from '../../lib/botones/model';
 import { cutSize, isSticker } from '../../lib/botones/pieza';
 import * as store from '../../lib/botones/store';
 import { faceBox, isButton, shapeOf, surfaceClass } from '../../lib/productos/superficies';
+import { armado } from '../../lib/proyectos/armado';
 import { another, isLinked, linkPieces } from '../../lib/proyectos/maestro';
 import { closePop, togglePop } from './controls';
 import {
@@ -338,6 +339,16 @@ function pickGroup() {
   if (now && set.length < 2) return;
   newGroup(true);
 }
+/** Si las piezas son una ruta entera, en el orden de su proyecto, su lugar siguiendo la carretera. */
+function enRuta(items: Pieza[], gap: number): Caja[] | undefined {
+  const list = items.map(designOf), id = list[0]?.project?.id, medidas = items.map(medidaDe), [w, h] = medidas[0] ?? [0, 0];
+  if (!id || list.some((d) => d?.project?.id !== id) || medidas.some((m) => m[0] !== w || m[1] !== h)) return;
+  const orden = items.map((_, i) => i).sort((a, b) => list[a]!.project!.at - list[b]!.project!.at), a = armado(orden.map((i) => list[i]!));
+  if (!a) return;
+  const cajas: Caja[] = [];
+  orden.forEach((i, k) => { cajas[i] = { x: a.casillas[k].x * (w + gap), y: a.casillas[k].y * (h + gap), w, h }; });
+  return centrar(cajas);
+}
 function newGroup(withHere: boolean) {
   // un diseño en blanco sin tocar no entra solo: se guardaría vacío; un set recién abierto sí (se ve junto, y se guarda)
   const set = mates(S.d), list = withHere && (!S.d.draft || set.length > 1) ? set : [], name = nombreLibre(S.d.project && list.length > 1 ? S.d.project.name : 'Mi grupo', grupos.map((g) => g.name));
@@ -345,7 +356,9 @@ function newGroup(withHere: boolean) {
   for (const d of list) keepDraft(d);
   g.items = list.map((d) => ({ kind: 'diseno', design: d.id, x: 0, y: 0 }));
   // juntas, como en su proyecto
-  if (g.items.length) acomodar(g.items.map(medidaDe), g.iman.gap).forEach((c, i) => Object.assign(g.items[i], { x: c.x, y: c.y }));
+  // una ruta va pegada: si no, la carretera se corta
+  if (enRuta(g.items, 0)) g.iman.gap = 0;
+  if (g.items.length) (enRuta(g.items, g.iman.gap) ?? acomodar(g.items.map(medidaDe), g.iman.gap)).forEach((c, i) => Object.assign(g.items[i], { x: c.x, y: c.y }));
   past.push(snap());
   grupos.push(g);
   activeId = g.id;
@@ -619,14 +632,16 @@ gapSel.addEventListener('change', () => {
 /** En filas parejas, en el orden en que se leen ahora, a la separación del imán y del ancho de la superficie. */
 arrangeBtn.addEventListener('click', () => {
   change((x) => {
-    const live = x.items.filter(alive), list = live.map(medidaDe), z = zonaUtil(x.fondo);
+    const live = x.items.filter(alive), ruta = enRuta(live, x.iman.gap);
+    if (ruta) { live.forEach((p, i) => { p.x = ruta[i].x; p.y = ruta[i].y; }); return; }
+    const list = live.map(medidaDe), z = zonaUtil(x.fondo);
     const order = enLectura(live.map((p, i) => ({ x: p.x, y: p.y, w: list[i][0], h: list[i][1] })));
     const cajas = acomodar(order.map((i) => list[i]), x.iman.gap, z && z.w - 2 * Math.max(4, x.iman.gap));
     order.forEach((i, k) => { live[i].x = cajas[k].x; live[i].y = cajas[k].y; });
   });
   fitKey = '';
   draw();
-  say('Acomodadas en filas.');
+  say('Acomodadas.');
 });
 sizeBox.addEventListener('change', () => {
   const w = Number(sizeW.value.replace(',', '.')) * 10, h = Number(sizeH.value.replace(',', '.')) * 10;

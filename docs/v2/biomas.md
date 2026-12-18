@@ -16,9 +16,11 @@ persona quedan guardados sin verse y vuelven.
   (`CRUCE`), así que calzan entre sí. Va pegado al borde: queda libre para la foto un cuadro de unos 35 mm.
 - **Letrero**: letra grande, tablero verde de carretera o flecha verde. Va pieza por pieza, y un botón lo pasa a las demás. El dibujo sale de
   `_letrero.ts`, que también usan `col-letrero` (cuadrado y redondo) y `col-letrero-stk`: el letrero solo, sin camino.
+- **Punto de la parada**: con o sin él, en toda la ruta.
+- **Un dato**: en vez del nombre o la foto, algo del viaje en grande («9 °C, al amanecer»).
 - **Estilo**: a todo color, postal antigua o una tinta.
 
-El camino, el ancho y el estilo (`todas`) cambian en todas las piezas de la ruta. Estas no calzan con las `col-ruta-…`
+El camino, el ancho, el punto y el estilo (`todas`) cambian en todas las piezas de la ruta. Estas no calzan con las `col-ruta-…`
 de «La ruta que sigue» (`VIA`, en otro sitio del borde): por eso cada familia tiene su colección. `tests/configurar.test.ts` y `serie.test.ts` lo cuidan.
 
 Sumar una opción es agregarla al final de su lista y dibujarla. Una opción publicada no se quita ni cambia de `id`: hay piezas guardadas

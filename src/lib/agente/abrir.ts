@@ -7,9 +7,10 @@ import { fitsIn, fitsOf, isAreaTemplate, stickerSize, type AnyTemplate } from '.
 import { escritos, ponEscrito, refrescar } from '../botones/vivos';
 import { PRODUCT_IDS, type ProductId } from '../productos/catalogo';
 import { areaIn, areaOf, isSurface, type SurfaceId } from '../productos/superficies';
+import { acomodarDatos } from '../proyectos/configurar';
 import { homeOf, openPiece, openProject } from '../proyectos/proyecto';
 import { isSerie, toneOf, viasOf } from '../proyectos/serie';
-import { RECTA, serpentina, viaOf, type Via } from '../proyectos/vias';
+import { RECTA, serpentina, viaOf, vuelta, type Via } from '../proyectos/vias';
 import { MEDIDAS, ajustesDe, cambiar } from './cambios';
 import { Fallas, corto, esObj, falla, parecidas, sano, soloClaves, texto, type Obj } from './fallas';
 import type { Mesa } from './mesa';
@@ -35,11 +36,18 @@ function ponTextos(list: Design[], textos: unknown) {
     if (!hay.includes(rotulo)) falla(`No hay un texto «${rotulo.slice(0, 40)}».`, 'textos', hay.map((x) => corto(x)).join(', ') || 'ninguno');
     for (const d of list) for (const e of escritos(d)) if (e.rotulo === rotulo) ponEscrito(d, e.capa, texto(v, rotulo, e.max ?? 400));
   }
-  list.forEach((d) => refrescar(d));
+  // sin kilómetros o sin altura, el que queda va al centro y sin el punto que los separa
+  for (const d of list) { acomodarDatos(d); refrescar(d); }
 }
 
 type Catalogo = Pick<Mesa, 'plantillas' | 'proyectos' | 'aspecto' | 'svg'>;
 
+/** Por dónde va la carretera si nadie lo dijo: llena el cuadro o, si adentro hay piezas sin camino, les da la vuelta. */
+function caminos(llevan: readonly boolean[], columnas: number): readonly (Via | undefined)[] {
+  if (llevan.every(Boolean)) return serpentina(llevan.length, columnas);
+  const filas = llevan.length / columnas, v = columnas >= 3 && filas >= 3 && Number.isInteger(filas) ? vuelta(columnas, filas) : [];
+  return v.length && v.every((x, i) => Boolean(x) === llevan[i]) ? v : [];
+}
 /** Un juego a medida: cada pieza es un pedido, y todas quedan en un mismo proyecto. */
 async function armarJuego(pedido: Obj, mesa: Catalogo): Promise<Design[]> {
   const { piezas, columnas, nombre, textos, colores } = pedido;
@@ -49,7 +57,7 @@ async function armarJuego(pedido: Obj, mesa: Catalogo): Promise<Design[]> {
   if (columnas !== undefined && !(Number.isInteger(columnas) && (columnas as number) >= 1 && (columnas as number) <= 12)) falla('«columnas» es un entero.', 'columnas', 'de 1 a 12');
   const plantillaDe = (p: unknown) => (esObj(p) ? mesa.plantillas.find((t) => t.id === p.plantilla) : undefined);
   // la carretera da la vuelta sola para llenar el cuadro, si nadie dijo por dónde va
-  const solas = columnas !== undefined && piezas.every((p) => viasOf(plantillaDe(p)).length && (p as Obj).via === undefined) ? serpentina(piezas.length, columnas as number) : [];
+  const solas = columnas === undefined || piezas.some((p) => esObj(p) && p.via !== undefined) ? [] : caminos(piezas.map((p) => viasOf(plantillaDe(p)).length > 0), columnas as number);
   const list: Design[] = [], vias: Via[] = [];
   for (const [i, p] of piezas.entries()) {
     const en = `piezas[${i + 1}]`;

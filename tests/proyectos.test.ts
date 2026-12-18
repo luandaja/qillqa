@@ -96,7 +96,7 @@ test('cada pieza de un proyecto existe, va en una medida válida y cambia textos
       assert.ok(t, at);
       const on = piece.on ?? homeOf(t);
       assert.ok(isSurface(on) && fitsIn(t, on), `${at}: ${on}`);
-      const d = fromTemplate(t, on), colors = colorsOf(d);
+      const d = openPiece(t, { on, via: piece.via, ajustes: piece.ajustes }), colors = colorsOf(d); // con sus opciones, antes de cambiarle nada
       for (const name of Object.keys(piece.texts ?? {})) assert.ok(d.layers.some((l) => l.type === 'text' && l.name === name), `${at}: no hay texto «${name}»`);
       for (const c of Object.keys(piece.colors ?? {})) assert.ok(colors.includes(c), `${at}: no usa ${c}`);
       assert.deepEqual(issues(openPiece(t, piece)).filter((i) => i.level === 'stop'), [], at);

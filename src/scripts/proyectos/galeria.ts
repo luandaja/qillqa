@@ -6,6 +6,7 @@ import { surfaceClass } from '../../lib/productos/superficies';
 import { byDate, dayLabel, leftLabel, longLabel, nextOf, soonLabel } from '../../lib/proyectos/fechas';
 import { SOON } from '../../lib/proyectos/secciones';
 import { homeOf, openPiece, openProject, projectById, templateById, viaDe, viasDe } from '../../lib/proyectos';
+import { armado } from '../../lib/proyectos/armado';
 import { RECTA, plano } from '../../lib/proyectos/vias';
 import { palabras } from '../../lib/proyectos/ajustes';
 import { plain } from '../../lib/texto';
@@ -58,7 +59,7 @@ function lay(box: HTMLElement, list: Design[], cells: HTMLElement[]) {
   const bent = isBent(list);
   box.toggleAttribute('data-ruta', bent);
   if (!bent) return;
-  const { casillas, columnas } = plano(viasDe(list));
+  const { casillas, columnas } = armado(list) ?? plano(viasDe(list));
   box.style.setProperty('--n', String(columnas));
   cells.forEach((c, i) => { c.style.gridArea = `${casillas[i].y + 1} / ${casillas[i].x + 1}`; });
 }
