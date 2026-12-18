@@ -348,6 +348,16 @@ test('sin kilómetros, la altura queda al centro y sin punto suelto; lo que falt
   }
 });
 
+test('con «columnas», cada pieza con marco recibe los lados que le tocan, también con un letrero al medio', async () => {
+  const m = mesa(), foto = { plantilla: 'col-marco-foto', ajustes: { marco: 'sobre' } }, lugar = () => m.piezas().map((d) => d.ajustes?.v.lugar);
+  bien(await usar(m, 'abrir', { columnas: 3, piezas: [foto, foto, foto, foto, { plantilla: 'col-letrero', medida: 'square' }, foto, foto, foto, foto] }));
+  assert.deepEqual(lugar(), ['arr-izq', 'arr', 'arr-der', 'izq', undefined, 'der', 'aba-izq', 'aba', 'aba-der']);
+  const b = caja(lugares(m.piezas(), 3));
+  assert.deepEqual([b.w, b.h], [150, 150], 'pegadas, para que el marco no se corte');
+  bien(await usar(m, 'abrir', { columnas: 2, piezas: [{ ...foto, ajustes: { lugar: 'sola' } }, foto] }));
+  assert.deepEqual(lugar(), ['sola', 'fila-der'], 'lo que se pide a mano se respeta');
+});
+
 test('un juego mal pedido dice en qué pieza y no abre nada', async () => {
   const m = mesa(), una = { plantilla: 'col-ruta-viaje' };
   for (const [pedido, dice] of [

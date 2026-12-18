@@ -17,6 +17,7 @@ persona quedan guardados sin verse y vuelven.
 - **Letrero**: letra grande, tablero verde de carretera o flecha verde. Va pieza por pieza, y un botón lo pasa a las demás. El dibujo sale de
   `_letrero.ts`, que también usan `col-letrero` (cuadrado y redondo) y `col-letrero-stk`: el letrero solo, sin camino.
 - **Punto de la parada**: con o sin él, en toda la ruta.
+- **Sin paisaje**: `ninguno` deja la foto (o un color) y el camino. «Tu foto y la pista» (`col-ruta-foto`) es eso mismo, suelto.
 - **Un dato**: en vez del nombre o la foto, algo del viaje en grande («9 °C, al amanecer»).
 - **Estilo**: a todo color, postal antigua o una tinta.
 

@@ -13,6 +13,8 @@ import { MEDIDAS, OPERACIONES } from './cambios';
 import type { Obj } from './fallas';
 import { medida } from './resumen';
 import { AJUSTES } from '../proyectos/plantillas/coleccion/_viaje';
+import { MARCO } from '../proyectos/plantillas/coleccion/_marco';
+import type { Ajuste } from '../proyectos/ajustes';
 import { VIAS } from '../proyectos/vias';
 
 const etiquetas = (o: Record<string, { label: string } | string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'string' ? v : v.label]));
@@ -51,16 +53,20 @@ export const JUEGOS: readonly string[] = [
   'Los especiales son un sitio o una cosa en particular: nazca, paracas, oasis (Huacachina), soga (el puente de ichu de Q’eswachaka), volcan, abra, canon, catarata y los puentes colgante, arco, fierro y piedra. Úsalos solo si eso de verdad está en el viaje. En los puentes colgante, arco y fierro el camino es el tablero cuando va de lado a lado («izq-der»); con fierro va bien {"camino": "tren"}.',
   'Si en el tramo hay un túnel de verdad, ponlo con «tunel» sobre el paisaje de ahí: roca (picado a mano, como los del Cañón del Pato), piedra (arco de sillares) o concreto (Carpish, Punta Olímpica). El cerro toma la roca y las plantas del paisaje. En una pieza con foto y camino de costado, usa piedra o concreto: el de roca queda bajo y sus ventanas parecen arcos. No va en los puentes ni en el recorrido «aba-der».',
   'Para un solo lugar, o si la persona quiere el nombre en grande: el letrero verde entero al medio y el camino alrededor. Con «columnas», pon las piezas en el orden en que se leen, de izquierda a derecha y de arriba abajo: las del borde, «col-ruta-viaje» con foto y una o dos con dato; las de adentro, sin camino: «col-letrero» con {"medida": "square"} al centro y, si sobran casillas, «col-letrero-dato» con {"medida": "square"}. El camino da la vuelta solo. Va desde 3 × 3; con columnas y filas impares (3 × 3, 5 × 3, 3 × 5) el letrero queda justo al medio. Ya armado: proyecto «col-letrero-fotos», «col-letrero-fotos-5x3» o «col-letrero-fotos-3x5».',
+  'Si la persona quiere su foto limpia, sin plantas ni cerros: {"lleva": "foto", "paisaje": "ninguno"}, o la plantilla «col-ruta-foto», que es solo la foto y el camino.',
+  'Para enmarcar todas las fotos con un solo marco, que va solo por el borde de afuera: «col-marco-foto» en todas, con «columnas» y un rectángulo completo; cada pieza recibe sola los lados que le tocan. El marco, su color y su ancho (tema «marco_de_juego») van iguales en todas. Adentro puede ir otra cosa, como «col-letrero». Ya armado: proyecto «col-marco-fotos», «col-marco-fotos-2x2», «col-marco-fotos-3x2» o «col-marco-fotos-4x3».',
   'Con «columnas», la carretera da la vuelta sola y pasa de una pieza a la otra: escribe las piezas en el orden del viaje. No hace falta que sea un cuadro: una fila o un rectángulo largo también van.',
   'No inventes datos (kilómetros, alturas, fechas): búscalos o pregúntalos, y di cuáles son aproximados.',
   'Mira el juego entero antes de entregarlo («ver» con juego: true), no solo cada pieza.',
 ];
 
+const deLista = (lista: readonly Ajuste[]) => Object.fromEntries(lista.map((a) => [a.id, { es: a.label, opciones: etiquetasDe(a.opciones), si_no_se_dice: a.opciones[0].id, ...(a.todas ? { igual_en_todas: true } : {}), ...(a.salvo ? { no_va_en: a.salvo } : {}) }]));
 export const TEMAS: Record<string, { es: string; da: () => unknown }> = {
   reglas: { es: 'Cómo se mide y qué cuidar en cada producto', da: () => REGLAS },
   preguntas: { es: 'Qué preguntarle a la persona antes de diseñar', da: () => PREGUNTAS },
   juegos: { es: 'Cómo armar varias piezas que van juntas', da: () => JUEGOS },
-  viaje: { es: 'Opciones de «col-ruta-viaje»: qué lleva, letrero, paisaje, túnel, clima, camino, punto, estilo y recorrido', da: () => ({ ajustes: Object.fromEntries(AJUSTES.map((a) => [a.id, { es: a.label, opciones: etiquetasDe(a.opciones), si_no_se_dice: a.opciones[0].id, ...(a.todas ? { igual_en_todas: true } : {}), ...(a.salvo ? { no_va_en: a.salvo } : {}) }])), via: etiquetas(VIAS) }) },
+  viaje: { es: 'Opciones de «col-ruta-viaje»: qué lleva, letrero, paisaje, túnel, clima, camino, punto, estilo y recorrido', da: () => ({ ajustes: deLista(AJUSTES), via: etiquetas(VIAS) }) },
+  marco_de_juego: { es: 'Opciones de «col-marco-foto»: un solo marco que da la vuelta a todas las piezas', da: () => ({ ajustes: deLista(MARCO) }) },
   operaciones: { es: 'Qué operaciones acepta «cambiar», con un ejemplo de cada una', da: () => Object.fromEntries(Object.entries(OPERACIONES).map(([k, o]) => [k, { es: o.es, lleva: o.lleva, ejemplo: o.ejemplo }])) },
   campos: { es: 'Qué campos se cambian en cada tipo de capa, y en el fondo', da: campos },
   medidas: { es: 'Productos, sus medidas en mm, técnicas y colores', da: medidas },

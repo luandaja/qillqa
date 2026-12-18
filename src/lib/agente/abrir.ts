@@ -8,6 +8,7 @@ import { escritos, ponEscrito, refrescar } from '../botones/vivos';
 import { PRODUCT_IDS, type ProductId } from '../productos/catalogo';
 import { areaIn, areaOf, isSurface, type SurfaceId } from '../productos/superficies';
 import { acomodarDatos } from '../proyectos/configurar';
+import { borde } from '../proyectos/borde';
 import { homeOf, openPiece, openProject } from '../proyectos/proyecto';
 import { isSerie, toneOf, viasOf } from '../proyectos/serie';
 import { RECTA, serpentina, viaOf, vuelta, type Via } from '../proyectos/vias';
@@ -58,12 +59,15 @@ async function armarJuego(pedido: Obj, mesa: Catalogo): Promise<Design[]> {
   const plantillaDe = (p: unknown) => (esObj(p) ? mesa.plantillas.find((t) => t.id === p.plantilla) : undefined);
   // la carretera da la vuelta sola para llenar el cuadro, si nadie dijo por dónde va
   const solas = columnas === undefined || piezas.some((p) => esObj(p) && p.via !== undefined) ? [] : caminos(piezas.map((p) => viasOf(plantillaDe(p)).length > 0), columnas as number);
+  // y a cada pieza con marco, los lados que quedan afuera
+  const filas = piezas.length / ((columnas as number | undefined) ?? 1), marcos = columnas !== undefined && Number.isInteger(filas) ? borde(columnas as number, filas) : [];
+  const conMarco = (p: Obj, i: number): Obj => (marcos[i] && p.plantilla === 'col-marco-foto' && (p.ajustes === undefined || (esObj(p.ajustes) && p.ajustes.lugar === undefined)) ? { ...p, ajustes: { ...(p.ajustes as Obj | undefined), lugar: marcos[i] } } : p);
   const list: Design[] = [], vias: Via[] = [];
   for (const [i, p] of piezas.entries()) {
     const en = `piezas[${i + 1}]`;
     if (!esObj(p)) return falla('Cada pieza es un objeto: {"plantilla": "…", "textos": {…}}.', en);
     soloClaves(p, DE_PIEZA, `La pieza ${i + 1}`);
-    const una = solas[i] ? { ...p, via: solas[i] } : p;
+    const una: Obj = conMarco(solas[i] ? { ...p, via: solas[i] } : p, i);
     try { list.push((await armar(una, mesa))[0]); } catch (e) { if (e instanceof Fallas) throw new Fallas(e.lista.map((f) => ({ ...f, campo: f.campo ? `${en}.${f.campo}` : en }))); throw e; }
     vias.push(viaOf(una.via as string | undefined));
   }

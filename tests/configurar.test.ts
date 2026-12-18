@@ -10,6 +10,7 @@ import { review } from '../src/lib/productos/revision';
 import { completos, limpiarAjustes, pedidos } from '../src/lib/proyectos/ajustes';
 import { configurable, configurar, viaDe, type ConAjustes } from '../src/lib/proyectos/configurar';
 import { armado, esRuta } from '../src/lib/proyectos/armado';
+import { borde, columnasDeBorde, ladosDe } from '../src/lib/proyectos/borde';
 import { openPiece, openProject, type Project } from '../src/lib/proyectos/proyecto';
 import { isSerie, nextPiece, type SerieProject } from '../src/lib/proyectos/serie';
 import { viasOf } from '../src/lib/proyectos/serie';
@@ -59,9 +60,9 @@ test('los especiales se dibujan en todos los recorridos y sus originales no sale
 });
 
 test('el túnel va en cualquier paisaje menos en los puentes, con la roca del lugar, también cuando el camino baja', () => {
-  const tunel = lista.find((a) => a.id === 'tunel')!, rocas = new Set<string>(), puentes = ['colgante', 'arco', 'fierro', 'piedra', 'soga'];
+  const tunel = lista.find((a) => a.id === 'tunel')!, rocas = new Set<string>(), sinTunel = ['colgante', 'arco', 'fierro', 'piedra', 'soga', 'ninguno'];
   for (const paisaje of ids('paisaje')) for (const id of ids('tunel').slice(1)) for (const lleva of ['nombre', 'foto']) for (const ancho of ids('ancho')) for (const via of viasOf(t)) {
-    const d = abre({ paisaje, tunel: id, lleva, ancho }, via), que = [paisaje, id, lleva, ancho, via].join(', '), hay = !puentes.includes(paisaje) && via !== 'aba-der', cerro = capa<ShapeLayer>(d, 'Cerro del túnel');
+    const d = abre({ paisaje, tunel: id, lleva, ancho }, via), que = [paisaje, id, lleva, ancho, via].join(', '), hay = !sinTunel.includes(paisaje) && via !== 'aba-der', cerro = capa<ShapeLayer>(d, 'Cerro del túnel');
     assert.equal(Boolean(cerro), hay, que);
     if (lleva === 'nombre') assert.equal(Boolean(capa(d, 'Parada')), !hay, `${que}: donde hay túnel no va el punto`);
     assert.equal(new Set(d.layers.map((l) => l.name)).size, d.layers.length, que);
@@ -70,7 +71,7 @@ test('el túnel va en cualquier paisaje menos en los puentes, con la roca del lu
     if (cerro && (VIAS[via].lados as readonly string[]).includes('izq')) assert.ok(cerro.y + cerro.h / 2 > 30, `${que}: el cerro llega hasta lo que se dobla`);
   }
   assert.ok(rocas.size >= 5, 'cada bioma tiene su roca');
-  for (const paisaje of ids('paisaje')) assert.equal(tunel.si!({ paisaje }), !puentes.includes(paisaje), paisaje);
+  for (const paisaje of ids('paisaje')) assert.equal(tunel.si!({ paisaje }), !sinTunel.includes(paisaje), paisaje);
   assert.deepEqual(pedidos(t.ajustes, 'túnel de concreto en los nevados'), { paisaje: 'nevado', tunel: 'concreto' });
   assert.deepEqual(pedidos(t.ajustes, 'puente de piedra'), { paisaje: 'piedra' });
 });
@@ -160,6 +161,38 @@ test('el letrero al centro: el camino da la vuelta entera, calza en cada borde y
     const fotos = list.filter((d) => d.layers.some((l) => l.type === 'image'));
     assert.ok(fotos.length > list.length / 2, id); assert.ok(list.every((d) => d.layers.every((l) => !l.link)), 'nada se comparte');
     for (const d of list) assert.deepEqual(review({ ...d, layers: d.layers.filter((l) => l.type !== 'image') }, fitted, () => 1), [], `${id}: ${d.name}`);
+  }
+});
+
+test('«Tu foto y la pista»: la foto entera y el camino, sin paisaje, en todos los recorridos', () => {
+  const f = find('col-ruta-foto') as ConAjustes, camino = ['Camino', 'Bordes del camino', 'Línea del camino'];
+  for (const via of viasOf(f)) {
+    const d = openPiece(f, { via });
+    assert.ok(esRuta(d)); assert.equal(d.layers[0].type, 'image');
+    assert.deepEqual(d.layers.slice(1).map((l) => l.name), camino, via);
+    assert.deepEqual(abre({ lleva: 'foto', paisaje: 'ninguno' }, via).layers.slice(1).map((l) => l.name), camino, 'y en «Viaje a tu medida» también');
+  }
+});
+
+test('un marco para todo el juego: solo por afuera, cerrado, y cada pieza con su foto', () => {
+  const m = find('col-marco-foto') as ConAjustes;
+  for (const [c, f] of [[1, 1], [2, 2], [3, 2], [4, 3], [5, 1], [1, 4], [3, 3]] as const) {
+    const van = borde(c, f);
+    van.forEach((p, i) => { const x = i % c, y = Math.floor(i / c); assert.deepEqual([...ladosDe(p)].sort(), [...(y ? [] : ['arr']), ...(x < c - 1 ? [] : ['der']), ...(y < f - 1 ? [] : ['aba']), ...(x ? [] : ['izq'])].sort(), `${c} × ${f}, ${i}`); });
+    assert.equal(columnasDeBorde(van), c, `${c} × ${f}`);
+  }
+  assert.equal(columnasDeBorde(borde(3, 3).map((p) => (p === 'medio' ? undefined : p))), 3, 'al medio puede ir otra cosa');
+  assert.equal(columnasDeBorde([undefined, undefined]), undefined);
+  for (const [id, c] of [['col-marco-fotos', 3], ['col-marco-fotos-2x2', 2], ['col-marco-fotos-3x2', 3], ['col-marco-fotos-4x3', 4]] as const) {
+    const list = openProject((series as Project[]).find((x) => x.id === id)!, find);
+    assert.equal(armado(list)!.columnas, c, id);
+    assert.ok(list.every((d) => d.layers.filter((l) => l.type === 'image').length === 1 && d.layers.every((l) => !l.link)), id);
+  }
+  const { lista } = m.ajustes, marcos = lista.find((a) => a.id === 'marco')!.opciones;
+  assert.deepEqual(lista.filter((a) => a.todas).map((a) => a.id), ['marco', 'color', 'ancho'], 'el marco cambia en todas; el lugar, en cada una');
+  for (const { id: marco } of marcos) for (const ancho of ['delgada', 'media', 'ancha']) {
+    assert.deepEqual(openPiece(m, { ajustes: { marco, ancho, lugar: 'medio' } }).layers.map((l) => l.type), ['image'], 'al medio va solo la foto');
+    for (const lugar of ['sola', 'arr-izq', 'der', 'fila']) { const d = openPiece(m, { ajustes: { marco, ancho, lugar } }); assert.ok(d.layers.length > 1); assert.deepEqual(review({ ...d, layers: d.layers.filter((l) => l.type !== 'image') }, fitted, () => 1), [], `${marco}, ${ancho}, ${lugar}`); }
   }
 });
 

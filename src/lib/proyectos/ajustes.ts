@@ -22,7 +22,7 @@ export interface Ajuste {
   salvo?: string;
 }
 export type Valores = Record<string, string>;
-export interface Ajustes { lista: readonly Ajuste[]; /** Lo que se puede escribir para encontrarla, además de sus opciones. */ dice?: string; make: (v: Valores, via: Via) => Made }
+export interface Ajustes { lista: readonly Ajuste[]; /** Cómo se llama su panel. */ titulo?: string; /** Lo que se puede escribir para encontrarla, además de sus opciones. */ dice?: string; make: (v: Valores, via: Via) => Made }
 
 /** Todos los ajustes con un valor que existe: lo que falta o no se conoce (una versión más nueva, un enlace tocado) toma el de siempre. */
 export const completos = ({ lista }: Pick<Ajustes, 'lista'>, v: Valores = {}): Valores =>

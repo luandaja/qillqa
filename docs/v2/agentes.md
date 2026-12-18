@@ -60,6 +60,10 @@ Si las piezas de adentro no llevan camino (`col-letrero` al centro, `col-letrero
 `vuelta` en `vias.ts`. Desde 3 × 3. `armado.ts` dice dónde va cada pieza, y lo usan la vista de grupo, la galería y el agente. Los proyectos
 `col-letrero-fotos`, `-5x3` y `-3x5` ya vienen armados así; con `sueltas`, cada pieza lleva su propia foto.
 
+Un marco para todo el juego (`col-marco-foto`): `borde.ts` dice qué lados le tocan a cada casilla y `_marco.ts` lo dibuja siempre a la
+misma distancia del borde. Con «columnas», el agente no tiene que decir nada; en el editor se elige en «Lugar». Ya armado: `col-marco-fotos`,
+`-2x2`, `-3x2` y `-4x3`.
+
 Reglas que no se rompen:
 
 - **Todo o nada**, y todo lo que no exista o se salga de rango se explica con las opciones que hay. No se reescribe el validador:

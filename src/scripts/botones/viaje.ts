@@ -8,6 +8,7 @@ import { S, commit, emit, mates, on, say, select } from './state';
 
 const panel = document.querySelector<HTMLDetailsElement>('[data-config]')!, parts = panel.querySelector<HTMLElement>('[data-config-parts] div')!;
 const body = panel.querySelector<HTMLElement>('[data-config-body]')!, road = panel.querySelector<HTMLElement>('[data-config-ways]')!, note = panel.querySelector<HTMLElement>('[data-config-note]')!, same = panel.querySelector<HTMLButtonElement>('[data-config-same]')!;
+const titulo = panel.querySelector<HTMLElement>('[data-config-titulo]')!, DE_VIAJE = titulo.textContent!;
 const CAMINO = 'Camino';
 /** Lo que va pieza por pieza, pero se puede pasar a las demás con un botón. */
 const IGUALAR: Record<string, { que: string; ids: string[] } | undefined> = { Paisaje: { que: 'Este letrero', ids: ['letrero'] }, Clima: { que: 'Este clima', ids: ['clima', 'hora'] } };
@@ -21,6 +22,7 @@ const clave = () => [S.d.id, S.d.updated, JSON.stringify(S.d.ajustes), part, otr
 function draw() {
   const t = configurable(S.d, templateById);
   panel.hidden = !t;
+  titulo.textContent = t?.ajustes.titulo ?? DE_VIAJE;
   if (!t || !panel.open || made === clave()) return;
   const { lista } = t.ajustes, grupos = [...new Set(lista.map((a) => a.grupo))], v = valoresDe(S.d, t), en = document.activeElement instanceof HTMLInputElement && panel.contains(document.activeElement) ? document.activeElement : undefined;
   if (!grupos.includes(part)) part = grupos[0];

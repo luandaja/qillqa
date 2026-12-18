@@ -176,9 +176,9 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
       textos: { type: 'object', description: 'Rótulo → texto: {"Nombre": "Ximena"}', additionalProperties: { type: 'string' } },
       colores: { type: 'object', description: 'Color → color: {"#b3124c": "#1d3557"}', additionalProperties: { type: 'string' } },
       piezas: { type: 'array', minItems: 1, maxItems: JUEGO_MAX, items: { type: 'object' }, description: 'Un juego: en orden, cada una con plantilla (o medida), textos, colores, nombre, operaciones y, en una de ruta, via y ajustes' },
-      columnas: { type: 'integer', minimum: 1, maximum: 12, description: 'Con «piezas»: de a cuántas van por fila. En una ruta, la carretera da la vuelta sola; si adentro hay piezas sin camino («col-letrero» al centro), las rodea' },
+      columnas: { type: 'integer', minimum: 1, maximum: 12, description: 'Con «piezas»: de a cuántas van por fila. En una ruta, la carretera da la vuelta sola; si adentro hay piezas sin camino («col-letrero» al centro), las rodea. «col-marco-foto» recibe sola la parte del marco que le toca: pide un rectángulo completo' },
       via: cadena('En una plantilla de ruta, por dónde va la carretera', { enum: Object.keys(VIAS) }),
-      ajustes: { type: 'object', description: 'Opciones de «col-ruta-viaje» (tema «viaje»): {"paisaje": "puna", "clima": "lluvia"}', additionalProperties: { type: 'string' } },
+      ajustes: { type: 'object', description: 'Opciones de «col-ruta-viaje» y «col-ruta-foto» (tema «viaje») o de «col-marco-foto» (tema «marco_de_juego»): {"paisaje": "puna", "clima": "lluvia"}', additionalProperties: { type: 'string' } },
       nombre: cadena('Cómo se va a llamar', { maxLength: 80 }), operaciones: { type: 'array', items: { type: 'object' }, description: 'Como en «cambiar»' },
     }),
     async usar(m, a) {

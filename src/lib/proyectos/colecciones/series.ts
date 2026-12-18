@@ -1,6 +1,7 @@
 import { TONOS } from '../plantillas/_coleccion';
 import { LUGARES } from './lugares';
 import type { Piece, Project } from '../proyecto';
+import { borde } from '../borde';
 import { serpentina, vuelta, type Via } from '../vias';
 
 const VIAJE = [
@@ -51,6 +52,9 @@ const conLetrero = (columnas: number, filas: number): Pick<Project, 'pieces' | '
     return { template: 'col-ruta-viaje', via, ajustes: { lleva: dato ? 'dato' : 'foto', paisaje, clima }, label: dato ? 'Un dato' : 'Tu foto', ...(dato ? { texts: { Dato: dato[0], 'Qué es': dato[1] } } : {}) };
   }) };
 };
+
+/** Solo fotos, y un marco que da la vuelta a todas. */
+const conMarco = (columnas: number, filas: number): Pick<Project, 'pieces' | 'cuadro'> => ({ cuadro: columnas, pieces: borde(columnas, filas).map((lugar): Piece => ({ template: 'col-marco-foto', ajustes: { lugar }, label: 'Tu foto' })) });
 
 // Colecciones que crecen. Comparten tonos y letra (`_coleccion`): se pueden juntar en la misma refri o laptop.
 export default [
@@ -132,6 +136,14 @@ export default [
   ...([[5, 3, 'echado'], [3, 5, 'parado']] as const).map(([c, f, como]): Project => ({
     id: `col-letrero-fotos-${c}x${f}`, name: `El letrero y tus fotos, ${c} × ${f}`, occasion: 'Viajes', kind: 'set', sueltas: true, ...conLetrero(c, f), version: { de: 'col-letrero-fotos', enlace: `${c} × ${f}` },
     about: `El mismo cuadro, ${como}: quince piezas, con el letrero al medio, dos datos a sus lados y el camino alrededor.`,
+  })),
+  {
+    id: 'col-marco-fotos', name: 'Tus fotos en un solo marco', occasion: 'Viajes', kind: 'set', sueltas: true, ...conMarco(3, 3),
+    about: 'Cada pieza lleva una foto tuya, y un solo marco da la vuelta al juego entero, solo por el borde de afuera. Eliges el marco, su color y su ancho, y cambia en todas.',
+  },
+  ...([[2, 2, 'Cuatro'], [3, 2, 'Seis'], [4, 3, 'Doce']] as const).map(([c, f, son]): Project => ({
+    id: `col-marco-fotos-${c}x${f}`, name: `Tus fotos en un solo marco, ${c} × ${f}`, occasion: 'Viajes', kind: 'set', sueltas: true, ...conMarco(c, f), version: { de: 'col-marco-fotos', enlace: `${c} × ${f}` },
+    about: `${son} fotos tuyas con un solo marco que les da la vuelta.`,
   })),
   {
     id: 'col-sellos', name: 'Sellos para la laptop', occasion: 'Viajes', kind: 'serie',
