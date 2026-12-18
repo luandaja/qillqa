@@ -12,12 +12,11 @@ import { fitsOf, fromTemplate, isAreaTemplate } from '../src/lib/botones/templat
 import { mainColors, tidyCut } from '../src/lib/corte/imagen';
 import { areaOfLoop } from '../src/lib/corte/trazo';
 import { needsOf } from '../src/lib/productos/materiales';
-import { loadTemplates } from '../tools/load-templates';
+import { loadRemembered } from '../tools/load-templates';
 import '../tools/engine-node';
 
 const none: Sources = { image: () => undefined, photo: () => undefined };
 const sticker = (layers: Design['layers'], over: Partial<Design> = {}): Design => ({ ...newDesign('sticker:m:contorno'), layers, ...over });
-const widthOf = (d: Design) => { const { x0, x1 } = outlineOf(d, none, 'fine').box; return x1 - x0; };
 const near = (a: number, b: number, tol: number, say = '') => assert.ok(Math.abs(a - b) <= tol, `${say} ${a} ≠ ${b}`);
 
 test('el corte va a la distancia pedida del dibujo, parejo en todo el contorno', () => {
@@ -81,14 +80,19 @@ test('el SVG de corte trae un trazo por copia, en mm y del tamaño real', () => 
 });
 
 test('las plantillas de sticker salen de una sola pieza en todos sus tamaños, con un contorno liviano', async () => {
-  const all = (await loadTemplates()).filter((t) => isAreaTemplate(t) && t.product === 'sticker');
+  const all = (await loadRemembered()).filter((t) => isAreaTemplate(t) && t.product === 'sticker');
   assert.ok(all.length >= 15);
-  for (const t of all) for (const on of fitsOf(t)) {
-    const d = fromTemplate(t, on), { loops } = outlineOf(d, none, 'fine');
-    assert.equal(loops.length, 1, `${t.id} en ${on}: ${loops.length} partes`);
-    assert.ok(loops[0].length < 1200 && Math.abs(areaOfLoop(loops[0])) > 100, `${t.id}: ${loops[0].length} puntos`);
+  for (const t of all) {
+    const wide = new Map<string, number>();
+    for (const on of fitsOf(t)) {
+      const d = fromTemplate(t, on), { loops, box } = outlineOf(d, none, 'fine');
+      wide.set(on, box.x1 - box.x0);
+      assert.equal(loops.length, 1, `${t.id} en ${on}: ${loops.length} partes`);
+      assert.ok(loops[0].length < 1200 && Math.abs(areaOfLoop(loops[0])) > 100, `${t.id}: ${loops[0].length} puntos`);
+    }
     // más grande, crece todo: es la misma silueta
-    if (on === 'sticker:l:contorno') near(widthOf(d), widthOf(fromTemplate(t, 'sticker:m:contorno')) * 1.5, 1.2, t.id);
+    const l = wide.get('sticker:l:contorno');
+    if (l) near(l, wide.get('sticker:m:contorno')! * 1.5, 1.2, t.id);
   }
 });
 

@@ -11,8 +11,8 @@ const CASES: Record<number, [number, number][]> = {
   8: [[W, N]], 9: [[S, N]], 10: [[W, S], [E, N]], 11: [[E, N]], 12: [[W, E]], 13: [[S, E]], 14: [[W, S]],
 };
 
-/** Contornos cerrados donde el campo cruza `iso`, en píxeles. */
-export function contours({ w, h, at }: Field, iso = 0.5): Point[][] {
+/** Contornos cerrados donde el campo cruza `iso`, en píxeles. `from`: dónde empieza el campo, si es un recorte de otro mayor. */
+export function contours({ w, h, at }: Field, iso = 0.5, from = { x0: 0, y0: 0 }): Point[][] {
   const v = (x: number, y: number) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : at[y * w + x]);
   // cada cruce vive en una arista de la grilla: su número une un tramo con el siguiente
   const span = w + 1, edge = (x: number, y: number, side: number) =>
@@ -20,13 +20,19 @@ export function contours({ w, h, at }: Field, iso = 0.5): Point[][] {
   const place = (x: number, y: number, side: number): Point => {
     const lerp = (a: number, b: number) => (iso - a) / (b - a);
     const [a, b, c, d] = [v(x - 1, y - 1), v(x, y - 1), v(x, y), v(x - 1, y)];
-    const px = x - 0.5, py = y - 0.5;
+    const px = x + from.x0 - 0.5, py = y + from.y0 - 0.5;
     return side === N ? [px + lerp(a, b), py] : side === S ? [px + lerp(d, c), py + 1] : side === W ? [px, py + lerp(a, d)] : [px + 1, py + lerp(b, c)];
   };
   const next = new Map<number, { to: number; p: Point }>();
-  for (let y = 0; y <= h; y++) for (let x = 0; x <= w; x++) {
-    const k = (v(x - 1, y - 1) > iso ? 8 : 0) | (v(x, y - 1) > iso ? 4 : 0) | (v(x, y) > iso ? 2 : 0) | (v(x - 1, y) > iso ? 1 : 0);
-    for (const [a, b] of CASES[k] ?? []) next.set(edge(x, y, a), { to: edge(x, y, b), p: place(x, y, a) });
+  for (let y = 0; y <= h; y++) {
+    const up = (y - 1) * w, row = y * w;
+    // lo de la derecha de un cruce es lo de la izquierda del siguiente; casi todos están enteros adentro o afuera
+    let k = 0;
+    for (let x = 0; x <= w; x++) {
+      k = (k & 4 ? 8 : 0) | (k & 2 ? 1 : 0) | (x < w && y > 0 && at[up + x] > iso ? 4 : 0) | (x < w && y < h && at[row + x] > iso ? 2 : 0);
+      if (k === 0 || k === 15) continue;
+      for (const [a, b] of CASES[k]) next.set(edge(x, y, a), { to: edge(x, y, b), p: place(x, y, a) });
+    }
   }
   const out: Point[][] = [];
   for (const start of next.keys()) {

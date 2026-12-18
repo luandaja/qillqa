@@ -15,7 +15,7 @@ import { PRODUCTS } from '../src/lib/productos/catalogo';
 import { areaIn, areaOf } from '../src/lib/productos/superficies';
 import { openProject, type Project } from '../src/lib/proyectos/proyecto';
 import cartas from '../src/lib/proyectos/colecciones/cartas';
-import { loadTemplates } from '../tools/load-templates';
+import { loadRemembered } from '../tools/load-templates';
 import '../tools/engine-node';
 
 const W = 108, H = 139.7;
@@ -139,7 +139,7 @@ const canvas = (w: number, h: number) => createCanvas(w, h) as unknown as HTMLCa
 const trazar = (d: Design) => separate(d, canvas, none, 6).flatMap((i) => i.paths);
 
 test('las cartas que eran páginas fijas se abren con frente e interior y se cortan', async () => {
-  const all = await loadTemplates(['proyectos/plantillas/']), find = (id: string) => all.find((t) => t.id === id);
+  const all = await loadRemembered(['proyectos/plantillas/']), find = (id: string) => all.find((t) => t.id === id);
   for (const p of cartas as Project[]) {
     const [frente, interior] = openProject(p, find);
     assert.equal(areaOf(frente.shape)!.zoneId, 'frente', p.id);

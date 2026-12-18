@@ -12,11 +12,11 @@ import { review } from '../src/lib/productos/revision';
 import { areaIn, isSurface } from '../src/lib/productos/superficies';
 import { OCCASIONS } from '../src/lib/proyectos/ocasiones';
 import { homeOf, openPiece, openProject, type Project } from '../src/lib/proyectos/proyecto';
-import { loadTemplates } from '../tools/load-templates';
+import { loadRemembered } from '../tools/load-templates';
 import '../tools/engine-node';
 
-const all = await loadTemplates();
-const ours = await loadTemplates(['proyectos/plantillas/']);
+const all = await loadRemembered();
+const ours = await loadRemembered(['proyectos/plantillas/']);
 const products = ours.filter(isAreaTemplate);
 const dir = join(import.meta.dirname, '../src/lib/proyectos/colecciones');
 const projects: Project[] = (await Promise.all(readdirSync(dir).map(async (f) => ((await import(pathToFileURL(join(dir, f)).href)) as { default: Project[] }).default))).flat();

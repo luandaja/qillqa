@@ -8,10 +8,10 @@ import { SHAPES, shapePath } from '../src/lib/botones/config';
 import { fitsOf, fromTemplate } from '../src/lib/botones/templates/engine';
 import { paint, type Design, type Sources } from '../src/lib/botones/model';
 import { decodeDesigns, encodeDesigns, shareable } from '../src/lib/botones/share';
-import { loadTemplates } from '../tools/load-templates';
+import { loadRemembered, loadTemplates } from '../tools/load-templates';
 import '../tools/engine-node';
 
-const all = await loadTemplates();
+const all = await loadRemembered();
 const pieces = all.flatMap((t) => fitsOf(t).map((on) => ({ id: t.id, on, d: fromTemplate(t, on) })));
 const none = (bad: Map<string, string>, what: string) => assert.equal(bad.size, 0, `${bad.size} ${what}:\n${[...bad].map(([id, why]) => `  ${id}: ${why}`).join('\n')}`);
 
@@ -40,15 +40,17 @@ test('toda plantilla se comparte y vuelve idéntica, en cada medida', async () =
 });
 
 // El azar se reinicia dentro de `make`; si queda suelto en el archivo, la segunda vez sale otro dibujo y la plantilla sin tocar ya no se reconoce.
-test('armar una plantilla dos veces da lo mismo', () => {
+// `pieces` ya trae la primera vez; la segunda se arma de nuevo, con las plantillas tal cual (sin recordar).
+test('armar una plantilla dos veces da lo mismo', async () => {
+  const again = new Map((await loadTemplates()).map((t) => [t.id, t]));
   const bad = new Map<string, string>();
   // los ids nacen nuevos cada vez: los grupos se comparan por su orden
   const plain = (d: Design) => { const groups: string[] = []; return { bg: d.bg, layers: d.layers.map((l) => ({ ...l, id: '', group: l.group && (groups.includes(l.group) ? groups : (groups.push(l.group), groups)).indexOf(l.group) })) }; };
-  for (const t of all) for (const on of fitsOf(t)) {
-    if (bad.has(t.id)) break;
-    const one = plain(fromTemplate(t, on)), two = plain(fromTemplate(t, on));
+  for (const { id, on, d } of pieces) {
+    if (bad.has(id)) continue;
+    const one = plain(d), two = plain(fromTemplate(again.get(id)!, on));
     const other = [...new Set(one.layers.filter((l, i) => JSON.stringify(l) !== JSON.stringify(two.layers[i])).map((l) => `«${l.name}»`))];
-    if (other.length || JSON.stringify(one) !== JSON.stringify(two)) bad.set(t.id, `(${on}) ${other.slice(0, 4).join(', ') || 'el fondo o el número de capas'}${other.length > 4 ? ` y ${other.length - 4} más` : ''}`);
+    if (other.length || JSON.stringify(one) !== JSON.stringify(two)) bad.set(id, `(${on}) ${other.slice(0, 4).join(', ') || 'el fondo o el número de capas'}${other.length > 4 ? ` y ${other.length - 4} más` : ''}`);
   }
   none(bad, 'plantillas cambian cada vez que se arman');
 });

@@ -10,6 +10,21 @@ const TEMPLATE_DIRS = ['../src/lib/botones/templates', '../src/lib/proyectos/pla
 export async function loadTemplates(only: string[] = []): Promise<AnyTemplate[]> {
   return (await Promise.all(TEMPLATE_DIRS.map((d) => loadFrom(d, only)))).flat();
 }
+
+/** `make` da siempre lo mismo para la misma medida (lo cuida plantillas-personalizables.test.ts): se arma una vez y se entrega una copia. */
+const once = <A, R>(make: (arg: A) => R) => {
+  const had = new Map<string, R>();
+  return (arg: A): R => { const key = JSON.stringify(arg); if (!had.has(key)) had.set(key, make(arg)); return structuredClone(had.get(key)!); };
+};
+const eachOnce = (makers: object) => Object.fromEntries(Object.entries(makers).map(([k, make]) => [k, once(make)]));
+const remembered = new WeakMap<AnyTemplate, AnyTemplate>();
+/** Las mismas plantillas, para recorrerlas muchas veces en los tests: cada una se arma una sola vez por medida de referencia. */
+export async function loadRemembered(only: string[] = []): Promise<AnyTemplate[]> {
+  return (await loadTemplates(only)).map((t) => {
+    if (!remembered.has(t)) remembered.set(t, { ...t, make: once(t.make as (arg: unknown) => unknown), ...('variants' in t && t.variants ? { variants: eachOnce(t.variants) } : {}), ...('vias' in t && t.vias ? { vias: eachOnce(t.vias) } : {}) } as AnyTemplate);
+    return remembered.get(t)!;
+  });
+}
 async function loadFrom(dir: string, only: string[]): Promise<AnyTemplate[]> {
   const folders = readdirSync(dir).filter((f) => statSync(join(dir, f)).isDirectory()).sort();
   const files = folders.flatMap((f) => readdirSync(join(dir, f)).filter((x) => x.endsWith('.ts') && !x.startsWith('_')).map((x) => join(dir, f, x)));

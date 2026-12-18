@@ -3,36 +3,67 @@ import { areaOfLoop, contours, simplify, type Field, type Point } from './trazo'
 
 const FAR = 1e12;
 
-/** Distancia al cuadrado (px²) al cero más cercano, en una fila o columna (Felzenszwalb y Huttenlocher). */
-function edt1d(f: Float64Array, from: number, step: number, n: number, line: Float64Array, v: Int32Array, z: Float64Array) {
-  for (let q = 0; q < n; q++) line[q] = f[from + q * step];
-  let k = 0;
-  v[0] = 0; z[0] = -FAR; z[1] = FAR;
-  for (let q = 1; q < n; q++) {
-    let s = 0;
-    do {
+/**
+ * Distancia al cuadrado (px²) al cero más cercano en una fila de `n`, sobre el mismo arreglo (Felzenszwalb y Huttenlocher).
+ * Lo que está en FAR nunca es lo más cercano, así que no entra a la cuenta: casi todo el lienzo es aire.
+ */
+function edt1d(f: Float64Array, from: number, n: number, line: Float64Array, v: Int32Array, z: Float64Array) {
+  let k = -1;
+  for (let q = 0; q < n; q++) {
+    const at = (line[q] = f[from + q]);
+    if (at >= FAR) continue;
+    let s = -FAR;
+    while (k >= 0) {
       const r = v[k];
-      s = (line[q] - line[r] + q * q - r * r) / (2 * (q - r));
-    } while (s <= z[k] && --k > -1);
+      s = (at - line[r] + q * q - r * r) / (2 * (q - r));
+      if (s > z[k]) break;
+      k--;
+    }
     k++;
-    v[k] = q; z[k] = s; z[k + 1] = FAR;
+    v[k] = q; z[k] = k ? s : -FAR; z[k + 1] = FAR;
   }
+  if (k < 0) return;
   k = 0;
   for (let q = 0; q < n; q++) {
     while (z[k + 1] < q) k++;
     const r = v[k];
-    f[from + q * step] = line[r] + (q - r) ** 2;
+    f[from + q] = line[r] + (q - r) ** 2;
   }
 }
-/** Distancia en px de cada punto a la zona llena; `cover` = cuánto se llena cada píxel (0–1), para no ir en escalera. */
-function distance(cover: (i: number) => number, w: number, h: number): Float64Array {
-  const f = new Float64Array(w * h), n = Math.max(w, h);
-  for (let i = 0; i < f.length; i++) { const c = cover(i); f[i] = c <= 0 ? FAR : Math.max(0, 0.5 - c) ** 2; }
-  const line = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
-  for (let x = 0; x < w; x++) edt1d(f, x, w, h, line, v, z);
-  for (let y = 0; y < h; y++) edt1d(f, y * w, 1, w, line, v, z);
+/** Columnas que se copian juntas: leerlas de a una salta de fila en fila y casi todo el tiempo se va en esperar a la memoria. */
+const BLOCK = 16;
+/** Lo que aporta un píxel según cuánto se llena (0–1), para no ir en escalera. */
+const seed = (c: number) => (c <= 0 ? FAR : Math.max(0, 0.5 - c) ** 2);
+/** Distancia en px de cada punto a la zona llena, sobre el mismo arreglo; `f` llega con el `seed` de cada píxel. */
+function distance(f: Float64Array, w: number, h: number): Float64Array {
+  const n = Math.max(w, h), line = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1), cols = new Float64Array(BLOCK * h);
+  for (let x = 0; x < w; x += BLOCK) {
+    const m = Math.min(BLOCK, w - x);
+    for (let y = 0; y < h; y++) for (let c = 0; c < m; c++) cols[c * h + y] = f[y * w + x + c];
+    for (let c = 0; c < m; c++) edt1d(cols, c * h, h, line, v, z);
+    for (let y = 0; y < h; y++) for (let c = 0; c < m; c++) f[y * w + x + c] = cols[c * h + y];
+  }
+  for (let y = 0; y < h; y++) edt1d(f, y * w, w, line, v, z);
   for (let i = 0; i < f.length; i++) f[i] = Math.sqrt(f[i]);
   return f;
+}
+/** La parte del lienzo con dibujo, más `pad` px alrededor: afuera no hay nada que medir. */
+function cropOf({ w, h, at }: Field, pad: number) {
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    let a = 0, b = w - 1;
+    while (a < w && !(at[row + a] > 0)) a++;
+    if (a === w) continue;
+    while (!(at[row + b] > 0)) b--;
+    if (a < x0) x0 = a;
+    if (b > x1) x1 = b;
+    if (y < y0) y0 = y;
+    y1 = y;
+  }
+  if (x1 < 0) return null;
+  x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad);
+  return { x0, y0, w: Math.min(w, x1 + pad + 1) - x0, h: Math.min(h, y1 + pad + 1) - y0 };
 }
 
 const unit = (v: number) => Math.max(0, Math.min(1, v));
@@ -73,12 +104,16 @@ export interface Silhouette {
  */
 export function silhouette({ w, h, at }: Field, ppmm: number, { edge, close = 1.2, speck = 2 }: Silhouette): Point[][] {
   const reach = (edge + close) * ppmm, back = close * ppmm;
+  const box = cropOf({ w, h, at }, Math.ceil(reach) + 3);
+  if (!box) return [];
   // crecer de más y volver: lo que se tocó en el camino queda unido
-  const out = distance((i) => at[i], w, h);
-  const air = distance((i) => unit(0.5 + out[i] - reach), w, h);
-  const field = new Float32Array(w * h);
+  const out = new Float64Array(box.w * box.h);
+  for (let y = 0, i = 0; y < box.h; y++) for (let x = 0, j = (y + box.y0) * w + box.x0; x < box.w; x++) out[i++] = seed(at[j++]);
+  distance(out, box.w, box.h);
+  for (let i = 0; i < out.length; i++) out[i] = seed(unit(0.5 + out[i] - reach));
+  const air = distance(out, box.w, box.h), field = new Float32Array(out.length);
   for (let i = 0; i < field.length; i++) field[i] = unit(0.5 + air[i] - back);
-  const loops = contours({ w, h, at: field })
+  const loops = contours({ w: box.w, h: box.h, at: field }, 0.5, box)
     .map((loop) => loop.map(([x, y]): Point => [(x - w / 2) / ppmm, (y - h / 2) / ppmm]))
     .sort((a, b) => Math.abs(areaOfLoop(b)) - Math.abs(areaOfLoop(a)));
   const kept: Point[][] = [];

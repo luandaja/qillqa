@@ -11,11 +11,11 @@ import { review } from '../src/lib/productos/revision';
 import { areaIn, areaOf, type SurfaceId } from '../src/lib/productos/superficies';
 import { spread, linkPieces } from '../src/lib/proyectos/maestro';
 import { inkCanvas } from './ayuda-lienzo';
-import { loadTemplates } from '../tools/load-templates';
+import { loadRemembered } from '../tools/load-templates';
 import '../tools/engine-node';
 
 const none: Sources = { image: () => undefined, photo: () => undefined };
-const all = (await loadTemplates()).filter((t): t is Template => !isAreaTemplate(t));
+const all = (await loadRemembered()).filter((t): t is Template => !isAreaTemplate(t));
 const M: SurfaceId = 'sticker:m:contorno';
 const near = (a: number, b: number, tol: number, say = '') => assert.ok(Math.abs(a - b) <= tol, `${say} ${a} ≠ ${b}`);
 const plain = (d: Design) => JSON.parse(JSON.stringify(shareable(d)));
@@ -128,7 +128,7 @@ test('la etiqueta dice sticker y sigue siendo corta', () => {
 
 test('el dibujo de una plantilla viene agrupado; textos, fotos, datos vivos y grupos propios, no', async () => {
   let many = 0;
-  for (const t of await loadTemplates()) {
+  for (const t of await loadRemembered()) {
     const on = fitsOf(t)[0], raw = build(t, on).layers, d = fromTemplate(t, on).layers;
     const free = raw.map((l) => l.type === 'shape' && Boolean(l.drawing) && !l.group && !l.vivo && !l.locked), whole = free.filter(Boolean).length >= 3;
     const made = new Set(d.filter((_, i) => free[i]).map((l) => l.group));

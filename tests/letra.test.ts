@@ -11,11 +11,11 @@ import { inicialesDe } from '../src/lib/botones/vivos/letras/cruz';
 import { ESTILOS } from '../src/lib/botones/vivos/letras';
 import { linkPieces, spread } from '../src/lib/proyectos/maestro';
 import { homeOf, openPiece } from '../src/lib/proyectos/proyecto';
-import { loadTemplates } from '../tools/load-templates';
+import { loadRemembered } from '../tools/load-templates';
 import '../tools/engine-node';
 
 const TODO = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZabcdefghijklmnñopqrstuvwxyzÁÉÍÓÚÜáéíóúü0123456789&+.';
-const all = await loadTemplates();
+const all = await loadRemembered();
 const vivas = all.filter((t) => fromTemplate(t, homeOf(t)).layers.some(esLetra));
 const escribe = (d: Design, rotulo: string, text: string) => { const e = escritos(d).find((x) => x.rotulo === rotulo); assert.ok(e, rotulo); ponEscrito(d, e.capa, text); return refrescar(d); };
 /** Por dónde pasa el trazo: órdenes m, l, h, v, z y el final de cada arco (a), absolutas o relativas. */
