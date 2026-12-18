@@ -6,12 +6,11 @@ import { cerca, cielo, claro, curva, lejos, tierra } from '../_coleccion';
 import type { Pt } from '../_trazos';
 import { VIAS, type Via } from '../../vias';
 import { apacheta } from './_abra';
-import { AGUA, FIERRO, MONTE, OXIDO, PIEDRA, SELVA, VERDE, algarrobo, arcoDeRoca, bote, caja, capa, cardones, corona, dosel, follaje, helecho, hitos, ichu, linea, manada, mirador, parihuanas, tolas, tubular } from './_biomas';
+import { AGUA, FIERRO, MONTE, OXIDO, PIEDRA, SELVA, VERDE, algarrobo, arcoDeRoca, bote, caja, capa, cardones, corona, dosel, follaje, helecho, hitos, ichu, linea, manada, mirador, parihuanas, risco, tolas, tubular } from './_biomas';
 import { ALTURA, NIEBLA } from './_flora';
 import type { Bioma, En } from './_orilla';
 import type { Paisaje } from './_paisaje';
 import { CRUCE } from './_pista';
-import { CON_TUNEL, TUNELES } from './_tunel';
 import { paisaje as abra } from './col-ruta-abra';
 import { paisaje as arco } from './col-ruta-arco';
 import { paisaje as canon } from './col-ruta-canon';
@@ -46,8 +45,9 @@ const matas = () => capa('Pasto del campo', cerca, [...ichu(-20.4, 17, 3.6, 41),
 /** Un lugar dibujado de frente: el camino le pasa por delante. `foto` es lo que queda de él al pie de una foto. */
 const escena = (p: Paisaje, o: { name: string; cielo?: string; suelo?: string; alto?: number; mas?: () => Layer[]; /** Lo que hay adelante si el camino no pasa por abajo: ahí queda suelo libre. */ campo?: () => Layer[]; /** Lo que taparía un camino que sube. */ estorba?: string[]; foto: () => Layer[]; pie?: () => Layer[] }): Bioma => ({
   name: o.name, cielo: o.cielo ?? cielo, suelo: o.suelo ?? lejos,
-  fondo: ({ via }) => [...sin(mover(p.fondo(), { alto: o.alto, dx: lado(via) }), ...(sube(via) ? o.estorba ?? [] : [])), ...mover(o.mas?.() ?? [], { dy: 0, dx: lado(via) }), ...(sube(via) ? [capa('Suelo del costado', o.suelo ?? lejos, [caja(19.4, HORIZONTE + BAJA, 13, 14)])] : [])],
-  borde: (_, { foto }) => (foto ? o.foto() : []),
+  // un túnel de costado ocupa el medio: lo que iba ahí asomaría cortado
+  fondo: ({ via, tunel }) => [...sin(mover(p.fondo(), { alto: o.alto, dx: lado(via) }), ...(sube(via) ? o.estorba ?? [] : [])), ...mover(tunel && !libre(via) ? [] : o.mas?.() ?? [], { dy: 0, dx: lado(via) }), ...(sube(via) ? [capa('Suelo del costado', o.suelo ?? lejos, [caja(19.4, HORIZONTE + BAJA, 13, 14)])] : [])],
+  borde: (_, { foto, tunel, via }) => (foto && !(tunel && !libre(via)) ? o.foto() : []),
   pie: ({ via }) => [...(libre(via) ? (o.campo ?? (() => [matas()]))() : []), ...(o.pie?.() ?? mover(p.frente?.() ?? []))],
 });
 
@@ -73,20 +73,15 @@ const puente = (p: Paisaje, o: { name: string; cielo?: string; suelo: string; co
 const pasto = (...m: readonly (readonly [x: number, y: number, h: number, semilla: number])[]) => capa('Pasto de adelante', cerca, m.flatMap(([x, y, h, s]) => ichu(x, y, h, s)));
 const agua = (pts: readonly Pt[]) => capa('Agua de adelante', AGUA, [pts]);
 
-/** El cañón y su túnel. De costado, el cerro del túnel es la pared: atrás solo quedan las peñas. */
-const conTunel = (name: string, tunel: Pick<Bioma, 'borde' | 'encima'>): Bioma => ({
-  ...escena(canon, { name, foto: () => [], pie: () => mover(solo(canon.esquina!(), 'Piedras')) }),
-  fondo: (en) => { const o = { alto: 0.7, dx: lado(en.via) }, atras = mover(canon.fondo(), o); return libre(en.via) ? [...atras, ...mover(solo(canon.esquina!(), 'Luz en la roca', 'Estratos', 'Derrumbe'), o)] : sin(atras, 'Pared'); },
-  ...tunel, sinMarca: CON_TUNEL, fijo: true,
-});
+const PARED = escena(canon, { name: 'cañón', alto: 0.66, mas: () => mover(solo(canon.esquina!(), 'Estratos', 'Luz en la roca', 'Derrumbe'), { alto: 0.66 }), foto: () => risco(-17.6, 15.4, 0.62), pie: () => mover(solo(canon.esquina!(), 'Piedras')) });
+/** El cañón. Si lo cruza un túnel de costado, el cerro del túnel es la pared: atrás solo quedan las peñas. */
+const canonConTunel: Bioma = { ...PARED, fondo: (en) => (en.tunel && !libre(en.via) ? sin(PARED.fondo(en), 'Pared') : PARED.fondo(en)), borde: (k, en) => (en.tunel ? [] : PARED.borde(k, en)) };
 
 export const ESPECIALES = {
   altiplano: escena(altiplano, { name: 'altiplano con vicuñas', cielo: ALTURA, foto: () => [pasto([-22, 15.4, 4.4, 5], [21.6, 15.4, 3.8, 17]), ...manada(-17, 15.2, 0.62)] }),
   abra: escena(abra, { name: 'abra', cielo: ALTURA, alto: 0.78, mas: () => [...apacheta(0, 13.6, 0.72)], foto: () => [...apacheta(-17.6, 15.2, 0.7), pasto([-11.4, 15.4, 3, 9], [21.4, 15.4, 3.4, 17])], pie: () => [pasto([-20.8, 25.5, 4, 5], [-9.4, 25.3, 3, 9], [8.8, 25.3, 3.4, 13], [20.8, 25.5, 4, 17])] }),
   volcan: escena(curvas, { name: 'volcán', alto: 0.72, campo: () => [...tolas(-14, 18.4, 0.9), matas()], foto: () => [...cardones(-17.8, 15.6, 0.86), ...tolas(21, 15.6, 0.8)] }),
-  canon: conTunel('túnel en la roca', TUNELES.roca),
-  'tunel-piedra': conTunel('túnel de piedra', TUNELES.piedra),
-  'tunel-concreto': conTunel('túnel de concreto', TUNELES.concreto),
+  canon: canonConTunel,
   oasis: escena(oasis, { name: 'oasis y dunas', campo: () => [], mas: () => tubular(-17.4, 14.2, 0.74), foto: () => [...tubular(-16.6, 15, 1), ...solo(mover(oasis.fondo(), { k: 0.5, dx: 19, dy: 14.6, y0: 0 }), 'Palmeras, troncos', 'Palmeras')], pie: () => mover(oasis.esquina!()) }),
   nazca: escena(nazca, { name: 'líneas de Nazca', estorba: ['Mirador', 'Techo del mirador'], campo: () => mover(solo(nazca.frente!(), 'Líneas de adelante'), { dy: 2.4 }), foto: () => [...mirador(-18, 15.4, 0.8), ...hitos([-7, 21.4], 15, claro, tierra)] }),
   paracas: escena(paracas, { name: 'Paracas', campo: () => parihuanas(-12, 20, 0.6), mas: () => parihuanas(13.6, 14.4, 0.6), foto: () => [...arcoDeRoca(-17.4, 15.4, 0.8), ...parihuanas(18.4, 15.4, 0.5)], pie: () => [...mover(solo(paracas.frente!(), 'Arena roja'))] }),

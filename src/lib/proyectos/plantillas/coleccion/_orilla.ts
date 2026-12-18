@@ -8,8 +8,8 @@ import { CRUCE } from './_pista';
 import { algarrobo, AGUA, BARRO, BRUMA, LUZ, MONTE, PAJA, PIEDRA, ROJA, ROSA, SELVA, VERDE, capa, corona, dosel, follaje, helecho, hitos, ichu, nevado, nube, palmeras, parihuanas, perfil, suave, vicuna, type Pt } from './_biomas';
 import { ALTURA, GUALDA, LANA, NIEBLA, TOTORA, aguaje, amancaes, balsa, candelabro, cantuta, ceibo, cetico, cojines, heliconia, lanudo, maguey, mangle, melon, molle, pelicano, puya, quenual, retama, totora, tunki, victorias } from './_flora';
 
-/** Dónde va a ir: por dónde pasa el camino, la mitad de su ancho y si lleva foto. */
-export interface En { via: Via; a: number; foto: boolean }
+/** Dónde va a ir: por dónde pasa el camino, la mitad de su ancho, si lleva foto y si el camino cruza un túnel. */
+export interface En { via: Via; a: number; foto: boolean; tunel?: boolean }
 export interface Bioma {
   name: string; cielo: string; suelo: string;
   /** Detrás, cuando no hay foto: va de y = -2 hasta el suelo. */
@@ -18,10 +18,8 @@ export interface Bioma {
   borde: (k: number, en: En) => Layer[];
   /** Entre la pista y el borde de abajo: 6 mm. Si la pista baja, tapa de x = 14 a x = 19. */
   pie: (en: En) => Layer[];
-  /** Encima de la pista: la baranda de un puente, un túnel. */
+  /** Encima de la pista: la baranda de un puente. */
   encima?: (en: En) => Layer[];
-  /** Los recorridos sin la marca de la parada: donde hay un túnel, el túnel ya dice dónde es. */
-  sinMarca?: readonly Via[];
   /** La loma del suelo, si no es la de siempre. */
   loma?: readonly Pt[];
   /** El fondo ya mira el ancho del camino: no se corre. */
@@ -112,8 +110,8 @@ export const BIOMAS = {
   puna: {
     name: 'puna', cielo: ALTURA, suelo: PAJA, loma: [[-16, 14.2], [-4, 14.8], [8, 14.2], [18, 14.8]],
     fondo: () => [cerro('Cerros', BRUMA, [[-18, 3.4], [-10, 1], [0, 4.6], [10, 1.6], [19, 4]], 4.4), cerro('Pampa', BARRO, [[-12, 8.4], [2, 7.4], [14, 8.8]], 8.4, { opacity: 0.62 }), capa('Ichu de la pampa', BARRO, [-21, -14, -9, -2, 4, 11, 17].flatMap((x, i) => ichu(x, 11 + (i % 3), 2.2, i + 3, 9)))],
-    borde: (k) => {
-      const v = [vicuna(6, 14.6, 0.34 * k, 1), vicuna(14.6, 14.7, 0.25 * k, -1)];
+    borde: (k, en) => {
+      const x = en.tunel ? -9 : 6, v = [vicuna(x, 14.6, 0.34 * k, 1), vicuna(x + 8.6, 14.7, 0.25 * k, -1)];
       return [...puya(-17.6, 15.6, 0.98 * k), capa('Ichu', BARRO, [...ichu(-10.8, 15.4, 2.6 * k, 5), ...ichu(-5.4, 15.2, 2 * k, 8, 11), ...ichu(17.4, 15.6, 2 * k, 14, 11), ...ichu(22.4, 15.6, 2.8 * k, 17)]), capa('Vicuñas, patas de atrás', tierra, v.flatMap((x) => x.atras)), capa('Vicuñas', lejos, v.flatMap((x) => x.cuerpo)), capa('Vicuñas, pecho', claro, v.flatMap((x) => x.blanco))];
     },
     pie: () => [capa('Ichu de adelante', BARRO, [...ichu(-20.6, 25.4, 5, 21, 17), ...ichu(-14.6, 25.4, 3.6, 22), ...ichu(-2.4, 25.4, 4.2, 27, 17), ...ichu(3.6, 25.4, 3.2, 25), ...ichu(10.4, 25.4, 4.2, 29), ...ichu(22, 25.4, 5, 31, 17)]), capa('Espigas', claro, [...ichu(-19.8, 25.4, 4.6, 41, 5), ...ichu(-1.8, 25.4, 3.9, 43, 5), ...ichu(21.4, 25.2, 4.6, 47, 5)])],
@@ -142,7 +140,7 @@ export const BIOMAS = {
       arboleda('Cerro del fondo', BRUMA, [[-18, -1.8], [-9, 2], [2, -2.6], [12, 1.4], [20, -1]], 11, 1), capa('Nubes', claro, [nube(-11, 4.8, 26, 3, 21), nube(14, 3.4, 20, 2.6, 27)], { opacity: 0.94 }),
       arboleda('Monte', VERDE, [[-18, 6], [-7, 8.6], [4, 6.2], [15, 8.4]], 29, 1.4), capa('Neblina', claro, [nube(3, 11.2, 30, 2.2, 33)], { opacity: 0.85 }), arboleda('Copas', MONTE, [[-12, 12.6], [2, 13.2], [14, 12.4]], 35, 1.3, 13),
     ],
-    borde: (k) => [...helecho(-18.6, 15.8, 0.92 * k), ...(k > 1 ? tunki(8.4, 10.8, 1, -1) : tunki(-10.4, 12.8, 0.76, 1)), ...helecho(21.6, 15.8, 0.56 * k), capa('Bromelias', ROJA, [...ichu(-13.6, 15.4, 1.7 * k, 5, 9), ...ichu(13.4, 15.4, 1.5 * k, 9, 9)])],
+    borde: (k, en) => [...helecho(-18.6, 15.8, 0.92 * k), ...(k > 1 && !en.tunel ? tunki(8.4, 10.8, 1, -1) : tunki(-10.4, 12.8, 0.76, 1)), ...helecho(21.6, 15.8, 0.56 * k), capa('Bromelias', ROJA, [...ichu(-13.6, 15.4, 1.7 * k, 5, 9), ...ichu(13.4, 15.4, 1.5 * k, 9, 9)])],
     pie: () => [capa('Copas de adelante', SELVA, [dosel(() => 21.8, 33, 1.4, 34)]), ...hojas([-19.6, 24.6, 4, 23], [-6, 25, 3.4, 25], [8, 25, 3.4, 26], [22, 24.6, 3.6, 27]), capa('Orquídeas', ROSA, [[-13.4, 23.2], [-12.2, 23.9], [1, 23.2], [2.2, 23.8]].flatMap(([x, y]) => [0, 72, 144, 216, 288].map((g) => { const a = (g * Math.PI) / 180, u = x + Math.cos(a) * 0.36, v = y + Math.sin(a) * 0.36; return `M${(u - 0.3).toFixed(2)} ${v.toFixed(2)}a0.3 0.3 0 1 1 0.6 0a0.3 0.3 0 1 1 -0.6 0Z`; })).join(''))],
   },
   selva: {
@@ -162,7 +160,7 @@ export const BIOMAS = {
   },
   totoral: {
     name: 'totoral', cielo: ALTURA, suelo: TOTORA, loma: [[-14, 14.8], [0, 15.2], [14, 14.8]],
-    fondo: () => [...nevado(10, 4.6, 0.7), ...nevado(-6, 4.8, 0.5), cerro('Cerros', lejos, [[-20, 3], [-12, 1.8], [-2, 4.4], [10, 3.4], [18, 4.2]], 4.4, { opacity: 0.8 }), agua('Lago', [[-34, 5.6], [-12, 5.4], [12, 5.7], [34, 5.5], [34, 20], [-34, 20]]), brillos('Brillo del lago', [-12, 7.4, 6], [4, 8.8, 5], [-2, 11.6, 4]), ...balsa(8, 12, 1.06)],
+    fondo: ({ tunel }) => [...nevado(10, 4.6, 0.7), ...nevado(-6, 4.8, 0.5), cerro('Cerros', lejos, [[-20, 3], [-12, 1.8], [-2, 4.4], [10, 3.4], [18, 4.2]], 4.4, { opacity: 0.8 }), agua('Lago', [[-34, 5.6], [-12, 5.4], [12, 5.7], [34, 5.5], [34, 20], [-34, 20]]), brillos('Brillo del lago', [-12, 7.4, 6], [4, 8.8, 5], [-2, 11.6, 4]), ...balsa(tunel ? -2 : 8, 12, 1.06)],
     borde: (k) => [...totora(-18.4, 15.8, 1.04 * k, 3, 6.4), ...totora(21.4, 15.8, 0.66 * k, 7, 5)],
     pie: () => [agua('Orilla del lago', [[-34, 20.7], [-16, 20.2], [0, 20.9], [16, 20.3], [34, 20.8], [34, 34], [-34, 34]]), brillos('Reflejos', [-17, 22, 4], [8, 22.2, 4]), ...totora(-22, 25.6, 0.72, 11, 4), ...balsa(-5.6, 23.7, 0.8), ...totora(5.6, 25.8, 0.5, 13, 4), ...totora(22.6, 25.6, 0.66, 15, 4)],
   },

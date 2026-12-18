@@ -14,6 +14,11 @@ export function controles(box: HTMLElement, lista: readonly Ajuste[], v: Valores
     set.innerHTML = `<legend>${esc(label)}</legend><div>${opciones.map((o, i) => `${o.tipo && o.tipo !== opciones[i - 1]?.tipo ? `<p>${esc(o.tipo)}</p>` : ''}<label><input type="radio" name="${name}-${id}" value="${o.id}"${o.id === v[id] ? ' checked' : ''} />${cara ? `<span class="molde-cara" data-mold="${o.id}"></span>` : ''}${esc(o.label)}</label>`).join('')}</div>`;
     return set;
   }));
+  mostrar(box, lista, v);
+}
+/** Esconde lo que no va con lo elegido: un puente no lleva túnel. */
+export function mostrar(box: HTMLElement, lista: readonly Ajuste[], v: Valores) {
+  for (const a of lista) if (a.si) box.querySelector<HTMLElement>(`[data-ajuste="${a.id}"]`)!.hidden = !a.si(v);
 }
 /** Pinta cómo queda cada opción que se elige mirando. */
 export function pintarControles(box: HTMLElement, lista: readonly Ajuste[], como: (cambio: Valores) => Design) {

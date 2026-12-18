@@ -11,6 +11,7 @@ import { ESPECIALES } from './_especiales';
 import { NUBARRON, clima, hora, tenir, tintaDe } from './_clima';
 import { BIOMAS, loma, type Bioma, type En } from './_orilla';
 import { ANCHOS, CRUCE, pista, type Camino } from './_pista';
+import { CON_TUNEL, ROCAS, TUNELES } from './_tunel';
 import type { Pt } from '../_trazos';
 
 /** Las opciones. La primera de cada una es la de siempre. Agregar al final; no quitar ni cambiar un `id`. */
@@ -20,9 +21,10 @@ export const AJUSTES: readonly Ajuste[] = [
     { id: 'costa', label: 'Costa y mar' }, { id: 'lomas', label: 'Lomas' }, { id: 'cactus', label: 'Valle de cactus' }, { id: 'seco', label: 'Bosque seco' }, { id: 'manglar', label: 'Manglar' },
     { id: 'andenes', label: 'Andenes' }, { id: 'valle', label: 'Valle de flores' }, { id: 'quenual', label: 'Queñuales' }, { id: 'puna', label: 'Puna' }, { id: 'laguna', label: 'Laguna de altura' },
     { id: 'nevado', label: 'Nevados' }, { id: 'totoral', label: 'Totoral' }, { id: 'nubes', label: 'Bosque de nubes' }, { id: 'selva', label: 'Selva alta' }, { id: 'aguajal', label: 'Selva baja' },
-    ...([['volcan', 'Volcán'], ['abra', 'Abra'], ['altiplano', 'Altiplano'], ['canon', 'Túnel en la roca'], ['tunel-piedra', 'Túnel de piedra'], ['tunel-concreto', 'Túnel de concreto'], ['oasis', 'Oasis y dunas'], ['nazca', 'Líneas de Nazca'], ['paracas', 'Paracas'], ['algarrobos', 'Algarrobos'], ['catarata', 'Catarata'],
+    ...([['volcan', 'Volcán'], ['abra', 'Abra'], ['altiplano', 'Altiplano'], ['canon', 'Cañón'], ['oasis', 'Oasis y dunas'], ['nazca', 'Líneas de Nazca'], ['paracas', 'Paracas'], ['algarrobos', 'Algarrobos'], ['catarata', 'Catarata'],
       ['colgante', 'Puente colgante'], ['arco', 'Puente de arco'], ['fierro', 'Puente de fierro'], ['piedra', 'Puente de piedra'], ['soga', 'Puente de ichu']] as const).map(([id, label]) => ({ id, label, tipo: 'Especiales' })),
   ] },
+  { id: 'tunel', label: 'Túnel', grupo: 'Paisaje', cara: true, si: (v) => Boolean(ROCAS[v.paisaje]), salvo: 'los puentes', opciones: [{ id: 'no', label: 'Sin túnel' }, { id: 'roca', label: 'Túnel en la roca' }, { id: 'piedra', label: 'Túnel de piedra' }, { id: 'concreto', label: 'Túnel de concreto' }] },
   { id: 'clima', label: 'Clima', grupo: 'Clima', cara: true, opciones: [
     { id: 'despejado', label: 'Despejado' }, { id: 'sol', label: 'Sol' }, { id: 'nublado', label: 'Nublado' }, { id: 'neblina', label: 'Neblina' }, { id: 'lluvia', label: 'Lluvia' }, { id: 'tormenta', label: 'Tormenta' }, { id: 'nevada', label: 'Nevada' }, { id: 'arcoiris', label: 'Arcoíris' },
   ] },
@@ -88,15 +90,16 @@ export function viaje(v: Valores, via: Via): Made {
   const foto = v.lleva.startsWith('foto'), nombre = v.lleva === 'nombre' || v.lleva === 'foto-nombre', oscuro = Boolean(c.oscuro || h.oscuro), k = foto ? 1 : 1.3;
   // un camino más ancho empuja el paisaje para arriba y lo de adelante para abajo
   const d = a - 2, tinte = (x: string) => { const y = c.tinte?.(x) ?? x; return h.tinte?.(y) ?? y; }, pinta = (l: Layer[]) => tenir(l, c.tinte || h.tinte ? tinte : undefined);
-  const en: En = { via, a, foto };
+  // donde hay un túnel, él ya dice dónde es: no va la marca de la parada
+  const roca = ROCAS[v.paisaje], tunel = roca && CON_TUNEL.includes(via) ? TUNELES[v.tunel] : undefined, en: En = { via, a, foto, tunel: Boolean(tunel) };
   const suelo = capa('Suelo', b.suelo, [loma((b.loma ?? SUELO).map(([x, y]): Pt => [x, y - d]), CRUCE - d)]);
-  const bajo: Layer[] = [...correr(b.borde(k, en), -d), suelo, ...correr(b.pie(en), d * 0.45)];
+  const bajo: Layer[] = [...correr([...b.borde(k, en), ...(tunel && roca ? tunel.falda(en, roca, b.suelo) : [])], -d), suelo, ...correr(b.pie(en), d * 0.45)];
   const conPostes = v.letrero === 'senal' && !foto && v.lleva !== 'foto-nombre', px = sube(via) ? -(a + 25 - CRUCE) / 2 : 0, pw = sube(via) ? 36.5 - a : 40;
   let layers: Layer[] = [
     ...(foto ? [slot(-32, -32, 32, 32, v.estilo === 'tinta' ? { filter: look({ mode: 'duo', dark: '#1d2c55', light: '#fbf6e9' }) } : v.estilo === 'retro' ? { filter: look({ mode: 'vintage' }) } : {})] : []),
     ...(!foto && h.luces ? h.luces() : []), ...(h.oscuro && v.clima === 'sol' ? [] : (c.atras?.(foto) ?? []).map((l) => (h.oscuro ? tenir([l], (x) => mix(x, '#2b3763', 0.5))[0] : l))),
     ...pinta(foto ? [] : correr(b.fondo(en), b.fijo ? 0 : -d * 0.6)), ...(c.medio?.(foto) ?? []), ...(conPostes ? [postes(px, pw)] : []), ...pinta(bajo), ...(c.delante?.(foto) ?? []),
-    ...tenir(pista(v.camino as Camino, via, ancho), h.oscuro ? (x) => mix(x, '#0f1735', x === claro ? 0.12 : 0.4) : undefined), ...pinta(b.encima?.(en) ?? []), ...(nombre && !b.sinMarca?.includes(via) ? marca(via, a) : []), ...(c.cae?.(foto) ?? []),
+    ...tenir(pista(v.camino as Camino, via, ancho), h.oscuro ? (x) => mix(x, '#0f1735', x === claro ? 0.12 : 0.4) : undefined), ...pinta([...(b.encima?.(en) ?? []), ...(tunel && roca ? tunel.encima(en, roca) : [])]), ...(nombre && !tunel ? marca(via, a) : []), ...(c.cae?.(foto) ?? []),
     ...(nombre || v.lleva === 'titulo' || v.lleva === 'tramo' ? letrero(v, via, tintaDe(oscuro), a) : []),
   ];
   const cielo = c.cielo ?? b.cielo, dos = h.cielo && c.oscuro && !h.oscuro ? [mix(cielo, '#7c3a5a', 0.4), mix(cielo, '#e39a6c', 0.55)] : h.cielo?.(cielo), estilo = ESTILOS[v.estilo];

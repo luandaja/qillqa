@@ -16,6 +16,10 @@ export interface Ajuste {
   todas?: boolean;
   /** Se elige mirando cómo queda, no por su nombre. */
   cara?: boolean;
+  /** Cuándo se puede elegir: un puente no lleva túnel. Si no, no se muestra y lo elegido espera guardado. */
+  si?: (v: Valores) => boolean;
+  /** Lo mismo, en palabras: dónde no va. */
+  salvo?: string;
 }
 export type Valores = Record<string, string>;
 export interface Ajustes { lista: readonly Ajuste[]; /** Lo que se puede escribir para encontrarla, además de sus opciones. */ dice?: string; make: (v: Valores, via: Via) => Made }
@@ -29,7 +33,11 @@ export const opcion = ({ lista }: Pick<Ajustes, 'lista'>, id: string, v: Valores
 export const palabras = (a: Pick<Ajustes, 'lista' | 'dice'>) => [a.dice ?? '', ...a.lista.flatMap((x) => x.opciones.map((o) => o.label))].join(' ');
 
 /** Las opciones que nombra lo que se buscó: con «lluvia en la puna», la plantilla sale así. */
-export function pedidos({ lista }: Pick<Ajustes, 'lista'>, texto: string): Valores {
+export function pedidos(a: Pick<Ajustes, 'lista'>, texto: string): Valores {
+  const { lista } = a, v = nombrados(lista, texto), todo = completos(a, v);
+  return Object.fromEntries(Object.entries(v).filter(([id]) => lista.find((x) => x.id === id)?.si?.(todo) ?? true));
+}
+function nombrados(lista: readonly Ajuste[], texto: string): Valores {
   const dichas = new Set(plain(texto).split(/[^a-z0-9]+/).filter((w) => w.length > 2)), de = (s: string) => plain(s).split(/[^a-z0-9]+/).filter((w) => w.length > 2);
   return Object.fromEntries(lista.flatMap((a) => { const o = a.opciones.slice(1).map((x) => ({ x, n: de(x.label).filter((w) => dichas.has(w)).length / de(x.label).length })).filter((y) => y.n >= 0.5).sort((p, q) => q.n - p.n)[0]; return o ? [[a.id, o.x.id]] : []; }));
 }

@@ -9,7 +9,7 @@ import { SERIE_MAX, completos, turnPiece, viaDe, viasDe, viasOf, hasPair, isPair
 import { another, pieceLabel } from '../../lib/proyectos/maestro';
 import { canName, hasName, isTitle, middle, onlyOne, putName, samePlace } from '../../lib/proyectos/rotulo';
 import { RECTA, VIAS, plano, recorrido, siguiente, type Via } from '../../lib/proyectos/vias';
-import { controles, pintarControles, tocado } from './ajustes-ui';
+import { controles, mostrar, pintarControles, tocado } from './ajustes-ui';
 import { paint } from './caras';
 import { ways } from './recorridos';
 import { S, addPieces, commit, emit, select, ensureFonts, ensurePhotos, esc, mates, on, open, removeWithUndo, say } from './state';
@@ -374,7 +374,7 @@ function tell(k: Known | undefined) {
 let wait = 0;
 form.addEventListener('input', (e) => {
   const p = serieOf(S.d), el = e.target as HTMLInputElement, lead = inputs()[0];
-  if (el.name.startsWith('nueva-')) Object.assign(nueva, tocado(el, 'nueva'));
+  if (el.name.startsWith('nueva-')) { Object.assign(nueva, tocado(el, 'nueva')); const a = p && ajustesDe(p); if (a) mostrar(config, preguntados(a), nueva); }
   else if (el.name === 'molde') {
     const k = known.find((x) => x.mold === el.value);
     picked = true;

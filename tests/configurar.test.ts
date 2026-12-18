@@ -12,6 +12,7 @@ import { configurable, configurar, viaDe, type ConAjustes } from '../src/lib/pro
 import { openPiece, openProject } from '../src/lib/proyectos/proyecto';
 import { isSerie, nextPiece, type SerieProject } from '../src/lib/proyectos/serie';
 import { viasOf } from '../src/lib/proyectos/serie';
+import { VIAS } from '../src/lib/proyectos/vias';
 import series from '../src/lib/proyectos/colecciones/series';
 import { loadTemplates } from '../tools/load-templates';
 
@@ -39,7 +40,7 @@ test('toda opción se dibuja: nombres únicos, trazos livianos, letra que se lee
 
 test('los especiales se dibujan en todos los recorridos y sus originales no salen sueltos, pero se abren', () => {
   const especiales = lista.find((a) => a.id === 'paisaje')!.opciones.filter((o) => o.tipo === 'Especiales').map((o) => o.id);
-  assert.equal(especiales.length, 16);
+  assert.equal(especiales.length, 14);
   const vistos = new Set<string>();
   for (const paisaje of especiales) for (const via of viasOf(t)) for (const lleva of ['tramo', 'foto']) for (const ancho of ids('ancho')) {
     const d = abre({ paisaje, lleva, ancho }, via), que = `${paisaje}, ${via}, ${lleva}, ${ancho}`;
@@ -55,12 +56,21 @@ test('los especiales se dibujan en todos los recorridos y sus originales no sale
   assert.deepEqual(pedidos(t.ajustes, 'puente de ichu').paisaje, 'soga');
 });
 
-test('los túneles cruzan el camino también cuando baja, y ahí no va el punto de la parada', () => {
-  for (const paisaje of ids('paisaje').filter((x) => x === 'canon' || x.startsWith('tunel-'))) for (const via of viasOf(t)) {
-    const d = abre({ paisaje }, via), hay = via !== 'aba-der', que = `${paisaje} ${via}`;
-    assert.equal(Boolean(capa(d, 'Cerro del túnel')), hay, que);
-    assert.equal(Boolean(capa(d, 'Parada')), !hay, que);
+test('el túnel va en cualquier paisaje menos en los puentes, con la roca del lugar, también cuando el camino baja', () => {
+  const tunel = lista.find((a) => a.id === 'tunel')!, rocas = new Set<string>(), puentes = ['colgante', 'arco', 'fierro', 'piedra', 'soga'];
+  for (const paisaje of ids('paisaje')) for (const id of ids('tunel').slice(1)) for (const lleva of ['nombre', 'foto']) for (const ancho of ids('ancho')) for (const via of viasOf(t)) {
+    const d = abre({ paisaje, tunel: id, lleva, ancho }, via), que = [paisaje, id, lleva, ancho, via].join(', '), hay = !puentes.includes(paisaje) && via !== 'aba-der', cerro = capa<ShapeLayer>(d, 'Cerro del túnel');
+    assert.equal(Boolean(cerro), hay, que);
+    if (lleva === 'nombre') assert.equal(Boolean(capa(d, 'Parada')), !hay, `${que}: donde hay túnel no va el punto`);
+    assert.equal(new Set(d.layers.map((l) => l.name)).size, d.layers.length, que);
+    for (const l of d.layers) if (l.type === 'shape' && l.drawing) assert.ok(l.drawing.d.length < 8000 && !/NaN|Infinity/.test(l.drawing.d), `${que}, ${l.name}: ${l.drawing.d.length}`);
+    if (cerro) rocas.add(cerro.fill);
+    if (cerro && (VIAS[via].lados as readonly string[]).includes('izq')) assert.ok(cerro.y + cerro.h / 2 > 30, `${que}: el cerro llega hasta lo que se dobla`);
   }
+  assert.ok(rocas.size >= 5, 'cada bioma tiene su roca');
+  for (const paisaje of ids('paisaje')) assert.equal(tunel.si!({ paisaje }), !puentes.includes(paisaje), paisaje);
+  assert.deepEqual(pedidos(t.ajustes, 'túnel de concreto en los nevados'), { paisaje: 'nevado', tunel: 'concreto' });
+  assert.deepEqual(pedidos(t.ajustes, 'puente de piedra'), { paisaje: 'piedra' });
 });
 
 test('cambiar una opción deja lo de la persona: textos, letra, colores, foto, lo que movió, lo que borró y lo que agregó', () => {
