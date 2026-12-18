@@ -37,9 +37,9 @@ function pasos(eje: readonly Pt[], cada: number) {
   return { k, paso, punto, total };
 }
 
-/** El camino entero, de abajo hacia arriba. La primera capa es siempre «Camino»: la que dice por dónde va. */
-export function pista(tipo: Camino, via: Via, ancho: number): Layer[] {
-  const eje = EJES[via], a = ancho / 2, fuera = ([x, y]: Pt): Pt => (Math.abs(x) >= 25 ? [Math.sign(x) * AFUERA, y] : [x, Math.sign(y) * AFUERA]), largo = [fuera(eje[0]), ...eje, fuera(eje.at(-1)!)];
+/** El camino entero, de abajo hacia arriba; con `-1`, en espejo. La primera capa es siempre «Camino»: la que dice por dónde va. */
+export function pista(tipo: Camino, via: Via, ancho: number, [sx, sy]: Pt = [1, 1]): Layer[] {
+  const eje = EJES[via].map(([x, y]): Pt => [x * sx, y * sy]), a = ancho / 2, fuera = ([x, y]: Pt): Pt => (Math.abs(x) >= 25 ? [Math.sign(x) * AFUERA, y] : [x, Math.sign(y) * AFUERA]), largo = [fuera(eje[0]), ...eje, fuera(eje.at(-1)!)];
   const banda = (de: number, hasta: number) => poly([...paralela(largo, de), ...paralela(largo, hasta).reverse()]);
   const capa = (name: string, fill: string, d: string, o = {}) => drawing(d, CAJA, { name, fill, ...o });
   if (tipo === 'asfalto') {

@@ -61,8 +61,9 @@ Si las piezas de adentro no llevan camino (`col-letrero` al centro, `col-letrero
 `col-letrero-fotos`, `-5x3` y `-3x5` ya vienen armados así; con `sueltas`, cada pieza lleva su propia foto.
 
 Un marco para todo el juego (`col-marco-foto`): `borde.ts` dice qué lados le tocan a cada casilla y `_marco.ts` lo dibuja siempre a la
-misma distancia del borde. Con «columnas», el agente no tiene que decir nada; en el editor se elige en «Lugar». Ya armado: `col-marco-fotos`,
-`-2x2`, `-3x2` y `-4x3`.
+misma distancia del borde. Con «columnas», el agente no tiene que decir nada; en el editor se elige en «Pieza», igual que si lleva
+foto o dato. Con `camino`, una carretera rodea lo del medio por el lado de adentro (`RODEA`, los recorridos de siempre en espejo). Ya armado: `col-marco-fotos`,
+`-2x2`, `-3x2` y `-4x3`; con el letrero y la carretera, `col-marco-letrero`, `-5x3` y `-3x5`.
 
 Reglas que no se rompen:
 

@@ -189,11 +189,33 @@ test('un marco para todo el juego: solo por afuera, cerrado, y cada pieza con su
     assert.ok(list.every((d) => d.layers.filter((l) => l.type === 'image').length === 1 && d.layers.every((l) => !l.link)), id);
   }
   const { lista } = m.ajustes, marcos = lista.find((a) => a.id === 'marco')!.opciones;
-  assert.deepEqual(lista.filter((a) => a.todas).map((a) => a.id), ['marco', 'color', 'ancho'], 'el marco cambia en todas; el lugar, en cada una');
+  assert.deepEqual(lista.filter((a) => a.todas).map((a) => a.id), ['marco', 'color', 'ancho', 'camino'], 'el marco cambia en todas; el lugar, en cada una');
   for (const { id: marco } of marcos) for (const ancho of ['delgada', 'media', 'ancha']) {
     assert.deepEqual(openPiece(m, { ajustes: { marco, ancho, lugar: 'medio' } }).layers.map((l) => l.type), ['image'], 'al medio va solo la foto');
     for (const lugar of ['sola', 'arr-izq', 'der', 'fila']) { const d = openPiece(m, { ajustes: { marco, ancho, lugar } }); assert.ok(d.layers.length > 1); assert.deepEqual(review({ ...d, layers: d.layers.filter((l) => l.type !== 'image') }, fitted, () => 1), [], `${marco}, ${ancho}, ${lugar}`); }
   }
+});
+
+test('marco, carretera y letrero: la carretera se cierra alrededor del medio y los datos entran en lo que queda libre', () => {
+  const m = find('col-marco-foto') as ConAjustes, AL = { izq: [-1, 0], der: [1, 0], arr: [0, -1], aba: [0, 1] } as const, FRENTE = { izq: 'der', der: 'izq', arr: 'aba', aba: 'arr' } as const;
+  for (const [id, c, f] of [['col-marco-letrero', 3, 3], ['col-marco-letrero-5x3', 5, 3], ['col-marco-letrero-3x5', 3, 5]] as const) {
+    const list = openProject((series as Project[]).find((x) => x.id === id)!, find);
+    assert.deepEqual([list.length, armado(list)!.columnas], [c * f, c], id);
+    assert.equal(capa(list[(c * f - 1) / 2], 'Lugar')?.text, 'CANTA', 'el letrero va justo al medio');
+    // por qué lados sale la carretera, y a qué altura: se mira en su dibujo
+    const sale = (d?: Design) => { const k = d && capa<ShapeLayer>(d, 'Camino'); if (!k?.drawing) return {}; const n = [...k.drawing.d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((x) => [Number(x[1]), Number(x[2])]), medio = (v: number[]) => Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10;
+      return Object.fromEntries((Object.keys(AL) as (keyof typeof AL)[]).flatMap((l) => { const [x, y] = AL[l], en = n.filter((p) => (x ? p[0] === x * 32 : p[1] === y * 32)).map((p) => (x ? p[1] : p[0])); return en.length ? [[l, medio(en)]] : []; })) as Partial<Record<keyof typeof AL, number>>; };
+    list.forEach((d, i) => {
+      const x = i % c, y = Math.floor(i / c), van = sale(d), afuera = !x || !y || x === c - 1 || y === f - 1;
+      assert.equal(Object.keys(van).length, afuera ? 2 : 0, `${id}, ${i}`);
+      for (const l of Object.keys(van) as (keyof typeof AL)[]) { const [dx, dy] = AL[l], otra = x + dx >= 0 && x + dx < c && y + dy >= 0 && y + dy < f ? sale(list[(y + dy) * c + x + dx]) : {}; assert.equal(otra[FRENTE[l]], van[l], `${id}: se corta en ${x}, ${y}, ${l}`); }
+      assert.deepEqual(review({ ...d, layers: d.layers.filter((l) => l.type !== 'image') }, fitted, () => 1), [], `${id}: ${i}`);
+    });
+  }
+  const camino = m.ajustes.lista.find((a) => a.id === 'camino')!;
+  assert.deepEqual([camino.todas, camino.opciones[0].id, camino.si!({ lugar: 'arr' }), camino.si!({ lugar: 'sola' })], [true, 'no', true, false]);
+  for (const marco of m.ajustes.lista.find((a) => a.id === 'marco')!.opciones) for (const color of ['noche', 'crema', 'mostaza']) for (const ancho of ['delgada', 'media', 'ancha']) for (const camino of ['no', 'asfalto']) for (const lugar of ['arr-izq', 'arr', 'der', 'medio', 'sola'])
+    assert.deepEqual(review(openPiece(m, { ajustes: { marco: marco.id, color, ancho, camino, lugar, lleva: 'dato' } }), fitted, () => 1), [], [marco.id, color, ancho, camino, lugar].join(', '));
 });
 
 test('se encuentra por sus opciones y sale con la que se buscó', () => {

@@ -1,20 +1,28 @@
-// El marco de un juego: paspartú, línea, pista, sobre de carta o greca. Va a la misma distancia del borde en todas las piezas y su dibujo
+// El marco de un juego: paspartú, línea, pista, sobre de carta o greca, y adentro, si se quiere, una carretera que rodea lo del medio. Va a la misma distancia del borde en todas las piezas y su dibujo
 // entra a medio paso, así que sigue de una a otra. Las esquinas de un botón son redondas: lo que cruza de una pieza a la otra va a más de 5 mm.
 import type { Layer } from '../../../botones/model';
-import { bg, drawing, type Made } from '../../../botones/templates/kit';
+import { bg, drawing, text, type Made } from '../../../botones/templates/kit';
 import { slot } from '../../../botones/templates/fotos/_comun';
 import type { Ajuste, Opcion, Valores } from '../../ajustes';
-import { PUESTOS, ladosDe } from '../../borde';
-import type { Lado } from '../../vias';
-import { claro, tierra } from '../_coleccion';
+import { PUESTOS, ladosDe, type Puesto } from '../../borde';
+import type { Lado, Via } from '../../vias';
+import { claro, dato, tierra } from '../_coleccion';
 import { n, poly, type Pt } from '../_trazos';
 import { MONTE, ROJA } from './_biomas';
+import { ANCHOS, CRUCE, EJES, pista, type Camino } from './_pista';
+
+/** Por dónde rodea la carretera lo del medio: siempre por el lado de adentro, así que es un recorrido en espejo. */
+const RODEA: Partial<Record<Puesto, readonly [Via, Pt]>> = {
+  'arr-izq': ['aba-der', [1, 1]], arr: ['izq-der', [1, 1]], 'arr-der': ['aba-der', [-1, 1]], izq: ['arr-aba', [1, 1]], der: ['arr-aba', [-1, 1]], 'aba-izq': ['aba-der', [1, -1]], aba: ['izq-der', [1, -1]], 'aba-der': ['aba-der', [-1, -1]],
+};
 
 export const MARCO: readonly Ajuste[] = [
   { id: 'marco', label: 'Marco', grupo: 'Marco', cara: true, todas: true, opciones: [{ id: 'liso', label: 'Paspartú' }, { id: 'doble', label: 'Doble filo' }, { id: 'linea', label: 'Solo la línea' }, { id: 'pista', label: 'Pista' }, { id: 'sobre', label: 'Sobre de carta' }, { id: 'greca', label: 'Escalonado' }] },
   { id: 'color', label: 'Color', grupo: 'Marco', cara: true, todas: true, si: (v) => v.marco !== 'sobre', salvo: 'el sobre de carta', opciones: [{ id: 'noche', label: 'Azul noche' }, { id: 'verde', label: 'Verde' }, { id: 'rojo', label: 'Rojo' }, { id: 'crema', label: 'Crema' }, { id: 'negro', label: 'Negro' }, { id: 'mostaza', label: 'Mostaza' }] },
   { id: 'ancho', label: 'Ancho', grupo: 'Marco', todas: true, opciones: [{ id: 'media', label: 'Medio' }, { id: 'ancha', label: 'Ancho' }, { id: 'delgada', label: 'Delgado' }] },
-  { id: 'lugar', label: 'Dónde va en el juego', grupo: 'Lugar', cara: true, opciones: Object.entries(PUESTOS).map(([id, p]): Opcion => ({ id, label: p.label, ...('tipo' in p ? { tipo: p.tipo } : {}) })) },
+  { id: 'camino', label: 'Carretera alrededor del medio', grupo: 'Carretera', cara: true, todas: true, si: (v) => v.lugar === 'medio' || Boolean(RODEA[v.lugar as Puesto]), salvo: 'una pieza sola ni una sola fila o columna', opciones: [{ id: 'no', label: 'Sin carretera' }, { id: 'asfalto', label: 'Pista' }, { id: 'trocha', label: 'Trocha' }, { id: 'tren', label: 'Tren' }, { id: 'piedra', label: 'Camino inca' }] },
+  { id: 'lleva', label: 'Qué lleva', grupo: 'Pieza', cara: true, opciones: [{ id: 'foto', label: 'Tu foto' }, { id: 'dato', label: 'Un dato' }] },
+  { id: 'lugar', label: 'Dónde va en el juego', grupo: 'Pieza', cara: true, opciones: Object.entries(PUESTOS).map(([id, p]): Opcion => ({ id, label: p.label, ...('tipo' in p ? { tipo: p.tipo } : {}) })) },
 ];
 const COLOR: Record<string, readonly [fondo: string, filo: string]> = { noche: [tierra, claro], verde: [MONTE, claro], rojo: ['#a83a2f', claro], crema: [claro, tierra], negro: ['#1c1b1a', claro], mostaza: ['#e0a63a', tierra] };
 const ANCHO: Record<string, number> = { delgada: 0.7, media: 1, ancha: 1.35 };
@@ -50,8 +58,23 @@ export function marcoDe(v: Valores): Made {
   const pon = (name: string, fill: string, d: string, holes = false) => { if (d) layers.push(drawing(d, [2 * AFUERA, 2 * AFUERA], { name, fill, ...(holes ? { holes: true } : {}) })); };
   const aro = (name: string, fill: string, de: number, hasta: number) => pon(name, fill, adentro(lados, de) + adentro(lados, hasta), true), lleno = (d: number) => pon('Marco', fondo, TODO + adentro(lados, d), true);
   // con paspartú la foto va solo en lo que se ve, para que quede centrada ahí
-  const suelta = v.marco === 'linea' || v.marco === 'pista', D = v.marco === 'greca' || v.marco === 'sobre' ? 6.4 + 3.6 * w : 6 + 3 * w, e = suelta ? 0 : D - 1, lado = (l: Lado, s: number) => s * (lados.includes(l) ? M - e : AFUERA);
-  layers.push(suelta ? slot(-AFUERA, -AFUERA, AFUERA, AFUERA) : slot(lado('izq', -1), lado('arr', -1), lado('der', 1), lado('aba', 1)));
+  const suelta = v.marco === 'linea' || v.marco === 'pista', D = v.marco === 'greca' || v.marco === 'sobre' ? 6.4 + 3.6 * w : 6 + 3 * w, e = suelta ? 0 : D - 1;
+  const rodea = v.camino === 'no' ? undefined : RODEA[v.lugar as Puesto], cruza = ANCHOS[v.ancho as keyof typeof ANCHOS] ?? ANCHOS.media;
+  // la carretera recta también le quita sitio a la foto: termina debajo de ella
+  const frena = (l: Lado) => rodea && lados.length === 1 && ({ arr: 'aba', aba: 'arr', izq: 'der', der: 'izq' } as const)[lados[0]] === l, lado = (l: Lado, s: number) => s * (lados.includes(l) ? M - e : frena(l) ? CRUCE : AFUERA);
+  const de = [lado('izq', -1), lado('arr', -1), lado('der', 1), lado('aba', 1)] as const;
+  if (v.lleva === 'dato') {
+    // al medio de lo que queda libre entre el marco y la carretera
+    const borde = suelta ? (v.marco === 'pista' ? 5 + 5.6 * w : 6.4 + 1.9 * w) : D, va = (l: Lado) => (lados.includes(l) ? M - borde : frena(l) ? CRUCE - cruza / 2 : rodea && lados.length === 2 ? 19 : 22), x = (va('der') - va('izq')) / 2, y = (va('aba') - va('arr')) / 2, maxW = va('der') + va('izq') - 5.5, letra = fondo === claro ? claro : filo === tierra ? tierra : fondo;
+    layers.push(text('3 DÍAS', { name: 'Dato', font: 'Anton', size: 10.4, spacing: 0.3, color: letra, x, y: y - 2.2, maxW }), dato('de camino', { name: 'Qué es', size: 4.1, color: letra, x, y: y + 6.2, maxW }));
+  } else layers.push(slot(...de));
+  if (rodea) {
+    const [via, [sx, sy]] = rodea, eje = EJES[via].map(([px, py]): Pt => [px * sx, py * sy]), fin = ([px, py]: Pt): Pt => (Math.abs(px) >= M ? [Math.sign(px) * AFUERA, py] : [px, Math.sign(py) * AFUERA]), a = fin(eje[0]), z = fin(eje.at(-1)!);
+    // del otro lado de la carretera, el color del marco: el letrero queda en su propio campo
+    const cierra: Pt[] = via === 'aba-der' ? [[sx * AFUERA, sy * AFUERA]] : via === 'izq-der' ? [[AFUERA, sy * AFUERA], [-AFUERA, sy * AFUERA]] : [[sx * AFUERA, AFUERA], [sx * AFUERA, -AFUERA]];
+    pon('Adentro', fondo, poly([a, ...eje, z, ...cierra]));
+    layers.push(...pista(v.camino as Camino, via, cruza, [sx, sy]));
+  }
   if (lados.length) {
     if (v.marco === 'linea') { const g = 1.9 * w; aro('Filo del marco', filo, 5.2, 6.4 + g); aro('Marco', fondo, 5.8, 5.8 + g); }
     else if (v.marco === 'pista') {
@@ -73,5 +96,5 @@ export function marcoDe(v: Valores): Made {
       }
     }
   }
-  return { bg: bg({ a: fondo }), layers };
+  return { bg: bg({ a: v.lleva === 'dato' ? (fondo === claro ? tierra : claro) : fondo }), layers };
 }

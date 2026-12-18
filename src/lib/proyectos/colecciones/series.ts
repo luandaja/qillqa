@@ -56,6 +56,18 @@ const conLetrero = (columnas: number, filas: number): Pick<Project, 'pieces' | '
 /** Solo fotos, y un marco que da la vuelta a todas. */
 const conMarco = (columnas: number, filas: number): Pick<Project, 'pieces' | 'cuadro'> => ({ cuadro: columnas, pieces: borde(columnas, filas).map((lugar): Piece => ({ template: 'col-marco-foto', ajustes: { lugar }, label: 'Tu foto' })) });
 
+/** Fotos limpias con el marco por fuera; al medio el letrero, y la carretera que lo rodea. Entre las fotos, un par de datos. */
+const conMarcoYLetrero = (columnas: number, filas: number): Pick<Project, 'pieces' | 'cuadro'> => {
+  const medio = (columnas * filas - 1) / 2, dichos: Record<number, readonly [string, string]> = { [medio + 1 + (columnas - 3) / 2]: ['3 DÍAS', 'de camino'], [medio + columnas * ((filas - 1) / 2)]: ['9 °C', 'al amanecer'] };
+  let van = 0;
+  return { cuadro: columnas, pieces: borde(columnas, filas).map((lugar, i): Piece => {
+    if (i === medio) return { template: 'col-letrero', on: 'square', label: 'El letrero' };
+    if (lugar === 'medio') { const [Dato, que] = DATOS[van++ % DATOS.length]; return { template: 'col-letrero-dato', on: 'square', label: 'Un dato', texts: { Dato, 'Qué es': que } }; }
+    const dicho = dichos[i];
+    return { template: 'col-marco-foto', ajustes: { color: 'verde', camino: 'asfalto', lugar, lleva: dicho ? 'dato' : 'foto' }, label: dicho ? 'Un dato' : 'Tu foto', ...(dicho ? { texts: { Dato: dicho[0], 'Qué es': dicho[1] } } : {}) };
+  }) };
+};
+
 // Colecciones que crecen. Comparten tonos y letra (`_coleccion`): se pueden juntar en la misma refri o laptop.
 export default [
   {
@@ -144,6 +156,14 @@ export default [
   ...([[2, 2, 'Cuatro'], [3, 2, 'Seis'], [4, 3, 'Doce']] as const).map(([c, f, son]): Project => ({
     id: `col-marco-fotos-${c}x${f}`, name: `Tus fotos en un solo marco, ${c} × ${f}`, occasion: 'Viajes', kind: 'set', sueltas: true, ...conMarco(c, f), version: { de: 'col-marco-fotos', enlace: `${c} × ${f}` },
     about: `${son} fotos tuyas con un solo marco que les da la vuelta.`,
+  })),
+  {
+    id: 'col-marco-letrero', name: 'El letrero, la carretera y tus fotos', occasion: 'Viajes', kind: 'set', sueltas: true, ...conMarcoYLetrero(3, 3),
+    about: 'Solo fotos, sin paisajes: un marco por fuera, la carretera que rodea el letrero con el nombre del lugar y un par de datos del viaje. El marco, su color y el tipo de camino cambian en todas.',
+  },
+  ...([[5, 3, 'echado'], [3, 5, 'parado']] as const).map(([c, f, como]): Project => ({
+    id: `col-marco-letrero-${c}x${f}`, name: `El letrero, la carretera y tus fotos, ${c} × ${f}`, occasion: 'Viajes', kind: 'set', sueltas: true, ...conMarcoYLetrero(c, f), version: { de: 'col-marco-letrero', enlace: `${c} × ${f}` },
+    about: `El mismo cuadro, ${como}: quince piezas, con el letrero al medio y un dato a cada lado.`,
   })),
   {
     id: 'col-sellos', name: 'Sellos para la laptop', occasion: 'Viajes', kind: 'serie',
