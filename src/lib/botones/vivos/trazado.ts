@@ -162,8 +162,12 @@ function gauss(v: readonly number[], sigma: number) {
   return v.map((_, i) => { let s = w[0] * v[i], t = w[0]; for (let j = 1; j <= R; j++) { s += w[j] * (at(i - j) + at(i + j)); t += 2 * w[j]; } return s / t; });
 }
 function suave(pts: readonly Pt[], sigma: number, grosor: number): Pt[] {
-  const largo = sumas(pts, recta), total = largo[largo.length - 1], n = Math.max(8, Math.min(500, Math.round(total / Math.max(grosor * 0.35, 0.15))));
-  const even = Array.from({ length: n }, (_, i) => en(pts, largo, i / (n - 1))), s = (sigma / total) * (n - 1);
+  const largo = sumas(pts, recta), total = largo[largo.length - 1];
+  // todos los puntos en el mismo sitio: no hay camino que suavizar
+  if (!(total > 0)) return [...pts];
+  const n = Math.max(8, Math.min(500, Math.round(total / Math.max(grosor * 0.35, 0.15))));
+  const even = Array.from({ length: n }, (_, i) => en(pts, largo, i / (n - 1))), // en un camino diminuto la campana sería de millones de puntos: más ancha que el camino no cambia nada
+    s = Math.min((sigma / total) * (n - 1), n);
   const xs = gauss(even.map((p) => p[0]), s), ys = gauss(even.map((p) => p[1]), s);
   return xs.map((x, i): Pt => [x, ys[i]]);
 }

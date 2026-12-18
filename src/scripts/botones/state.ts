@@ -125,6 +125,8 @@ function travel(from: Snap[], to: Snap[]) {
   emit('select');
   emit('change');
 }
+/** El último paso: para que un «Deshacer» que quedó a la vista no deshaga otra cosa hecha después. */
+export const pasoActual = (): object => last;
 export const undo = () => travel(undoStack, redoStack);
 export const redo = () => travel(redoStack, undoStack);
 
@@ -149,7 +151,7 @@ const keep = (d: Design) => store.putDesign(d).then(() => {
 let saveTimer = 0;
 const unsaved = new Set<string>();
 /** Guarda las piezas que cambiaron. El primer cambio convierte el borrador (y su proyecto entero) en diseños de «Mis diseños». */
-function persist(ids = [S.d.id]) {
+export function persist(ids = [S.d.id]) {
   const wasDraft = Boolean(S.d.draft);
   for (const x of S.designs) if (ids.includes(x.id)) { x.updated = Date.now(); unsaved.add(x.id); }
   // la abierta también, aunque lo que cambió sea otra (se le sumó una pieza)
@@ -280,6 +282,10 @@ function linkSaved() {
   }
 }
 
+/** Si lo último guardado está dañado, el editor igual arranca, con una pieza nueva. */
+function abreBien(id: string) {
+  try { open(id); return true; } catch (e) { console.error(e); toast('No se pudo abrir el último diseño. Sigue en «Mis diseños».'); return false; }
+}
 /** Abre lo que trae el enlace o, si no trae nada, lo último. `true`: ya tenía ese proyecto y se abrió el suyo. */
 export async function boot(fresh: () => Design, arrival?: Arrival) {
   S.designs = (await store.allDesigns().catch(() => [])).map(upgrade);
@@ -294,8 +300,7 @@ export async function boot(fresh: () => Design, arrival?: Arrival) {
   const mine = arrival?.project ? saved().filter((x) => x.project?.from === arrival.project).sort((a, b) => b.updated - a.updated)[0] : undefined;
   if (mine) open(mine.id);
   else if (arrival?.designs.length) await receive(arrival);
-  else if (pick) open(pick.id);
-  else await addDesign(fresh(), true, true);
+  else if (!pick || !abreBien(pick.id)) await addDesign(fresh(), true, true);
   // fotos que ya nadie usa y que no están en «Fotos»
   const used = new Set([...S.designs.flatMap((x) => x.layers.flatMap((l) => (l.type === 'image' ? [l.photo, ...fillPhotos(l)].filter(Boolean) : fillPhotos(l)))), ...photoLibrary()]);
   const all = await store.photoIds().catch(() => []);
@@ -387,6 +392,9 @@ export function ensureParts(id: string) {
   }
   return partsJobs.get(id)!;
 }
+/** Lo que hace falta para una miniatura definitiva: también los dibujos recoloreados, que sin sus partes salen con sus colores de fábrica. */
+export const ensurePictures = (list: Design[]) =>
+  Promise.all([ensurePhotos(list), ensureFonts(list), ...list.flatMap((x) => x.layers.flatMap((l) => (l.type === 'image' && l.illo ? [ensureParts(l.photo)] : [])))]);
 const composed = new Map<string, { key: string; canvas: HTMLCanvasElement }>();
 function illoSource(l: ImageLayer): Picture | undefined {
   const p = parts.get(l.photo);

@@ -31,7 +31,7 @@ export interface CartaOpts {
   hecha?: boolean;
 }
 export const opcionesDe = (o: CartaOpts | undefined): Required<CartaOpts> => ({
-  armado: o?.armado && o.armado in ARMADOS ? o.armado : 'inserto',
+  armado: o?.armado && Object.hasOwn(ARMADOS, o.armado) ? o.armado : 'inserto',
   doblez: o?.doblez === 'punteado' ? 'punteado' : 'marcar',
   sobre: Boolean(o?.sobre),
   hecha: Boolean(o?.hecha),
