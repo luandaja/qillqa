@@ -25,17 +25,10 @@ const viaje = (molde: string, label: string, tone: number) => ({ template: `col-
 const tramo = (n: number, molde: string, label: string, tone: number, fecha: string, via?: Via) => ({ template: `col-ruta-${molde}`, label, tone, texts: { Número: `N.º ${n}`, Fecha: fecha }, ...(via ? { via } : {}) });
 const sello = (molde: string, label: string, tone: number) => ({ template: `col-sello-${molde}`, label, tone });
 
-/** Los biomas de `_orilla`, de la costa a la selva: sirven donde no hay un dibujo del lugar. */
-const BIOMAS = [
-  ['costa', 'Costa y mar'], ['lomas', 'Lomas con amancaes'], ['cactus', 'Valle de cactus'], ['seco', 'Bosque seco'], ['manglar', 'Manglar'], ['andenes', 'Andenes'], ['valle', 'Valle de flores'], ['quenual', 'Queñuales'],
-  ['puna', 'Puna'], ['laguna', 'Laguna de altura'], ['nevado', 'Nevados'], ['totoral', 'Totoral'], ['nubes', 'Bosque de nubes'], ['selva', 'Selva alta'], ['aguajal', 'Selva baja'],
-] as const;
-type BiomaDeRuta = (typeof BIOMAS)[number][0];
-const bioma = (id: BiomaDeRuta) => BIOMAS.find(([x]) => x === id)![1];
-/** Un viaje de muestra: en cada lugar, una parada con su nombre y al lado la foto. La pista dobla sola cada cuatro. */
-const CON_PARADAS: readonly (readonly [BiomaDeRuta, string?, string?, string?])[] = [
-  ['costa', 'LIMA', '0 km', '150 m'], ['cactus'], ['andenes', 'CANTA', '105 km', '2850 m'], ['andenes'], ['laguna'], ['puna'],
-  ['valle', 'TARMA', '350 km', '3050 m'], ['valle'], ['nubes', 'OXAPAMPA', '498 km', '1814 m'], ['nubes'], ['selva', 'PRUSIA', '574 km', '800 m'], ['selva'],
+/** Un viaje de muestra: en cada lugar, una parada con su nombre y al lado la foto. El camino dobla solo cada cuatro. */
+const CON_PARADAS: readonly (readonly [paisaje: string, clima: string, lugar?: string, km?: string, altura?: string])[] = [
+  ['costa', 'neblina', 'LIMA', '0 km', '150 m'], ['cactus', 'sol'], ['andenes', 'sol', 'CANTA', '105 km', '2850 m'], ['andenes', 'nublado'], ['laguna', 'nevada'], ['puna', 'despejado'],
+  ['valle', 'despejado', 'TARMA', '350 km', '3050 m'], ['valle', 'arcoiris'], ['nubes', 'lluvia', 'OXAPAMPA', '498 km', '1814 m'], ['nubes', 'lluvia'], ['selva', 'sol', 'PRUSIA', '574 km', '800 m'], ['selva', 'despejado'],
 ];
 const recorridoDeParadas = serpentina(CON_PARADAS.length, 4);
 
@@ -100,18 +93,16 @@ export default [
   },
   {
     id: 'col-ruta-fotos', name: 'Tu ruta con paradas', occasion: 'Viajes', kind: 'serie',
-    about: 'La carretera pasa por todos los imanes: en unos va el nombre de cada lugar y en los demás, tus fotos. Quince paisajes del Perú, del mar a la selva. Agrega las paradas que quieras y ármala en fila, en cuadro o doblando.',
-    pieces: CON_PARADAS.map(([id, lugar, km, altura], i): Piece => ({
-      ...(lugar ? { template: `col-ruta-parada-${id}`, label: lugar[0] + lugar.slice(1).toLocaleLowerCase('es'), texts: { Lugar: lugar, Distancia: km!, Altura: altura! } } : { template: `col-ruta-foto-${id}`, label: `Tu foto, ${bioma(id).toLocaleLowerCase('es')}` }), via: recorridoDeParadas[i],
+    about: 'El camino pasa por todos los imanes: en unos va el nombre de cada lugar y en los demás, tus fotos. En cada uno eliges el paisaje, entre quince del Perú, y el clima; el camino y el estilo van iguales en todos.',
+    pieces: CON_PARADAS.map(([paisaje, clima, lugar, km, altura], i): Piece => ({
+      template: 'col-ruta-viaje', via: recorridoDeParadas[i], ajustes: { lleva: lugar ? 'nombre' : 'foto', paisaje, clima },
+      ...(lugar ? { label: lugar[0] + lugar.slice(1).toLocaleLowerCase('es'), texts: { Lugar: lugar, Distancia: km!, Altura: altura! } } : { label: 'Tu foto' }),
     })),
     // un solo tono: la carretera tiene que ser la misma en todas
     serie: {
       add: 'Otra parada', flush: true, whole: true, tones: [TONOS[0]],
       ask: [{ layer: 'Lugar', label: '¿Qué lugar es?', hint: 'CANTA' }, { layer: 'Distancia', label: '¿A cuántos kilómetros?', hint: '105 km' }, { layer: 'Altura', label: '¿A qué altura?', hint: '2850 m' }],
-      molds: [
-        ...BIOMAS.flatMap(([id, label]) => [{ template: `col-ruta-parada-${id}`, label }, { template: `col-ruta-foto-${id}`, label: `${label}, tu foto` }]),
-        { template: 'col-ruta-foto', label: 'Tu foto, con nombre' }, { template: 'col-ruta-titulo', label: 'Título' },
-      ],
+      molds: [{ template: 'col-ruta-viaje', label: 'Viaje' }],
     },
   },
   {

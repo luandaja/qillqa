@@ -82,7 +82,8 @@ export async function mesaLocal({ archivo, privadas = false, base = 'https://qil
       guardar(habia && join(CARPETA, `${habia}.json`));
       return habia && `Lo que había en la mesa quedó en la mesa «${habia}» (solo la última). Para conservar un diseño, usa «compartir» antes de abrir otro.`;
     },
-    aplicar(next) {
+    aplicar(next, _que, cambiadas = []) {
+      for (const c of cambiadas) { const i = estado.piezas.findIndex((d) => d.id === c.id); if (i >= 0 && i !== estado.en) estado.piezas[i] = { ...structuredClone(c), updated: Date.now() }; }
       const was = estado.piezas[estado.en], now = refrescar({ ...structuredClone(next), updated: Date.now() });
       estado.piezas[estado.en] = now;
       const otras = estado.piezas.filter((d) => d !== now);

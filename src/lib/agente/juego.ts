@@ -3,12 +3,13 @@
 import type { Design } from '../botones/model';
 import { FONDOS, IMAN, acomodar, caja, centrar, medidaFondo, MARCO, type Caja, type FondoId, type Grupo, type Medida } from '../botones/grupos';
 import { faceBox, shapeOf } from '../productos/superficies';
-import { plano, viaOf } from '../proyectos/vias';
+import { viaDe } from '../proyectos/configurar';
+import { plano } from '../proyectos/vias';
 import { uid } from '../botones/model';
 
 /** Cuánto aire queda entre las piezas y el borde de un cuadro hecho a su medida, en mm. */
 const AIRE = 15;
-const esRuta = (d: Design) => d.layers.some((l) => l.name === 'Asfalto') && Boolean(d.project?.mold?.startsWith('col-ruta-'));
+const esRuta = (d: Design) => Boolean(d.ajustes?.de.startsWith('col-ruta-')) || (d.layers.some((l) => l.name === 'Asfalto') && Boolean(d.project?.mold?.startsWith('col-ruta-')));
 
 /** Dónde va cada pieza, en mm y centradas en el 0. Una ruta sigue su carretera; piezas iguales van en columnas; si no, en filas. */
 export function lugares(list: readonly Design[], columnas?: number, medidas: Medida[] = list.map((d) => [...faceBox(shapeOf(d.shape))] as Medida)): Caja[] {
@@ -16,7 +17,7 @@ export function lugares(list: readonly Design[], columnas?: number, medidas: Med
   if (!iguales) return centrar(acomodar(medidas, IMAN.gap));
   // en una ruta las piezas se tocan: si no, la carretera se corta
   const gap = ruta ? 0 : IMAN.gap, n = columnas ?? Math.ceil(Math.sqrt(list.length));
-  const casillas = ruta ? plano(list.map((d) => viaOf(d.project?.via))).casillas : list.map((_, i) => ({ x: i % n, y: Math.floor(i / n) }));
+  const casillas = ruta ? plano(list.map(viaDe)).casillas : list.map((_, i) => ({ x: i % n, y: Math.floor(i / n) }));
   return centrar(casillas.map((c) => ({ x: c.x * (w + gap), y: c.y * (h + gap), w, h })));
 }
 

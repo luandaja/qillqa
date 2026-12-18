@@ -1,6 +1,7 @@
 // Compartir: uno o varios diseños comprimidos en un código de texto (deflate + base64url) que viaja en un enlace
 // (`/botones/#c=<código>`) o se copia y pega. Sin servidor: el código ES el diseño.
 // Las fotos de la persona nunca salen: quedan como hueco. Lo recibido es input externo y se valida por lista blanca.
+import { limpiarAjustes } from '../proyectos/ajustes';
 import { TRABAJO_MAX, trabajo } from './carga';
 import { ASSETS, ASSET_PREFIX } from './assets';
 import { opcionesDe, type CartaOpts } from '../cartas/armado';
@@ -292,6 +293,7 @@ function cleanDesign(x: unknown, notes: Set<string>): Design | undefined {
     ...(areaOf(shape)?.product.contour && x.edge !== undefined ? { edge: num(x.edge, EDGE.def, 0, EDGE.max) } : {}),
     ...(areaOf(shape)?.product.contour && typeof x.cut === 'string' && Object.hasOwn(CUTS, x.cut) ? { cut: x.cut as Cut } : {}),
     ...(areaOf(shape) && x.tech !== undefined ? { tech: oneOf(x.tech, TECHS, 'impreso') } : {}),
+    ...(limpiarAjustes(x.ajustes) ? { ajustes: limpiarAjustes(x.ajustes) } : {}),
     ...(areaOf(shape)?.product.id === 'carta' && isObj(x.carta) ? { carta: cleanCarta(x.carta) } : {}),
   });
 }

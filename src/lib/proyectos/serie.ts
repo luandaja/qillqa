@@ -5,7 +5,9 @@ import { uid, type Design, type Layer, type TextLayer } from '../botones/model';
 import type { AnyTemplate } from '../botones/templates/engine';
 import { another, linkPieces } from './maestro';
 import { openPiece, type Project } from './proyecto';
-import { RECTA, viaOf, type Via } from './vias';
+import type { Valores } from './ajustes';
+import { acomodarDatos, configurable, configurar, deTodas, rearmar, viaDe, type ConAjustes } from './configurar';
+import { RECTA, type Via } from './vias';
 
 /** Una foto que acompaña a un dibujo. `plus`: la otra mitad, si va partida en dos imanes. */
 export interface Foto { template: string; label: string; plus?: string }
@@ -71,34 +73,37 @@ function repaint(d: Design, from: readonly string[], to: readonly string[]) {
 }
 
 /** La pieza que sigue en la colección `list`. `values`: lo escrito, por capa; lo que se deja vacío no sale. */
-export function nextPiece(list: Design[], p: SerieProject, find: (id: string) => AnyTemplate | undefined, mold: string, values: Record<string, string> = {}, asked: Via = RECTA): Design {
+export function nextPiece(list: Design[], p: SerieProject, find: (id: string) => AnyTemplate | undefined, mold: string, values: Record<string, string> = {}, asked: Via = RECTA, ajustes?: Valores): Design {
   const { serie } = p, last = list.at(-1)!, at = Math.floor(last.project!.at) + 1, tone = nextTone(list, serie.tones);
-  const via = viasOf(find(mold)).includes(asked) ? asked : RECTA;
+  const t = find(mold), via = viasOf(t).includes(asked) ? asked : RECTA;
+  // el camino y el estilo siguen como en las demás; el paisaje y el clima se eligen
+  const hermana = [...list].reverse().find((d) => d.ajustes?.de === mold), molde = hermana && configurable(hermana, find), v = molde ? { ...deTodas(molde, hermana.ajustes!.v), ...ajustes } : ajustes;
   // la última de ese molde ya trae la letra y los arreglos que se le hicieron
-  const twin = [...list].reverse().find((d) => d.project!.mold === mold && viaOf(d.project!.via) === via);
+  const twin = t && 'ajustes' in t && t.ajustes ? undefined : [...list].reverse().find((d) => d.project!.mold === mold && viaDe(d) === via);
   const place = placeOf(serie, mold);
-  const d = twin ? another(twin, at) : place ? alone(openPiece(find(mold)!, {})) : joined(openPiece(find(mold)!, { via }), list, serie, find);
+  const d = twin ? another(twin, at) : place ? alone(openPiece(find(mold)!, {})) : joined(openPiece(t!, { via, ajustes: v }), list, serie, find);
   if (!place) repaint(d, serie.tones[twin?.project!.tone ?? toneOf(d, serie.tones)], serie.tones[tone]);
   d.project = { ...last.project!, at, mold, tone };
-  if (via === RECTA) delete d.project.via; else d.project.via = via;
+  if (via === RECTA || d.ajustes) delete d.project.via; else d.project.via = via;
   for (const { layer, hint } of serie.ask) {
     const l = textOf(d, layer), said = (values[layer] ?? '').trim();
     if (l) l.text = isLoud(hint) ? said.toLocaleUpperCase('es') : said;
   }
+  acomodarDatos(d);
   const pace = textOf(d, 'Ritmo');
   if (pace) pace.text = paceOf(values.Distancia ?? '', values.Tiempo ?? '') ?? '';
   if (serie.count) {
     const l = textOf(d, serie.count), next = String(nextCount(list, serie));
     if (l) l.text = l.text.replace(LAST_INT, (was) => was.startsWith('0') ? next.padStart(was.length, '0') : next);
   }
-  d.name = `${p.name} · ${values[serie.ask[0].layer]?.trim() || place?.label || `Pieza ${at + 1}`}`;
+  d.name = `${p.name} · ${values[serie.ask[0].layer]?.trim() || place?.label || (d.layers.some((l) => l.type === 'image') ? 'Tu foto' : `Pieza ${at + 1}`)}`;
   return d;
 }
 
 /** Por dónde puede ir la carretera en una plantilla; vacío si no es un imán de ruta. */
 export const viasOf = (t: AnyTemplate | undefined): Via[] => (t && 'vias' in t && t.vias ? [RECTA, ...(Object.keys(t.vias) as Via[])] : []);
 /** Los recorridos de las piezas de una ruta, en orden. */
-export const viasDe = (list: Design[]) => list.map((d) => viaOf(d.project?.via));
+export const viasDe = (list: Design[]) => list.map(viaDe);
 
 /**
  * Cambia por dónde va la carretera en una pieza ya hecha, sin perder lo suyo: textos, letra, colores, lo que se borró
@@ -106,28 +111,10 @@ export const viasDe = (list: Design[]) => list.map((d) => viaOf(d.project?.via))
  */
 export function turnPiece(d: Design, p: SerieProject, find: (id: string) => AnyTemplate | undefined, via: Via) {
   const t = find(d.project?.mold ?? ''), { tones } = p.serie;
-  if (!t || !viasOf(t).includes(via) || viaOf(d.project!.via) === via) return;
+  if (!t || !viasOf(t).includes(via) || viaDe(d) === via) return;
+  if (t && 'ajustes' in t && t.ajustes) return void configurar(d, t as ConAjustes, {}, via);
   const made = (v: Via) => { const x = openPiece(t, { via: v }); return repaint(x, tones[toneOf(x, tones)], tones[d.project!.tone ?? 0]); };
-  const born = made(viaOf(d.project!.via)), next = made(via);
-  const like = (list: Layer[], l: Layer) => list.find((x) => x.type === l.type && x.name === l.name);
-  // una pieza hecha con un dibujo anterior de la plantilla: su paisaje se cambia entero y quedan los textos
-  const drawn = born.layers.filter((l) => l.type === 'shape'), old = drawn.filter((l) => like(d.layers, l)).length < drawn.length / 2;
-  const layers = next.layers.flatMap((l): Layer[] => {
-    const mine = like(d.layers, l), was = like(born.layers, l);
-    if (!mine) return was && !old ? [] : [{ ...l, link: uid() }];
-    Object.assign(l, { link: mine.link, own: mine.own, hidden: mine.hidden });
-    if (l.type === 'text' && mine.type === 'text' && was?.type === 'text') {
-      l.text = mine.text;
-      if (old) return [l];
-      for (const k of ['font', 'weight', 'color'] as const) if (mine[k] !== was[k]) Object.assign(l, { [k]: mine[k] });
-      if (mine.size !== was.size) l.size *= mine.size / was.size;
-    } else if (l.type === 'shape' && mine.type === 'shape' && was?.type === 'shape' && !old && mine.fill !== was.fill) l.fill = mine.fill;
-    return [l];
-  });
-  // lo que puso la persona queda encima, donde estaba
-  const added = d.layers.filter((l) => !like(born.layers, l) && !(old && l.type === 'shape')).map((l) => ({ ...l, id: uid() }));
-  if (old || JSON.stringify(d.bg) === JSON.stringify(born.bg)) d.bg = next.bg;
-  d.layers = [...layers, ...added];
+  rearmar(d, made(viaDe(d)), made(via));
   if (via === RECTA) delete d.project!.via; else d.project!.via = via;
 }
 
@@ -192,7 +179,7 @@ export function linkSerie(pieces: Design[], serie: Serie) {
 
 /** Cómo se llama la pieza en la tira: lo primero que se preguntó. */
 export const serieLabel = (d: Design, serie: Serie) => {
-  const said = textOf(d, serie.ask[0].layer)?.text.replace(/\s+/g, ' ').trim();
+  const lead = textOf(d, serie.ask[0].layer), said = lead?.hidden ? '' : lead?.text.replace(/\s+/g, ' ').trim();
   if (!said && isPair(d, serie)) return `Foto, ${placeOf(serie, d.project?.mold)?.label ?? ''}`;
   return said ? (isPair(d, serie) ? `Foto, ${said}` : said) : d.name.split(' · ').at(-1)!;
 };

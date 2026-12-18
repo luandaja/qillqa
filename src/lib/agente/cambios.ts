@@ -1,5 +1,8 @@
 // Las operaciones con que un agente cambia un diseño. Trabajan sobre una copia: si una falla, no queda nada a medias.
 import { assetOf, assetRef, ASSETS, type Asset } from '../botones/assets';
+import type { Valores } from '../proyectos/ajustes';
+import { configurable, configurar } from '../proyectos/configurar';
+import { viasOf } from '../proyectos/serie';
 import { norm } from '../botones/color';
 import { build } from '../botones/armonia';
 import { FRAMES, framesFit, newFrame, type FrameId } from '../botones/frames';
@@ -37,6 +40,7 @@ export const OPERACIONES: Record<string, { lleva: readonly string[]; es: string;
   marco: { lleva: ['id', 'cambios', 'quitar'], es: 'Marco de un botón redondo o cuadrado, o de un sticker con esa forma. Con quitar: true se quita.', ejemplo: { hacer: 'marco', id: 'tocapu', cambios: { width: 6 } } },
   paleta: { lleva: ['id', 'colores', 'variante'], es: `Recolorea todo el diseño con una paleta: id de «buscar», o tus colores. variante: 0 a ${VARIANTS - 1} reparte distinto. Alcanza también a las capas con candado, como en el editor.`, ejemplo: { hacer: 'paleta', id: 'cantuta', variante: 1 } },
   colores: { lleva: ['cambios'], es: 'Cambia un color por otro en todo el diseño, también en las capas con candado.', ejemplo: { hacer: 'colores', cambios: { '#b3124c': '#1d3557' } } },
+  configurar: { lleva: ['cambios', 'via', 'solo_esta_pieza'], es: 'En una plantilla que se configura («col-ruta-viaje»), cambia sus opciones sin perder textos ni fotos: las del tema «viaje». via: por dónde va el camino. En un juego, el camino y el estilo cambian en todas las piezas. Va en una llamada aparte de las otras operaciones.', ejemplo: { hacer: 'configurar', cambios: { paisaje: 'puna', clima: 'nevada' } } },
   medida: { lleva: ['id', 'corte'], es: 'Pasa el diseño a otra medida o producto y lo acomoda. corte (solo stickers): round | square | heart | dibujo.', ejemplo: { hacer: 'medida', id: 'round25' } },
   pieza: { lleva: ['nombre', 'color', 'borde', 'tecnica'], es: 'Datos de la pieza: nombre, color del producto (en un sticker, el de su borde), borde del sticker en mm, técnica.', ejemplo: { hacer: 'pieza', nombre: 'Polo de Piero', color: '#24272b' } },
 };
@@ -70,7 +74,22 @@ type Hace = (d: Design, op: Obj, c: Contexto) => void | Promise<void>;
 const objeto = (v: unknown, campo: string): Obj => (v === undefined ? {} : esObj(v) ? v : falla(`«${campo}» tiene que ser un objeto; llegó ${corto(v)}.`, campo));
 const siNo = (v: unknown, campo: string) => (v === undefined || typeof v === 'boolean' ? Boolean(v) : falla(`«${campo}» es true o false.`, campo));
 
+/** Opciones de una plantilla que se configura; una que no existe se dice, con las que hay. */
+export function ajustesDe(t: AnyTemplate, v: unknown, campo: string): Valores {
+  if (!('ajustes' in t) || !t.ajustes) return falla(`«${t.id}» no se configura.`, campo);
+  if (!esObj(v)) return falla(`«${campo}» es un objeto: {"paisaje": "puna"}.`, campo);
+  const { lista } = t.ajustes;
+  soloClaves(v, lista.map((a) => a.id), `«${campo}»`);
+  return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, unaDe(x, lista.find((a) => a.id === k)!.opciones.map((o) => o.id), k)]));
+}
 const HACER: Record<string, Hace> = {
+  configurar(d, op, { mesa }) {
+    const t = configurable(d, (id) => mesa.plantillas.find((x) => x.id === id));
+    if (!t) return falla('Esta pieza no se configura: no sale de una plantilla con opciones, o ya se pasó a otra medida.', 'hacer');
+    siNo(op.solo_esta_pieza, 'solo_esta_pieza');
+    if (op.cambios === undefined && op.via === undefined) falla('Falta «cambios» o «via».', 'cambios');
+    configurar(d, t, ajustesDe(t, objeto(op.cambios, 'cambios'), 'cambios'), op.via === undefined ? undefined : unaDe(op.via, viasOf(t), 'via'));
+  },
   editar(d, op) {
     const cambios = objeto(op.cambios, 'cambios'), aqui = siNo(op.solo_esta_pieza, 'solo_esta_pieza');
     if (!Object.keys(cambios).length && !aqui) falla('Falta «cambios».', 'cambios');

@@ -1,14 +1,26 @@
 # Biomas del Perú para las rutas
 
 Quince paisajes para un lugar que no tiene dibujo propio. Viven en `plantillas/coleccion/_orilla.ts` y sus plantas y animales en
-`_flora.ts`. Cada uno sale de dos formas: `col-ruta-foto-<id>` (la foto de la persona) y `col-ruta-parada-<id>` (el nombre del
-lugar, los kilómetros y la altura).
+`_flora.ts`. Todos salen de una sola plantilla, `col-ruta-viaje`, que se configura.
 
-## La pista
+## Una plantilla, muchas opciones
 
-`VIA_FINA`, en `_coleccion.ts`: 4 mm de ancho, a 16,5 mm del centro. Va pegada al borde de abajo y al de la derecha, así que en los
-seis recorridos queda libre un cuadro de 36 mm para la foto; con la pista ancha (`VIA`, 10 mm) tapaba más de un tercio. Las dos
-familias no calzan entre sí: por eso cada una tiene su colección. Una prueba (`serie.test.ts`) cuida las dos cosas.
+`_viaje.ts` arma la pieza con lo elegido y `AJUSTES` es la lista de opciones: de ahí salen el panel «Viaje» del editor, el buscador
+(«lluvia», «puna») y lo que lee un agente. Lo elegido se guarda en la pieza (`Design.ajustes`) y `configurar` la rehace comparando con
+lo que traía la plantilla: textos, letra, colores, fotos y lo agregado se quedan. Si una versión no lleva foto o nombre, los que puso la
+persona quedan guardados sin verse y vuelven.
+
+- **Paisaje**, `_orilla.ts`. **Clima y hora**, `_clima.ts`: cada clima tiene su cielo, lo que va detrás, lo que cae y cómo tiñe el suelo.
+  Sobre una foto va poco, para no taparla.
+- **Camino**, `_pista.ts`: pista, trocha, tren o camino inca, de 7 mm (el de siempre), 10 o 4. Todos cruzan a 16,5 mm del centro
+  (`CRUCE`), así que calzan entre sí. Va pegado al borde: queda libre para la foto un cuadro de unos 35 mm.
+- **Estilo**: a todo color, postal antigua o una tinta; el letrero, de letra grande o como señal de carretera.
+
+El camino, el ancho, el estilo y el letrero (`todas`) cambian en todas las piezas de la ruta. Estas no calzan con las `col-ruta-…`
+dibujadas (`VIA`, en otro sitio del borde): por eso cada familia tiene su colección. `tests/configurar.test.ts` y `serie.test.ts` lo cuidan.
+
+Sumar una opción es agregarla al final de su lista y dibujarla. Una opción publicada no se quita ni cambia de `id`: hay piezas guardadas
+con ella.
 
 ## Qué hay en cada uno
 
@@ -48,5 +60,5 @@ Los kilómetros y las alturas de muestra son aproximados y se editan.
 
 ## Sumar un bioma
 
-Una entrada en `BIOMAS` (`_orilla.ts`), dos archivos de una línea (`col-ruta-foto-<id>.ts` y `col-ruta-parada-<id>.ts`) y su nombre
-en `BIOMAS` de `colecciones/series.ts`. Antes, buscar qué crece ahí. Un color nuevo va en `PROPIOS_FLORA`.
+Una entrada en `BIOMAS` (`_orilla.ts`) y su nombre en «Paisaje», en `AJUSTES` (`_viaje.ts`). Antes, buscar qué crece ahí. Un color nuevo
+va en `PROPIOS_FLORA`.

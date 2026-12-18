@@ -110,6 +110,16 @@
 .con-foto label:has(:focus-visible) { outline: 2px solid var(--cantuta); outline-offset: 1px; }
 .con-foto input { position: absolute; opacity: 0; pointer-events: none; }
 .siguiente .acciones { flex-wrap: wrap; }
+/* una plantilla que se configura: partes arriba y, abajo, lo que se elige mirando */
+.configura { display: grid; gap: var(--s3); }
+.configura[hidden] { display: none; }
+.con-foto.cuatro > div:has(label:nth-child(4)) { grid-template-columns: repeat(4, 1fr); }
+.configura .moldes > div { margin: 0; }
+/* un nombre largo no agranda su casilla */
+:is(.personas, .proyecto-parte) .configura .moldes label { grid-template-columns: minmax(0, 1fr); padding-inline: 3px; font-size: 0.78rem; }
+.configura .molde-cara { width: 100%; height: auto; aspect-ratio: 1; }
+:is(.escenario, .inspector) .configura .molde-cara canvas { width: 100%; max-width: 72px; }
+.configurador .acciones:not(:has(> :not([hidden]))) { display: none; }
 /* por dónde va la carretera: el trazo dice más que el nombre */
 .vias svg { width: 44px; height: 44px; border-radius: 9px; background: var(--paper-2); overflow: hidden; }
 .vias svg path { fill: none; stroke: var(--ink); stroke-width: 6; }

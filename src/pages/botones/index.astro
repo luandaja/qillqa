@@ -274,6 +274,7 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
         <details class="grupo proyecto-parte siguiente" data-next>
           <summary data-next-title>Agregar</summary>
           <form class="grupo-cuerpo">
+            <div class="configura" data-next-config hidden></div>
             <div class="siguiente-campos" data-next-first></div>
             <datalist id="lugares-sugeridos" data-next-places></datalist>
             <fieldset class="moldes" data-next-molds><legend>Dibujo</legend><div></div></fieldset>
@@ -312,6 +313,16 @@ const ic = (d: string) => `<svg viewBox="0 0 20 20" aria-hidden="true">${d}</svg
           </form>
         </details>
       </section>
+      <details class="grupo proyecto-parte configurador" data-config hidden open>
+        <summary>Viaje: paisaje, clima y camino</summary>
+        <form class="grupo-cuerpo">
+          <fieldset class="con-foto cuatro" data-config-parts><legend class="visually-hidden">Qué quieres cambiar</legend><div></div></fieldset>
+          <div class="configura" data-config-body></div>
+          <fieldset class="moldes vias" data-config-ways hidden><legend>Recorrido</legend><div></div></fieldset>
+          <p class="nota" data-config-note hidden></p>
+          <div class="acciones"><button class="boton chico secundario" type="button" data-config-same hidden></button></div>
+        </form>
+      </details>
       <h2 id="insp-t" class="visually-hidden" data-inspector-title>Botón</h2>
       <div class="insp-cabeza" data-inspector-head></div>
       <div class="alcance" data-scope hidden>

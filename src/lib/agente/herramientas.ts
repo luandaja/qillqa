@@ -1,5 +1,6 @@
 // Las ocho herramientas con que un agente de IA diseña en el editor. Una sola definición: la usan la página (WebMCP), el comando de
 // terminal y el servidor MCP local. Nunca borran diseños, imprimen, descargan ni tocan las fotos de la persona.
+import { configurable, configurar, deTodas } from '../proyectos/configurar';
 import { ASSETS, PACKS } from '../botones/assets';
 import { kindOf, dichoDe, score, search, type Dicho, type Ficha } from '../botones/estantes';
 import { PALETTES } from '../botones/palettes';
@@ -85,10 +86,10 @@ function plantillas(m: Mesa, que: string, medida: unknown): Obj {
   let cerca = false;
   if (!hay.length && que.includes(' ')) { cerca = true; hay = algunas(list, que); }
   return {
-    hay: hay.length, ...(que && !hay.length ? { nota: 'No hay nada con eso. Si es un lugar, no pongas el dibujo de otro: usa una con foto («col-viaje-foto», «col-ruta-foto-nubes») o una parada con su nombre y el bioma que hay ahí («col-ruta-parada-puna»).' } : {}), ...(cerca ? { nota: 'Ninguna tiene todas esas palabras: estas tienen algunas.' } : {}),
+    hay: hay.length, ...(que && !hay.length ? { nota: 'No hay nada con eso. Si es un lugar, no pongas el dibujo de otro: usa una con foto («col-viaje-foto») o «col-ruta-viaje», con su nombre y el paisaje que de verdad hay ahí (tema «viaje»).' } : {}), ...(cerca ? { nota: 'Ninguna tiene todas esas palabras: estas tienen algunas.' } : {}),
     plantillas: hay.slice(0, HALLADOS).map((t) => {
       const d = openPiece(t, {}), medidas = fitsOf(t);
-      return { id: t.id, es: t.name, ...(t.occasion ? { ocasion: t.occasion } : {}), estilo: t.style, trae: kindOf(d.layers), textos: Object.fromEntries(escritos(d).slice(0, 12).map((e) => [e.rotulo, e.text])), se_abre_en: homeOf(t), medidas: medidas.length > 5 ? [...medidas.slice(0, 5), `… ${medidas.length} en total`] : medidas };
+      return { id: t.id, es: t.name, ...(t.occasion ? { ocasion: t.occasion } : {}), estilo: t.style, trae: kindOf(d.layers), textos: Object.fromEntries(escritos(d).slice(0, 12).map((e) => [e.rotulo, e.text])), se_abre_en: homeOf(t), ...('ajustes' in t && t.ajustes ? { se_configura: t.ajustes.lista.map((x) => x.id) } : {}), medidas: medidas.length > 5 ? [...medidas.slice(0, 5), `… ${medidas.length} en total`] : medidas };
     }),
     ...(hay.length > HALLADOS ? { hay_mas: 'Busca con otra palabra o con «medida» para afinar.' } : {}),
   };
@@ -115,6 +116,19 @@ function porPalabras<T>(list: readonly T[], que: string, dice: (x: T) => string)
 function gemelaFija(d: Design, next: Design, piezas: Design[]) {
   const queda = new Map(next.layers.map((l) => [l.id, l])), van = new Set(d.layers.filter((l) => { const n = queda.get(l.id); return l.link && !l.own && !n?.own && JSON.stringify(n) !== JSON.stringify(l); }).map((l) => l.link));
   return piezas.filter((x) => x.id !== d.id).flatMap((x) => x.layers).find((l) => l.locked && !l.own && van.has(l.link));
+}
+/** ¿Se están cambiando opciones de la plantilla? Rehace la pieza, así que en un juego no se mezcla con cambios que pasan a las demás. */
+function esConfigurar(ops: unknown, unida: boolean): boolean {
+  const son = Array.isArray(ops) ? ops.map((o) => esObj(o) && o.hacer === 'configurar') : [];
+  if (unida && son.includes(true) && son.includes(false)) falla('En un juego, «configurar» va solo: manda las otras operaciones después, en otra llamada.', 'operaciones');
+  return son.includes(true);
+}
+/** El camino y el estilo son de toda la ruta: las demás piezas de la misma plantilla, con esos cambios. */
+function lasDemas(m: Mesa, d: Design, next: Design, ops: readonly Obj[]): Design[] {
+  const busca = (id: string) => m.plantillas.find((t) => t.id === id), t = configurable(next, busca), valen = ops.filter((o) => !o.solo_esta_pieza);
+  if (!t || !valen.length) return [];
+  const todos = deTodas(t, Object.assign({}, ...valen.map((o) => o.cambios ?? {})));
+  return m.piezas().filter((x) => x.id !== d.id && configurable(x, busca)?.id === t.id).flatMap((x) => { const c = structuredClone(x); return configurar(c, t, todos) ? [c] : []; });
 }
 /** Sin la marca de «propia de esta pieza», que el proyecto anota en todas y no se ve. */
 const sinMarcas = (d: Design): Design => ({ ...d, layers: d.layers.map((l) => ({ ...l, own: undefined })) });
@@ -160,14 +174,15 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
       corte: cadena('Solo en un sticker: con forma fija o siguiendo el dibujo', { enum: ['round', 'square', 'heart', 'dibujo'] }),
       textos: { type: 'object', description: 'Rótulo → texto: {"Nombre": "Ximena"}', additionalProperties: { type: 'string' } },
       colores: { type: 'object', description: 'Color → color: {"#b3124c": "#1d3557"}', additionalProperties: { type: 'string' } },
-      piezas: { type: 'array', minItems: 1, maxItems: JUEGO_MAX, items: { type: 'object' }, description: 'Un juego: en orden, cada una con plantilla (o medida), textos, colores, nombre, operaciones y, en una de ruta, via' },
+      piezas: { type: 'array', minItems: 1, maxItems: JUEGO_MAX, items: { type: 'object' }, description: 'Un juego: en orden, cada una con plantilla (o medida), textos, colores, nombre, operaciones y, en una de ruta, via y ajustes' },
       columnas: { type: 'integer', minimum: 1, maximum: 12, description: 'Con «piezas»: de a cuántas van por fila. En una ruta, la carretera da la vuelta sola' },
       via: cadena('En una plantilla de ruta, por dónde va la carretera', { enum: Object.keys(VIAS) }),
+      ajustes: { type: 'object', description: 'Opciones de «col-ruta-viaje» (tema «viaje»): {"paisaje": "puna", "clima": "lluvia"}', additionalProperties: { type: 'string' } },
       nombre: cadena('Cómo se va a llamar', { maxLength: 80 }), operaciones: { type: 'array', items: { type: 'object' }, description: 'Como en «cambiar»' },
     }),
     async usar(m, a) {
       const list = await armar(a, m);
-      const nota = await m.abrir(list, ['textos', 'colores', 'nombre', 'operaciones', 'piezas', 'via'].some((k) => a[k] !== undefined));
+      const nota = await m.abrir(list, ['textos', 'colores', 'nombre', 'operaciones', 'piezas', 'via', 'ajustes'].some((k) => a[k] !== undefined));
       const d = m.abierta() ?? list[0];
       return { datos: { ...piezasDe(m), ...resumen(d, (l) => m.aspecto(l)), revision: avisos(revisar(d, m)), ...(nota ? { nota } : {}) } };
     },
@@ -196,18 +211,18 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
       const d = pieza(m, a), asp = (l: Design['layers'][number]) => m.aspecto(l);
       const alDia = (x: Design | undefined) => { if (!x || x.id !== d.id || a.version !== version(x)) falla('El diseño cambió desde que lo leíste, o leíste otra pieza y falta «pieza». Vuelve a leerlo.', 'version', x ? 'usa «leer»' : undefined); };
       alDia(d);
-      const unida = m.piezas().length > 1 && d.layers.some((l) => l.link), next = await cambiar(d, a.operaciones, { mesa: m, unida });
+      const unida = m.piezas().length > 1 && d.layers.some((l) => l.link), ajusta = esConfigurar(a.operaciones, unida), next = await cambiar(d, a.operaciones, { mesa: m, unida }), otras = ajusta ? lasDemas(m, d, next, a.operaciones as Obj[]) : [];
       // traer un dibujo toma tiempo: la persona pudo cambiar algo mientras tanto
       alDia(m.abierta());
-      const fija = gemelaFija(d, next, m.piezas());
+      const fija = ajusta ? undefined : gemelaFija(d, next, m.piezas());
       if (fija) falla(`«${fija.name.slice(0, 40)}» también está en otra pieza del proyecto, y ahí la persona le puso candado. Para tocar solo esta, primero «editar» con solo_esta_pieza: true, en una llamada aparte.`, 'capa');
       const eran = new Set(d.layers.map((l) => l.id)), antes = new Map(m.piezas().map((x) => [x.id, version(sinMarcas(x))])), n = (a.operaciones as unknown[]).length;
-      await m.aplicar(next, n === 1 ? '1 cambio' : `${n} cambios`);
-      const queda = m.abierta()!, otras = m.piezas().filter((x) => x.id !== queda.id && antes.get(x.id) !== version(sinMarcas(x)));
+      await m.aplicar(next, n === 1 ? '1 cambio' : `${n} cambios`, otras);
+      const queda = m.abierta()!, cambiaron = m.piezas().filter((x) => x.id !== queda.id && antes.get(x.id) !== version(sinMarcas(x)));
       const nuevas = { ...queda, layers: queda.layers.filter((l) => !eran.has(l.id)) };
       return { datos: {
         version: version(queda), ...(nuevas.layers.length ? { capas_nuevas: capasDe(nuevas, asp).capas } : {}),
-        ...(otras.length ? { cambiaron_otras_piezas: otras.map((x) => pieceLabel(x)), nota: 'Lo común a todas cambia en todas. Para cambiar solo esta, usa solo_esta_pieza: true.' }
+        ...(cambiaron.length ? { cambiaron_otras_piezas: cambiaron.map((x) => pieceLabel(x)), nota: 'Lo común a todas cambia en todas. Para cambiar solo esta, usa solo_esta_pieza: true.' }
           : unida && !JSON.stringify(a.operaciones).includes('solo_esta_pieza') ? { nota: 'Cambió solo esta pieza: lo que tocaste es propio de ella. Para las otras, repite con «pieza».' } : {}),
         revision: avisos(revisar(queda, m)),
       } };

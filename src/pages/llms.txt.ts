@@ -11,7 +11,8 @@ const bloque = (o: unknown) => `\`\`\`json\n${JSON.stringify(o)}\n\`\`\``;
 export const GET: APIRoute = ({ site }) => {
   const url = (p: string) => new URL(base(p), site).href, editor = url('botones/');
   const ejemplo = { plantilla: 'fiesta-foto-numero', textos: { Nombre: 'Ximena' } };
-  const juego = { nombre: 'Viaje al norte', columnas: 2, piezas: [{ plantilla: 'col-ruta-parada-costa', textos: { Lugar: 'LIMA', Distancia: '0 km', Altura: '150 m' } }, { plantilla: 'col-ruta-foto-lomas' }, { plantilla: 'col-ruta-parada-seco', textos: { Lugar: 'PIURA', Distancia: '973 km', Altura: '30 m' } }, { plantilla: 'col-ruta-foto-seco' }] };
+  const va = (v: Record<string, string>, textos?: Record<string, string>) => ({ plantilla: 'col-ruta-viaje', ajustes: v, ...(textos ? { textos } : {}) });
+  const juego = { nombre: 'Viaje al norte', columnas: 2, piezas: [va({ paisaje: 'costa', clima: 'neblina' }, { Lugar: 'LIMA', Distancia: '0 km', Altura: '150 m' }), va({ lleva: 'foto', paisaje: 'lomas' }), va({ paisaje: 'seco', clima: 'sol' }, { Lugar: 'PIURA', Distancia: '973 km', Altura: '30 m' }), va({ lleva: 'foto', paisaje: 'seco', clima: 'sol' })] };
   const suelto = {
     medida: 'round', nombre: 'Cumple de Ximena', operaciones: [
       { hacer: 'fondo', cambios: { kind: 'solid', a: '#1d3557' } },
@@ -55,11 +56,15 @@ ${bloque(juego)}
 
 ${enlacePedido(juego, editor)}
 
-Campos: plantilla o proyecto (id), piezas (un juego: cada una con sus propios campos, y «columnas» para acomodarlas), o solo medida para empezar en blanco; con una plantilla, «medida» elige otra de las que admite (para pasarla a otro producto, la operación medida); corte (solo stickers); textos (rótulo → texto; en un proyecto, en todas las piezas que tengan ese rótulo); colores (color → color); nombre; operaciones (en orden, sobre la pieza). Si algo no existe o se sale de rango, el editor lo dice y no abre nada: usa solo lo que está en esta guía.
+Campos: plantilla o proyecto (id), piezas (un juego: cada una con sus propios campos, y «columnas» para acomodarlas), o solo medida para empezar en blanco; con una plantilla, «medida» elige otra de las que admite (para pasarla a otro producto, la operación medida); corte (solo stickers); textos (rótulo → texto; en un proyecto, en todas las piezas que tengan ese rótulo); colores (color → color); nombre; ajustes y via (solo en una plantilla que se configura); operaciones (en orden, sobre la pieza). Si algo no existe o se sale de rango, el editor lo dice y no abre nada: usa solo lo que está en esta guía.
 
 ## Varias piezas juntas
 
 ${JUEGOS.map((r) => `- ${r}`).join('\n')}
+
+## Una plantilla para todo un viaje
+
+${bloque(TEMAS.viaje.da())}
 
 ## Reglas
 

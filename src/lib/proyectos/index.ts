@@ -44,3 +44,5 @@ export const SHELVES: Shelf[] = [...OCCASIONS, EVERYDAY as typeof EVERYDAY]
 
 export * from './proyecto';
 export * from './serie';
+export * from './ajustes';
+export * from './configurar';

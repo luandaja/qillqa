@@ -27,7 +27,7 @@ import type { Obj } from '../src/lib/agente/fallas';
 
 const base = await mesaLocal();
 /** Una mesa limpia por prueba; el catálogo se comparte. */
-const mesa = () => { const estado = { piezas: [] as Design[], en: 0 }; return { ...base, estado, piezas: () => estado.piezas, abierta: () => estado.piezas[estado.en], elegir: (id: string) => void (estado.en = estado.piezas.findIndex((d) => d.id === id)), abrir: (p: Design[]) => void Object.assign(estado, { piezas: structuredClone(p), en: 0 }), aplicar: (n: Design) => { base.estado.piezas = estado.piezas; base.estado.en = estado.en; void base.aplicar(n, ''); estado.piezas = base.estado.piezas; }, ver: (o: { guias: boolean; ancho: number }) => pintar(estado.piezas[estado.en], o) }; };
+const mesa = () => { const estado = { piezas: [] as Design[], en: 0 }; return { ...base, estado, piezas: () => estado.piezas, abierta: () => estado.piezas[estado.en], elegir: (id: string) => void (estado.en = estado.piezas.findIndex((d) => d.id === id)), abrir: (p: Design[]) => void Object.assign(estado, { piezas: structuredClone(p), en: 0 }), aplicar: (n: Design, que = '', otras: Design[] = []) => { base.estado.piezas = estado.piezas; base.estado.en = estado.en; void base.aplicar(n, que, otras); estado.piezas = base.estado.piezas; }, ver: (o: { guias: boolean; ancho: number }) => pintar(estado.piezas[estado.en], o) }; };
 const bien = (r: Respuesta): Obj => { assert.ok(r.ok, r.ok ? '' : JSON.stringify(r.errores)); return r.datos; };
 const mal = (r: Respuesta, re: RegExp) => { assert.ok(!r.ok, 'tenía que rechazarse'); assert.match(JSON.stringify(r.errores), re); return r.errores; };
 const abierta = async (pedido: Obj = { medida: 'round' }) => { const m = mesa(); bien(await usar(m, 'abrir', pedido)); return m; };
@@ -301,8 +301,8 @@ test('dos llamadas a la vez sobre la misma mesa: la segunda no pisa a la primera
 });
 
 test('un juego se abre de una vez: un proyecto, con la carretera que llena el cuadro', async () => {
-  const m = mesa(), fotos = ['costa', 'valle', 'nevado', 'puna', 'valle', 'nubes', 'nubes', 'selva'].map((b) => ({ plantilla: `col-ruta-foto-${b}` }));
-  const r = bien(await usar(m, 'abrir', { nombre: 'Al norte', columnas: 3, piezas: [{ plantilla: 'col-ruta-titulo', nombre: 'Título', textos: { Tramo: 'Lima a Piura' } }, ...fotos] }));
+  const m = mesa(), fotos = ['costa', 'valle', 'nevado', 'puna', 'valle', 'nubes', 'nubes', 'selva'].map((paisaje) => ({ plantilla: 'col-ruta-viaje', ajustes: { lleva: 'foto', paisaje } }));
+  const r = bien(await usar(m, 'abrir', { nombre: 'Al norte', columnas: 3, piezas: [{ plantilla: 'col-ruta-viaje', ajustes: { lleva: 'titulo' }, nombre: 'Título', textos: { Tramo: 'Lima a Piura' } }, ...fotos] }));
   assert.equal(r.proyecto, 'Al norte');
   const list = m.piezas();
   assert.equal(list.length, 9);
@@ -314,7 +314,7 @@ test('un juego se abre de una vez: un proyecto, con la carretera que llena el cu
   assert.equal(new Set(c.map((x) => `${x.x},${x.y}`)).size, 9);
   assert.deepEqual([b.w, b.h], [150, 150]);
   // sin columnas, o con `via` dicha, cada una va como se pidió
-  bien(await usar(m, 'abrir', { piezas: [{ plantilla: 'col-ruta-foto', via: 'izq-aba' }, { plantilla: 'col-ruta-foto', via: 'arr-der' }] }));
+  bien(await usar(m, 'abrir', { piezas: [{ plantilla: 'col-ruta-viaje', via: 'izq-aba' }, { plantilla: 'col-ruta-viaje', via: 'arr-der' }] }));
   assert.deepEqual(viasDe(m.piezas()), ['izq-aba', 'arr-der']);
   // y cambiar una no toca a las demás
   const llano = () => JSON.parse(JSON.stringify(m.piezas()[1].layers)), antes = llano();
@@ -323,11 +323,11 @@ test('un juego se abre de una vez: un proyecto, con la carretera que llena el cu
 });
 
 test('un juego mal pedido dice en qué pieza y no abre nada', async () => {
-  const m = mesa(), una = { plantilla: 'col-ruta-foto' };
+  const m = mesa(), una = { plantilla: 'col-ruta-viaje' };
   for (const [pedido, dice] of [
     [{ piezas: [] }, /1 a 24/], [{ piezas: Array(25).fill(una) }, /1 a 24/], [{ piezas: [una, { plantilla: 'no-hay' }] }, /piezas\[2\]/], [{ piezas: [una, { ...una, textos: { Nada: 'x' } }] }, /piezas\[2\]/],
-    [{ piezas: [{ piezas: [una] }] }, /pieza 1/], [{ piezas: ['x'] }, /objeto/], [{ piezas: [una], plantilla: 'col-ruta-foto' }, /dentro de cada una/], [{ piezas: [una], columnas: 0 }, /entero/],
-    [{ medida: 'round', columnas: 3 }, /piezas/], [{ plantilla: 'fiesta-foto-numero', via: 'izq-aba' }, /carretera/], [{ plantilla: 'col-ruta-foto', via: 'zigzag' }, /recorrido/],
+    [{ piezas: [{ piezas: [una] }] }, /pieza 1/], [{ piezas: ['x'] }, /objeto/], [{ piezas: [una], plantilla: 'col-ruta-viaje' }, /dentro de cada una/], [{ piezas: [una], columnas: 0 }, /entero/],
+    [{ medida: 'round', columnas: 3 }, /piezas/], [{ plantilla: 'fiesta-foto-numero', via: 'izq-aba' }, /carretera/], [{ plantilla: 'col-ruta-viaje', via: 'zigzag' }, /recorrido/],
   ] as const) mal(await usar(m, 'abrir', pedido), dice);
   assert.equal(m.piezas().length, 0);
   bien(await usar(m, 'abrir', una));
@@ -337,7 +337,7 @@ test('un juego mal pedido dice en qué pieza y no abre nada', async () => {
 test('el archivo de un juego se abre en el editor con su proyecto y su grupo puesto, sin fotos', async () => {
   const archivo = `juego-${process.pid}`, m = await mesaLocal({ archivo });
   try {
-    bien(await usar(m, 'abrir', { nombre: 'Mi ruta', columnas: 2, piezas: ['costa', 'valle', 'puna', 'selva'].map((b) => ({ plantilla: `col-ruta-foto-${b}` })) }));
+    bien(await usar(m, 'abrir', { nombre: 'Mi ruta', columnas: 2, piezas: ['costa', 'valle', 'puna', 'selva'].map((paisaje) => ({ plantilla: 'col-ruta-viaje', ajustes: { lleva: 'foto', paisaje } })) }));
     const r = bien(await usar(m, 'compartir', { superficie: 'cuadro', columnas: 2 })), copia = await readCopy(new Uint8Array(readFileSync(r.archivo as string)));
     assert.deepEqual([copia.designs.length, copia.photos.size, new Set(copia.designs.map((d) => d.project!.id)).size], [4, 0, 1]);
     const [g] = leerGrupos(JSON.parse(copia.settings[GROUPS]));
@@ -351,7 +351,7 @@ test('el archivo de un juego se abre en el editor con su proyecto y su grupo pue
 test('una ruta con los nombres de sus ciudades: doce piezas, en cuadro largo o en dos filas', async () => {
   const ciudades = [['costa', 'LIMA'], ['andenes', 'CANTA'], ['valle', 'TARMA'], ['nubes', 'OXAPAMPA'], ['selva', 'PRUSIA'], ['aguajal', 'PUERTO MALDONADO']] as const;
   for (const [columnas, medida] of [[4, [200, 150]], [6, [300, 100]], [12, [600, 50]]] as const) {
-    const m = mesa(), piezas = ciudades.flatMap(([b, Lugar]) => [{ plantilla: `col-ruta-parada-${b}`, textos: { Lugar } }, { plantilla: `col-ruta-foto-${b}` }]);
+    const m = mesa(), piezas = ciudades.flatMap(([b, Lugar]) => [{ plantilla: 'col-ruta-viaje', ajustes: { paisaje: b }, textos: { Lugar } }, { plantilla: 'col-ruta-viaje', ajustes: { lleva: 'foto', paisaje: b } }]);
     const r = bien(await usar(m, 'abrir', { nombre: 'Ruta', columnas, piezas })), c = caja(lugares(m.piezas(), columnas));
     assert.deepEqual([c.w, c.h], medida);
     assert.ok(!JSON.stringify(r).includes('se sale'), 'el nombre más largo cabe');
@@ -369,7 +369,7 @@ test('la carretera llena cualquier cuadro sin cortarse', () => {
 
 test('antes de un juego, lo que lee un agente le dice que pregunte', async () => {
   const dice = [...PREGUNTAS, ...JUEGOS].join(' ');
-  for (const t of ['refri', 'cuadro', 'fotos suyas', 'col-ruta-foto']) assert.ok(dice.includes(t), t);
+  for (const t of ['refri', 'cuadro', 'fotos suyas', 'col-ruta-viaje']) assert.ok(dice.includes(t), t);
   // y lo que nombra existe
   for (const [id] of dice.matchAll(/col-ruta-((foto|parada)-\w+|foto|titulo)(?=»)/g)) assert.ok(base.plantillas.some((t) => t.id === id), id);
   assert.match(JSON.stringify(bien(await usar(mesa(), 'buscar', { que: 'plantillas', texto: 'Iberia' }))), /no pongas el dibujo de otro/);
@@ -406,4 +406,20 @@ test('el servidor MCP: saluda, lista, contesta y no se cae con basura', async ()
   assert.equal(de(5).result!.isError, true);
   assert.ok(de(6).error);
   assert.equal(r.filter((x) => x.id === null).length, 3);
+});
+
+test('un viaje se configura: las opciones se validan, el camino cambia en todas y el clima solo en una', async () => {
+  const m = mesa(), una = (ajustes: Obj, textos?: Obj) => ({ plantilla: 'col-ruta-viaje', ajustes, ...(textos ? { textos } : {}) });
+  mal(await usar(m, 'abrir', una({ clima: 'granizada' })), /clima.*tormenta/); mal(await usar(m, 'abrir', una({ color: 'rojo' })), /paisaje/); mal(await usar(m, 'abrir', { plantilla: 'fiesta-foto-numero', ajustes: { clima: 'lluvia' } }), /no se configura/); mal(await usar(m, 'abrir', { medida: 'round', ajustes: {} }), /ajustes/);
+  bien(await usar(m, 'abrir', { nombre: 'Sierra', columnas: 2, piezas: [una({ paisaje: 'andenes' }, { Lugar: 'CANTA' }), una({ lleva: 'foto', paisaje: 'puna' }), una({ paisaje: 'valle' }, { Lugar: 'TARMA' }), una({ lleva: 'foto', paisaje: 'selva', clima: 'lluvia' })] }));
+  const r = bien(await cambiar(m, { hacer: 'configurar', cambios: { clima: 'nevada', camino: 'tren' } })), de = (k: string) => m.piezas().map((d) => d.ajustes!.v[k]);
+  assert.equal((r.cambiaron_otras_piezas as string[]).length, 3);
+  assert.deepEqual(de('camino'), Array(4).fill('tren')); assert.deepEqual(de('clima'), ['nevada', 'despejado', 'despejado', 'lluvia']);
+  assert.deepEqual(m.piezas().map((d) => d.layers.find((l) => l.name === 'Lugar' && !l.hidden)).map((l) => (l?.type === 'text' ? l.text : '')), ['CANTA', '', 'TARMA', '']);
+  bien(await cambiar(m, { hacer: 'configurar', cambios: { camino: 'trocha' }, solo_esta_pieza: true }));
+  assert.deepEqual(de('camino'), ['trocha', 'tren', 'tren', 'tren']);
+  mal(await cambiar(m, { hacer: 'configurar', cambios: { clima: 'sol' } }, { hacer: 'pieza', nombre: 'Otra' }), /va solo/);
+  mal(await cambiar(m, { hacer: 'configurar', cambios: { clima: 'granizada' } }), /tormenta/); mal(await cambiar(m, { hacer: 'configurar' }), /cambios/);
+  assert.ok(Object.hasOwn(bien(await usar(m, 'opciones', { tema: 'viaje' })).viaje as Obj, 'ajustes'));
+  mal(await cambiar(await abierta(), { hacer: 'configurar', cambios: { clima: 'sol' } }), /no se configura/);
 });

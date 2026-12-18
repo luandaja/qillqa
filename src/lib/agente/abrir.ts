@@ -10,11 +10,11 @@ import { areaIn, areaOf, isSurface, type SurfaceId } from '../productos/superfic
 import { homeOf, openPiece, openProject } from '../proyectos/proyecto';
 import { isSerie, toneOf, viasOf } from '../proyectos/serie';
 import { RECTA, serpentina, viaOf, type Via } from '../proyectos/vias';
-import { MEDIDAS, cambiar } from './cambios';
+import { MEDIDAS, ajustesDe, cambiar } from './cambios';
 import { Fallas, corto, esObj, falla, parecidas, sano, soloClaves, texto, type Obj } from './fallas';
 import type { Mesa } from './mesa';
 
-const DE_PIEZA = ['plantilla', 'medida', 'corte', 'textos', 'colores', 'nombre', 'operaciones', 'via'] as const, LLEVA = [...DE_PIEZA, 'proyecto', 'piezas', 'columnas'] as const;
+const DE_PIEZA = ['plantilla', 'medida', 'corte', 'textos', 'colores', 'nombre', 'operaciones', 'via', 'ajustes'] as const, LLEVA = [...DE_PIEZA, 'proyecto', 'piezas', 'columnas'] as const;
 export const JUEGO_MAX = 24;
 
 /** `sticker`, `polo`… a secas: la medida de siempre de ese producto. */
@@ -43,7 +43,7 @@ type Catalogo = Pick<Mesa, 'plantillas' | 'proyectos' | 'aspecto' | 'svg'>;
 /** Un juego a medida: cada pieza es un pedido, y todas quedan en un mismo proyecto. */
 async function armarJuego(pedido: Obj, mesa: Catalogo): Promise<Design[]> {
   const { piezas, columnas, nombre, textos, colores } = pedido;
-  const sobra = ['plantilla', 'proyecto', 'medida', 'corte', 'operaciones', 'via'].find((k) => pedido[k] !== undefined);
+  const sobra = ['plantilla', 'proyecto', 'medida', 'corte', 'operaciones', 'via', 'ajustes'].find((k) => pedido[k] !== undefined);
   if (sobra) falla(`Con «piezas», «${sobra}» va dentro de cada una.`, sobra);
   if (!Array.isArray(piezas) || !piezas.length || piezas.length > JUEGO_MAX) return falla(`«piezas» es una lista de 1 a ${JUEGO_MAX}.`, 'piezas');
   if (columnas !== undefined && !(Number.isInteger(columnas) && (columnas as number) >= 1 && (columnas as number) <= 12)) falla('«columnas» es un entero.', 'columnas', 'de 1 a 12');
@@ -65,7 +65,7 @@ async function armarJuego(pedido: Obj, mesa: Catalogo): Promise<Design[]> {
   // si todas son de una colección que crece, el juego también: «Otro tramo», «Otra ciudad»
   const serie = mesa.proyectos.find((x) => isSerie(x) && piezas.every((p) => x.serie.molds.some((m) => m.template === (p as Obj).plantilla)));
   const suyas = colores === undefined ? list : await Promise.all(list.map((d) => { const c = soloLosSuyos(d, list, colores); return esObj(c) && !Object.keys(c).length ? d : cambiar(d, [{ hacer: 'colores', cambios: c }], { mesa, unida: false }); }));
-  return suyas.map((d, i) => ({ ...d, project: { id, name, at: i, ...(serie ? { from: serie.id, mold: (piezas[i] as Obj).plantilla as string, tone: toneOf(d, serie.serie!.tones) } : {}), ...(vias[i] !== RECTA ? { via: vias[i] } : {}) } }));
+  return suyas.map((d, i) => ({ ...d, project: { id, name, at: i, ...(serie ? { from: serie.id, mold: (piezas[i] as Obj).plantilla as string, tone: toneOf(d, serie.serie!.tones) } : {}), ...(vias[i] !== RECTA && !d.ajustes ? { via: vias[i] } : {}) } }));
 }
 
 export async function armar(pedido: unknown, mesa: Catalogo): Promise<Design[]> {
@@ -74,10 +74,11 @@ export async function armar(pedido: unknown, mesa: Catalogo): Promise<Design[]> 
   soloClaves(pedido, LLEVA, 'Abrir');
   if (pedido.piezas !== undefined) return armarJuego(pedido, mesa);
   if (pedido.columnas !== undefined) falla('«columnas» va con «piezas».', 'columnas');
-  const { via, plantilla, proyecto, medida, corte, textos, colores, nombre, operaciones } = pedido;
+  const { via, ajustes, plantilla, proyecto, medida, corte, textos, colores, nombre, operaciones } = pedido;
   if (plantilla !== undefined && proyecto !== undefined) falla('Es una plantilla o un proyecto, no los dos.', 'proyecto');
   if (plantilla === undefined && proyecto === undefined && medida === undefined) falla('Falta decir qué: «plantilla», «proyecto», «piezas» para un juego, o «medida» para empezar en blanco.', 'medida');
   if (via !== undefined && plantilla === undefined) falla('«via» va con una plantilla de ruta.', 'via');
+  if (ajustes !== undefined && plantilla === undefined) falla('«ajustes» va con una plantilla que se configura, como «col-ruta-viaje».', 'ajustes');
   let list: Design[];
   if (proyecto !== undefined) {
     const p = mesa.proyectos.find((x) => x.id === proyecto);
@@ -93,7 +94,7 @@ export async function armar(pedido: unknown, mesa: Catalogo): Promise<Design[]> 
     if (!fitsIn(t, on) && !aMano(t, on)) falla(`«${t.id}» no está hecha para ${on}.`, 'medida', `${fitsOf(t).join(', ')}. O ábrela ahí y usa la operación «medida».`);
     const vias = viasOf(t);
     if (via !== undefined && !vias.includes(via as Via)) falla(vias.length ? `«${t.id}» no tiene ese recorrido.` : `«${t.id}» no lleva carretera.`, 'via', vias.join(', ') || undefined);
-    list = [openPiece(t, { on, via: via as Via | undefined })];
+    list = [openPiece(t, { on, via: via as Via | undefined, ...(ajustes === undefined ? {} : { ajustes: ajustesDe(t, ajustes, 'ajustes') }) })];
   } else {
     const d = newDesign(medidaDe(medida));
     d.layers = [];

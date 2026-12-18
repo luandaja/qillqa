@@ -1,6 +1,7 @@
 // La copia en archivo (.qillqa): diseños con sus fotos, para llevarlos a otra computadora o guardarlos aparte. Es un zip
 // común: `qillqa.json` y una carpeta `fotos/`. Lo que se lee es de afuera: se limpia y se completa, pero los datos que esta
 // versión no conoce se conservan, para que una copia vieja o nueva no pierda nada en el camino.
+import { limpiarAjustes } from '../proyectos/ajustes';
 import { nearestSurface } from '../productos/superficies';
 import { unzip, zipBytes, type ZipFile } from '../print/zip';
 import { ASSET_PREFIX } from './assets';
@@ -139,6 +140,7 @@ function designFrom(raw: unknown, notes: Set<string>): Design | undefined {
   const p = d.project as unknown;
   if (p !== undefined && !(isObj(p) && typeof p.id === 'string' && ID.test(p.id) && typeof p.at === 'number')) delete d.project;
   else if (d.project) d.project = filled({ id: '', at: 0, name: d.name }, d.project);
+  if (d.ajustes !== undefined) { const a = limpiarAjustes(d.ajustes); if (a) d.ajustes = a; else delete d.ajustes; }
   delete d.draft;
   return upgrade(d);
 }

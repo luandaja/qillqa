@@ -5,8 +5,8 @@ import { hasScene, type Crop } from '../../lib/mockups/producto';
 import { surfaceClass } from '../../lib/productos/superficies';
 import { byDate, dayLabel, leftLabel, longLabel, nextOf, soonLabel } from '../../lib/proyectos/fechas';
 import { SOON } from '../../lib/proyectos/secciones';
-import { homeOf, openPiece, openProject, projectById, templateById, viasDe } from '../../lib/proyectos';
-import { plano } from '../../lib/proyectos/vias';
+import { homeOf, openPiece, openProject, projectById, templateById, viaDe, viasDe } from '../../lib/proyectos';
+import { RECTA, plano } from '../../lib/proyectos/vias';
 import { plain } from '../../lib/texto';
 import { ensureFonts, ensurePhotos, rasterAssets } from '../botones/state';
 import { faceThumb, productThumb } from '../botones/thumbs';
@@ -51,7 +51,7 @@ async function picture(d: Design, px: number, crop?: Crop): Promise<HTMLCanvasEl
 }
 /** Las primeras cuatro; las de un cuadro, todas, que así se ve armado, y de una ruta, ocho: la ida y la vuelta. */
 const piecesOf = (id: string) => { const p = projectById(id)!, all = openProject(p, templateById); return p.cuadro ? all : all.slice(0, isBent(all) ? 8 : 4); };
-const isBent = (list: Design[]) => list.some((d) => d.project?.via);
+const isBent = (list: Design[]) => list.some((d) => viaDe(d) !== RECTA);
 /** Una ruta que dobla se arma en su sitio, no en fila. */
 function lay(box: HTMLElement, list: Design[], cells: HTMLElement[]) {
   const bent = isBent(list);

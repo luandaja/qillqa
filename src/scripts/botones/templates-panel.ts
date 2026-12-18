@@ -7,7 +7,8 @@ import { TEMPLATES, fitsIn, fitsLabel, fitsOf, fromTemplate, isAreaTemplate, typ
 import { stickerSize } from '../../lib/botones/templates/engine';
 import { isSticker } from '../../lib/botones/pieza';
 import { areaIn, areaOf, extent, isButton, shapeOf, type SurfaceId } from '../../lib/productos/superficies';
-import { homeOf } from '../../lib/proyectos/proyecto';
+import { pedidos } from '../../lib/proyectos/ajustes';
+import { homeOf, openPiece } from '../../lib/proyectos/proyecto';
 import { waitLabel } from '../../lib/proyectos/fechas';
 import { ALL, card, chipRow } from './cards';
 import { S, addDesign, ensurePhoto, removeWithUndo, say, templates, toast } from './state';
@@ -115,8 +116,10 @@ function templateCard(t: AnyTemplate) {
   const why = fits ? null : whyNot(t), sh = shapeOf(at);
   // si cabe aquí no hay nada que avisar
   const tag = why?.tag ?? '';
-  return card({ shape: at, make: () => fromTemplate(t, at) }, t.name, () => {
-    void useTemplate(fromTemplate(t, at));
+  // si se configura y se buscó «lluvia» o «puna», sale así
+  const make = () => ('ajustes' in t && t.ajustes && query ? openPiece(t, { on: at, ajustes: pedidos(t.ajustes, query) }) : fromTemplate(t, at));
+  return card({ shape: at, make }, t.name, () => {
+    void useTemplate(make());
     if (fits && at !== S.d.shape) toast(`«${t.name}» se abrió en ${areaOf(at)!.size.label}, para que la letra se lea.`);
     if (why) toast(`«${t.name}» ${why.long}: se abrió en ${isAreaTemplate(t) ? sh.size.toLowerCase() : `${sh.label.toLowerCase()} ${sh.mm}`}.`);
   }, tag, !fits && isButton(at));

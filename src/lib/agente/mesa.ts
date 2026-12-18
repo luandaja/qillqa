@@ -15,8 +15,8 @@ export interface Mesa {
   elegir(id: string): void;
   /** Abre algo nuevo sin perder lo anterior; puede responder dónde quedó. `tocado`: ya trae cambios (textos, colores, capas); si no, es solo mirar una plantilla. */
   abrir(piezas: Design[], tocado: boolean): Promise<string | void> | string | void;
-  /** Cambia la pieza abierta por `next`, en un solo paso de deshacer, y pasa lo común a las demás. */
-  aplicar(next: Design, que: string): Promise<void> | void;
+  /** Cambia la pieza abierta por `next`, en un solo paso de deshacer, y pasa lo común a las demás. `otras`: piezas del mismo juego ya cambiadas, que entran en ese paso. */
+  aplicar(next: Design, que: string, otras?: Design[]): Promise<void> | void;
   /** Ancho entre alto de una imagen. */
   aspecto(l: Layer): number;
   /** El SVG de un dibujo de la biblioteca. */

@@ -12,8 +12,11 @@ import { CAMPOS, CAMPOS_FONDO } from './campos';
 import { MEDIDAS, OPERACIONES } from './cambios';
 import type { Obj } from './fallas';
 import { medida } from './resumen';
+import { AJUSTES } from '../proyectos/plantillas/coleccion/_viaje';
+import { VIAS } from '../proyectos/vias';
 
 const etiquetas = (o: Record<string, { label: string } | string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'string' ? v : v.label]));
+const etiquetasDe = (o: readonly { id: string; label: string }[]) => Object.fromEntries(o.map((x) => [x.id, x.label]));
 
 export const REGLAS: readonly string[] = [
   'Todo se mide en mm desde el centro de la pieza: x crece a la derecha, y crece hacia abajo. «size» de un texto es el alto de su renglón; una mayúscula mide cerca de 0,7 de eso. «x» e «y» son el centro de la capa: en un texto, la mitad de su renglón. «rot» va en grados, como las agujas del reloj.',
@@ -41,8 +44,9 @@ export const JUEGOS: readonly string[] = [
   'Cierra la forma: 4, 6, 8, 9, 12 o 15 piezas del mismo tamaño hacen un rectángulo completo. Una pieza suelta abajo se ve como un error: si falta una, suma otra foto.',
   'El dibujo de un lugar es solo de ese lugar. Si no hay uno del que te piden, no pongas el de otro que se parezca (un puente que ahí no existe): usa la foto de la persona o el bioma que de verdad hay ahí, y dile qué lugares no tienen dibujo.',
   'En un viaje o un recuerdo mandan las fotos: que al menos la mitad de las piezas las lleven.',
-  'Para una ruta con fotos: cada ciudad visitada lleva su parada, «col-ruta-parada-<bioma>», con los textos Lugar (el nombre), Distancia y Altura; entre paradas van las fotos, «col-ruta-foto-<bioma>», sin nombre porque se entiende por la parada de al lado. «col-ruta-foto» es una foto con el nombre encima y «col-ruta-titulo», si la quieren, dice de qué viaje es. Estas calzan entre sí y no con las demás «col-ruta-…», que tienen la pista más ancha.',
-  'Los biomas: costa (mar y desierto), lomas (neblina y amancaes), cactus (valles secos de la costa, de 500 a 2400 m), seco (ceibos y algarrobos del norte), manglar (Tumbes), andenes (sierra de 2500 a 3800 m), valle (chacras de flores), quenual (queñuales), puna (ichu, vicuñas y puya), laguna (bofedal y parihuanas), nevado, totoral (Titicaca), nubes (bosque de neblina, de 1500 a 2800 m), selva (selva alta) y aguajal (selva baja). Elige el de cada tramo por su altura y por lo que crece ahí.',
+  'Un viaje entero sale de una sola plantilla, «col-ruta-viaje», que se configura pieza por pieza con «ajustes» (tema «viaje»): qué lleva, paisaje, clima, hora, camino, ancho, estilo y letrero. Cada ciudad visitada lleva su parada, {"lleva": "nombre"}, con los textos Lugar, Distancia y Altura; entre paradas van las fotos, {"lleva": "foto"}, sin nombre porque se entiende por la parada de al lado. Se puede abrir con {"lleva": "titulo"}.',
+  'En un viaje, pregunta o elige el clima de cada tramo por lo que de verdad pasó o suele pasar ahí: garúa en Lima, nevada en un abra, lluvia en la selva. El camino, su ancho, el estilo y el letrero van iguales en todas. Las «col-ruta-…» dibujadas son de otra colección y no calzan con esta.',
+  `Los paisajes, por altura y por lo que crece ahí: costa (mar y desierto), lomas (neblina y amancaes), cactus (valles secos de la costa, de 500 a 2400 m), seco (ceibos y algarrobos del norte), manglar (Tumbes), andenes (sierra de 2500 a 3800 m), valle (chacras de flores), quenual (queñuales), puna (ichu, vicuñas y puya), laguna (bofedal y parihuanas), nevado, totoral (Titicaca), nubes (bosque de neblina, de 1500 a 2800 m), selva (selva alta) y aguajal (selva baja).`,
   'Con «columnas», la carretera da la vuelta sola y pasa de una pieza a la otra: escribe las piezas en el orden del viaje. No hace falta que sea un cuadro: una fila o un rectángulo largo también van.',
   'No inventes datos (kilómetros, alturas, fechas): búscalos o pregúntalos, y di cuáles son aproximados.',
   'Mira el juego entero antes de entregarlo («ver» con juego: true), no solo cada pieza.',
@@ -52,6 +56,7 @@ export const TEMAS: Record<string, { es: string; da: () => unknown }> = {
   reglas: { es: 'Cómo se mide y qué cuidar en cada producto', da: () => REGLAS },
   preguntas: { es: 'Qué preguntarle a la persona antes de diseñar', da: () => PREGUNTAS },
   juegos: { es: 'Cómo armar varias piezas que van juntas', da: () => JUEGOS },
+  viaje: { es: 'Opciones de «col-ruta-viaje»: paisaje, clima, camino, estilo y recorrido', da: () => ({ ajustes: Object.fromEntries(AJUSTES.map((a) => [a.id, { es: a.label, opciones: etiquetasDe(a.opciones), si_no_se_dice: a.opciones[0].id, ...(a.todas ? { igual_en_todas: true } : {}) }])), via: etiquetas(VIAS) }) },
   operaciones: { es: 'Qué operaciones acepta «cambiar», con un ejemplo de cada una', da: () => Object.fromEntries(Object.entries(OPERACIONES).map(([k, o]) => [k, { es: o.es, lleva: o.lleva, ejemplo: o.ejemplo }])) },
   campos: { es: 'Qué campos se cambian en cada tipo de capa, y en el fondo', da: campos },
   medidas: { es: 'Productos, sus medidas en mm, técnicas y colores', da: medidas },

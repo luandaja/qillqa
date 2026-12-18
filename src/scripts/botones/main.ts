@@ -14,6 +14,7 @@ import { openMake } from './make';
 import { downloadPng } from './downloads';
 import './preview';
 import './pieces';
+import './viaje';
 import './materials';
 import { arrival, forgetArrival, wantsNext } from './arrive';
 import { openNext } from './pieces';

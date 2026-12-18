@@ -2,10 +2,11 @@
 // Todo sale de la propia plantilla: una nueva cae sola en su estante y se encuentra por su nombre, su ocasión y sus textos.
 import { nextOf } from '../proyectos/fechas';
 import { plain } from '../texto';
+import { palabras, type Ajustes } from '../proyectos/ajustes';
 import type { Layer } from './model';
 
 /** Lo que el catálogo mira de una plantilla. */
-export interface Ficha { id: string; name: string; style: string; occasion?: string; also?: readonly string[] }
+export interface Ficha { id: string; name: string; style: string; occasion?: string; also?: readonly string[]; /** Si se configura, también se encuentra por sus opciones («lluvia», «puna»). */ ajustes?: Pick<Ajustes, 'lista' | 'dice'> }
 
 /** Los sets celebran juntas dos fiestas del 31 de octubre, y las amistades venían con dos nombres: aquí cada una es un estante. */
 const SHELVES: Record<string, string[]> = {
@@ -84,7 +85,7 @@ export const dichoDe = (layers: readonly Layer[]): Dicho => ({
 export function score(t: Ficha, query: string, dicho?: Dicho): number {
   const asked = query.trim().split(/\s+/).filter(Boolean);
   if (!asked.length) return 1;
-  const fields: [string[], number][] = [[words(t.name), 8], [shelvesOf(t).flatMap(words), 5], [words(dicho?.said ?? ''), 4], [words(t.style), 2]];
+  const fields: [string[], number][] = [[words(t.name), 8], [shelvesOf(t).flatMap(words), 5], [words(dicho?.said ?? ''), 4], [words(t.style), 2], [t.ajustes ? words(palabras(t.ajustes)) : [], 3]];
   // lo que se está escribiendo vale desde su comienzo; un sinónimo, solo entero («can» no es «cañón»)
   const best = (w: string, open: boolean) => Math.max(0, ...fields.map(([list, weight]) => Math.max(0, ...list.map((x) => (x === w || stem(x) === w ? weight : open && w.length > 2 && x.startsWith(w) ? weight * 0.5 : 0)))));
   let total = 0;

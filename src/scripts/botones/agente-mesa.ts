@@ -1,4 +1,5 @@
 // La mesa de las herramientas en el editor: el diseño abierto, con el historial, los avisos y el guardado de siempre.
+import type { Design } from '../../lib/botones/model';
 import { falla } from '../../lib/agente/fallas';
 import type { Mesa } from '../../lib/agente/mesa';
 import { S, addDesign, commit, crew, emit, ensureFonts, ensurePhotos, open, pasoActual, persist, removeDesigns, select, toast, undo } from './state';
@@ -46,12 +47,13 @@ export const mesa: Mesa = {
     await Promise.all([ensureFonts(list), ensurePhotos(list)]);
     return antes && 'Lo anterior sigue en «Mis diseños».';
   },
-  async aplicar(next, que) {
+  async aplicar(next, que, otras = []) {
     libre();
-    const otra = next.shape !== S.d.shape || next.cut !== S.d.cut, d = S.d as unknown as Record<string, unknown>;
+    const otra = next.shape !== S.d.shape || next.cut !== S.d.cut;
     // en el mismo objeto: los paneles y el historial miran ese
-    for (const k of Object.keys(d)) if (!(k in next)) delete d[k];
-    Object.assign(S.d, next);
+    const poner = (en: Design, trae: Design) => { const d = en as unknown as Record<string, unknown>; for (const k of Object.keys(d)) if (!(k in trae)) delete d[k]; Object.assign(en, trae); };
+    poner(S.d, next);
+    for (const o of otras) { const en = crew().find((d) => d.id === o.id && d !== S.d); if (en) poner(en, o); }
     if (S.sel && !S.d.layers.some((l) => l.id === S.sel)) S.sel = null;
     S.many = S.many.filter((id) => S.d.layers.some((l) => l.id === id));
     if (S.many.length < 2) S.many = [];
