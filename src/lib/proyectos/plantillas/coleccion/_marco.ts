@@ -65,7 +65,7 @@ export function marcoDe(v: Valores): Made {
   const de = [lado('izq', -1), lado('arr', -1), lado('der', 1), lado('aba', 1)] as const;
   if (v.lleva === 'dato') {
     // al medio de lo que queda libre entre el marco y la carretera
-    const borde = suelta ? (v.marco === 'pista' ? 5 + 5.6 * w : 6.4 + 1.9 * w) : D, va = (l: Lado) => (lados.includes(l) ? M - borde : frena(l) ? CRUCE - cruza / 2 : rodea && lados.length === 2 ? 19 : 22), x = (va('der') - va('izq')) / 2, y = (va('aba') - va('arr')) / 2, maxW = va('der') + va('izq') - 5.5, letra = fondo === claro ? claro : filo === tierra ? tierra : fondo;
+    const borde = suelta ? (v.marco === 'pista' ? 5 + 5.6 * w : 6.4 + 1.9 * w) : D, va = (l: Lado) => (lados.includes(l) ? M - borde : frena(l) ? CRUCE - cruza / 2 : rodea && lados.length === 2 ? 19 : M), x = (va('der') - va('izq')) / 2, y = (va('aba') - va('arr')) / 2, maxW = va('der') + va('izq') - (va('der') === M || va('izq') === M ? 8 : 5.5), letra = fondo === claro ? claro : filo === tierra ? tierra : fondo;
     layers.push(text('3 DÍAS', { name: 'Dato', font: 'Anton', size: 10.4, spacing: 0.3, color: letra, x, y: y - 2.2, maxW }), dato('de camino', { name: 'Qué es', size: 4.1, color: letra, x, y: y + 6.2, maxW }));
   } else layers.push(slot(...de));
   if (rodea) {

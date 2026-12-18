@@ -15,6 +15,7 @@ import { openPiece, openProject, type Project } from '../src/lib/proyectos/proye
 import { isSerie, nextPiece, type SerieProject } from '../src/lib/proyectos/serie';
 import { viasOf } from '../src/lib/proyectos/serie';
 import { VIAS } from '../src/lib/proyectos/vias';
+import marcos from '../src/lib/proyectos/colecciones/marcos';
 import series from '../src/lib/proyectos/colecciones/series';
 import '../tools/engine-node';
 import { loadTemplates } from '../tools/load-templates';
@@ -216,6 +217,16 @@ test('marco, carretera y letrero: la carretera se cierra alrededor del medio y l
   assert.deepEqual([camino.todas, camino.opciones[0].id, camino.si!({ lugar: 'arr' }), camino.si!({ lugar: 'sola' })], [true, 'no', true, false]);
   for (const marco of m.ajustes.lista.find((a) => a.id === 'marco')!.opciones) for (const color of ['noche', 'crema', 'mostaza']) for (const ancho of ['delgada', 'media', 'ancha']) for (const camino of ['no', 'asfalto']) for (const lugar of ['arr-izq', 'arr', 'der', 'medio', 'sola'])
     assert.deepEqual(review(openPiece(m, { ajustes: { marco: marco.id, color, ancho, camino, lugar, lleva: 'dato' } }), fitted, () => 1), [], [marco.id, color, ancho, camino, lugar].join(', '));
+});
+
+test('los sets con marco de cada ocasión: se arman solos, cada pieza con su foto, y lo escrito entra', () => {
+  for (const p of marcos as Project[]) {
+    const list = openProject(p, find), a = armado(list)!, fotos = list.filter((d) => d.layers.some((l) => l.type === 'image'));
+    assert.equal(a.columnas, p.cuadro, p.id);
+    assert.equal(new Set(a.casillas.map((q) => `${q.x},${q.y}`)).size, list.length, p.id);
+    assert.ok(fotos.length >= list.length / 2 && list.every((d) => d.layers.every((l) => !l.link)), `${p.id}: mandan las fotos, y cada una es aparte`);
+    for (const d of list) assert.deepEqual(review({ ...d, layers: d.layers.filter((l) => l.type !== 'image') }, fitted, () => 1), [], p.id);
+  }
 });
 
 test('se encuentra por sus opciones y sale con la que se buscó', () => {
