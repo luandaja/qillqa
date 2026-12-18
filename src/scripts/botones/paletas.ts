@@ -2,9 +2,9 @@
 import { OWN_RULES, SCHEMES, TAKES, build, dull, faults, fromColor, inTune, readHex, type Built, type SchemeId } from '../../lib/botones/armonia';
 import { contrast, isHex, luminance, norm } from '../../lib/botones/color';
 import { PALETTES, PALETTE_GROUPS, type Palette } from '../../lib/botones/palettes';
-import { VARIANTS, recolor } from '../../lib/botones/recolor';
-import { keepReadable } from '../../lib/botones/reshape';
-import { areaOf, surfaceClass } from '../../lib/productos/superficies';
+import { painted } from '../../lib/botones/pintar';
+import { VARIANTS } from '../../lib/botones/recolor';
+import { surfaceClass } from '../../lib/productos/superficies';
 import type { Design } from '../../lib/botones/model';
 import { ALL, card, chipRow } from './cards';
 import { OWN, dropPalette, namedPalette, ownPalettes, palette, savePalette } from './paleta';
@@ -27,14 +27,6 @@ const strip = (cs: string[]) => {
 let group = ALL;
 let trial: { id: string; base: Design; after: string; palette: string; variant: number } | null = null;
 const trialBase = () => (trial && trial.id === S.d.id && trial.after === JSON.stringify(S.d) ? trial.base : S.d);
-
-function painted(base: Design, colors: string[], variant = 0) {
-  const d = recolor(structuredClone(base), colors, variant);
-  d.palette = colors.map(norm);
-  // en un sticker el texto suele ir directo sobre el borde, que también cambió
-  if (areaOf(d.shape)?.product.contour) keepReadable(d);
-  return d;
-}
 
 let applying = false;
 function applyPalette(p: Palette) {
