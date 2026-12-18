@@ -2,21 +2,28 @@
 // lleva nada que sea de un solo sitio. Qué crece en cada uno y de dónde sale, en docs/v2/biomas.md. El clima, la hora, el camino y las
 // letras se ponen aparte, en `_viaje.ts`: aquí solo va el lugar.
 import type { Layer } from '../../../botones/model';
+import type { Via } from '../../vias';
 import { cerca, cielo, claro, lejos, tierra } from '../_coleccion';
 import { CRUCE } from './_pista';
 import { algarrobo, AGUA, BARRO, BRUMA, LUZ, MONTE, PAJA, PIEDRA, ROJA, ROSA, SELVA, VERDE, capa, corona, dosel, follaje, helecho, hitos, ichu, nevado, nube, palmeras, parihuanas, perfil, suave, vicuna, type Pt } from './_biomas';
 import { ALTURA, GUALDA, LANA, NIEBLA, TOTORA, aguaje, amancaes, balsa, candelabro, cantuta, ceibo, cetico, cojines, heliconia, lanudo, maguey, mangle, melon, molle, pelicano, puya, quenual, retama, totora, tunki, victorias } from './_flora';
 
+/** Dónde va a ir: por dónde pasa el camino, la mitad de su ancho y si lleva foto. */
+export interface En { via: Via; a: number; foto: boolean }
 export interface Bioma {
   name: string; cielo: string; suelo: string;
   /** Detrás, cuando no hay foto: va de y = -2 hasta el suelo. */
-  fondo: () => Layer[];
+  fondo: (en: En) => Layer[];
   /** Detrás de la pista. Con foto, `k` = 1: lo alto va a la izquierda y el medio queda bajo. En la parada todo es más grande. */
-  borde: (k: number) => Layer[];
+  borde: (k: number, en: En) => Layer[];
   /** Entre la pista y el borde de abajo: 6 mm. Si la pista baja, tapa de x = 14 a x = 19. */
-  pie: () => Layer[];
+  pie: (en: En) => Layer[];
+  /** Encima de la pista: la baranda de un puente, un túnel. */
+  encima?: (en: En) => Layer[];
   /** La loma del suelo, si no es la de siempre. */
   loma?: readonly Pt[];
+  /** El fondo ya mira el ancho del camino: no se corre. */
+  fijo?: true;
 }
 
 /** El suelo llega a los lados debajo del camino: cualquiera calza con cualquiera. */

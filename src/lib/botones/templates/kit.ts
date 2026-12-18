@@ -35,6 +35,8 @@ export interface Template {
   vias?: Partial<Record<Via, Maker>>;
   /** Una sola plantilla con opciones (paisaje, clima, camino…): `make` es la de siempre. Lo elegido queda en `Design.ajustes`. */
   ajustes?: Ajustes;
+  /** Ya es una opción de otra plantilla (su `id`): no sale suelta en el catálogo, pero sigue en su colección y en lo guardado. */
+  dentro?: string;
   name: string;
   /** Para agrupar en el panel: andino, retro, tipográfico, foto, gráfico, divertido, minimal… */
   style: string;

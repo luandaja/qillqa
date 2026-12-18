@@ -7,18 +7,21 @@ import type { Ajuste, Valores } from '../../ajustes';
 import { VIAS, type Via } from '../../vias';
 import { claro, dato, tierra } from '../_coleccion';
 import { MONTE, ROJA, capa } from './_biomas';
+import { ESPECIALES } from './_especiales';
 import { NUBARRON, clima, hora, tenir, tintaDe } from './_clima';
-import { BIOMAS, loma, type Bioma, type BiomaId } from './_orilla';
+import { BIOMAS, loma, type Bioma, type En } from './_orilla';
 import { ANCHOS, CRUCE, pista, type Camino } from './_pista';
 import type { Pt } from '../_trazos';
 
 /** Las opciones. La primera de cada una es la de siempre. Agregar al final; no quitar ni cambiar un `id`. */
 export const AJUSTES: readonly Ajuste[] = [
-  { id: 'lleva', label: 'Qué lleva', grupo: 'Paisaje', opciones: [{ id: 'nombre', label: 'El nombre' }, { id: 'foto', label: 'Tu foto' }, { id: 'foto-nombre', label: 'Foto y nombre' }, { id: 'titulo', label: 'El título' }] },
+  { id: 'lleva', label: 'Qué lleva', grupo: 'Paisaje', opciones: [{ id: 'nombre', label: 'El nombre' }, { id: 'foto', label: 'Tu foto' }, { id: 'foto-nombre', label: 'Foto y nombre' }, { id: 'titulo', label: 'El título' }, { id: 'tramo', label: 'El tramo' }] },
   { id: 'paisaje', label: 'Paisaje', grupo: 'Paisaje', cara: true, opciones: [
     { id: 'costa', label: 'Costa y mar' }, { id: 'lomas', label: 'Lomas' }, { id: 'cactus', label: 'Valle de cactus' }, { id: 'seco', label: 'Bosque seco' }, { id: 'manglar', label: 'Manglar' },
     { id: 'andenes', label: 'Andenes' }, { id: 'valle', label: 'Valle de flores' }, { id: 'quenual', label: 'Queñuales' }, { id: 'puna', label: 'Puna' }, { id: 'laguna', label: 'Laguna de altura' },
     { id: 'nevado', label: 'Nevados' }, { id: 'totoral', label: 'Totoral' }, { id: 'nubes', label: 'Bosque de nubes' }, { id: 'selva', label: 'Selva alta' }, { id: 'aguajal', label: 'Selva baja' },
+    ...([['volcan', 'Volcán'], ['abra', 'Abra'], ['altiplano', 'Altiplano'], ['canon', 'Cañón y túnel'], ['oasis', 'Oasis y dunas'], ['nazca', 'Líneas de Nazca'], ['paracas', 'Paracas'], ['algarrobos', 'Algarrobos'], ['catarata', 'Catarata'],
+      ['colgante', 'Puente colgante'], ['arco', 'Puente de arco'], ['fierro', 'Puente de fierro'], ['piedra', 'Puente de piedra'], ['soga', 'Puente de ichu']] as const).map(([id, label]) => ({ id, label, tipo: 'Especiales' })),
   ] },
   { id: 'clima', label: 'Clima', grupo: 'Clima', cara: true, opciones: [
     { id: 'despejado', label: 'Despejado' }, { id: 'sol', label: 'Sol' }, { id: 'nublado', label: 'Nublado' }, { id: 'neblina', label: 'Neblina' }, { id: 'lluvia', label: 'Lluvia' }, { id: 'tormenta', label: 'Tormenta' }, { id: 'nevada', label: 'Nevada' }, { id: 'arcoiris', label: 'Arcoíris' },
@@ -47,6 +50,11 @@ function letrero(v: Valores, via: Via, tinta: string, a: number): Layer[] {
     const c = senal ? claro : tinta;
     return [...(senal ? tablero(x, -14.4, w + 2, 15.6) : []), letra('ROAD TRIP', 'Título', senal ? 8 : 9.4, c, x, senal ? -15.3 : -15, senal ? w - 3 : w), dato('Lima a Prusia', { name: 'Tramo', size: 3.9, color: c, x, y: senal ? -9.8 : -7.4, maxW: senal ? w - 3 : w })];
   }
+  // de dónde a dónde y cuánto: para un imán por tramo, en vez de uno por lugar
+  if (v.lleva === 'tramo') {
+    const c = senal ? claro : tinta;
+    return [...(senal ? tablero(x, -14.4, w + 2, 15.6) : []), letra('389 km', 'Distancia', senal ? 7.6 : 9.4, c, x, senal ? -15.3 : -15, senal ? w - 3 : w), dato('Cusco a Puno', { name: 'Tramo', size: 3.9, color: c, x, y: senal ? -9.8 : -7.4, maxW: senal ? w - 3 : w })];
+  }
   const datos = (cx: number, y: number, color: string, size: number, max: number): Layer[] => [
     dato('105 km', { name: 'Distancia', size, color, align: 'right', x: cx - 1.7, y, maxW: max }), dato('2850 m', { name: 'Altura', size, color, align: 'left', x: cx + 1.7, y, maxW: max }), shape('circle', 0.9, { name: 'Punto', x: cx, y, fill: senal || foto ? claro : ROJA }),
   ];
@@ -72,22 +80,24 @@ const nombres = (layers: Layer[]): Layer[] => {
   const veces = new Map<string, number>();
   return layers.map((l) => { const k = (veces.get(l.name) ?? 0) + 1; veces.set(l.name, k); return k > 1 ? { ...l, name: `${l.name} ${k}` } : l; });
 };
+const PAISAJES: Record<string, Bioma> = { ...BIOMAS, ...ESPECIALES };
 const SUELO: readonly Pt[] = [[-15, 14.2], [0, 14.8], [14, 14.2]];
 
 export function viaje(v: Valores, via: Via): Made {
-  const b: Bioma = BIOMAS[v.paisaje as BiomaId] ?? BIOMAS.costa, c = clima(v.clima), h = hora(v.hora), ancho = ANCHOS[v.ancho as keyof typeof ANCHOS] ?? ANCHOS.media, a = ancho / 2;
+  const b: Bioma = PAISAJES[v.paisaje] ?? BIOMAS.costa, c = clima(v.clima), h = hora(v.hora), ancho = ANCHOS[v.ancho as keyof typeof ANCHOS] ?? ANCHOS.media, a = ancho / 2;
   const foto = v.lleva.startsWith('foto'), nombre = v.lleva === 'nombre' || v.lleva === 'foto-nombre', oscuro = Boolean(c.oscuro || h.oscuro), k = foto ? 1 : 1.3;
   // un camino más ancho empuja el paisaje para arriba y lo de adelante para abajo
   const d = a - 2, tinte = (x: string) => { const y = c.tinte?.(x) ?? x; return h.tinte?.(y) ?? y; }, pinta = (l: Layer[]) => tenir(l, c.tinte || h.tinte ? tinte : undefined);
+  const en: En = { via, a, foto };
   const suelo = capa('Suelo', b.suelo, [loma((b.loma ?? SUELO).map(([x, y]): Pt => [x, y - d]), CRUCE - d)]);
-  const bajo: Layer[] = [...correr(b.borde(k), -d), suelo, ...correr(b.pie(), d * 0.45)];
+  const bajo: Layer[] = [...correr(b.borde(k, en), -d), suelo, ...correr(b.pie(en), d * 0.45)];
   const conPostes = v.letrero === 'senal' && !foto && v.lleva !== 'foto-nombre', px = sube(via) ? -(a + 25 - CRUCE) / 2 : 0, pw = sube(via) ? 36.5 - a : 40;
   let layers: Layer[] = [
     ...(foto ? [slot(-32, -32, 32, 32, v.estilo === 'tinta' ? { filter: look({ mode: 'duo', dark: '#1d2c55', light: '#fbf6e9' }) } : v.estilo === 'retro' ? { filter: look({ mode: 'vintage' }) } : {})] : []),
     ...(!foto && h.luces ? h.luces() : []), ...(h.oscuro && v.clima === 'sol' ? [] : (c.atras?.(foto) ?? []).map((l) => (h.oscuro ? tenir([l], (x) => mix(x, '#2b3763', 0.5))[0] : l))),
-    ...pinta(foto ? [] : correr(b.fondo(), -d * 0.6)), ...(c.medio?.(foto) ?? []), ...(conPostes ? [postes(px, pw)] : []), ...pinta(bajo), ...(c.delante?.(foto) ?? []),
-    ...tenir(pista(v.camino as Camino, via, ancho), h.oscuro ? (x) => mix(x, '#0f1735', x === claro ? 0.12 : 0.4) : undefined), ...(nombre ? marca(via, a) : []), ...(c.cae?.(foto) ?? []),
-    ...(nombre || v.lleva === 'titulo' ? letrero(v, via, tintaDe(oscuro), a) : []),
+    ...pinta(foto ? [] : correr(b.fondo(en), b.fijo ? 0 : -d * 0.6)), ...(c.medio?.(foto) ?? []), ...(conPostes ? [postes(px, pw)] : []), ...pinta(bajo), ...(c.delante?.(foto) ?? []),
+    ...tenir(pista(v.camino as Camino, via, ancho), h.oscuro ? (x) => mix(x, '#0f1735', x === claro ? 0.12 : 0.4) : undefined), ...pinta(b.encima?.(en) ?? []), ...(nombre ? marca(via, a) : []), ...(c.cae?.(foto) ?? []),
+    ...(nombre || v.lleva === 'titulo' || v.lleva === 'tramo' ? letrero(v, via, tintaDe(oscuro), a) : []),
   ];
   const cielo = c.cielo ?? b.cielo, dos = h.cielo && c.oscuro && !h.oscuro ? [mix(cielo, '#7c3a5a', 0.4), mix(cielo, '#e39a6c', 0.55)] : h.cielo?.(cielo), estilo = ESTILOS[v.estilo];
   if (estilo) layers = tenir(layers.map((l) => (l.type === 'shape' ? { ...l } as ShapeLayer : l)), (x) => estilo(x));

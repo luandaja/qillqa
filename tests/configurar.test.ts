@@ -37,6 +37,24 @@ test('toda opción se dibuja: nombres únicos, trazos livianos, letra que se lee
   }
 });
 
+test('los especiales se dibujan en todos los recorridos y sus originales no salen sueltos, pero se abren', () => {
+  const especiales = lista.find((a) => a.id === 'paisaje')!.opciones.filter((o) => o.tipo === 'Especiales').map((o) => o.id);
+  assert.equal(especiales.length, 14);
+  const vistos = new Set<string>();
+  for (const paisaje of especiales) for (const via of viasOf(t)) for (const lleva of ['tramo', 'foto']) for (const ancho of ids('ancho')) {
+    const d = abre({ paisaje, lleva, ancho }, via), que = `${paisaje}, ${via}, ${lleva}, ${ancho}`;
+    assert.equal(new Set(d.layers.map((l) => l.name)).size, d.layers.length, que);
+    for (const l of d.layers) if (l.type === 'shape') { assert.ok([l.x, l.y, l.w, l.h].every(Number.isFinite), `${que}, ${l.name}`); if (l.drawing) assert.ok(l.drawing.d.length < 8000 && !/NaN|Infinity/.test(l.drawing.d), `${que}, ${l.name}`); }
+    if (via === viasOf(t)[0] && ancho === ids('ancho')[0]) vistos.add(JSON.stringify(d.layers.map((l) => [l.name, l.x, l.y, l.type === 'shape' && l.drawing?.d])));
+  }
+  assert.equal(vistos.size, especiales.length * 2, 'cada uno se distingue, también con foto');
+  const originales = all.filter((x) => 'dentro' in x && x.dentro === t.id);
+  assert.equal(originales.length, 14);
+  const molds = (series.find((x) => x.id === 'col-rutas') as SerieProject).serie.molds.map((m) => m.template).sort();
+  assert.deepEqual(originales.map((x) => x.id).sort(), molds, 'siguen en su colección');
+  assert.deepEqual(pedidos(t.ajustes, 'puente de ichu').paisaje, 'soga');
+});
+
 test('cambiar una opción deja lo de la persona: textos, letra, colores, foto, lo que movió, lo que borró y lo que agregó', () => {
   const d = abre({ paisaje: 'andenes' }), lugar = capa(d, 'Lugar')!;
   Object.assign(lugar, { text: 'TARMA', font: 'Bebas Neue', x: 3 });

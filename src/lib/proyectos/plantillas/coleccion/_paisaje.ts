@@ -86,7 +86,7 @@ function armar(p: Paisaje, t: Datos, via: Via): Made {
 export function imanDeRuta({ order, id, name, datos, paisaje }: { order: number; id: string; name: string; datos: Datos; paisaje: Paisaje }): Template {
   const otras = (Object.keys(VIAS) as Via[]).filter((v) => v !== RECTA && !paisaje.sin?.includes(v) && (paisaje.plano || !sale(v, 'arr')));
   return {
-    order, id, name: `Imán de ruta: ${name}`, style: 'Colección', occasion: 'Viajes', fits: ['square'],
+    order, id, name: `Imán de ruta: ${name}`, style: 'Colección', occasion: 'Viajes', fits: ['square'], dentro: 'col-ruta-viaje',
     make: () => armar(paisaje, datos, RECTA),
     vias: Object.fromEntries(otras.map((v) => [v, () => armar(paisaje, datos, v)])),
   };

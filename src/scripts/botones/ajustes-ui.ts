@@ -11,7 +11,7 @@ export function controles(box: HTMLElement, lista: readonly Ajuste[], v: Valores
     const set = document.createElement('fieldset');
     set.className = cara ? `moldes${opciones.length === 4 || opciones.length === 8 ? ' cuatro' : ''}` : `con-foto${opciones.length === 2 ? ' dos' : ''}`;
     set.dataset.ajuste = id;
-    set.innerHTML = `<legend>${esc(label)}</legend><div>${opciones.map((o) => `<label><input type="radio" name="${name}-${id}" value="${o.id}"${o.id === v[id] ? ' checked' : ''} />${cara ? `<span class="molde-cara" data-mold="${o.id}"></span>` : ''}${esc(o.label)}</label>`).join('')}</div>`;
+    set.innerHTML = `<legend>${esc(label)}</legend><div>${opciones.map((o, i) => `${o.tipo && o.tipo !== opciones[i - 1]?.tipo ? `<p>${esc(o.tipo)}</p>` : ''}<label><input type="radio" name="${name}-${id}" value="${o.id}"${o.id === v[id] ? ' checked' : ''} />${cara ? `<span class="molde-cara" data-mold="${o.id}"></span>` : ''}${esc(o.label)}</label>`).join('')}</div>`;
     return set;
   }));
 }

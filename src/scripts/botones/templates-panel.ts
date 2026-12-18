@@ -36,7 +36,7 @@ const sameKind = (t: AnyTemplate) => {
   return isAreaTemplate(t) ? t.product === product : !product || fitsIn(t, S.d.shape);
 };
 const here = () => {
-  const list = TEMPLATES.filter(sameKind);
+  const list = TEMPLATES.filter((t) => sameKind(t) && !('dentro' in t && t.dentro));
   // primero las pensadas para este producto
   return isButton(S.d.shape) ? list : [...list.filter(isAreaTemplate), ...list.filter((t) => !isAreaTemplate(t))];
 };

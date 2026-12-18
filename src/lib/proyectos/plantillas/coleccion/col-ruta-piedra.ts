@@ -1,7 +1,7 @@
 import { shape } from '../../../botones/templates/kit';
 import { cerca, claro, lejos, tierra } from '../_coleccion';
 import { AGUA, capa, follaje, ichu, linea, lomas, matas, MONTE, nevado, PIEDRA, puesto, suave, tolas, VERDE, type Pt } from './_biomas';
-import { imanDeRuta, type Adorno } from './_paisaje';
+import { imanDeRuta, type Adorno, type Paisaje } from './_paisaje';
 
 // Checacupe: el puente colonial de piedra, con sus arcos y tajamares, y la pista que pasa por delante
 const arco = (c: number, r: number, alto: number, pie: number): Pt[] => Array.from({ length: 25 }, (_, i): Pt => { const a = Math.PI * (1 - i / 24); return [c + r * Math.cos(a), pie - alto * Math.sin(a)]; });
@@ -22,24 +22,21 @@ const puente: Adorno = (x, y, k) => {
     capa('Tajamares', PIEDRA, [-7.7, 7.7].map((c) => p([[c - 1.5, 4.4], [c - 1.5, 1], [c, -0.4], [c + 1.5, 1], [c + 1.5, 4.4]]))), capa('Sombra de los tajamares', cerca, [-7.7, 7.7].map((c) => p([[c, 4.4], [c, -0.4], [c + 1.5, 1], [c + 1.5, 4.4]])), { opacity: 0.45 }),
   ];
 };
-export default imanDeRuta({
-  order: 17, id: 'col-ruta-piedra', name: 'puente de piedra',
-  datos: { km: '138 km', tramo: 'Cusco a Sicuani', fecha: 'jun 2027', numero: 'N.º 11' },
-  paisaje: {
-    km: { y: -12.8, size: 8 },
-    fondo: () => [
-      capa('Cerros', cerca, [[[-32, -1], [-25, -1], [-21, -4.6], [-18, -6], [-14.6, -8], [-11, -6.4], [-7, -7.4], [-2, -6], [4, -7.8], [9, -6.6], [13.6, -8.4], [18, -5.4], [21.6, -3.4], [25, -1], [32, -1], [32, 4], [-32, 4]]]),
-      capa('Luz en los cerros', lejos, [[[-14.6, -8], [-11, -6.4], [-7, -7.4], [-9, -4], [-13, -4.6], [-16, -2], [-20, -2.4], [-17, -4.6]], [[13.6, -8.4], [18, -5.4], [21.6, -3.4], [17, -2.6], [14.6, -5], [10, -4.4]]], { opacity: 0.5 }),
-      shape('rect', 64, { name: 'Campo', h: 33, y: 16.6, fill: lejos }),
-      capa('Río', AGUA, 'M-18 2.4H18V6H-18Z'),
-      ...puente(0, 4, 1),
-      capa('Sauces', MONTE, follaje(-21.4, 1.8, 3.4, 2.3, 5) + follaje(21.6, 2, 3, 2.1, 7)), capa('Luz en los sauces', VERDE, follaje(-21.4, 1.8, 3.4, 2.3, 15, true) + follaje(21.6, 2, 3, 2.1, 17, true)),
-    ],
-    frente: () => [capa('Pasto de adelante', cerca, [...ichu(-20, 18, 4.2, 21, 17), ...ichu(-14.6, 18, 2.8, 23), ...ichu(6, 18, 2.8, 27), ...ichu(19.6, 18, 4, 29, 17)])],
-    esquina: () => [capa('Orilla', lejos, [suave([[-36, 5], [-20, 4.6], [-9, 5.4], [0, 4.8], [10, 5.4], [22, 4.6], [36, 5], [36, 9], [-36, 9]])]), capa('Pasto de adelante', cerca, [...ichu(-20, 18, 4.2, 21, 17), ...ichu(19.6, 18, 4, 29, 17)])],
-    plano: {
-      relieve: () => lomas(),
-      adornos: [(x, y, k) => [capa('Río', AGUA, [suave([[x - 14 * k, y + 0.6 * k], [x - 6 * k, y - 1.4 * k], [x + 6 * k, y - 1.2 * k], [x + 13 * k, y + 1 * k], [x + 4 * k, y + 2.4 * k], [x - 7 * k, y + 2.2 * k]])]), ...puente(x, y + 0.8 * k, 0.62 * k)], tolas, matas, nevado, matas],
-    },
+export const paisaje: Paisaje = {
+  km: { y: -12.8, size: 8 },
+  fondo: () => [
+    capa('Cerros', cerca, [[[-32, -1], [-25, -1], [-21, -4.6], [-18, -6], [-14.6, -8], [-11, -6.4], [-7, -7.4], [-2, -6], [4, -7.8], [9, -6.6], [13.6, -8.4], [18, -5.4], [21.6, -3.4], [25, -1], [32, -1], [32, 4], [-32, 4]]]),
+    capa('Luz en los cerros', lejos, [[[-14.6, -8], [-11, -6.4], [-7, -7.4], [-9, -4], [-13, -4.6], [-16, -2], [-20, -2.4], [-17, -4.6]], [[13.6, -8.4], [18, -5.4], [21.6, -3.4], [17, -2.6], [14.6, -5], [10, -4.4]]], { opacity: 0.5 }),
+    shape('rect', 64, { name: 'Campo', h: 33, y: 16.6, fill: lejos }),
+    capa('Río', AGUA, 'M-18 2.4H18V6H-18Z'),
+    ...puente(0, 4, 1),
+    capa('Sauces', MONTE, follaje(-21.4, 1.8, 3.4, 2.3, 5) + follaje(21.6, 2, 3, 2.1, 7)), capa('Luz en los sauces', VERDE, follaje(-21.4, 1.8, 3.4, 2.3, 15, true) + follaje(21.6, 2, 3, 2.1, 17, true)),
+  ],
+  frente: () => [capa('Pasto de adelante', cerca, [...ichu(-20, 18, 4.2, 21, 17), ...ichu(-14.6, 18, 2.8, 23), ...ichu(6, 18, 2.8, 27), ...ichu(19.6, 18, 4, 29, 17)])],
+  esquina: () => [capa('Orilla', lejos, [suave([[-36, 5], [-20, 4.6], [-9, 5.4], [0, 4.8], [10, 5.4], [22, 4.6], [36, 5], [36, 9], [-36, 9]])]), capa('Pasto de adelante', cerca, [...ichu(-20, 18, 4.2, 21, 17), ...ichu(19.6, 18, 4, 29, 17)])],
+  plano: {
+    relieve: () => lomas(),
+    adornos: [(x, y, k) => [capa('Río', AGUA, [suave([[x - 14 * k, y + 0.6 * k], [x - 6 * k, y - 1.4 * k], [x + 6 * k, y - 1.2 * k], [x + 13 * k, y + 1 * k], [x + 4 * k, y + 2.4 * k], [x - 7 * k, y + 2.2 * k]])]), ...puente(x, y + 0.8 * k, 0.62 * k)], tolas, matas, nevado, matas],
   },
-});
+};
+export default imanDeRuta({ order: 17, id: 'col-ruta-piedra', name: 'puente de piedra', datos: { km: '138 km', tramo: 'Cusco a Sicuani', fecha: 'jun 2027', numero: 'N.º 11' }, paisaje });

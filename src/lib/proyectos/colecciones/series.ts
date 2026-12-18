@@ -93,7 +93,7 @@ export default [
   },
   {
     id: 'col-ruta-fotos', name: 'Tu ruta con paradas', occasion: 'Viajes', kind: 'serie',
-    about: 'El camino pasa por todos los imanes: en unos va el nombre de cada lugar y en los demás, tus fotos. En cada uno eliges el paisaje, entre quince del Perú, y el clima; el camino y el estilo van iguales en todos.',
+    about: 'El camino pasa por todos los imanes: en unos va el nombre de cada lugar y en los demás, tus fotos. En cada uno eliges el paisaje, entre quince del Perú y catorce especiales (un volcán, las líneas de Nazca, cinco puentes), y el clima; el camino y el estilo van iguales en todos.',
     pieces: CON_PARADAS.map(([paisaje, clima, lugar, km, altura], i): Piece => ({
       template: 'col-ruta-viaje', via: recorridoDeParadas[i], ajustes: { lleva: lugar ? 'nombre' : 'foto', paisaje, clima },
       ...(lugar ? { label: lugar[0] + lugar.slice(1).toLocaleLowerCase('es'), texts: { Lugar: lugar, Distancia: km!, Altura: altura! } } : { label: 'Tu foto' }),

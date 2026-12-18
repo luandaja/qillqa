@@ -79,7 +79,8 @@ function deMedida(list: readonly AnyTemplate[], medida: unknown): AnyTemplate[] 
   return list.filter((t) => (producto === 'boton' ? !isAreaTemplate(t) : producto ? (isAreaTemplate(t) ? t.product === producto : producto === 'sticker') : fitsIn(t, medida as Design['shape'])));
 }
 function plantillas(m: Mesa, que: string, medida: unknown): Obj {
-  const list = medida === undefined ? [...m.plantillas] : deMedida(m.plantillas, medida);
+  // las que ya son una opción de otra no se ofrecen aparte; por su id se abren igual
+  const sueltas = m.plantillas.filter((t) => !('dentro' in t && t.dentro)), list = medida === undefined ? sueltas : deMedida(sueltas, medida);
   let hay = search(list, que);
   // lo que dice cada plantilla sale de armarla: se mira solo si por el nombre y la ocasión no alcanzó
   if (que && hay.length < HALLADOS) { const mapa = new Map(list.map((t) => [t.id, dichoPara(t)])); hay = search(list, que, mapa); }

@@ -17,10 +17,21 @@ persona quedan guardados sin verse y vuelven.
 - **Estilo**: a todo color, postal antigua o una tinta; el letrero, de letra grande o como señal de carretera.
 
 El camino, el ancho, el estilo y el letrero (`todas`) cambian en todas las piezas de la ruta. Estas no calzan con las `col-ruta-…`
-dibujadas (`VIA`, en otro sitio del borde): por eso cada familia tiene su colección. `tests/configurar.test.ts` y `serie.test.ts` lo cuidan.
+de «La ruta que sigue» (`VIA`, en otro sitio del borde): por eso cada familia tiene su colección. `tests/configurar.test.ts` y `serie.test.ts` lo cuidan.
 
 Sumar una opción es agregarla al final de su lista y dibujarla. Una opción publicada no se quita ni cambia de `id`: hay piezas guardadas
 con ella.
+
+## Los especiales
+
+Catorce paisajes de un sitio o una cosa en particular: volcán, abra, altiplano, cañón y túnel, oasis, líneas de Nazca, Paracas, algarrobos,
+catarata y cinco puentes. Son los dibujos de «La ruta que sigue»: cada `col-ruta-….ts` exporta su `paisaje` y `_especiales.ts` lo acomoda a
+este camino (baja `CRUCE - 9`, y lo muy alto se aplasta para no tocar las letras). Se corrige en un solo sitio y cambia en las dos partes.
+
+- Un **puente** es el camino mismo si va de lado a lado, también con rieles o en otro ancho. Si el camino dobla, cruza al fondo.
+- `foto` es lo que queda de cada uno al pie de una foto, y `campo`, lo que va adelante si el camino no pasa por abajo.
+- Las plantillas originales llevan `dentro: 'col-ruta-viaje'`: no salen sueltas en el catálogo, pero siguen en su colección, en lo guardado y
+  en los enlaces. Sin esa línea vuelven a salir.
 
 ## Qué hay en cada uno
 

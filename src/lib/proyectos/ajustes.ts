@@ -5,7 +5,7 @@ import type { Design } from '../botones/model';
 import { plain } from '../texto';
 import type { Via } from './vias';
 
-export interface Opcion { id: string; label: string }
+export interface Opcion { id: string; label: string; /** Si hay muchas, en qué grupo se muestra («Especiales»). Las que no dicen van primero. */ tipo?: string }
 export interface Ajuste {
   id: string; label: string;
   /** La primera es la de siempre. Nunca se quita una ni se le cambia el `id`: hay piezas guardadas con él. */
