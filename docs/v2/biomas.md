@@ -24,11 +24,13 @@ con ella.
 
 ## Los especiales
 
-Catorce paisajes de un sitio o una cosa en particular: volcán, abra, altiplano, cañón y túnel, oasis, líneas de Nazca, Paracas, algarrobos,
+Dieciséis paisajes de un sitio o una cosa en particular: volcán, abra, altiplano, tres túneles, oasis, líneas de Nazca, Paracas, algarrobos,
 catarata y cinco puentes. Son los dibujos de «La ruta que sigue»: cada `col-ruta-….ts` exporta su `paisaje` y `_especiales.ts` lo acomoda a
 este camino (baja `CRUCE - 9`, y lo muy alto se aplasta para no tocar las letras). Se corrige en un solo sitio y cambia en las dos partes.
 
 - Un **puente** es el camino mismo si va de lado a lado, también con rieles o en otro ancho. Si el camino dobla, cruza al fondo.
+- Los **túneles** (en la roca, de piedra y de concreto) tienen dibujo propio, en `_tunel.ts`. Si el camino va de costado, atraviesa el cerro; si baja,
+  entra por una boca de frente y reaparece detrás. De abajo a la derecha no hay túnel: el camino apenas corta la esquina. Donde hay, no va el punto de la parada.
 - `foto` es lo que queda de cada uno al pie de una foto, y `campo`, lo que va adelante si el camino no pasa por abajo.
 - Las plantillas originales llevan `dentro: 'col-ruta-viaje'`: no salen sueltas en el catálogo, pero siguen en su colección, en lo guardado y
   en los enlaces. Sin esa línea vuelven a salir.

@@ -39,7 +39,7 @@ test('toda opción se dibuja: nombres únicos, trazos livianos, letra que se lee
 
 test('los especiales se dibujan en todos los recorridos y sus originales no salen sueltos, pero se abren', () => {
   const especiales = lista.find((a) => a.id === 'paisaje')!.opciones.filter((o) => o.tipo === 'Especiales').map((o) => o.id);
-  assert.equal(especiales.length, 14);
+  assert.equal(especiales.length, 16);
   const vistos = new Set<string>();
   for (const paisaje of especiales) for (const via of viasOf(t)) for (const lleva of ['tramo', 'foto']) for (const ancho of ids('ancho')) {
     const d = abre({ paisaje, lleva, ancho }, via), que = `${paisaje}, ${via}, ${lleva}, ${ancho}`;
@@ -53,6 +53,14 @@ test('los especiales se dibujan en todos los recorridos y sus originales no sale
   const molds = (series.find((x) => x.id === 'col-rutas') as SerieProject).serie.molds.map((m) => m.template).sort();
   assert.deepEqual(originales.map((x) => x.id).sort(), molds, 'siguen en su colección');
   assert.deepEqual(pedidos(t.ajustes, 'puente de ichu').paisaje, 'soga');
+});
+
+test('los túneles cruzan el camino también cuando baja, y ahí no va el punto de la parada', () => {
+  for (const paisaje of ids('paisaje').filter((x) => x === 'canon' || x.startsWith('tunel-'))) for (const via of viasOf(t)) {
+    const d = abre({ paisaje }, via), hay = via !== 'aba-der', que = `${paisaje} ${via}`;
+    assert.equal(Boolean(capa(d, 'Cerro del túnel')), hay, que);
+    assert.equal(Boolean(capa(d, 'Parada')), !hay, que);
+  }
 });
 
 test('cambiar una opción deja lo de la persona: textos, letra, colores, foto, lo que movió, lo que borró y lo que agregó', () => {

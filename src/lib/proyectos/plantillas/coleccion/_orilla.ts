@@ -20,8 +20,8 @@ export interface Bioma {
   pie: (en: En) => Layer[];
   /** Encima de la pista: la baranda de un puente, un túnel. */
   encima?: (en: En) => Layer[];
-  /** Dónde va la marca de la parada de lado a lado, si en el medio hay algo. */
-  marca?: number;
+  /** Los recorridos sin la marca de la parada: donde hay un túnel, el túnel ya dice dónde es. */
+  sinMarca?: readonly Via[];
   /** La loma del suelo, si no es la de siempre. */
   loma?: readonly Pt[];
   /** El fondo ya mira el ancho del camino: no se corre. */
