@@ -50,9 +50,10 @@ La primera prueba (un road trip de Lima a Prusia) salió mal por no preguntar: p
 ningún sitio para fotos. Ahora la guía, el servidor MCP y `abrir` piden lo mismo antes de diseñar (`PREGUNTAS` y `JUEGOS`, en
 `opciones.ts`): dónde va a quedar, cuántas piezas y en qué forma, si hay fotos propias y qué tiene que decir.
 
-Si no hay dibujo de un lugar, nunca se usa el de otro. Para rutas están `col-ruta-titulo`, `col-ruta-foto-<bioma>` (tu foto, sin
-nombre), `col-ruta-bioma-<bioma>` (sin foto) y `col-ruta-foto` (con nombre). Los biomas son costa, valle, puna, nevado, nubes y
-selva, y se suman en `_orilla.ts`. Con `columnas`, la carretera llena el cuadro sin cortarse.
+Si no hay dibujo de un lugar, nunca se usa el de otro. Para rutas están `col-ruta-parada-<bioma>` (el nombre de la
+ciudad, los kilómetros y la altura sobre su paisaje), `col-ruta-foto-<bioma>` (tu foto, sin nombre), `col-ruta-foto` (foto con
+nombre) y `col-ruta-titulo`. Los quince biomas y sus fuentes están en [biomas.md](biomas.md). Con `columnas`, la carretera pasa
+por todas sin cortarse, sean cuantas sean.
 
 Reglas que no se rompen:
 

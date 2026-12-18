@@ -13,15 +13,17 @@ import { fromTemplate } from '../src/lib/botones/templates/engine';
 import { homeOf, openPiece, openProject, type Project } from '../src/lib/proyectos/proyecto';
 import { loadTemplates } from '../tools/load-templates';
 import { encaje } from '../tools/encaje';
-import { VIAS, plano, recorrido, siguiente, type Lado, type Via } from '../src/lib/proyectos/vias';
-import { VIA } from '../src/lib/proyectos/plantillas/_coleccion';
-import { PROPIOS } from '../src/lib/proyectos/plantillas/coleccion/_biomas';
+import { VIAS, plano, recorrido, siguiente, viaOf, type Lado, type Via } from '../src/lib/proyectos/vias';
+import { VIA, VIA_FINA } from '../src/lib/proyectos/plantillas/_coleccion';
+import { PROPIOS as DE_BIOMAS } from '../src/lib/proyectos/plantillas/coleccion/_biomas';
+import { PROPIOS_FLORA } from '../src/lib/proyectos/plantillas/coleccion/_flora';
 
 const all = await loadTemplates();
 const find = (id: string) => all.find((t) => t.id === id);
 const projects = (series as Project[]).filter(isSerie);
 const get = (id: string) => projects.find((p) => p.id === id) as SerieProject;
 const start = (p: Project) => openProject(p, find).slice(0, 1);
+const PROPIOS = [...DE_BIOMAS, ...PROPIOS_FLORA];
 const text = (d: Design, name: string) => (d.layers.find((l) => l.name === name) as TextLayer | undefined)?.text;
 
 test('cada colección tiene moldes que existen, preguntas que alguno responde y tonos completos', () => {
@@ -94,13 +96,15 @@ test('los imanes que siguen de borde a borde llegan a los lados a la misma altur
   }
 });
 
-const RUTAS = [...new Set(['col-rutas', 'col-ruta-fotos'].flatMap((id) => get(id).serie.molds.map((m) => m.template)))];
+/** Dos familias que no se mezclan: la de paisajes, de pista ancha, y la de paradas y fotos, de pista angosta. */
+const RUTAS = ([['col-rutas', VIA], ['col-ruta-fotos', VIA_FINA]] as const).flatMap(([p, via]) => get(p).serie.molds.map((m) => [m.template, via] as const));
 test('la carretera cruza el borde en el mismo sitio en todos los imanes y en cada recorrido, y no toca los demás lados', () => {
-  for (const id of RUTAS) {
+  assert.equal(new Set(RUTAS.map(([id]) => id)).size, RUTAS.length, 'un molde en las dos familias no calzaría con una');
+  for (const [id, pista] of RUTAS) {
     const vias = viasOf(find(id));
     assert.ok(vias.includes('izq-der') && vias.includes('arr-aba'), `${id}: al menos derecho, en los dos sentidos`);
     for (const via of vias) {
-      const d = openPiece(find(id)!, { via }), { ancho } = VIA, road = d.layers.find((x) => x.name === 'Asfalto') as ShapeLayer;
+      const d = openPiece(find(id)!, { via }), { ancho } = pista, road = d.layers.find((x) => x.name === 'Asfalto') as ShapeLayer;
       const pts = [...road.drawing!.d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
       // lo que hay justo en cada borde, medido a lo largo de él
       const on: Record<Lado, number[]> = { izq: [], der: [], arr: [], aba: [] };
@@ -109,7 +113,7 @@ test('la carretera cruza el borde en el mismo sitio en todos los imanes y en cad
         if (Math.abs(y + 25) < 0.4) on.arr.push(x); if (Math.abs(y - 25) < 0.4) on.aba.push(x);
       }
       for (const lado of ['izq', 'der', 'arr', 'aba'] as const) {
-        const here = (VIAS[via].lados as readonly Lado[]).includes(lado), c = lado === 'izq' || lado === 'der' ? VIA.y : VIA.x;
+        const here = (VIAS[via].lados as readonly Lado[]).includes(lado), c = lado === 'izq' || lado === 'der' ? pista.y : pista.x;
         if (!here) { assert.deepEqual(on[lado], [], `${id}, ${via}: toca ${lado}`); continue; }
         assert.ok(on[lado].length >= 2 && on[lado].every((v) => Math.abs(Math.abs(v - c) - ancho / 2) < 0.12), `${id}, ${via}, ${lado}: ${on[lado]}`);
       }
@@ -117,6 +121,18 @@ test('la carretera cruza el borde en el mismo sitio en todos los imanes y en cad
       assert.equal(new Set(d.layers.map((l) => l.name)).size, d.layers.length, `${id}, ${via}: capas con el mismo nombre`);
       assert.deepEqual(review(d, fitted, () => 1), [], `${id}, ${via}`);
     }
+  }
+});
+
+test('tu ruta con paradas: la pista deja libre la foto en todos los recorridos y cada parada dice su lugar', () => {
+  const p = get('col-ruta-fotos'), list = openProject(p, find);
+  assert.ok(recorrido(list.map((d) => viaOf(d.project!.via))).every((x, i) => !i || x.sigue), 'la carretera no se corta');
+  for (const { template: id } of p.serie.molds) for (const via of viasOf(find(id))) {
+    const d = openPiece(find(id)!, { via }), road = d.layers.find((x) => x.name === 'Asfalto') as ShapeLayer;
+    // un cuadro de 36 mm, desde la esquina de arriba a la izquierda, sin pista encima
+    for (const m of road.drawing!.d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)) assert.ok(Number(m[1]) > 11 || Number(m[2]) > 11, `${id}, ${via}: ${m[0]}`);
+    if (id.includes('-parada-')) for (const x of ['Lugar', 'Distancia', 'Altura']) assert.ok(text(d, x), `${id}: ${x}`);
+    if (id.includes('-foto')) assert.ok(d.layers.some((l) => l.type === 'image'), id);
   }
 });
 

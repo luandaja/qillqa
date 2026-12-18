@@ -318,7 +318,7 @@ test('un juego se abre de una vez: un proyecto, con la carretera que llena el cu
   assert.deepEqual(viasDe(m.piezas()), ['izq-aba', 'arr-der']);
   // y cambiar una no toca a las demás
   const llano = () => JSON.parse(JSON.stringify(m.piezas()[1].layers)), antes = llano();
-  bien(await cambiar(m, { hacer: 'editar', capa: 'Tramo', cambios: { text: 'Canta' } }));
+  bien(await cambiar(m, { hacer: 'editar', capa: 'Lugar', cambios: { text: 'Tarma' } }));
   assert.deepEqual(llano(), antes);
 });
 
@@ -348,6 +348,17 @@ test('el archivo de un juego se abre en el editor con su proyecto y su grupo pue
   } finally { for (const x of ['.json', '.qillqa', '-anterior.json']) rmSync(join(CARPETA, `${archivo}${x}`), { force: true }); }
 });
 
+test('una ruta con los nombres de sus ciudades: doce piezas, en cuadro largo o en dos filas', async () => {
+  const ciudades = [['costa', 'LIMA'], ['andenes', 'CANTA'], ['valle', 'TARMA'], ['nubes', 'OXAPAMPA'], ['selva', 'PRUSIA'], ['aguajal', 'PUERTO MALDONADO']] as const;
+  for (const [columnas, medida] of [[4, [200, 150]], [6, [300, 100]], [12, [600, 50]]] as const) {
+    const m = mesa(), piezas = ciudades.flatMap(([b, Lugar]) => [{ plantilla: `col-ruta-parada-${b}`, textos: { Lugar } }, { plantilla: `col-ruta-foto-${b}` }]);
+    const r = bien(await usar(m, 'abrir', { nombre: 'Ruta', columnas, piezas })), c = caja(lugares(m.piezas(), columnas));
+    assert.deepEqual([c.w, c.h], medida);
+    assert.ok(!JSON.stringify(r).includes('se sale'), 'el nombre más largo cabe');
+    assert.deepEqual(m.piezas().filter((_, i) => i % 2 === 0).map((d) => (d.layers.find((l) => l.name === 'Lugar') as { text: string }).text), ciudades.map((x) => x[1]));
+  }
+});
+
 test('la carretera llena cualquier cuadro sin cortarse', () => {
   for (const col of [1, 2, 3, 4, 5]) for (let n = 1; n <= 20; n++) {
     const v = serpentina(n, col), p = recorrido(v);
@@ -360,8 +371,8 @@ test('antes de un juego, lo que lee un agente le dice que pregunte', async () =>
   const dice = [...PREGUNTAS, ...JUEGOS].join(' ');
   for (const t of ['refri', 'cuadro', 'fotos suyas', 'col-ruta-foto']) assert.ok(dice.includes(t), t);
   // y lo que nombra existe
-  for (const [id] of dice.matchAll(/col-ruta-(foto(-\w+)?|titulo)(?=»)/g)) assert.ok(base.plantillas.some((t) => t.id === id), id);
-  assert.match(JSON.stringify(bien(await usar(mesa(), 'buscar', { que: 'plantillas', texto: 'Oxapampa' }))), /no pongas el dibujo de otro/);
+  for (const [id] of dice.matchAll(/col-ruta-((foto|parada)-\w+|foto|titulo)(?=»)/g)) assert.ok(base.plantillas.some((t) => t.id === id), id);
+  assert.match(JSON.stringify(bien(await usar(mesa(), 'buscar', { que: 'plantillas', texto: 'Iberia' }))), /no pongas el dibujo de otro/);
 });
 
 test('busca chakana o chacana, y las medidas de un solo producto', async () => {

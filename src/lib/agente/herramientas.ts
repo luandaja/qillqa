@@ -85,7 +85,7 @@ function plantillas(m: Mesa, que: string, medida: unknown): Obj {
   let cerca = false;
   if (!hay.length && que.includes(' ')) { cerca = true; hay = algunas(list, que); }
   return {
-    hay: hay.length, ...(que && !hay.length ? { nota: 'No hay nada con eso. Si es un lugar, no pongas el dibujo de otro: usa una con foto («col-viaje-foto», «col-ruta-foto-nubes») o un bioma genérico («col-ruta-bioma-puna»).' } : {}), ...(cerca ? { nota: 'Ninguna tiene todas esas palabras: estas tienen algunas.' } : {}),
+    hay: hay.length, ...(que && !hay.length ? { nota: 'No hay nada con eso. Si es un lugar, no pongas el dibujo de otro: usa una con foto («col-viaje-foto», «col-ruta-foto-nubes») o una parada con su nombre y el bioma que hay ahí («col-ruta-parada-puna»).' } : {}), ...(cerca ? { nota: 'Ninguna tiene todas esas palabras: estas tienen algunas.' } : {}),
     plantillas: hay.slice(0, HALLADOS).map((t) => {
       const d = openPiece(t, {}), medidas = fitsOf(t);
       return { id: t.id, es: t.name, ...(t.occasion ? { ocasion: t.occasion } : {}), estilo: t.style, trae: kindOf(d.layers), textos: Object.fromEntries(escritos(d).slice(0, 12).map((e) => [e.rotulo, e.text])), se_abre_en: homeOf(t), medidas: medidas.length > 5 ? [...medidas.slice(0, 5), `… ${medidas.length} en total`] : medidas };

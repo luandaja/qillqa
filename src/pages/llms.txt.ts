@@ -11,7 +11,7 @@ const bloque = (o: unknown) => `\`\`\`json\n${JSON.stringify(o)}\n\`\`\``;
 export const GET: APIRoute = ({ site }) => {
   const url = (p: string) => new URL(base(p), site).href, editor = url('botones/');
   const ejemplo = { plantilla: 'fiesta-foto-numero', textos: { Nombre: 'Ximena' } };
-  const juego = { nombre: 'Viaje al norte', columnas: 2, piezas: [{ plantilla: 'col-ruta-titulo', textos: { Título: 'AL NORTE', Tramo: 'Lima a Piura', Distancia: '980 km' } }, { plantilla: 'col-ruta-foto-costa' }, { plantilla: 'col-ruta-foto-valle' }, { plantilla: 'col-ruta-foto-costa' }] };
+  const juego = { nombre: 'Viaje al norte', columnas: 2, piezas: [{ plantilla: 'col-ruta-parada-costa', textos: { Lugar: 'LIMA', Distancia: '0 km', Altura: '150 m' } }, { plantilla: 'col-ruta-foto-lomas' }, { plantilla: 'col-ruta-parada-seco', textos: { Lugar: 'PIURA', Distancia: '973 km', Altura: '30 m' } }, { plantilla: 'col-ruta-foto-seco' }] };
   const suelto = {
     medida: 'round', nombre: 'Cumple de Ximena', operaciones: [
       { hacer: 'fondo', cambios: { kind: 'solid', a: '#1d3557' } },

@@ -1,7 +1,7 @@
 import { TONOS } from '../plantillas/_coleccion';
 import { LUGARES } from './lugares';
 import type { Piece, Project } from '../proyecto';
-import type { Via } from '../vias';
+import { serpentina, type Via } from '../vias';
 
 const VIAJE = [
   { layer: 'Lugar', label: '¿A dónde fuiste?', hint: 'CHACHAPOYAS' },
@@ -25,10 +25,19 @@ const viaje = (molde: string, label: string, tone: number) => ({ template: `col-
 const tramo = (n: number, molde: string, label: string, tone: number, fecha: string, via?: Via) => ({ template: `col-ruta-${molde}`, label, tone, texts: { Número: `N.º ${n}`, Fecha: fecha }, ...(via ? { via } : {}) });
 const sello = (molde: string, label: string, tone: number) => ({ template: `col-sello-${molde}`, label, tone });
 
-/** Los biomas de `_orilla`: sirven donde no hay un dibujo del lugar. */
-const BIOMAS = [['costa', 'Costa'], ['valle', 'Valle seco'], ['puna', 'Puna'], ['nevado', 'Nevados'], ['nubes', 'Bosque de nubes'], ['selva', 'Selva y río']] as const;
-const FOTOS_DE_RUTA = [...BIOMAS.map(([id, label]) => ({ template: `col-ruta-foto-${id}`, label: `Tu foto, ${label.toLocaleLowerCase('es')}` })), { template: 'col-ruta-foto', label: 'Tu foto, con nombre' }];
-const BIOMAS_DE_RUTA = BIOMAS.map(([id, label]) => ({ template: `col-ruta-bioma-${id}`, label: `${label}, sin nombre` }));
+/** Los biomas de `_orilla`, de la costa a la selva: sirven donde no hay un dibujo del lugar. */
+const BIOMAS = [
+  ['costa', 'Costa y mar'], ['lomas', 'Lomas con amancaes'], ['cactus', 'Valle de cactus'], ['seco', 'Bosque seco'], ['manglar', 'Manglar'], ['andenes', 'Andenes'], ['valle', 'Valle de flores'], ['quenual', 'Queñuales'],
+  ['puna', 'Puna'], ['laguna', 'Laguna de altura'], ['nevado', 'Nevados'], ['totoral', 'Totoral'], ['nubes', 'Bosque de nubes'], ['selva', 'Selva alta'], ['aguajal', 'Selva baja'],
+] as const;
+type BiomaDeRuta = (typeof BIOMAS)[number][0];
+const bioma = (id: BiomaDeRuta) => BIOMAS.find(([x]) => x === id)![1];
+/** Un viaje de muestra: en cada lugar, una parada con su nombre y al lado la foto. La pista dobla sola cada cuatro. */
+const CON_PARADAS: readonly (readonly [BiomaDeRuta, string?, string?, string?])[] = [
+  ['costa', 'LIMA', '0 km', '150 m'], ['cactus'], ['andenes', 'CANTA', '105 km', '2850 m'], ['andenes'], ['laguna'], ['puna'],
+  ['valle', 'TARMA', '350 km', '3050 m'], ['valle'], ['nubes', 'OXAPAMPA', '498 km', '1814 m'], ['nubes'], ['selva', 'PRUSIA', '574 km', '800 m'], ['selva'],
+];
+const recorridoDeParadas = serpentina(CON_PARADAS.length, 4);
 
 // Colecciones que crecen. Comparten tonos y letra (`_coleccion`): se pueden juntar en la misma refri o laptop.
 export default [
@@ -84,21 +93,26 @@ export default [
         { layer: 'Fecha', label: '¿Cuándo?', hint: 'jul 2027' },
       ],
       molds: [
-        ...FOTOS_DE_RUTA, { template: 'col-ruta-recta', label: 'Altiplano' }, { template: 'col-ruta-abra', label: 'Abra' }, { template: 'col-ruta-curvas', label: 'Volcán' }, { template: 'col-ruta-canon', label: 'Cañón y túnel' }, { template: 'col-ruta-oasis', label: 'Oasis y dunas' }, { template: 'col-ruta-nazca', label: 'Pampa de Nazca' },
-        { template: 'col-ruta-costa', label: 'Paracas' }, { template: 'col-ruta-seco', label: 'Bosque seco' }, { template: 'col-ruta-nubes', label: 'Bosque de nubes' }, { template: 'col-ruta-lago', label: 'Puente colgante' }, { template: 'col-ruta-arco', label: 'Puente de arco' }, { template: 'col-ruta-fierro', label: 'Puente de fierro' }, { template: 'col-ruta-piedra', label: 'Puente de piedra' }, { template: 'col-ruta-ichu', label: 'Puente de ichu' }, ...BIOMAS_DE_RUTA,
+        { template: 'col-ruta-recta', label: 'Altiplano' }, { template: 'col-ruta-abra', label: 'Abra' }, { template: 'col-ruta-curvas', label: 'Volcán' }, { template: 'col-ruta-canon', label: 'Cañón y túnel' }, { template: 'col-ruta-oasis', label: 'Oasis y dunas' }, { template: 'col-ruta-nazca', label: 'Pampa de Nazca' },
+        { template: 'col-ruta-costa', label: 'Paracas' }, { template: 'col-ruta-seco', label: 'Bosque seco' }, { template: 'col-ruta-nubes', label: 'Bosque de nubes' }, { template: 'col-ruta-lago', label: 'Puente colgante' }, { template: 'col-ruta-arco', label: 'Puente de arco' }, { template: 'col-ruta-fierro', label: 'Puente de fierro' }, { template: 'col-ruta-piedra', label: 'Puente de piedra' }, { template: 'col-ruta-ichu', label: 'Puente de ichu' },
       ],
     },
   },
   {
-    id: 'col-ruta-fotos', name: 'Tu ruta en un cuadro', occasion: 'Viajes', kind: 'serie',
-    about: 'Nueve imanes que forman un cuadro: la carretera los recorre todos y en ocho van tus fotos. La orilla cambia de la costa a la selva, así que sirve para cualquier viaje.',
-    pieces: [
-      { template: 'col-ruta-titulo', label: 'Título' }, { template: 'col-ruta-foto-costa', label: 'Costa' }, { template: 'col-ruta-foto-valle', label: 'Valle seco', via: 'izq-aba' },
-      { template: 'col-ruta-foto-nevado', label: 'Nevados', via: 'izq-arr' }, { template: 'col-ruta-foto-puna', label: 'Puna' }, { template: 'col-ruta-foto-valle', label: 'Otro valle', via: 'aba-der' },
-      { template: 'col-ruta-foto-nubes', label: 'Bosque de nubes', via: 'arr-der' }, { template: 'col-ruta-foto-nubes', label: 'Más bosque' }, { template: 'col-ruta-foto-selva', label: 'Selva y río' },
-    ],
-    // un solo tono: es un cuadro, y la carretera tiene que ser la misma en todas
-    serie: { add: 'Otra parada', count: 'Número', flush: true, whole: true, tones: [TONOS[0]], ask: [{ layer: 'Distancia', label: 'Kilómetros o altura', hint: '389 km' }], molds: [...FOTOS_DE_RUTA, { template: 'col-ruta-titulo', label: 'Título' }, ...BIOMAS_DE_RUTA] },
+    id: 'col-ruta-fotos', name: 'Tu ruta con paradas', occasion: 'Viajes', kind: 'serie',
+    about: 'La carretera pasa por todos los imanes: en unos va el nombre de cada lugar y en los demás, tus fotos. Quince paisajes del Perú, del mar a la selva. Agrega las paradas que quieras y ármala en fila, en cuadro o doblando.',
+    pieces: CON_PARADAS.map(([id, lugar, km, altura], i): Piece => ({
+      ...(lugar ? { template: `col-ruta-parada-${id}`, label: lugar[0] + lugar.slice(1).toLocaleLowerCase('es'), texts: { Lugar: lugar, Distancia: km!, Altura: altura! } } : { template: `col-ruta-foto-${id}`, label: `Tu foto, ${bioma(id).toLocaleLowerCase('es')}` }), via: recorridoDeParadas[i],
+    })),
+    // un solo tono: la carretera tiene que ser la misma en todas
+    serie: {
+      add: 'Otra parada', flush: true, whole: true, tones: [TONOS[0]],
+      ask: [{ layer: 'Lugar', label: '¿Qué lugar es?', hint: 'CANTA' }, { layer: 'Distancia', label: '¿A cuántos kilómetros?', hint: '105 km' }, { layer: 'Altura', label: '¿A qué altura?', hint: '2850 m' }],
+      molds: [
+        ...BIOMAS.flatMap(([id, label]) => [{ template: `col-ruta-parada-${id}`, label }, { template: `col-ruta-foto-${id}`, label: `${label}, tu foto` }]),
+        { template: 'col-ruta-foto', label: 'Tu foto, con nombre' }, { template: 'col-ruta-titulo', label: 'Título' },
+      ],
+    },
   },
   {
     id: 'col-sellos', name: 'Sellos para la laptop', occasion: 'Viajes', kind: 'serie',

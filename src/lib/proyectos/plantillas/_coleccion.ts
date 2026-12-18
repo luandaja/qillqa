@@ -54,6 +54,8 @@ export const horizonte = (paisaje: Layer[], t: { lugar: string; dato: string; fe
 
 /** La altura en que la carretera cruza los lados, dónde cruza arriba y abajo, y su ancho. */
 export const VIA = { y: 9, x: 12, ancho: 10 };
+/** La de las rutas con foto: angosta y pegada al borde, para que en cualquier recorrido la foto quede libre. No calza con la otra. */
+export const VIA_FINA = { y: 16.5, x: 16.5, ancho: 4 };
 const paralela = (pts: readonly Pt[], d: number): Pt[] => pts.map(([x, y], i) => {
   const [ax, ay] = pts[Math.max(0, i - 1)], [bx, by] = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(bx - ax, by - ay) || 1;
   return [x - ((by - ay) / l) * d, y + ((bx - ax) / l) * d];
@@ -70,24 +72,24 @@ export const curva = (from: Pt, ...tramos: readonly (readonly [Pt, Pt, Pt])[]): 
   })];
 };
 /** Las rayas blancas de los costados: separan la pista de un monte tan oscuro como ella. */
-export function filos(pts: readonly Pt[]): Layer {
+export function filos(pts: readonly Pt[], ancho = VIA.ancho): Layer {
   const afuera = ([x, y]: Pt): Pt => (Math.abs(x) >= 25 ? [Math.sign(x) * W, y] : [x, Math.sign(y) * W]), largo = [afuera(pts[0]), ...pts, afuera(pts.at(-1)!)];
-  return drawing([1, -1].map((s) => poly([...paralela(largo, s * 4.45), ...paralela(largo, s * 4.05).reverse()])).join(''), [2 * W, 2 * W], { name: 'Bordes de la pista', fill: claro });
+  return drawing([1, -1].map((s) => poly([...paralela(largo, s * (ancho * 0.445)), ...paralela(largo, s * (ancho * 0.445 - Math.min(0.4, ancho * 0.065))).reverse()])).join(''), [2 * W, 2 * W], { name: 'Bordes de la pista', fill: claro });
 }
 /** Asfalto y línea cortada por un recorrido que va de borde a borde. Afuera sigue derecho, y la línea calza con la del imán de al lado. */
-export function carretera(pts: readonly Pt[]): Layer[] {
+export function carretera(pts: readonly Pt[], ancho = VIA.ancho): Layer[] {
   const afuera = ([x, y]: Pt): Pt => (Math.abs(x) >= 25 ? [Math.sign(x) * W, y] : [x, Math.sign(y) * W]);
-  const largo: Pt[] = [afuera(pts[0]), ...pts, afuera(pts.at(-1)!)], a = VIA.ancho / 2;
+  const largo: Pt[] = [afuera(pts[0]), ...pts, afuera(pts.at(-1)!)], a = ancho / 2, raya = ancho / 20 + (ancho < VIA.ancho ? 0.05 : 0);
   const at = [0];
   pts.slice(1).forEach(([x, y], i) => at.push(at[i] + Math.hypot(x - pts[i][0], y - pts[i][1])));
-  const total = at.at(-1)!, k = Math.round(total / 10), paso = total / k;
+  const total = at.at(-1)!, k = Math.max(1, Math.round(total / (ancho < VIA.ancho ? 6.25 : 10))), paso = total / k;
   const punto = (s: number): Pt => {
     const i = Math.max(1, at.findIndex((v) => v >= s - 1e-9)), t = (s - at[i - 1]) / (at[i] - at[i - 1] || 1);
     return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t];
   };
   const rayas = Array.from({ length: k }, (_, j) => {
     const tramo = Array.from({ length: 6 }, (_, i) => punto(paso * (j + 0.25 + i / 10)));
-    return poly([...paralela(tramo, 0.5), ...paralela(tramo, -0.5).reverse()]);
+    return poly([...paralela(tramo, raya), ...paralela(tramo, -raya).reverse()]);
   }).join('');
   return [
     drawing(poly([...paralela(largo, a), ...paralela(largo, -a).reverse()]), [2 * W, 2 * W], { name: 'Asfalto', fill: tierra }),

@@ -31,17 +31,19 @@ export const REGLAS: readonly string[] = [
 export const PREGUNTAS: readonly string[] = [
   'Antes de diseñar, pregunta lo que cambia el resultado y la persona no dijo. Todo en un solo mensaje, tres preguntas como mucho, cada una con dos a cuatro opciones y la que tú recomiendas. Lo que ya dijo no se vuelve a preguntar, y si contesta «como quieras», elige tú y dilo.',
   'Si son varias piezas: ¿dónde van a ir? En la refri, en un cuadro, en la mochila, en la laptop, o sueltas para regalar.',
-  'Si son varias piezas: ¿cómo quedan juntas? Un cuadro de 2 × 2 o 3 × 3, una fila, o separadas.',
+  'Si son varias piezas: ¿cómo quedan juntas? Un cuadro o un rectángulo (2 × 2, 3 × 3, 4 × 3…), una fila, o separadas. El número sale de lo que la persona quiere contar: nunca recortes paradas para que entre en 3 × 3.',
   'Si es de un viaje, una persona, una mascota o una fecha: ¿va a poner fotos suyas? ¿Cuántas, y echadas o paradas?',
   'Si es una sola pieza: ¿qué es (botón, sticker, polo…), para quién y qué tiene que decir?',
 ];
 /** Cómo se arma un juego para que se vea como uno solo. */
 export const JUEGOS: readonly string[] = [
   'Un juego se abre de una vez con «piezas», una por una y en orden: {"nombre": "…", "columnas": 3, "piezas": [{"plantilla": "…", "textos": {…}}, …]}.',
-  'Cierra la forma: 4, 6 o 9 piezas del mismo tamaño hacen un cuadro o un rectángulo completo. Una pieza suelta abajo se ve como un error.',
-  'El dibujo de un lugar es solo de ese lugar. Si no hay uno del que te piden, no pongas el de otro que se parezca (un puente que ahí no existe): usa la foto de la persona o un bioma genérico, y dile qué lugares no tienen dibujo.',
+  'Cierra la forma: 4, 6, 8, 9, 12 o 15 piezas del mismo tamaño hacen un rectángulo completo. Una pieza suelta abajo se ve como un error: si falta una, suma otra foto.',
+  'El dibujo de un lugar es solo de ese lugar. Si no hay uno del que te piden, no pongas el de otro que se parezca (un puente que ahí no existe): usa la foto de la persona o el bioma que de verdad hay ahí, y dile qué lugares no tienen dibujo.',
   'En un viaje o un recuerdo mandan las fotos: que al menos la mitad de las piezas las lleven.',
-  'Para una ruta: «col-ruta-titulo» dice de qué viaje es; «col-ruta-foto-costa», «-valle», «-puna», «-nevado», «-nubes» y «-selva» llevan la foto de la persona con la orilla de ese bioma, sin nombre, porque se entiende por el título y la foto; «col-ruta-bioma-…» es el mismo paisaje sin foto, con los kilómetros; «col-ruta-foto» es la foto con el nombre del lugar. Elige el bioma por cómo es de verdad cada tramo. Con «columnas», la carretera da la vuelta sola y pasa de una pieza a la otra: escribe las piezas en el orden del viaje.',
+  'Para una ruta con fotos: cada ciudad visitada lleva su parada, «col-ruta-parada-<bioma>», con los textos Lugar (el nombre), Distancia y Altura; entre paradas van las fotos, «col-ruta-foto-<bioma>», sin nombre porque se entiende por la parada de al lado. «col-ruta-foto» es una foto con el nombre encima y «col-ruta-titulo», si la quieren, dice de qué viaje es. Estas calzan entre sí y no con las demás «col-ruta-…», que tienen la pista más ancha.',
+  'Los biomas: costa (mar y desierto), lomas (neblina y amancaes), cactus (valles secos de la costa, de 500 a 2400 m), seco (ceibos y algarrobos del norte), manglar (Tumbes), andenes (sierra de 2500 a 3800 m), valle (chacras de flores), quenual (queñuales), puna (ichu, vicuñas y puya), laguna (bofedal y parihuanas), nevado, totoral (Titicaca), nubes (bosque de neblina, de 1500 a 2800 m), selva (selva alta) y aguajal (selva baja). Elige el de cada tramo por su altura y por lo que crece ahí.',
+  'Con «columnas», la carretera da la vuelta sola y pasa de una pieza a la otra: escribe las piezas en el orden del viaje. No hace falta que sea un cuadro: una fila o un rectángulo largo también van.',
   'No inventes datos (kilómetros, alturas, fechas): búscalos o pregúntalos, y di cuáles son aproximados.',
   'Mira el juego entero antes de entregarlo («ver» con juego: true), no solo cada pieza.',
 ];
