@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      pruebas:
+        description: Correr también las pruebas
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -45,7 +50,16 @@ jobs:
           fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
+  # Las pruebas se corren en local antes de subir; aquí, solo si hace falta:
+  #   - el mensaje del último commit del push lleva [test], o se marca «pruebas» al lanzarlo a mano
+  #   - sube alguien que no es el dueño del repo
+  #   - la variable del repo TEST_ALWAYS vale true: siempre, para cuando haya más gente (false o sin crear: apagadas)
   test:
+    if: >-
+      vars.TEST_ALWAYS == 'true'
+      || inputs.pruebas
+      || contains(github.event.head_commit.message, '[test]')
+      || github.actor != github.repository_owner
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -62,6 +76,8 @@ jobs:
 
   build:
     needs: [version, test]
+    # sin pruebas también se publica; si corrieron y fallaron, no
+    if: ${{ !cancelled() && needs.version.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.test.result) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -74,6 +90,8 @@ jobs:
 
   deploy:
     needs: build
+    # explícito: si `test` se saltó, GitHub saltaría también este
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages
