@@ -8,10 +8,10 @@ import type { Design, ImageLayer, ShapeLayer, TextLayer } from '../src/lib/boton
 import { newShape, uid } from '../src/lib/botones/model';
 import { another, matchLook, nameLayer, pieceLabel, scopeOf, setScope, spread } from '../src/lib/proyectos/maestro';
 import { openProject, type Project } from '../src/lib/proyectos/proyecto';
-import { loadTemplates } from '../tools/load-templates';
+import { loadRemembered } from '../tools/load-templates';
 import '../tools/engine-node';
 
-const all = await loadTemplates();
+const all = await loadRemembered();
 const dir = join(import.meta.dirname, '../src/lib/proyectos/colecciones');
 const projects: Project[] = (await Promise.all(readdirSync(dir).map(async (f) => ((await import(pathToFileURL(join(dir, f)).href)) as { default: Project[] }).default))).flat();
 const opened = (id: string) => openProject(projects.find((p) => p.id === id)!, (t) => all.find((x) => x.id === t));

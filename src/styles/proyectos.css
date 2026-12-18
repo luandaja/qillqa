@@ -92,8 +92,7 @@
 .escenario-piezas[data-ruta] { grid-template-columns: repeat(var(--n), minmax(0, 9.5rem)); gap: 1px; }
 .proy .escenario-piezas[data-flush] canvas:not(.puesto, .zona, .suelto) { width: 100%; max-width: 100%; max-height: none; }
 /* un rompecabezas: armado, con las piezas pegadas */
-.escenario-piezas[data-cuadro][data-ruta] { grid-template-columns: repeat(var(--n), minmax(0, 8rem)); }
-.escenario-piezas[data-cuadro]:not([data-ruta]) { grid-template-columns: repeat(3, minmax(0, 8rem)); }
+.escenario-piezas:is([data-cuadro], [data-cuadro][data-ruta], [data-cuadro][data-n]) { grid-template-columns: repeat(var(--n), minmax(0, 8rem)); }
 .escenario-piezas[data-cuadro] { gap: 1px; }
 .proy .escenario-piezas[data-cuadro] canvas { width: 100%; max-width: 100%; max-height: none; box-shadow: none; }
 
@@ -152,6 +151,8 @@
 .proy .conjunto-piezas[data-flush] canvas:not(.puesto) { width: 100%; }
 .conjunto-piezas[data-cuadro] { grid-template-rows: none; gap: 1px; }
 .proy .conjunto-piezas[data-cuadro] canvas:not(.puesto) { width: 100%; margin: 0; box-shadow: none; }
+/* cartas y recortes verticales: se achican por alto sin deformarse ni salirse de la fila hacia los filtros */
+.proy .conjunto-piezas canvas:is(.zona, .suelto):not(.puesto) { width: auto; max-width: 92%; max-height: calc(100% - 8px); }
 .suelta-arte { display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; aspect-ratio: 1; margin-bottom: var(--s2); }
 
 .proy canvas { display: block; max-width: 100%; min-height: 0; justify-self: center; align-self: center; }

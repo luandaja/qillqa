@@ -18,7 +18,7 @@ import { PRODUCTS, TECHS } from '../src/lib/productos/catalogo';
 import { guideFor } from '../src/lib/productos/guia';
 import { review } from '../src/lib/productos/revision';
 import { AREA_IDS, areaIn, areaOf, extent, isSurface, shapeOf, type SurfaceId } from '../src/lib/productos/superficies';
-import { loadTemplates } from '../tools/load-templates';
+import { loadRemembered } from '../tools/load-templates';
 import '../tools/engine-node';
 
 const same = (l: TextLayer) => l;
@@ -185,7 +185,7 @@ test('un nombre largo entra en su ancho aunque la letra sea enorme, con su sombr
 });
 
 test('cualquier botón vuelve idéntico de un producto, y lo que se editó allá conserva el cambio', async () => {
-  for (const t of (await loadTemplates()).filter((x) => !isAreaTemplate(x))) {
+  for (const t of (await loadRemembered()).filter((x) => !isAreaTemplate(x))) {
     const d = fromTemplate(t, fitsOf(t)[0]), was = structuredClone(d);
     reshape(d, 'polo:m:frente');
     reshape(d, 'tomatodo:q40:frente');

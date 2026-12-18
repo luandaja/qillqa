@@ -34,11 +34,11 @@ export default [
     about: 'La línea del tren rodea el nombre del lugar, y alrededor van tus fotos con un marco crema de doble filo.',
   },
   {
-    id: 'marco-caminata', name: 'La caminata', occasion: 'Viajes', also: ['Lugares del Perú'], ...enmarcado(5, 3, { marco: 'greca', color: 'mostaza', camino: 'piedra' }, { 7: ['CHOQUEQUIRAO', 'llegamos a pie'], 6: ['64 km', 'ida y vuelta'], 8: ['4 DÍAS', 'de camino'], 2: ['3050 m', 'de altura'] }),
+    id: 'marco-caminata', name: 'La caminata', occasion: 'Viajes', ...enmarcado(5, 3, { marco: 'greca', color: 'mostaza', camino: 'piedra' }, { 7: ['CHOQUEQUIRAO', 'llegamos a pie'], 6: ['64 km', 'ida y vuelta'], 8: ['4 DÍAS', 'de camino'], 2: ['3050 m', 'de altura'] }),
     about: 'Para una ruta a pie: el camino de piedra rodea la meta y los números de la caminata, con un marco escalonado por fuera.',
   },
   {
-    id: 'marco-pareja', name: 'Nuestra historia', occasion: 'San Valentín', also: ['Boda'], ...enmarcado(3, 3, { marco: 'doble', color: 'rojo' }, { 4: ['ANDREA Y LUIS', 'desde 2019'], 0: ['7 AÑOS', 'juntos'] }),
+    id: 'marco-pareja', name: 'Nuestra historia', occasion: 'San Valentín', ...enmarcado(3, 3, { marco: 'doble', color: 'rojo' }, { 4: ['ANDREA Y LUIS', 'desde 2019'], 0: ['7 AÑOS', 'juntos'] }),
     about: 'Siete fotos de los dos, sus nombres al medio y los años que llevan. Para un aniversario, cambia los números.',
   },
   {
@@ -62,7 +62,7 @@ export default [
     about: 'Una foto de cada etapa, de bebé a hoy, con su nombre y los años que cumple.',
   },
   {
-    id: 'marco-carrera', name: 'El día de la carrera', occasion: 'Deportes', also: ['Números y récords'], ...enmarcado(3, 3, { marco: 'linea', color: 'negro', camino: 'asfalto' }, { 4: ['42 km', 'Maratón de Lima'], 1: ['4:12:30', 'mi tiempo'], 7: ['KENNETH', 'número 1846'] }),
+    id: 'marco-carrera', name: 'El día de la carrera', occasion: 'Deportes', ...enmarcado(3, 3, { marco: 'linea', color: 'negro', camino: 'asfalto' }, { 4: ['42 km', 'Maratón de Lima'], 1: ['4:12:30', 'mi tiempo'], 7: ['KENNETH', 'número 1846'] }),
     about: 'La pista rodea la distancia, con tu tiempo arriba, tu nombre y tu número abajo, y las fotos de la carrera a los lados.',
   },
 ] satisfies Project[];

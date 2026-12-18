@@ -11,7 +11,7 @@ import { scopeOf, spread } from '../src/lib/proyectos/maestro';
 import { canName, hasName, middle, onlyOne, putName, samePlace } from '../src/lib/proyectos/rotulo';
 import { fromTemplate } from '../src/lib/botones/templates/engine';
 import { homeOf, openPiece, openProject, type Project } from '../src/lib/proyectos/proyecto';
-import { loadTemplates } from '../tools/load-templates';
+import { loadRemembered } from '../tools/load-templates';
 import { encaje } from '../tools/encaje';
 import { VIAS, plano, recorrido, siguiente, viaOf, type Lado, type Via } from '../src/lib/proyectos/vias';
 import { VIA } from '../src/lib/proyectos/plantillas/_coleccion';
@@ -19,7 +19,7 @@ import { CRUCE } from '../src/lib/proyectos/plantillas/coleccion/_pista';
 import { PROPIOS as DE_BIOMAS } from '../src/lib/proyectos/plantillas/coleccion/_biomas';
 import { PROPIOS_FLORA } from '../src/lib/proyectos/plantillas/coleccion/_flora';
 
-const all = await loadTemplates();
+const all = await loadRemembered();
 const find = (id: string) => all.find((t) => t.id === id);
 const projects = (series as Project[]).filter(isSerie);
 const get = (id: string) => projects.find((p) => p.id === id) as SerieProject;

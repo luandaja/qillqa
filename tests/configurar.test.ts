@@ -18,9 +18,9 @@ import { VIAS } from '../src/lib/proyectos/vias';
 import marcos from '../src/lib/proyectos/colecciones/marcos';
 import series from '../src/lib/proyectos/colecciones/series';
 import '../tools/engine-node';
-import { loadTemplates } from '../tools/load-templates';
+import { loadRemembered } from '../tools/load-templates';
 
-const all = await loadTemplates(), find = (id: string) => all.find((t) => t.id === id), t = find('col-ruta-viaje') as ConAjustes;
+const all = await loadRemembered(), find = (id: string) => all.find((t) => t.id === id), t = find('col-ruta-viaje') as ConAjustes;
 const { lista } = t.ajustes, ids = (a: string) => lista.find((x) => x.id === a)!.opciones.map((o) => o.id);
 const capa = <T = TextLayer>(d: Design, name: string) => d.layers.find((l) => l.name === name && !l.hidden) as T | undefined;
 const abre = (ajustes = {}, via = viasOf(t)[0]) => openPiece(t, { ajustes, via });

@@ -136,7 +136,7 @@ pnpm check    # chequeo de tipos (astro check)
 pnpm test     # happy paths: compartir, plantillas y medidas, hoja A4, paletas, recolor, marcos
 ```
 
-Los tests (`tests/*.test.ts`, `node:test` + tsx, sin navegador) corren en CI antes del build. Cada push a `main` publica el sitio en **Cloudflare Pages** (https://qillqa.luandaja.dev/, desde la raíz) y, mientras dure la mudanza, también en GitHub Pages (`.github/workflows/deploy.yml`, en `/qillqa/`).
+Los tests (`tests/*.test.ts`, `node:test` + tsx, sin navegador) se corren en local antes de subir. En GitHub están apagados para no gastar cómputo y se piden con `[test]` en el mensaje del último commit o con la casilla «pruebas» al lanzar el workflow a mano; si sube alguien que no es el dueño del repo, corren solos. Cuando haya más desarrolladores, se dejan siempre encendidos con `gh variable set TEST_ALWAYS --body true` (y se apagan con `--body false`). Cada push a `main` publica el sitio en **Cloudflare Pages** (https://qillqa.luandaja.dev/, desde la raíz) y, mientras dure la mudanza, también en GitHub Pages (`.github/workflows/deploy.yml`, en `/qillqa/`).
 
 Cloudflare arma con `pnpm check && pnpm test && pnpm build`, publica `dist` y necesita la variable `PNPM_VERSION=12.16.1`; Node sale de `.node-version`. La dirección la decide `CF_PAGES` en `astro.config.mjs`. Para probar esa versión en local: `CF_PAGES=1 pnpm build`.
 

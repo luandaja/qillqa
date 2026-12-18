@@ -5,9 +5,9 @@ import '../tools/engine-node';
 import { dichoDe, placeOf, search, shelvesOf, themesOf, type Dicho } from '../src/lib/botones/estantes';
 import { fromTemplate, isAreaTemplate } from '../src/lib/botones/templates/engine';
 import { homeOf } from '../src/lib/proyectos/proyecto';
-import { loadTemplates } from '../tools/load-templates';
+import { loadRemembered } from '../tools/load-templates';
 
-const all = await loadTemplates(), buttons = all.filter((t) => !isAreaTemplate(t));
+const all = await loadRemembered(), buttons = all.filter((t) => !isAreaTemplate(t));
 const dichos = new Map<string, Dicho>(all.map((t) => [t.id, dichoDe(fromTemplate(t, homeOf(t)).layers)]));
 
 test('cada plantilla está en su estante, y ningún estante queda en «Más»', () => {

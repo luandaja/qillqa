@@ -160,7 +160,9 @@ function setStage(shelf: HTMLElement, shown: HTMLElement[]): HTMLElement[] {
     if (turn !== painting) return; // ya se eligió otra ocasión
     pieces.dataset.n = String(all.length);
     pieces.toggleAttribute('data-flush', Boolean(star && $('[data-flush]', star)));
-    pieces.toggleAttribute('data-cuadro', Boolean(star && $('[data-cuadro]', star)));
+    const cuadro = star?.querySelector<HTMLElement>('[data-cuadro]')?.dataset.cuadro;
+    pieces.toggleAttribute('data-cuadro', Boolean(cuadro));
+    if (cuadro) pieces.style.setProperty('--n', cuadro);
     pieces.replaceChildren(...all.map(({ c, href, name }, i) => {
       const a = Object.assign(document.createElement('a'), { href });
       a.style.setProperty('--i', String(i));

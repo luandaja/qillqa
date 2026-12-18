@@ -5,7 +5,7 @@ import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { createCanvas } from '@napi-rs/canvas';
 import { loadPictures, model, root, sourcesFrom } from '../tools/engine-node';
-import { loadTemplates } from '../tools/load-templates';
+import { loadRemembered } from '../tools/load-templates';
 import { enHoja, newDesign, newImage, newShape, type Design, type ImageLayer, type ShapeLayer, type Sources } from '../src/lib/botones/model';
 import { MUESTRAS, archivoMuestra, claveMuestra, esRecorte, imagenDe, leerMuestra, limpiarMuestra, muestraDe } from '../src/lib/botones/muestras';
 import { outlineOf } from '../src/lib/botones/pieza';
@@ -46,7 +46,7 @@ test('`muestra` se lee con lista blanca; lo que no existe cae en la neutra, seg�
 });
 
 test('las que declaran las plantillas existen y están bien escritas', async () => {
-  for (const t of await loadTemplates()) {
+  for (const t of await loadRemembered()) {
     const d = fromTemplate(t, 'product' in t ? areaIn(t.product, undefined, t.zone)! : fitsOf(t)[0]);
     for (const l of d.layers) if (l.type === 'image' && l.muestra !== undefined) assert.equal(limpiarMuestra(l.muestra), l.muestra, `${t.id}: «${l.muestra}»`);
   }
