@@ -67,8 +67,8 @@ const tablero = (x: number, y: number, w: number, h: number, fill: string = MONT
 const postes = (x: number, w: number): Layer => capa('Postes', NUBARRON, [-1, 1].map((s): Pt[] => { const p = x + s * w * 0.3; return [[p - 0.36, -8], [p + 0.36, -8], [p + 0.36, 16], [p - 0.36, 16]]; }));
 
 /** La marca de la parada, sobre el camino. */
-const marca = (via: Via, a: number): Layer[] => {
-  const [x, y] = ({ 'izq-der': [0, CRUCE], 'arr-aba': [CRUCE, 0], 'izq-aba': [-2, CRUCE], 'aba-der': [18.9, 18.9], 'izq-arr': [-4, CRUCE], 'arr-der': [CRUCE, 0] } as const)[via], r = Math.max(5.6, a * 2 * 0.84);
+const marca = (via: Via, a: number, medio = 0): Layer[] => {
+  const [x, y] = ({ 'izq-der': [medio, CRUCE], 'arr-aba': [CRUCE, 0], 'izq-aba': [-2, CRUCE], 'aba-der': [18.9, 18.9], 'izq-arr': [-4, CRUCE], 'arr-der': [CRUCE, 0] } as const)[via], r = Math.max(5.6, a * 2 * 0.84);
   return [shape('circle', r, { name: 'Parada', x, y, fill: claro }), shape('circle', r * 0.64, { name: 'Parada, centro', x, y, fill: ROJA })];
 };
 
@@ -96,7 +96,7 @@ export function viaje(v: Valores, via: Via): Made {
     ...(foto ? [slot(-32, -32, 32, 32, v.estilo === 'tinta' ? { filter: look({ mode: 'duo', dark: '#1d2c55', light: '#fbf6e9' }) } : v.estilo === 'retro' ? { filter: look({ mode: 'vintage' }) } : {})] : []),
     ...(!foto && h.luces ? h.luces() : []), ...(h.oscuro && v.clima === 'sol' ? [] : (c.atras?.(foto) ?? []).map((l) => (h.oscuro ? tenir([l], (x) => mix(x, '#2b3763', 0.5))[0] : l))),
     ...pinta(foto ? [] : correr(b.fondo(en), b.fijo ? 0 : -d * 0.6)), ...(c.medio?.(foto) ?? []), ...(conPostes ? [postes(px, pw)] : []), ...pinta(bajo), ...(c.delante?.(foto) ?? []),
-    ...tenir(pista(v.camino as Camino, via, ancho), h.oscuro ? (x) => mix(x, '#0f1735', x === claro ? 0.12 : 0.4) : undefined), ...pinta(b.encima?.(en) ?? []), ...(nombre ? marca(via, a) : []), ...(c.cae?.(foto) ?? []),
+    ...tenir(pista(v.camino as Camino, via, ancho), h.oscuro ? (x) => mix(x, '#0f1735', x === claro ? 0.12 : 0.4) : undefined), ...pinta(b.encima?.(en) ?? []), ...(nombre ? marca(via, a, b.marca) : []), ...(c.cae?.(foto) ?? []),
     ...(nombre || v.lleva === 'titulo' || v.lleva === 'tramo' ? letrero(v, via, tintaDe(oscuro), a) : []),
   ];
   const cielo = c.cielo ?? b.cielo, dos = h.cielo && c.oscuro && !h.oscuro ? [mix(cielo, '#7c3a5a', 0.4), mix(cielo, '#e39a6c', 0.55)] : h.cielo?.(cielo), estilo = ESTILOS[v.estilo];

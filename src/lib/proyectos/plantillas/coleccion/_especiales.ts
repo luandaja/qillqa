@@ -2,11 +2,11 @@
 // ruta («La ruta que sigue»), corridos para que calcen con el camino de esta plantilla: se dibujan en un solo sitio y aquí se acomodan.
 import type { Layer, ShapeLayer } from '../../../botones/model';
 import { shape } from '../../../botones/templates/kit';
-import { cerca, cielo, claro, lejos, tierra } from '../_coleccion';
+import { cerca, cielo, claro, curva, lejos, tierra } from '../_coleccion';
 import type { Pt } from '../_trazos';
 import { VIAS, type Via } from '../../vias';
 import { apacheta } from './_abra';
-import { AGUA, FIERRO, MONTE, OXIDO, SELVA, VERDE, algarrobo, arcoDeRoca, bote, caja, capa, cardones, corona, dosel, follaje, helecho, hitos, ichu, manada, mirador, parihuanas, risco, tolas, tubular } from './_biomas';
+import { AGUA, FIERRO, MONTE, OXIDO, SELVA, VERDE, algarrobo, arcoDeRoca, bote, caja, capa, cardones, corona, dosel, follaje, helecho, hitos, ichu, manada, mirador, parihuanas, tolas, tubular } from './_biomas';
 import { ALTURA, NIEBLA } from './_flora';
 import type { Bioma, En } from './_orilla';
 import type { Paisaje } from './_paisaje';
@@ -72,14 +72,29 @@ const puente = (p: Paisaje, o: { name: string; cielo?: string; suelo: string; co
 const pasto = (...m: readonly (readonly [x: number, y: number, h: number, semilla: number])[]) => capa('Pasto de adelante', cerca, m.flatMap(([x, y, h, s]) => ichu(x, y, h, s)));
 const agua = (pts: readonly Pt[]) => capa('Agua de adelante', AGUA, [pts]);
 
-/** La boca del túnel y el peñón que el camino atraviesa: solo si va de lado a lado. */
-const tunel = ({ a, via }: En): Layer[] => {
+/**
+ * El cerro que el camino atraviesa, solo si va de lado a lado: baja desde la pared del cañón hasta adelante y ocupa todo el medio, con una
+ * boca grande a cada lado. Con foto queda como una loma baja.
+ */
+const tunel = ({ a, via, foto }: En): Layer[] => {
   if (!recta(via)) return [];
-  const y = CRUCE, boca = (x: number, s: 1 | -1, g: number): Pt[] => Array.from({ length: 21 }, (_, i): Pt => { const t = Math.PI * (i / 20); return [x + s * (Math.sin(t) * (1.5 + g)), y + a + 0.5 - (1 - Math.cos(t)) * (a + 0.9 + g / 2)]; });
+  const arriba = CRUCE - a, abajo = CRUCE + a, alto = foto ? 3.6 : 5, alarife = foto ? arriba - 5.4 : arriba - 6.4;
+  /** De afuera hacia adentro: la sombra entra al camino al sesgo, y la bóveda sube por encima de él. */
+  const boca = (s: 1 | -1, g: number): Pt[] => curva([8.4 - g * 0.3, abajo + g * 0.2], [[7.9 - g, arriba + a * 0.4], [8 - g, arriba - alto * 0.75 - g], [11.2, arriba - alto - g]], [[13.6 + g * 0.6, arriba - alto - g], [15.2 + g, arriba - alto * 0.5], [15.2 + g, arriba]], [[14.8 + g, arriba + a * 0.7], [13.4 + g, abajo - a * 0.3], [12.2 + g * 0.6, abajo + g * 0.2]]).map(([x, y]) => [x * s, y]);
+  // el aro va solo sobre la roca: encima del camino se cortaría con él
+  const aro = (s: 1 | -1): Pt[] => { const de = (g: number) => boca(s, g).slice(0, 49); return [...de(0.9), ...de(0).reverse()]; };
+  const lado = (s: 1 | -1): Pt[] => [[17.6, arriba], [17.8, arriba - alto * 0.5], [16.4, arriba - alto - 0.8], [13.8, alarife - (foto ? 0.6 : 1.6)]].map(([x, y]) => [x * s, y]);
+  const izq = lado(-1), der = lado(1).reverse(), h = 25.6 - arriba, y = (t: number) => arriba + h * t;
   return [
-    capa('Peñón', cerca, [[[4.6, 26], [5.6, y + a + 1.4], [6.6, y + a], [6.6, y - a], [6, y - a - 1], [7.4, y - a - 2.8], [9, y - a - 3.2], [10.4, y - a - 5.4], [12.6, y - a - 6], [14.4, y - a - 4.6], [16.6, y - a - 5], [18.4, y - a - 2.8], [20.6, y - a - 2.2], [21.6, y - a - 0.8], [21.2, y - a], [21.2, y + a], [22.4, y + a + 1.6], [23, 26]]]),
-    capa('Luz del peñón', lejos, [[[7.4, y - a - 2.8], [9, y - a - 3.2], [10.4, y - a - 5.4], [12.6, y - a - 6], [11.6, y - a - 3], [12.2, y - a], [10.8, y + 1], [10.6, y - a - 1], [9, y - a - 1.8]], [[14.4, y - a - 4.6], [16.6, y - a - 5], [16.2, y - a - 2], [17.2, y], [16, y + a], [15.6, y - 0.6], [14.6, y - a - 1.4]], [[11.6, y + a - 0.6], [13, y + a + 1.4], [12.4, 26], [10.6, 26]]], { opacity: 0.75 }),
-    capa('Borde del túnel', claro, [boca(6.5, 1, 0.6), boca(21.3, -1, 0.6)]), capa('Túnel', tierra, [boca(6.4, 1, 0), boca(21.4, -1, 0)]),
+    capa('Cerro del túnel', cerca, [[[-15, 27], [-13.8, y(0.86)], [-14.6, abajo], [-12, abajo], [-12, arriba], ...izq, [-8.8, alarife - 1], [-4.6, alarife + 0.2], [0, alarife - 1.2], [5, alarife - 0.2], [9, alarife - 1.2], ...der, [12, arriba], [12, abajo], [14.4, abajo], [13.6, y(0.88)], [15, 27]]]),
+    capa('Capas del cerro', lejos, [
+      [[-8, y(-0.02)], [-3, y(0.1)], [2.6, y(0.3)], [8, y(0.24)], [8, y(0.34)], [2.6, y(0.42)], [-3, y(0.22)], [-8, y(0.1)]],
+      [[-8.2, y(0.34)], [-3, y(0.46)], [2.4, y(0.64)], [8.2, y(0.58)], [8.4, y(0.68)], [2.4, y(0.75)], [-3, y(0.57)], [-8.3, y(0.45)]],
+      [[-12.6, y(0.66)], [-8, y(0.66)], [-3.6, y(0.76)], [0.6, y(0.95)], [12.8, y(0.92)], [13.4, y(1.04)], [0.4, y(1.06)], [-4, y(0.88)], [-8, y(0.78)], [-13.4, y(0.8)]],
+    ], { opacity: 0.6 }),
+    capa('Grietas del cerro', tierra, [[[-4.6, y(0.1)], [-3.9, y(0.36)], [-4.8, y(0.62)], [-4.2, y(1)], [-3.8, y(0.62)], [-3.1, y(0.36)]], [[4.4, y(-0.12)], [5.2, y(0.2)], [4.5, y(0.46)], [5.7, y(0.2)]]], { opacity: 0.85 }),
+    ...(foto ? [] : [capa('Luz en el cerro', lejos, [[[-17.8, arriba - alto * 0.5], [-16.4, arriba - alto - 0.8], [-13.8, alarife - 1.6], [-14.6, arriba - alto - 0.4], [-16.2, arriba - alto * 0.6]], [[17.8, arriba - alto * 0.5], [16.4, arriba - alto - 0.8], [13.8, alarife - 1.6], [14.8, arriba - alto - 0.2], [16.4, arriba - alto * 0.5]]], { opacity: 0.8 })]),
+    capa('Túnel', tierra, [boca(-1, 0), boca(1, 0)]), capa('Borde del túnel', claro, [aro(-1), aro(1)]),
   ];
 };
 
@@ -87,7 +102,7 @@ export const ESPECIALES = {
   altiplano: escena(altiplano, { name: 'altiplano con vicuñas', cielo: ALTURA, foto: () => [pasto([-22, 15.4, 4.4, 5], [21.6, 15.4, 3.8, 17]), ...manada(-17, 15.2, 0.62)] }),
   abra: escena(abra, { name: 'abra', cielo: ALTURA, alto: 0.78, mas: () => [...apacheta(0, 13.6, 0.72)], foto: () => [...apacheta(-17.6, 15.2, 0.7), pasto([-11.4, 15.4, 3, 9], [21.4, 15.4, 3.4, 17])], pie: () => [pasto([-20.8, 25.5, 4, 5], [-9.4, 25.3, 3, 9], [8.8, 25.3, 3.4, 13], [20.8, 25.5, 4, 17])] }),
   volcan: escena(curvas, { name: 'volcán', alto: 0.72, campo: () => [...tolas(-14, 18.4, 0.9), matas()], foto: () => [...cardones(-17.8, 15.6, 0.86), ...tolas(21, 15.6, 0.8)] }),
-  canon: { ...escena(canon, { name: 'cañón y túnel', alto: 0.66, mas: () => mover(solo(canon.esquina!(), 'Estratos', 'Luz en la roca', 'Derrumbe'), { alto: 0.66 }), foto: () => risco(-17.6, 15.4, 0.62), pie: () => mover(solo(canon.esquina!(), 'Piedras')) }), encima: tunel },
+  canon: { ...escena(canon, { name: 'cañón y túnel', alto: 0.66, mas: () => mover(solo(canon.esquina!(), 'Estratos', 'Luz en la roca', 'Derrumbe'), { alto: 0.66 }), foto: () => [], pie: () => mover(solo(canon.esquina!(), 'Piedras')) }), encima: tunel, marca: -19.6 },
   oasis: escena(oasis, { name: 'oasis y dunas', campo: () => [], mas: () => tubular(-17.4, 14.2, 0.74), foto: () => [...tubular(-16.6, 15, 1), ...solo(mover(oasis.fondo(), { k: 0.5, dx: 19, dy: 14.6, y0: 0 }), 'Palmeras, troncos', 'Palmeras')], pie: () => mover(oasis.esquina!()) }),
   nazca: escena(nazca, { name: 'líneas de Nazca', estorba: ['Mirador', 'Techo del mirador'], campo: () => mover(solo(nazca.frente!(), 'Líneas de adelante'), { dy: 2.4 }), foto: () => [...mirador(-18, 15.4, 0.8), ...hitos([-7, 21.4], 15, claro, tierra)] }),
   paracas: escena(paracas, { name: 'Paracas', campo: () => parihuanas(-12, 20, 0.6), mas: () => parihuanas(13.6, 14.4, 0.6), foto: () => [...arcoDeRoca(-17.4, 15.4, 0.8), ...parihuanas(18.4, 15.4, 0.5)], pie: () => [...mover(solo(paracas.frente!(), 'Arena roja'))] }),
