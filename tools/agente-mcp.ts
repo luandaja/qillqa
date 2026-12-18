@@ -1,7 +1,7 @@
 // Servidor MCP local: las mismas ocho herramientas para un agente que corre en esta computadora (Claude Code, Claude Desktop, Codex…).
 // Habla JSON-RPC por la entrada y la salida del proceso: no abre puertos, no usa la red y no suma dependencias. Ver docs/v2/agentes.md.
 import { HERRAMIENTAS, usar } from '../src/lib/agente/herramientas';
-import { REGLAS } from '../src/lib/agente/opciones';
+import { PREGUNTAS, REGLAS } from '../src/lib/agente/opciones';
 import { VERSION } from '../src/lib/version';
 import { esNombre, mesaLocal } from './agente-mesa';
 
@@ -15,7 +15,7 @@ const VERSIONES = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'], LINE
 const mesa = mesaLocal({ archivo, privadas: args.includes('--privadas') });
 
 const tools = HERRAMIENTAS.map((h) => ({ name: h.nombre, title: h.titulo, description: h.descripcion, inputSchema: h.entrada, annotations: { title: h.titulo, readOnlyHint: h.lee, destructiveHint: false, openWorldHint: false } }));
-const instructions = `Herramientas para diseñar botones, stickers, polos, cartas y láminas en qillqa. Camino corto: «opciones» con el tema «reglas», «buscar» una plantilla, «abrir» con sus textos, «cambiar» lo que haga falta, «ver» y corregir, y «compartir» para darle el enlace a la persona.\n${REGLAS.map((r) => `- ${r}`).join('\n')}`;
+const instructions = `Herramientas para diseñar botones, stickers, polos, cartas y láminas en qillqa. Primero pregunta:\n${PREGUNTAS.map((r) => `- ${r}`).join('\n')}\nCamino corto: «opciones» con los temas «reglas» y, si son varias piezas, «juegos»; «buscar» una plantilla, «abrir» con sus textos, «cambiar» lo que haga falta, «ver» y corregir, y «compartir» para darle el enlace a la persona.\n${REGLAS.map((r) => `- ${r}`).join('\n')}`;
 
 type Id = string | number | null;
 const manda = (o: object) => void process.stdout.write(`${JSON.stringify({ jsonrpc: '2.0', ...o })}\n`);

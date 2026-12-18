@@ -238,12 +238,14 @@ export async function cambiar(d: Design, ops: unknown, c: Contexto): Promise<Des
   if (malas.length) throw new Fallas(malas.slice(0, 20));
   return copia;
 }
-const LEJOS = 1e-6;
+/** Lo que no se nota, en mm. Lo que se achicó de más sube a su mínimo (una letra de 0,4 se guarda de 0,5); lo que se agrandó de más sí se dice. */
+const LEJOS = 0.1, MINIMO = 0.5;
+const cerca = (v: number, queda: number) => Math.abs(v - queda) <= (Math.abs(v) < Math.abs(queda) ? MINIMO : LEJOS);
 /** El primer número de `a` que el filtro de siempre dejaría distinto, con lo que quedaría. */
 function corregido(a: Obj, b: Obj, en = ''): [string, number, unknown] | undefined {
   for (const [k, v] of Object.entries(a)) {
     if (k === 'drawing' || k === 'vivo') continue;
-    if (typeof v === 'number' && !(typeof b[k] === 'number' && Math.abs(v - (b[k] as number)) <= LEJOS * Math.max(1, Math.abs(v)))) { if (b[k] !== undefined) return [en + k, v, b[k]]; }
+    if (typeof v === 'number' && !(typeof b[k] === 'number' && cerca(v, b[k] as number))) { if (b[k] !== undefined) return [en + k, v, b[k]]; }
     if (esObj(v) && esObj(b[k])) { const x = corregido(v, b[k] as Obj, `${en}${k}.`); if (x) return x; }
   }
 }

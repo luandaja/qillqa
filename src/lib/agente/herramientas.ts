@@ -14,9 +14,11 @@ import { areaOf, isSurface } from '../productos/superficies';
 import { homeOf, openPiece } from '../proyectos/proyecto';
 import { pieceLabel } from '../proyectos/maestro';
 import { plain } from '../texto';
-import { armar } from './abrir';
+import { VIAS } from '../proyectos/vias';
+import { JUEGO_MAX, armar } from './abrir';
 import { MEDIDAS, OPERACIONES, cambiar } from './cambios';
-import { Fallas, corto, esObj, falla, parecidas, sano, soloClaves, texto, unaDe, type Falla, type Obj } from './fallas';
+import { Fallas, corto, esObj, falla, numero, parecidas, sano, soloClaves, texto, unaDe, type Falla, type Obj } from './fallas';
+import { SUPERFICIES } from './juego';
 import type { Mesa, Vista } from './mesa';
 import { TEMAS, medidasDe } from './opciones';
 import { DATOS, capaDe, capasDe, resumen, version } from './resumen';
@@ -34,6 +36,11 @@ export interface Herramienta {
 const cadena = (description: string, mas: Obj = {}): Obj => ({ type: 'string', description, ...mas });
 const objeto = (properties: Obj, required: string[] = []): Obj => ({ type: 'object', properties, additionalProperties: false, ...(required.length ? { required } : {}) });
 const PIEZA = { pieza: { type: 'integer', minimum: 1, description: 'En un proyecto, qué pieza (desde 1). Sin esto, la que está abierta.' } };
+const JUEGO = { columnas: { type: 'integer', minimum: 1, maximum: 12, description: 'De a cuántas van por fila; una ruta sigue su carretera' }, superficie: { type: 'string', enum: SUPERFICIES, description: 'Dónde van a ir todas juntas' } };
+function juegoDe(a: Obj) {
+  if (a.columnas !== undefined) { numero(a.columnas, 'columnas', 1, 12); if (!Number.isInteger(a.columnas)) falla('«columnas» es un entero.', 'columnas'); }
+  return { columnas: a.columnas as number | undefined, superficie: a.superficie === undefined ? undefined : unaDe(a.superficie, SUPERFICIES, 'superficie') };
+}
 const ENTRADA_MAX = 100_000, HALLADOS = 12;
 
 /** La pieza de que se habla; con `pieza`, la abre, salvo que solo se quiera leer. */
@@ -78,7 +85,7 @@ function plantillas(m: Mesa, que: string, medida: unknown): Obj {
   let cerca = false;
   if (!hay.length && que.includes(' ')) { cerca = true; hay = algunas(list, que); }
   return {
-    hay: hay.length, ...(cerca ? { nota: 'Ninguna tiene todas esas palabras: estas tienen algunas.' } : {}),
+    hay: hay.length, ...(que && !hay.length ? { nota: 'No hay nada con eso. Si es un lugar, no pongas el dibujo de otro: usa una con foto («col-viaje-foto», «col-ruta-foto-nubes») o un bioma genérico («col-ruta-bioma-puna»).' } : {}), ...(cerca ? { nota: 'Ninguna tiene todas esas palabras: estas tienen algunas.' } : {}),
     plantillas: hay.slice(0, HALLADOS).map((t) => {
       const d = openPiece(t, {}), medidas = fitsOf(t);
       return { id: t.id, es: t.name, ...(t.occasion ? { ocasion: t.occasion } : {}), estilo: t.style, trae: kindOf(d.layers), textos: Object.fromEntries(escritos(d).slice(0, 12).map((e) => [e.rotulo, e.text])), se_abre_en: homeOf(t), medidas: medidas.length > 5 ? [...medidas.slice(0, 5), `… ${medidas.length} en total`] : medidas };
@@ -146,18 +153,21 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
     },
   },
   {
-    nombre: 'abrir', titulo: 'Abrir una plantilla, un proyecto o una pieza en blanco', lee: false,
-    descripcion: 'Abre algo nuevo, que pasa a ser lo que se edita: una plantilla, un proyecto de varias piezas o una medida en blanco. «textos» cambia los de la plantilla por su rótulo (en un proyecto, en todas las piezas que lo tengan; para algo distinto en cada una, «cambiar» con «pieza»). «operaciones» (las mismas de «cambiar») permite armar la pieza de una vez.',
+    nombre: 'abrir', titulo: 'Abrir una plantilla, un proyecto, un juego o una pieza en blanco', lee: false,
+    descripcion: 'Abre algo nuevo, que pasa a ser lo que se edita: una plantilla, un proyecto de varias piezas, un juego con las plantillas que elijas («piezas») o una medida en blanco. Antes de un juego, pregúntale a la persona dónde va, cómo se acomoda y si lleva fotos suyas («opciones» con los temas «preguntas» y «juegos»). «textos» cambia los de la plantilla por su rótulo (en un proyecto, en todas las piezas que lo tengan; para algo distinto en cada una, «cambiar» con «pieza»). «operaciones» (las mismas de «cambiar») permite armar la pieza de una vez.',
     entrada: objeto({
       plantilla: cadena('Id de «buscar»'), proyecto: cadena('Id de un proyecto de «buscar»'), medida: cadena('round (58 mm), square (50), round37, round25, heart, o un producto: sticker, polo, polo:m:frente…'),
       corte: cadena('Solo en un sticker: con forma fija o siguiendo el dibujo', { enum: ['round', 'square', 'heart', 'dibujo'] }),
       textos: { type: 'object', description: 'Rótulo → texto: {"Nombre": "Ximena"}', additionalProperties: { type: 'string' } },
       colores: { type: 'object', description: 'Color → color: {"#b3124c": "#1d3557"}', additionalProperties: { type: 'string' } },
+      piezas: { type: 'array', minItems: 1, maxItems: JUEGO_MAX, items: { type: 'object' }, description: 'Un juego: en orden, cada una con plantilla (o medida), textos, colores, nombre, operaciones y, en una de ruta, via' },
+      columnas: { type: 'integer', minimum: 1, maximum: 12, description: 'Con «piezas»: de a cuántas van por fila. En una ruta, la carretera da la vuelta sola' },
+      via: cadena('En una plantilla de ruta, por dónde va la carretera', { enum: Object.keys(VIAS) }),
       nombre: cadena('Cómo se va a llamar', { maxLength: 80 }), operaciones: { type: 'array', items: { type: 'object' }, description: 'Como en «cambiar»' },
     }),
     async usar(m, a) {
       const list = await armar(a, m);
-      const nota = await m.abrir(list, ['textos', 'colores', 'nombre', 'operaciones'].some((k) => a[k] !== undefined));
+      const nota = await m.abrir(list, ['textos', 'colores', 'nombre', 'operaciones', 'piezas', 'via'].some((k) => a[k] !== undefined));
       const d = m.abierta() ?? list[0];
       return { datos: { ...piezasDe(m), ...resumen(d, (l) => m.aspecto(l)), revision: avisos(revisar(d, m)), ...(nota ? { nota } : {}) } };
     },
@@ -214,25 +224,34 @@ export const HERRAMIENTAS: readonly Herramienta[] = [
   },
   {
     nombre: 'ver', titulo: 'Ver la pieza', lee: true,
-    descripcion: 'Muestra la pieza. Con guías (por defecto) se ve qué parte de un botón se dobla hacia atrás, en velo claro, y la zona segura, en línea roja. Míralo siempre antes de terminar.',
-    entrada: objeto({ ...PIEZA, guias: { type: 'boolean', description: 'false: como queda, sin líneas' }, ancho: { type: 'integer', minimum: 200, maximum: 1200, description: 'Píxeles. 700 si no se dice' } }),
+    descripcion: 'Muestra la pieza o, con juego: true, todas juntas como van a quedar. Con guías (por defecto) se ve qué parte de un botón se dobla hacia atrás, en velo claro, y la zona segura, en línea roja. Míralo siempre antes de terminar.',
+    entrada: objeto({ ...PIEZA, ...JUEGO, juego: { type: 'boolean', description: 'true: todas las piezas, en su lugar' }, guias: { type: 'boolean', description: 'false: como queda, sin líneas' }, ancho: { type: 'integer', minimum: 200, maximum: 1200, description: 'Píxeles. 700 si no se dice' } }),
     async usar(m, a) {
       if (a.guias !== undefined && typeof a.guias !== 'boolean') falla('«guias» es true o false.', 'guias');
       const ancho = a.ancho === undefined ? 700 : a.ancho;
       if (typeof ancho !== 'number' || !Number.isInteger(ancho) || ancho < 200 || ancho > 1200) return falla(`«ancho» no puede ser ${corto(ancho)}.`, 'ancho', 'de 200 a 1200');
+      if (a.juego !== undefined && typeof a.juego !== 'boolean') falla('«juego» es true o false.', 'juego');
+      const juego = juegoDe(a);
+      if (a.juego && m.piezas().length < 2) falla('Solo hay una pieza abierta.', 'juego');
+      if (a.juego) {
+        const vista = await m.ver({ guias: false, ancho, juego });
+        return { datos: { ...piezasDe(m), ...(vista.nota ? { nota: vista.nota } : {}) }, vista };
+      }
       const d = pieza(m, a), vista = await m.ver({ guias: a.guias !== false, ancho });
       return { datos: { pieza: pieceLabel(d), version: version(d), medida: d.shape, ...(vista.nota ? { nota: vista.nota } : {}) }, vista };
     },
   },
   {
     nombre: 'compartir', titulo: 'Enlace para abrirlo en el editor', lee: true,
-    descripcion: 'Da un enlace que lleva el diseño adentro: quien lo abre lo ve antes de guardarlo. Las fotos no viajan: queda su hueco. En un proyecto van todas las piezas.',
-    entrada: objeto({ ...PIEZA, solo_esta_pieza: { type: 'boolean', description: 'En un proyecto, solo la abierta' } }),
+    descripcion: 'Da un enlace que lleva el diseño adentro: quien lo abre lo ve antes de guardarlo. Las fotos no viajan: queda su hueco. En un proyecto van todas las piezas. Si no caben en un enlace, o si dices la «superficie», en la computadora queda un archivo .qillqa para abrir en el editor.',
+    entrada: objeto({ ...PIEZA, ...JUEGO, solo_esta_pieza: { type: 'boolean', description: 'En un proyecto, solo la abierta' } }),
     async usar(m, a) {
       if (a.solo_esta_pieza !== undefined && typeof a.solo_esta_pieza !== 'boolean') falla('«solo_esta_pieza» es true o false.', 'solo_esta_pieza');
       const d = pieza(m, a, { mostrar: false }), list = a.solo_esta_pieza ? [d] : m.piezas(), code = await encodeDesigns(list), enlace = shareLink(code, m.base);
       const nota = hasPhotos(list) ? { nota: 'Las fotos no van en el enlace: quien lo abra pone las suyas.' } : {};
-      if (enlace.length <= LINK_MAX) return { datos: { enlace, piezas: list.length, ...nota } };
+      const juego = juegoDe(a), pesa = enlace.length > LINK_MAX;
+      if (m.archivo && !a.solo_esta_pieza && list.length > 1 && (pesa || juego.superficie)) return { datos: { archivo: await m.archivo(juego), piezas: list.length, ...(pesa ? {} : { enlace }), como: 'Se abre en el editor con «Más» → «Abrir código o archivo…». Trae las piezas en un proyecto y, en «Grupo», ya puestas en su lugar.', ...(hasPhotos(list) ? { nota: 'Las fotos que ya tenía van en el archivo como huecos: la persona pone las suyas.' } : {}) } };
+      if (!pesa) return { datos: { enlace, piezas: list.length, ...nota } };
       return { datos: { piezas: list.length, enlace_muy_largo: enlace.length, codigo: shareText(code), como: 'El dibujo pesa mucho para un enlace: guarda «codigo» en un archivo .txt y ábrelo en el editor con «Más» → «Abrir código o archivo…».', ...nota } };
     },
   },

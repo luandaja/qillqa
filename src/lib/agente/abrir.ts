@@ -1,18 +1,21 @@
-// «Abrir» una plantilla, un proyecto o una pieza en blanco con sus textos y colores. Es el formato de la herramienta `abrir` y el del
+// «Abrir» una plantilla, un proyecto, un juego de piezas elegidas o una pieza en blanco con sus textos y colores. Es el formato de la herramienta `abrir` y el del
 // enlace `#d=`: lo escribe un agente (o una persona) a mano, así que se valida y lo que no existe se dice.
-import { newDesign, type Design } from '../botones/model';
+import { TRABAJO_MAX, trabajo } from '../botones/carga';
+import { newDesign, uid, type Design } from '../botones/model';
 import { colorsOf } from '../botones/recolor';
 import { fitsIn, fitsOf, isAreaTemplate, stickerSize, type AnyTemplate } from '../botones/templates/engine';
 import { escritos, ponEscrito, refrescar } from '../botones/vivos';
 import { PRODUCT_IDS, type ProductId } from '../productos/catalogo';
 import { areaIn, areaOf, isSurface, type SurfaceId } from '../productos/superficies';
 import { homeOf, openPiece, openProject } from '../proyectos/proyecto';
-import { isSerie } from '../proyectos/serie';
+import { isSerie, toneOf, viasOf } from '../proyectos/serie';
+import { RECTA, serpentina, viaOf, type Via } from '../proyectos/vias';
 import { MEDIDAS, cambiar } from './cambios';
-import { corto, esObj, falla, parecidas, sano, soloClaves, texto, type Obj } from './fallas';
+import { Fallas, corto, esObj, falla, parecidas, sano, soloClaves, texto, type Obj } from './fallas';
 import type { Mesa } from './mesa';
 
-const LLEVA = ['plantilla', 'proyecto', 'medida', 'corte', 'textos', 'colores', 'nombre', 'operaciones'] as const;
+const DE_PIEZA = ['plantilla', 'medida', 'corte', 'textos', 'colores', 'nombre', 'operaciones', 'via'] as const, LLEVA = [...DE_PIEZA, 'proyecto', 'piezas', 'columnas'] as const;
+export const JUEGO_MAX = 24;
 
 /** `sticker`, `polo`… a secas: la medida de siempre de ese producto. */
 function medidaDe(v: unknown, t?: AnyTemplate): SurfaceId {
@@ -35,13 +38,46 @@ function ponTextos(list: Design[], textos: unknown) {
   list.forEach((d) => refrescar(d));
 }
 
-export async function armar(pedido: unknown, mesa: Pick<Mesa, 'plantillas' | 'proyectos' | 'aspecto' | 'svg'>): Promise<Design[]> {
+type Catalogo = Pick<Mesa, 'plantillas' | 'proyectos' | 'aspecto' | 'svg'>;
+
+/** Un juego a medida: cada pieza es un pedido, y todas quedan en un mismo proyecto. */
+async function armarJuego(pedido: Obj, mesa: Catalogo): Promise<Design[]> {
+  const { piezas, columnas, nombre, textos, colores } = pedido;
+  const sobra = ['plantilla', 'proyecto', 'medida', 'corte', 'operaciones', 'via'].find((k) => pedido[k] !== undefined);
+  if (sobra) falla(`Con «piezas», «${sobra}» va dentro de cada una.`, sobra);
+  if (!Array.isArray(piezas) || !piezas.length || piezas.length > JUEGO_MAX) return falla(`«piezas» es una lista de 1 a ${JUEGO_MAX}.`, 'piezas');
+  if (columnas !== undefined && !(Number.isInteger(columnas) && (columnas as number) >= 1 && (columnas as number) <= 12)) falla('«columnas» es un entero.', 'columnas', 'de 1 a 12');
+  const plantillaDe = (p: unknown) => (esObj(p) ? mesa.plantillas.find((t) => t.id === p.plantilla) : undefined);
+  // la carretera da la vuelta sola para llenar el cuadro, si nadie dijo por dónde va
+  const solas = columnas !== undefined && piezas.every((p) => viasOf(plantillaDe(p)).length && (p as Obj).via === undefined) ? serpentina(piezas.length, columnas as number) : [];
+  const list: Design[] = [], vias: Via[] = [];
+  for (const [i, p] of piezas.entries()) {
+    const en = `piezas[${i + 1}]`;
+    if (!esObj(p)) return falla('Cada pieza es un objeto: {"plantilla": "…", "textos": {…}}.', en);
+    soloClaves(p, DE_PIEZA, `La pieza ${i + 1}`);
+    const una = solas[i] ? { ...p, via: solas[i] } : p;
+    try { list.push((await armar(una, mesa))[0]); } catch (e) { if (e instanceof Fallas) throw new Fallas(e.lista.map((f) => ({ ...f, campo: f.campo ? `${en}.${f.campo}` : en }))); throw e; }
+    vias.push(viaOf(una.via as string | undefined));
+  }
+  if (list.reduce((n, d) => n + trabajo(d), 0) > TRABAJO_MAX) falla('Entre todas son demasiados tejidos, sombras o códigos QR.', 'piezas');
+  if (textos !== undefined) ponTextos(list, textos);
+  const id = uid(), name = nombre === undefined ? 'Mi juego' : texto(nombre, 'nombre', 80).trim() || 'Mi juego';
+  // si todas son de una colección que crece, el juego también: «Otro tramo», «Otra ciudad»
+  const serie = mesa.proyectos.find((x) => isSerie(x) && piezas.every((p) => x.serie.molds.some((m) => m.template === (p as Obj).plantilla)));
+  const suyas = colores === undefined ? list : await Promise.all(list.map((d) => { const c = soloLosSuyos(d, list, colores); return esObj(c) && !Object.keys(c).length ? d : cambiar(d, [{ hacer: 'colores', cambios: c }], { mesa, unida: false }); }));
+  return suyas.map((d, i) => ({ ...d, project: { id, name, at: i, ...(serie ? { from: serie.id, mold: (piezas[i] as Obj).plantilla as string, tone: toneOf(d, serie.serie!.tones) } : {}), ...(vias[i] !== RECTA ? { via: vias[i] } : {}) } }));
+}
+
+export async function armar(pedido: unknown, mesa: Catalogo): Promise<Design[]> {
   sano(pedido);
   if (!esObj(pedido)) return falla('Tiene que ser un objeto, por ejemplo {"medida": "round"}.');
   soloClaves(pedido, LLEVA, 'Abrir');
-  const { plantilla, proyecto, medida, corte, textos, colores, nombre, operaciones } = pedido;
+  if (pedido.piezas !== undefined) return armarJuego(pedido, mesa);
+  if (pedido.columnas !== undefined) falla('«columnas» va con «piezas».', 'columnas');
+  const { via, plantilla, proyecto, medida, corte, textos, colores, nombre, operaciones } = pedido;
   if (plantilla !== undefined && proyecto !== undefined) falla('Es una plantilla o un proyecto, no los dos.', 'proyecto');
-  if (plantilla === undefined && proyecto === undefined && medida === undefined) falla('Falta decir qué: «plantilla», «proyecto» o «medida» para empezar en blanco.', 'medida');
+  if (plantilla === undefined && proyecto === undefined && medida === undefined) falla('Falta decir qué: «plantilla», «proyecto», «piezas» para un juego, o «medida» para empezar en blanco.', 'medida');
+  if (via !== undefined && plantilla === undefined) falla('«via» va con una plantilla de ruta.', 'via');
   let list: Design[];
   if (proyecto !== undefined) {
     const p = mesa.proyectos.find((x) => x.id === proyecto);
@@ -55,7 +91,9 @@ export async function armar(pedido: unknown, mesa: Pick<Mesa, 'plantillas' | 'pr
     const on = medida === undefined ? homeOf(t) : medidaDe(medida, t);
     // a otro producto se pasa con la operación «medida», que lo acomoda
     if (!fitsIn(t, on) && !aMano(t, on)) falla(`«${t.id}» no está hecha para ${on}.`, 'medida', `${fitsOf(t).join(', ')}. O ábrela ahí y usa la operación «medida».`);
-    list = [openPiece(t, { on })];
+    const vias = viasOf(t);
+    if (via !== undefined && !vias.includes(via as Via)) falla(vias.length ? `«${t.id}» no tiene ese recorrido.` : `«${t.id}» no lleva carretera.`, 'via', vias.join(', ') || undefined);
+    list = [openPiece(t, { on, via: via as Via | undefined })];
   } else {
     const d = newDesign(medidaDe(medida));
     d.layers = [];

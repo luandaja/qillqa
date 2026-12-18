@@ -43,10 +43,11 @@ const textOf = (d: Design, name: string) => d.layers.find((l): l is TextLayer =>
 const LAST_INT = /\d+(?!.*\d)/s;
 const countIn = (d: Design, name: string) => Number(textOf(d, name)?.text.match(LAST_INT)?.[0] ?? 0);
 
-/** El número que sigue. Los dibujos de lugares no lo llevan escrito, pero cuentan como una parada. */
+const suya = (serie: Serie, mold = '') => Boolean(placeOf(serie, mold)) || serie.molds.some((m) => m.template === mold);
+/** El número que sigue. Los dibujos de lugares y las fotos sin nombre no lo llevan escrito, pero cuentan como una parada. */
 function nextCount(list: Design[], serie: Serie) {
   let n = 0;
-  for (const d of list) if (!isPair(d, serie)) n = countIn(d, serie.count!) ? Math.max(n, countIn(d, serie.count!)) : placeOf(serie, d.project?.mold) ? n + 1 : n;
+  for (const d of list) if (!isPair(d, serie)) n = countIn(d, serie.count!) ? Math.max(n, countIn(d, serie.count!)) : suya(serie, d.project?.mold) ? n + 1 : n;
   return n + 1;
 }
 

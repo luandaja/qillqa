@@ -36,7 +36,7 @@ export interface Datos { km: string; tramo: string; fecha: string; numero: strin
 
 const { x: X, y: Y } = VIA;
 /** El eje de la pista en cada recorrido: entra y sale derecho por el medio de su carril. */
-const TRAZOS: Record<Via, readonly Pt[]> = {
+export const TRAZOS: Record<Via, readonly Pt[]> = {
   'izq-der': [[-25, Y], [-10, Y], [10, Y], [25, Y]],
   'arr-aba': curva([X, -25], [[X, -15], [8.6, -10], [9, -1]], [[9.4, 8], [X, 13], [X, 25]]),
   'izq-aba': curva([-25, Y], [[-16, Y], [-10, Y], [-3, Y]], [[7, Y], [X, 14], [X, 25]]),
@@ -53,7 +53,7 @@ const SITIOS: Partial<Record<Via, readonly (readonly [number, number, number])[]
 const sale = (via: Via, lado: string) => (VIAS[via].lados as readonly string[]).includes(lado);
 const franja = (color: string) => shape('rect', 64, { name: 'Berma', h: 16, y: 25, fill: color });
 const distancia = (t: string, o: Partial<TextLayer>) => text(t, { name: 'Distancia', font: 'Anton', size: 8.6, color: tierra, y: -12, maxW: 45, ...o });
-const tramo = (t: string, via: Via) => dato(t, { name: 'Tramo', size: 4, color: claro, y: 20.9, ...(sale(via, 'aba') ? { x: -9.2, maxW: 26 } : { maxW: 43 }) });
+export const tramo = (t: string, via: Via) => dato(t, { name: 'Tramo', size: 4, color: claro, y: 20.9, ...(sale(via, 'aba') ? { x: -9.2, maxW: 26 } : { maxW: 43 }) });
 /** Cada capa con su nombre: la segunda que se llama igual lleva un 2. */
 function nombres(layers: Layer[]): Layer[] {
   const veces = new Map<string, number>();

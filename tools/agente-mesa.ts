@@ -11,7 +11,10 @@ import { assetOf, isAssetRef, type Asset } from '../src/lib/botones/assets';
 import { composeIllo, fillOf, illoDark, illoFrom, paintGuides, plainFilter, applyFilter, surfaceFill, surfaced, upgrade, type Design, type IlloParts, type ImageLayer, type Layer, type Sources } from '../src/lib/botones/model';
 import { cutSize, isSticker, outlineOf, paintPiece } from '../src/lib/botones/pieza';
 import { falla } from '../src/lib/agente/fallas';
-import { cleanLayer } from '../src/lib/botones/share';
+import { cleanLayer, shareable } from '../src/lib/botones/share';
+import { GROUPS, packCopy } from '../src/lib/botones/respaldo';
+import { FONDOS, MARCO, caja, escribirGrupos, type FondoId, type Medida } from '../src/lib/botones/grupos';
+import { grupoDe, lugares } from '../src/lib/agente/juego';
 import { refrescar } from '../src/lib/botones/vivos';
 import { inkPaths } from '../src/lib/corte/svg';
 import { isButton, isSurface, shapeOf, faceBox } from '../src/lib/productos/superficies';
@@ -88,7 +91,15 @@ export async function mesaLocal({ archivo, privadas = false, base = 'https://qil
       guardar();
     },
     svg: (a: Asset) => Promise.resolve(readFileSync(join(root, 'public/botones/assets', a.file), 'utf8')),
-    async ver(o) { return pintar(estado.piezas[estado.en], o); },
+    async ver(o) { return o.juego ? pintarJuego(estado.piezas, o.ancho, o.juego) : pintar(estado.piezas[estado.en], o); },
+    async archivo({ columnas, superficie }) {
+      const list = estado.piezas.map((d) => shareable(d)).map((d, i) => ({ ...d, id: estado.piezas[i].id, updated: Date.now() - i, project: estado.piezas[i].project }) as Design);
+      const kind = superficie ?? 'tapete', grupo = grupoDe(list, kind, list[0].project?.name ?? 'Mi juego', lugares(list, columnas, await medidas(estado.piezas)));
+      const hecho = join(CARPETA, `${archivo ?? `juego-${Date.now()}`}.qillqa`);
+      mkdirSync(CARPETA, { recursive: true });
+      writeFileSync(hecho, packCopy({ designs: list, photos: new Map(), library: [], settings: { [GROUPS]: escribirGrupos([grupo]) } }));
+      return hecho;
+    },
   };
 }
 
@@ -160,14 +171,31 @@ async function fuentes(d: Design): Promise<Sources> {
   };
 }
 
-/** La pieza en PNG. `guias`: un botón con lo que se dobla en velo claro; sin ellas, como queda. */
-export async function pintar(d: Design, { guias, ancho }: { guias: boolean; ancho: number }) {
+/** Lo que mide cada pieza ya cortada, en mm. */
+const medidas = async (list: readonly Design[]) => Promise.all(list.map(async (d): Promise<Medida> => (isSticker(d.shape) ? [...cutSize(d, await fuentes(d))] as Medida : [...faceBox(shapeOf(d.shape))] as Medida)));
+
+/** Todas las piezas en su lugar, sobre el color de la superficie. Un cuadro sale con su marco; de una refri, solo el pedazo que ocupan. */
+async function pintarJuego(list: readonly Design[], ancho: number, { columnas, superficie }: { columnas?: number; superficie?: FondoId }) {
+  const cajas = lugares(list, columnas, await medidas(list)), b = caja(cajas), marco = (superficie && MARCO[superficie]) ?? 0, aire = 15 + marco;
+  const w = b.w + 2 * aire, h = b.h + 2 * aire, k = Math.min(ancho / w, 2400 / h), W = Math.round(w * k), H = Math.round(h * k), c = createCanvas(W, H), ctx = c.getContext('2d');
+  const color = superficie ? FONDOS[superficie]!.colors[0][0] : '#e9ebe4';
+  ctx.fillStyle = marco ? '#8a5f3b' : color; ctx.fillRect(0, 0, W, H);
+  if (marco) { ctx.fillStyle = color; ctx.fillRect(marco * k, marco * k, W - 2 * marco * k, H - 2 * marco * k); }
+  for (const [i, d] of list.entries()) {
+    const { png } = await pintar(d, { guias: false, ancho: Math.max(200, Math.round(cajas[i].w * k)), limpia: true });
+    ctx.drawImage(await loadImage(Buffer.from(png)), (cajas[i].x - b.x + aire) * k, (cajas[i].y - b.y + aire) * k, cajas[i].w * k, cajas[i].h * k);
+  }
+  return { png: new Uint8Array(await c.encode('png')), ancho: W, alto: H, nota: `Juntas ocupan ${Math.round(b.w)} × ${Math.round(b.h)} mm.` };
+}
+
+/** La pieza en PNG. `limpia`: un sticker justo a su borde y sin el gris de atrás. `guias`: un botón con lo que se dobla en velo claro; sin ellas, como queda. */
+export async function pintar(d: Design, { guias, ancho, limpia = false }: { guias: boolean; ancho: number; limpia?: boolean }) {
   const src = await fuentes(d), s = shapeOf(d.shape), [fw, fh] = faceBox(s), boton = isButton(d.shape), suelto = isSticker(d.shape);
   // lo que entra en la imagen, en mm: la pieza entera con guías o el sticker con su borde; si no, solo la cara
-  const [w, h] = suelto ? cutSize(d, src).map((v) => v + 4) : boton && guias ? [s.side, s.side] : [fw, fh];
+  const [w, h] = suelto ? cutSize(d, src).map((v) => v + (limpia ? 0 : 4)) : boton && guias ? [s.side, s.side] : [fw, fh];
   const k = ancho / w, alto = Math.min(2400, Math.max(1, Math.round(h * k))), c = createCanvas(ancho, alto), ctx = c.getContext('2d') as unknown as CanvasRenderingContext2D;
   // gris medio detrás de un sticker: así se ve su borde blanco
-  if (suelto) { ctx.fillStyle = '#b9bfba'; ctx.fillRect(0, 0, ancho, alto); }
+  if (suelto && !limpia) { ctx.fillStyle = '#b9bfba'; ctx.fillRect(0, 0, ancho, alto); }
   if (boton && !guias) { ctx.beginPath(); shapePath(ctx, s, s.face, ancho / 2, alto / 2, k); ctx.clip(); }
   if (suelto) { const { x0, x1, y0, y1 } = outlineOf(d, src).box; ctx.translate((-(x0 + x1) / 2) * k, (-(y0 + y1) / 2) * k); }
   ctx.translate(ancho / 2 - (s.side * k) / 2, alto / 2 - (s.side * k) / 2);

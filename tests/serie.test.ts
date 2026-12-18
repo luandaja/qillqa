@@ -45,7 +45,8 @@ test('agregar diez seguidas: números corridos, tonos que se turnan y nada que f
       list.push(nextPiece(list, p, find, mold, Object.fromEntries(p.serie.ask.map((a) => [a.layer, a.hint]))));
     }
     const tones = list.map((d) => d.project!.tone!);
-    tones.slice(1).forEach((t, i) => assert.notEqual(t, tones[i], `${p.id}: dos tonos iguales seguidos`));
+    // un cuadro lleva un solo tono: ahí todas son iguales
+    if (p.serie.tones.length > 1) tones.slice(1).forEach((t, i) => assert.notEqual(t, tones[i], `${p.id}: dos tonos iguales seguidos`));
     assert.equal(new Set(tones.slice(0, p.serie.tones.length)).size, p.serie.tones.length, p.id);
     assert.equal(new Set(list.map((d) => d.id)).size, list.length);
     assert.equal(new Set(list.map((d) => d.project!.id)).size, 1);
@@ -93,7 +94,7 @@ test('los imanes que siguen de borde a borde llegan a los lados a la misma altur
   }
 });
 
-const RUTAS = get('col-rutas').serie.molds.map((m) => m.template);
+const RUTAS = [...new Set(['col-rutas', 'col-ruta-fotos'].flatMap((id) => get(id).serie.molds.map((m) => m.template)))];
 test('la carretera cruza el borde en el mismo sitio en todos los imanes y en cada recorrido, y no toca los demás lados', () => {
   for (const id of RUTAS) {
     const vias = viasOf(find(id));

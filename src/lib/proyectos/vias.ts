@@ -41,6 +41,14 @@ export function recorrido(vias: readonly Via[]): Puesto[] {
   });
   return puestos;
 }
+/** Un recorrido que llena un cuadro de `columnas`: va, baja, vuelve, baja. Las piezas quedan en el orden de la carretera. */
+export function serpentina(n: number, columnas: number): Via[] {
+  return Array.from({ length: n }, (_, i) => {
+    const fila = Math.floor(i / columnas), en = i % columnas, [atras, adelante]: [Lado, Lado] = fila % 2 ? ['der', 'izq'] : ['izq', 'der'];
+    const entra = columnas === 1 || (en === 0 && fila > 0) ? 'arr' : atras, sale = columnas === 1 || (en === columnas - 1 && i < n - 1) ? 'aba' : adelante;
+    return (Object.keys(VIAS) as Via[]).find((v) => (VIAS[v].lados as readonly Lado[]).includes(entra) && (VIAS[v].lados as readonly Lado[]).includes(sale))!;
+  });
+}
 /** La que sigue derecho desde donde quedó la ruta. */
 export function siguiente(vias: readonly Via[]): Via {
   const entra = vias.length ? FRENTE[recorrido(vias).at(-1)!.sale] : 'izq';

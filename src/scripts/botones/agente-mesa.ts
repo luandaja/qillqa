@@ -62,8 +62,9 @@ export const mesa: Mesa = {
     await Promise.all([ensureFonts(crew()), ensurePhotos(crew())]);
   },
   // la página no puede saber si al agente le llegan imágenes: se deja la pieza a la vista para que la mire en la pantalla
-  async ver() {
+  async ver({ juego }) {
     libre();
+    if (juego) return { nota: 'En esta página se ve una pieza a la vez. Para verlas juntas, la persona toca «Grupo», arriba del lienzo.' };
     select(null);
     fit();
     await Promise.all([ensureFonts([S.d]), ensurePhotos([S.d])]);

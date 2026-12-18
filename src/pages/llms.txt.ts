@@ -1,6 +1,6 @@
 // Guía para agentes de IA (formato llms.txt): cómo armar un diseño y entregarlo como enlace, sin abrir el editor. Todo sale de las listas
 // del editor al armar el sitio: no hay que mantenerla a mano.
-import { REGLAS, TEMAS } from '../lib/agente/opciones';
+import { JUEGOS, PREGUNTAS, REGLAS, TEMAS } from '../lib/agente/opciones';
 import { HERRAMIENTAS } from '../lib/agente/herramientas';
 import { enlacePedido } from '../lib/agente/pedido';
 import { base } from '../lib/materials';
@@ -11,6 +11,7 @@ const bloque = (o: unknown) => `\`\`\`json\n${JSON.stringify(o)}\n\`\`\``;
 export const GET: APIRoute = ({ site }) => {
   const url = (p: string) => new URL(base(p), site).href, editor = url('botones/');
   const ejemplo = { plantilla: 'fiesta-foto-numero', textos: { Nombre: 'Ximena' } };
+  const juego = { nombre: 'Viaje al norte', columnas: 2, piezas: [{ plantilla: 'col-ruta-titulo', textos: { Título: 'AL NORTE', Tramo: 'Lima a Piura', Distancia: '980 km' } }, { plantilla: 'col-ruta-foto-costa' }, { plantilla: 'col-ruta-foto-valle' }, { plantilla: 'col-ruta-foto-costa' }] };
   const suelto = {
     medida: 'round', nombre: 'Cumple de Ximena', operaciones: [
       { hacer: 'fondo', cambios: { kind: 'solid', a: '#1d3557' } },
@@ -23,6 +24,10 @@ export const GET: APIRoute = ({ site }) => {
 > Editor gratis para diseñar botones, stickers, polos, gorros, vinilos, cartas y láminas. Todo se guarda en el navegador de la persona: no hay cuenta ni servidor.
 
 Si eres un agente, tú armas el diseño y la persona lo abre en el editor, lo ve y decide si lo guarda.
+
+## Antes de diseñar: pregunta
+
+${PREGUNTAS.map((r) => `- ${r}`).join('\n')}
 
 ## Tres formas de usarlo
 
@@ -44,7 +49,17 @@ Desde cero:
 
 ${bloque(suelto)}
 
-Campos: plantilla o proyecto (id), o solo medida para empezar en blanco; con una plantilla, «medida» elige otra de las que admite (para pasarla a otro producto, la operación medida); corte (solo stickers); textos (rótulo → texto; en un proyecto, en todas las piezas que tengan ese rótulo); colores (color → color); nombre; operaciones (en orden, sobre la pieza). Si algo no existe o se sale de rango, el editor lo dice y no abre nada: usa solo lo que está en esta guía.
+Varias piezas que van juntas, con la carretera que pasa de una a otra:
+
+${bloque(juego)}
+
+${enlacePedido(juego, editor)}
+
+Campos: plantilla o proyecto (id), piezas (un juego: cada una con sus propios campos, y «columnas» para acomodarlas), o solo medida para empezar en blanco; con una plantilla, «medida» elige otra de las que admite (para pasarla a otro producto, la operación medida); corte (solo stickers); textos (rótulo → texto; en un proyecto, en todas las piezas que tengan ese rótulo); colores (color → color); nombre; operaciones (en orden, sobre la pieza). Si algo no existe o se sale de rango, el editor lo dice y no abre nada: usa solo lo que está en esta guía.
+
+## Varias piezas juntas
+
+${JUEGOS.map((r) => `- ${r}`).join('\n')}
 
 ## Reglas
 

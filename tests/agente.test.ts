@@ -10,7 +10,12 @@ import { loadTemplates } from '../tools/load-templates';
 import { HERRAMIENTAS, revisar, usar, type Respuesta } from '../src/lib/agente/herramientas';
 import { CAMPOS } from '../src/lib/agente/campos';
 import { OPERACIONES } from '../src/lib/agente/cambios';
-import { TEMAS } from '../src/lib/agente/opciones';
+import { JUEGOS, PREGUNTAS, TEMAS } from '../src/lib/agente/opciones';
+import { lugares } from '../src/lib/agente/juego';
+import { caja, leerGrupos } from '../src/lib/botones/grupos';
+import { GROUPS, readCopy } from '../src/lib/botones/respaldo';
+import { viasDe } from '../src/lib/proyectos/serie';
+import { recorrido, serpentina } from '../src/lib/proyectos/vias';
 import { enlacePedido, leerPedido } from '../src/lib/agente/pedido';
 import { esPedido } from '../src/lib/agente/pedido-forma';
 import { version } from '../src/lib/agente/resumen';
@@ -293,6 +298,70 @@ test('dos llamadas a la vez sobre la misma mesa: la segunda no pisa a la primera
     assert.equal(ahora.nombre, 'UNO');
     bien(await usar(b, 'cambiar', { version: ahora.version, operaciones: [{ hacer: 'fondo', cambios: { a: '#00ff00' } }] }));
   } finally { ['', '-anterior'].forEach((x) => rmSync(join(CARPETA, `${archivo}${x}.json`), { force: true })); }
+});
+
+test('un juego se abre de una vez: un proyecto, con la carretera que llena el cuadro', async () => {
+  const m = mesa(), fotos = ['costa', 'valle', 'nevado', 'puna', 'valle', 'nubes', 'nubes', 'selva'].map((b) => ({ plantilla: `col-ruta-foto-${b}` }));
+  const r = bien(await usar(m, 'abrir', { nombre: 'Al norte', columnas: 3, piezas: [{ plantilla: 'col-ruta-titulo', nombre: 'Título', textos: { Tramo: 'Lima a Piura' } }, ...fotos] }));
+  assert.equal(r.proyecto, 'Al norte');
+  const list = m.piezas();
+  assert.equal(list.length, 9);
+  assert.equal(new Set(list.map((d) => d.project!.id)).size, 1);
+  assert.deepEqual(list.map((d) => d.project!.at), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  // nueve casillas distintas, en un cuadro de 150 mm y sin que la carretera se corte
+  assert.ok(recorrido(viasDe(list)).every((p, i) => !i || p.sigue));
+  const c = lugares(list, 3), b = caja(c);
+  assert.equal(new Set(c.map((x) => `${x.x},${x.y}`)).size, 9);
+  assert.deepEqual([b.w, b.h], [150, 150]);
+  // sin columnas, o con `via` dicha, cada una va como se pidió
+  bien(await usar(m, 'abrir', { piezas: [{ plantilla: 'col-ruta-foto', via: 'izq-aba' }, { plantilla: 'col-ruta-foto', via: 'arr-der' }] }));
+  assert.deepEqual(viasDe(m.piezas()), ['izq-aba', 'arr-der']);
+  // y cambiar una no toca a las demás
+  const llano = () => JSON.parse(JSON.stringify(m.piezas()[1].layers)), antes = llano();
+  bien(await cambiar(m, { hacer: 'editar', capa: 'Tramo', cambios: { text: 'Canta' } }));
+  assert.deepEqual(llano(), antes);
+});
+
+test('un juego mal pedido dice en qué pieza y no abre nada', async () => {
+  const m = mesa(), una = { plantilla: 'col-ruta-foto' };
+  for (const [pedido, dice] of [
+    [{ piezas: [] }, /1 a 24/], [{ piezas: Array(25).fill(una) }, /1 a 24/], [{ piezas: [una, { plantilla: 'no-hay' }] }, /piezas\[2\]/], [{ piezas: [una, { ...una, textos: { Nada: 'x' } }] }, /piezas\[2\]/],
+    [{ piezas: [{ piezas: [una] }] }, /pieza 1/], [{ piezas: ['x'] }, /objeto/], [{ piezas: [una], plantilla: 'col-ruta-foto' }, /dentro de cada una/], [{ piezas: [una], columnas: 0 }, /entero/],
+    [{ medida: 'round', columnas: 3 }, /piezas/], [{ plantilla: 'fiesta-foto-numero', via: 'izq-aba' }, /carretera/], [{ plantilla: 'col-ruta-foto', via: 'zigzag' }, /recorrido/],
+  ] as const) mal(await usar(m, 'abrir', pedido), dice);
+  assert.equal(m.piezas().length, 0);
+  bien(await usar(m, 'abrir', una));
+  mal(await usar(m, 'ver', { juego: true }), /una pieza/);
+});
+
+test('el archivo de un juego se abre en el editor con su proyecto y su grupo puesto, sin fotos', async () => {
+  const archivo = `juego-${process.pid}`, m = await mesaLocal({ archivo });
+  try {
+    bien(await usar(m, 'abrir', { nombre: 'Mi ruta', columnas: 2, piezas: ['costa', 'valle', 'puna', 'selva'].map((b) => ({ plantilla: `col-ruta-foto-${b}` })) }));
+    const r = bien(await usar(m, 'compartir', { superficie: 'cuadro', columnas: 2 })), copia = await readCopy(new Uint8Array(readFileSync(r.archivo as string)));
+    assert.deepEqual([copia.designs.length, copia.photos.size, new Set(copia.designs.map((d) => d.project!.id)).size], [4, 0, 1]);
+    const [g] = leerGrupos(JSON.parse(copia.settings[GROUPS]));
+    assert.deepEqual(g.items.map((i) => i.kind === 'diseno' && i.design).sort(), copia.designs.map((d) => d.id).sort());
+    assert.deepEqual(g.fondo, { kind: 'cuadro', w: 178, h: 178 });
+    const v = await usar(m, 'ver', { juego: true, superficie: 'refri', ancho: 400 });
+    assert.ok(v.ok && v.vista!.png!.length > 5000);
+  } finally { for (const x of ['.json', '.qillqa', '-anterior.json']) rmSync(join(CARPETA, `${archivo}${x}`), { force: true }); }
+});
+
+test('la carretera llena cualquier cuadro sin cortarse', () => {
+  for (const col of [1, 2, 3, 4, 5]) for (let n = 1; n <= 20; n++) {
+    const v = serpentina(n, col), p = recorrido(v);
+    assert.ok(p.every((x, i) => !i || x.sigue), `${n} en ${col}`);
+    assert.ok(Math.max(...p.map((x) => x.x)) - Math.min(...p.map((x) => x.x)) < col, `${n} en ${col}`);
+  }
+});
+
+test('antes de un juego, lo que lee un agente le dice que pregunte', async () => {
+  const dice = [...PREGUNTAS, ...JUEGOS].join(' ');
+  for (const t of ['refri', 'cuadro', 'fotos suyas', 'col-ruta-foto']) assert.ok(dice.includes(t), t);
+  // y lo que nombra existe
+  for (const [id] of dice.matchAll(/col-ruta-(foto(-\w+)?|titulo)(?=»)/g)) assert.ok(base.plantillas.some((t) => t.id === id), id);
+  assert.match(JSON.stringify(bien(await usar(mesa(), 'buscar', { que: 'plantillas', texto: 'Oxapampa' }))), /no pongas el dibujo de otro/);
 });
 
 test('busca chakana o chacana, y las medidas de un solo producto', async () => {

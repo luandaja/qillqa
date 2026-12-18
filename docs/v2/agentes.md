@@ -37,12 +37,22 @@ que cambia entre el editor (`agente-mesa.ts`, sobre `S` y `commit`) y la computa
 |---|---|
 | `opciones` | Reglas, operaciones, campos, medidas, letras, figuras, tejidos, marcos, plumones |
 | `buscar` | Plantillas, proyectos, dibujos o paletas, por palabras en español |
-| `abrir` | Una plantilla, un proyecto o una medida en blanco, con textos, colores y operaciones |
+| `abrir` | Una plantilla, un proyecto, una medida en blanco o un juego de hasta 24 `piezas`, con textos, colores y operaciones |
 | `leer` | Resumen de la pieza y su `version`; nunca los trazos ni las fotos |
 | `cambiar` | Hasta 80 operaciones de una vez |
 | `revisar` | Problemas para imprimir o cortar |
-| `ver` | La imagen; en el navegador, deja la pieza entera en pantalla |
-| `compartir` | El enlace `#c=` de siempre, sin fotos |
+| `ver` | La imagen; en el navegador, deja la pieza entera en pantalla. Con `juego: true`, todas juntas sobre una refri o un cuadro |
+| `compartir` | El enlace `#c=` de siempre, sin fotos. En la computadora, con `superficie`, un archivo `.qillqa` con el proyecto y su grupo ya puesto |
+
+### Primero pregunta
+
+La primera prueba (un road trip de Lima a Prusia) salió mal por no preguntar: paisajes de otros lugares, un puente que no calzaba y
+ningún sitio para fotos. Ahora la guía, el servidor MCP y `abrir` piden lo mismo antes de diseñar (`PREGUNTAS` y `JUEGOS`, en
+`opciones.ts`): dónde va a quedar, cuántas piezas y en qué forma, si hay fotos propias y qué tiene que decir.
+
+Si no hay dibujo de un lugar, nunca se usa el de otro. Para rutas están `col-ruta-titulo`, `col-ruta-foto-<bioma>` (tu foto, sin
+nombre), `col-ruta-bioma-<bioma>` (sin foto) y `col-ruta-foto` (con nombre). Los biomas son costa, valle, puna, nevado, nubes y
+selva, y se suman en `_orilla.ts`. Con `columnas`, la carretera llena el cuadro sin cortarse.
 
 Reglas que no se rompen:
 

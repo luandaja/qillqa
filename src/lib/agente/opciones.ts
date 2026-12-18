@@ -27,8 +27,29 @@ export const REGLAS: readonly string[] = [
   'Parte de una plantilla si hay una que se parezca: ya trae la jerarquía y los tamaños probados.',
 ];
 
+/** Lo que conviene saber antes de diseñar. Sin esto, un agente adivina y sale algo que la persona no pidió. */
+export const PREGUNTAS: readonly string[] = [
+  'Antes de diseñar, pregunta lo que cambia el resultado y la persona no dijo. Todo en un solo mensaje, tres preguntas como mucho, cada una con dos a cuatro opciones y la que tú recomiendas. Lo que ya dijo no se vuelve a preguntar, y si contesta «como quieras», elige tú y dilo.',
+  'Si son varias piezas: ¿dónde van a ir? En la refri, en un cuadro, en la mochila, en la laptop, o sueltas para regalar.',
+  'Si son varias piezas: ¿cómo quedan juntas? Un cuadro de 2 × 2 o 3 × 3, una fila, o separadas.',
+  'Si es de un viaje, una persona, una mascota o una fecha: ¿va a poner fotos suyas? ¿Cuántas, y echadas o paradas?',
+  'Si es una sola pieza: ¿qué es (botón, sticker, polo…), para quién y qué tiene que decir?',
+];
+/** Cómo se arma un juego para que se vea como uno solo. */
+export const JUEGOS: readonly string[] = [
+  'Un juego se abre de una vez con «piezas», una por una y en orden: {"nombre": "…", "columnas": 3, "piezas": [{"plantilla": "…", "textos": {…}}, …]}.',
+  'Cierra la forma: 4, 6 o 9 piezas del mismo tamaño hacen un cuadro o un rectángulo completo. Una pieza suelta abajo se ve como un error.',
+  'El dibujo de un lugar es solo de ese lugar. Si no hay uno del que te piden, no pongas el de otro que se parezca (un puente que ahí no existe): usa la foto de la persona o un bioma genérico, y dile qué lugares no tienen dibujo.',
+  'En un viaje o un recuerdo mandan las fotos: que al menos la mitad de las piezas las lleven.',
+  'Para una ruta: «col-ruta-titulo» dice de qué viaje es; «col-ruta-foto-costa», «-valle», «-puna», «-nevado», «-nubes» y «-selva» llevan la foto de la persona con la orilla de ese bioma, sin nombre, porque se entiende por el título y la foto; «col-ruta-bioma-…» es el mismo paisaje sin foto, con los kilómetros; «col-ruta-foto» es la foto con el nombre del lugar. Elige el bioma por cómo es de verdad cada tramo. Con «columnas», la carretera da la vuelta sola y pasa de una pieza a la otra: escribe las piezas en el orden del viaje.',
+  'No inventes datos (kilómetros, alturas, fechas): búscalos o pregúntalos, y di cuáles son aproximados.',
+  'Mira el juego entero antes de entregarlo («ver» con juego: true), no solo cada pieza.',
+];
+
 export const TEMAS: Record<string, { es: string; da: () => unknown }> = {
   reglas: { es: 'Cómo se mide y qué cuidar en cada producto', da: () => REGLAS },
+  preguntas: { es: 'Qué preguntarle a la persona antes de diseñar', da: () => PREGUNTAS },
+  juegos: { es: 'Cómo armar varias piezas que van juntas', da: () => JUEGOS },
   operaciones: { es: 'Qué operaciones acepta «cambiar», con un ejemplo de cada una', da: () => Object.fromEntries(Object.entries(OPERACIONES).map(([k, o]) => [k, { es: o.es, lleva: o.lleva, ejemplo: o.ejemplo }])) },
   campos: { es: 'Qué campos se cambian en cada tipo de capa, y en el fondo', da: campos },
   medidas: { es: 'Productos, sus medidas en mm, técnicas y colores', da: medidas },

@@ -25,6 +25,11 @@ const viaje = (molde: string, label: string, tone: number) => ({ template: `col-
 const tramo = (n: number, molde: string, label: string, tone: number, fecha: string, via?: Via) => ({ template: `col-ruta-${molde}`, label, tone, texts: { Número: `N.º ${n}`, Fecha: fecha }, ...(via ? { via } : {}) });
 const sello = (molde: string, label: string, tone: number) => ({ template: `col-sello-${molde}`, label, tone });
 
+/** Los biomas de `_orilla`: sirven donde no hay un dibujo del lugar. */
+const BIOMAS = [['costa', 'Costa'], ['valle', 'Valle seco'], ['puna', 'Puna'], ['nevado', 'Nevados'], ['nubes', 'Bosque de nubes'], ['selva', 'Selva y río']] as const;
+const FOTOS_DE_RUTA = [...BIOMAS.map(([id, label]) => ({ template: `col-ruta-foto-${id}`, label: `Tu foto, ${label.toLocaleLowerCase('es')}` })), { template: 'col-ruta-foto', label: 'Tu foto, con nombre' }];
+const BIOMAS_DE_RUTA = BIOMAS.map(([id, label]) => ({ template: `col-ruta-bioma-${id}`, label: `${label}, sin nombre` }));
+
 // Colecciones que crecen. Comparten tonos y letra (`_coleccion`): se pueden juntar en la misma refri o laptop.
 export default [
   {
@@ -79,10 +84,21 @@ export default [
         { layer: 'Fecha', label: '¿Cuándo?', hint: 'jul 2027' },
       ],
       molds: [
-        { template: 'col-ruta-recta', label: 'Altiplano' }, { template: 'col-ruta-abra', label: 'Abra' }, { template: 'col-ruta-curvas', label: 'Volcán' }, { template: 'col-ruta-canon', label: 'Cañón y túnel' }, { template: 'col-ruta-oasis', label: 'Oasis y dunas' }, { template: 'col-ruta-nazca', label: 'Pampa de Nazca' },
-        { template: 'col-ruta-costa', label: 'Paracas' }, { template: 'col-ruta-seco', label: 'Bosque seco' }, { template: 'col-ruta-nubes', label: 'Bosque de nubes' }, { template: 'col-ruta-lago', label: 'Puente colgante' }, { template: 'col-ruta-arco', label: 'Puente de arco' }, { template: 'col-ruta-fierro', label: 'Puente de fierro' }, { template: 'col-ruta-piedra', label: 'Puente de piedra' }, { template: 'col-ruta-ichu', label: 'Puente de ichu' },
+        ...FOTOS_DE_RUTA, { template: 'col-ruta-recta', label: 'Altiplano' }, { template: 'col-ruta-abra', label: 'Abra' }, { template: 'col-ruta-curvas', label: 'Volcán' }, { template: 'col-ruta-canon', label: 'Cañón y túnel' }, { template: 'col-ruta-oasis', label: 'Oasis y dunas' }, { template: 'col-ruta-nazca', label: 'Pampa de Nazca' },
+        { template: 'col-ruta-costa', label: 'Paracas' }, { template: 'col-ruta-seco', label: 'Bosque seco' }, { template: 'col-ruta-nubes', label: 'Bosque de nubes' }, { template: 'col-ruta-lago', label: 'Puente colgante' }, { template: 'col-ruta-arco', label: 'Puente de arco' }, { template: 'col-ruta-fierro', label: 'Puente de fierro' }, { template: 'col-ruta-piedra', label: 'Puente de piedra' }, { template: 'col-ruta-ichu', label: 'Puente de ichu' }, ...BIOMAS_DE_RUTA,
       ],
     },
+  },
+  {
+    id: 'col-ruta-fotos', name: 'Tu ruta en un cuadro', occasion: 'Viajes', kind: 'serie',
+    about: 'Nueve imanes que forman un cuadro: la carretera los recorre todos y en ocho van tus fotos. La orilla cambia de la costa a la selva, así que sirve para cualquier viaje.',
+    pieces: [
+      { template: 'col-ruta-titulo', label: 'Título' }, { template: 'col-ruta-foto-costa', label: 'Costa' }, { template: 'col-ruta-foto-valle', label: 'Valle seco', via: 'izq-aba' },
+      { template: 'col-ruta-foto-nevado', label: 'Nevados', via: 'izq-arr' }, { template: 'col-ruta-foto-puna', label: 'Puna' }, { template: 'col-ruta-foto-valle', label: 'Otro valle', via: 'aba-der' },
+      { template: 'col-ruta-foto-nubes', label: 'Bosque de nubes', via: 'arr-der' }, { template: 'col-ruta-foto-nubes', label: 'Más bosque' }, { template: 'col-ruta-foto-selva', label: 'Selva y río' },
+    ],
+    // un solo tono: es un cuadro, y la carretera tiene que ser la misma en todas
+    serie: { add: 'Otra parada', count: 'Número', flush: true, whole: true, tones: [TONOS[0]], ask: [{ layer: 'Distancia', label: 'Kilómetros o altura', hint: '389 km' }], molds: [...FOTOS_DE_RUTA, { template: 'col-ruta-titulo', label: 'Título' }, ...BIOMAS_DE_RUTA] },
   },
   {
     id: 'col-sellos', name: 'Sellos para la laptop', occasion: 'Viajes', kind: 'serie',
